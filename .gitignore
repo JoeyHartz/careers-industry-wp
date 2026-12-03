@@ -10,3 +10,13 @@ vendor/
 e2e-results*/
 e2e-report*/
 e2e-parity/
+
+# Learn site (docs/site)
+docs/site/dist/
+docs/site/.astro/
+docs/site/src/generated/
+docs/site/src/styles/tokens.generated.css
+docs/site/public/fonts/
+docs/site/public/playground/*.zip
+docs/site/public/playground/seed.php
+docs/site/test-results/

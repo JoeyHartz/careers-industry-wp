@@ -1,0 +1,56 @@
+---
+// Shows real repository code (read at build time) with the file's own line numbers.
+import { Code as ExpressiveCode } from '@astrojs/starlight/components';
+import { getCollection } from 'astro:content';
+import { codebasePath, getCode } from '../lib/source.mjs';
+
+interface Props {
+  file: string;
+  name?: string;
+}
+
+const { file, name } = Astro.props;
+const { code, lang, start, end } = getCode(file, name);
+
+// The index's language names, as Expressive Code knows them.
+const LANGS: Record<string, string> = { text: 'txt', markdown: 'md', shell: 'sh' };
+
+// Link to the file's Codebase page only when that page exists, so no link is ever broken.
+const href = codebasePath(file);
+const pages = await getCollection('docs');
+const hasPage = pages.some((p) => p.id === href.slice(1, -1));
+const where = start === end ? `line ${start}` : `lines ${start}–${end}`;
+---
+
+<figure class="code-block" style={`counter-reset: ln ${start - 1}; --ln-digits: ${String(end).length}`}>
+  <figcaption class="code-file">
+    {hasPage ? <a href={href}><code>{file}</code></a> : <code>{file}</code>}
+    <span class="code-where">{where}</span>
+  </figcaption>
+  <ExpressiveCode code={code} lang={LANGS[lang] ?? lang} />
+</figure>
+
+<style is:global>
+  .code-block { margin: 1.5rem 0 0; }
+  .code-block .code-file {
+    display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline;
+    font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); margin-bottom: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+  .code-block .code-file code { background: none; padding: 0; }
+  .code-block .expressive-code { margin-top: 0 !important; }
+  /* Line numbers: a counter that starts at the unit's first line. Not part of the copied code. */
+  .code-block .ec-line { display: flex; }
+  .code-block .ec-line::before {
+    counter-increment: ln;
+    content: counter(ln);
+    flex: none;
+    box-sizing: content-box;
+    width: calc(var(--ln-digits) * 1ch);
+    padding-inline: 0.5rem 1rem;
+    text-align: end;
+    color: var(--sl-color-gray-3);
+    user-select: none;
+  }
+  .code-block .ec-line .code { flex: 1; min-width: 0; }
+</style>

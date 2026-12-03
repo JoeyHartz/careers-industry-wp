@@ -1,0 +1,31 @@
+---
+// Shows src/generated/coverage.json, written by `npm run coverage`, as a table by top-level folder.
+import coverage from '../generated/coverage.json';
+const { folders, percent, total, strict } = coverage;
+---
+
+<p>
+  <strong>{percent}%</strong> of {total} files and functions have an entry.
+  The check is currently {strict ? 'strict: problems stop the build.' : 'in warning mode: problems are shown but do not stop the build.'}
+</p>
+<div class="cov-wrap">
+  <table>
+    <thead>
+      <tr><th>Folder</th><th>Files covered</th><th>Functions covered</th><th>Stale</th></tr>
+    </thead>
+    <tbody>
+      {folders.map((f) => (
+        <tr>
+          <th scope="row"><code>{f.folder}</code></th>
+          <td>{f.filesCovered} of {f.filesTotal}</td>
+          <td>{f.functionsCovered} of {f.functionsTotal}</td>
+          <td>{f.stale}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .cov-wrap { overflow-x: auto; }
+</style>

@@ -1,0 +1,93 @@
+---
+// A technical word with a dotted underline. Hover or focus shows its short meaning from src/data/glossary.json;
+// choosing it goes to its entry on the Glossary page. An unknown key stops the build, naming the key.
+import { getTerm, tipId as nextTipId } from '../lib/glossary.mjs';
+
+interface Props {
+  k: string;
+}
+
+const { k } = Astro.props;
+let entry;
+try {
+  entry = getTerm(k);
+} catch (err) {
+  throw new Error(`${(err as Error).message} (on page ${Astro.url.pathname})`, { cause: err });
+}
+// Unique on the page even when one word appears twice.
+const tipId = nextTipId(k);
+---
+
+<span class="term" data-term={k}><a class="term-link" href={`/glossary/#${k}`} aria-describedby={tipId}><slot /></a><span class="term-tip" id={tipId} role="tooltip" hidden>{entry.short}</span></span>
+
+<script>
+  const GAP = 8;
+
+  function setUp(term: HTMLElement) {
+    const link = term.querySelector<HTMLElement>('.term-link')!;
+    const tip = term.querySelector<HTMLElement>('.term-tip')!;
+    let hovered = false;
+    let focused = false;
+
+    function show() {
+      tip.hidden = false;
+      // Keep the tooltip inside the window: move it left or right if it would stick out.
+      tip.style.setProperty('--term-shift', '0px');
+      const box = tip.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      let shift = 0;
+      if (box.right > width - GAP) shift = width - GAP - box.right;
+      if (box.left + shift < GAP) shift = GAP - box.left;
+      tip.style.setProperty('--term-shift', `${shift}px`);
+    }
+    function hide() {
+      tip.hidden = true;
+    }
+    const update = () => (hovered || focused ? show() : hide());
+
+    term.addEventListener('mouseenter', () => { hovered = true; update(); });
+    term.addEventListener('mouseleave', () => { hovered = false; update(); });
+    link.addEventListener('focus', () => { focused = true; update(); });
+    link.addEventListener('blur', () => { focused = false; update(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !tip.hidden) hide();
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.term').forEach(setUp);
+</script>
+
+<style is:global>
+  .term { position: relative; }
+  .term .term-link {
+    color: inherit;
+    text-decoration: underline dotted var(--sl-color-text-accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .term .term-link:hover, .term .term-link:focus-visible { color: var(--sl-color-text-accent); }
+  .term .term-tip {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    z-index: 20;
+    width: max-content;
+    max-width: min(20rem, calc(100vw - 16px));
+    margin-top: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    transform: translateX(var(--term-shift, 0px));
+    border: 1px solid var(--sl-color-hairline-shade);
+    border-radius: 0.375rem;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    box-shadow: var(--sl-shadow-md);
+    font-size: var(--sl-text-sm);
+    font-weight: 400;
+    line-height: 1.4;
+    text-align: start;
+    white-space: normal;
+  }
+  /* A bridge over the gap, so moving the pointer onto the tooltip keeps it open. */
+  .term .term-tip::before { content: ''; position: absolute; inset: -0.5rem 0 100% 0; }
+  .term .term-tip[hidden] { display: none; }
+</style>

@@ -1,0 +1,48 @@
+---
+title: The plugin
+description: What the careers-industry-core plugin holds, how its folders are arranged, and which of its pages are written so far.
+sidebar:
+  label: About the plugin
+  order: 0
+---
+
+import Term from '../../../../components/Term.astro';
+
+The `careers-industry-core` <Term k="folder">folder</Term> is the site's <Term k="plugin">plugin</Term>, Careers & Industry Core. It holds the site's information and the rules for it: accounts and sign-in, [Events](/domain-words/#event) and their sign-ups, Portfolio reviews, the [Expo](/domain-words/#expo), the job board, career advising, the inquiry form, and the content staff edit, like Pathways and Student Portfolios. It also adds the Careers & Industry screens staff use in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>.
+
+The plugin decides what is true. The <Term k="theme">theme</Term>, in the `careers-industry` folder, decides how it looks: it asks the plugin for the facts and draws the pages. The [theme overview](/codebase/careers-industry/) explains that half.
+
+## How the folder is arranged
+
+- **`careers-industry-core.php`**, the main <Term k="file">file</Term>. WordPress reads the plugin's name and version from the comment at its top. Then it loads the plugin's <Term k="php">PHP</Term> code files, in a fixed order, and says what happens when the plugin is turned on or off.
+- **`uninstall.php`** runs when staff delete the plugin. It removes the plugin's information only if staff chose that in Settings › Personal data.
+- **`inc/`** holds the code, one file per feature. A feature too big for one file has a folder of its own:
+  - **`inc/events/`**, Events: how each Event is kept, checked, addressed, changed, cancelled and duplicated. Next to it, `inc/events.php` makes the site's lists of upcoming Events.
+  - **`inc/accounts/`**, accounts: sign-in, the people who use the site, their organizations, invitations, files, permissions, reports, and sign-ups for Events.
+  - **`inc/reviews/`**, Portfolio reviews: [Review Events](/domain-words/#review-event), [Reviewers](/domain-words/#reviewer) and the [Review Sessions](/domain-words/#review-session) students book.
+  - **`inc/expo/`**, the Illinois Design Expo: each year's Expo, what organizations can buy, their tables and representatives, the program and the schedule.
+  - The files directly in `inc/` each hold one smaller feature, such as `jobs.php` for the job board, `advising.php` for career advising and `contact.php` for the inquiry form, or code that many features share, such as `helpers.php` and `emails.php`.
+- **`assets/`** holds the <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> for the plugin's staff screens.
+- **`data/`** holds `pathways.json`, the starting list of Pathways, Role Titles and Industries the plugin adds the first time it is turned on.
+- **`README.md`** says, for staff and developers, what each feature does and where to find it in the dashboard.
+
+## The pages written so far
+
+Pages for the plugin's files are being written a feature at a time. These are ready:
+
+- [The events folder](/codebase/careers-industry-core/inc/events/overview/): what each file in `inc/events/` does and how they call each other. Start here for Events.
+- [`inc/events.php`](/codebase/careers-industry-core/inc/events/): the lists of upcoming Events.
+- [`inc/events/rules.php`](/codebase/careers-industry-core/inc/events/rules/): the rules, which need nothing else.
+- [`inc/events/store.php`](/codebase/careers-industry-core/inc/events/store/): the record of each Event.
+- [`inc/events/routes.php`](/codebase/careers-industry-core/inc/events/routes/): each Event's address.
+- [`inc/events/lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/): what a save, a cancel, a restore or a delete does to the people signed up.
+- [`inc/events/booking.php`](/codebase/careers-industry-core/inc/events/booking/): the Review Event of an Event with booking.
+- [`inc/events/series.php`](/codebase/careers-industry-core/inc/events/series/): Duplicate and the Series.
+- [`inc/events/calendar.php`](/codebase/careers-industry-core/inc/events/calendar/): the Site calendar and Add to calendar.
+- [`inc/events/admin.php`](/codebase/careers-industry-core/inc/events/admin/): the Details box, its save, and the All events screen.
+
+The sidebar lists every page that exists, under Plugin.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains what a plugin and a theme are, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read the code on these pages.

@@ -1,0 +1,38 @@
+---
+title: Coverage
+description: How the site checks that every file and function in the repository has a page, and what the numbers mean.
+---
+
+import CoverageTable from '../../../components/CoverageTable.astro';
+import Term from '../../../components/Term.astro';
+
+This page is for you if you write or update pages. The Codebase section is meant to explain every <Term k="file">file</Term> and every <Term k="function">function</Term> in the <Term k="repository">repository</Term>. A check keeps count of what is done and what is left.
+
+## Where we are
+
+<CoverageTable />
+
+The numbers come from the coverage check. Every <Term k="build">build</Term> and `npm run dev` refreshes this table, and `npm run check` runs the full check.
+
+## What the words mean
+
+- **Coverage** is the share of files and functions that have an entry. A file counts when a page under Codebase names it as its `source` in its <Term k="frontmatter">frontmatter</Term>. A picture or font counts when a page lists it in `covers`, which takes <Term k="glob">patterns</Term> like `careers-industry/assets/fonts/*.woff2`. A function counts when a page has a `<Function>` entry for it.
+- **Missing** means a file or function that exists in the repository but has no entry yet. Write the entry.
+- **Orphan** means an entry for a function or file that is no longer in the repository, because it was renamed or removed. Delete the entry, or point it at the new name.
+- **Stale** means the function changed after its entry was written. Read the entry again. If it still matches the <Term k="code">code</Term>, run the <Term k="command">command</Term> `cd docs/site && node scripts/stamp.mjs src/content/docs/codebase/<path>.mdx`, with the page's own path, to record the function's new <Term k="hash">hash</Term>. If it doesn't, update the prose first.
+
+Only pages under Codebase count. The Learn and Contributing sections are never checked.
+
+## Running it
+
+Run `npm run coverage` in `docs/site`. Each problem prints on its own line, and the last line gives the percentage:
+
+```text
+::warning::orphan codebase/careers-industry-core/inc/events/rules.mdx: careers-industry-core/inc/events/rules.php#cic_old_name no longer exists
+::warning::stale codebase/careers-industry-core/inc/events/rules.mdx: careers-industry-core/inc/events/rules.php#cic_event_slug changed (was 835ca16d64, now 1f2e3d4c5b)
+::warning::missing file careers-industry/foo.php
+::warning::missing careers-industry/foo.php#bar
+coverage: 4% of 3369 files and functions
+```
+
+The `::warning::` at the start makes GitHub show the line as a warning on the run. Orphan and stale lines come first, because there are few of them and each needs fixing, and GitHub shows only the first few warnings of a step. In GitHub, the run's summary page also gets a short table: the percentage, how many of each problem, and every orphan and stale line. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check, and its lines start with `::error::` instead.

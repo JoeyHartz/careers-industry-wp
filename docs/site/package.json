@@ -1,0 +1,35 @@
+{
+  "name": "careers-industry-learn",
+  "private": true,
+  "type": "module",
+  "description": "The Learn site: teaches beginners to code using this repository.",
+  "scripts": {
+    "copy-brand": "node scripts/copy-brand.mjs",
+    "index": "node scripts/index-source.mjs",
+    "coverage": "node scripts/coverage.mjs",
+    "coverage:report": "node scripts/coverage.mjs --report",
+    "build-zips": "bash scripts/build-zips.sh",
+    "prebuild": "npm run copy-brand && npm run index && npm run coverage:report && npm run build-zips",
+    "dev": "npm run copy-brand && npm run index && npm run coverage:report && npm run build-zips && astro dev",
+    "build": "astro build",
+    "preview": "astro preview --port 4321 --ignore-lock",
+    "test": "vitest run --passWithNoTests",
+    "e2e": "playwright test",
+    "check": "npm run index && npm run coverage && npm run build && npm run test && npm run e2e"
+  },
+  "dependencies": {
+    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/starlight": "0.43.2",
+    "@wp-playground/client": "3.1.65",
+    "acorn": "8.15.0",
+    "astro": "7.4.14",
+    "github-slugger": "2.0.0",
+    "starlight-links-validator": "0.27.1",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "vitest": "5.1.2",
+    "wrangler": "4.170.0"
+  }
+}

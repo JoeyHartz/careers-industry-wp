@@ -1,0 +1,30 @@
+---
+title: Checking & shipping
+description: "What this group of Codebase will hold: the checks that test the theme and plugin, the tools that build a release, and the settings files at the top of the repository."
+sidebar:
+  label: About this group
+  order: 0
+---
+
+import Term from '../../../../components/Term.astro';
+
+The <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term> are what the site runs. Everything else in the <Term k="repository">repository</Term> is there to check them and to ship them: to <Term k="test">test</Term> that they work, and to turn them into the <Term k="file">files</Term> that are installed on the site. This group of Codebase will explain those files.
+
+None of its pages is written yet. They will appear in the sidebar under Checking & shipping as they are written. Until then, here is what each part does.
+
+## What the group will hold
+
+- **`dev/`**: quick checks that run without <Term k="wordpress">WordPress</Term>. `dev/checks.php` tries the plugin's and theme's <Term k="php">PHP</Term> rules with good and bad input and says which passed. `dev/wp_shim.php` stands in for the few parts of WordPress those rules need. You run them with the <Term k="command">command</Term> `php dev/checks.php`.
+- **`tests/e2e/`**: the end-to-end tests. They start a real WordPress site with the theme and plugin installed, then drive a <Term k="browser">browser</Term> through it the way a visitor or staff member would: every page, the forms, accounts and the staff screens.
+- **`tools/`**: small programs that <Term k="build">build</Term> parts of the theme from other parts, and check that what is saved is up to date. `tools/build-assets.sh` makes the smaller copies of the theme's <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> that a release ships, and `tools/fonts/` rebuilds the web fonts.
+- **`.github/workflows/`**: the instructions GitHub follows on its own computers, in <Term k="yaml">YAML</Term>. They run the checks on every <Term k="pull-request">pull request</Term>, build and publish this docs site, and make a release.
+- **The files at the top**:
+  - `VERSION` holds the version number of the next release. When it changes on the main <Term k="branch">branch</Term>, the release workflow writes that number into the theme and plugin, and builds the two <Term k="zip">zip</Term> files that are installed on the site.
+  - `package.json` and `composer.json` list the tools the checks use, for <Term k="npm">npm</Term> and for Composer, the PHP equivalent.
+  - `.phpcs.xml.dist` sets the rules for how the PHP code is laid out, which the checks enforce.
+  - `.gitignore` lists the files <Term k="git">Git</Term> should not keep, such as the built zip files.
+  - `.git-blame-ignore-revs` lists a <Term k="commit">commit</Term> that only reformatted the code, so tools that show who last changed each line skip over it.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where these folders sit in the repository.

@@ -1,0 +1,54 @@
+---
+title: Glossary
+description: Every technical word this site uses, from A to Z, with what it means.
+---
+
+import { entries, renderLong } from '../../../lib/glossary.mjs';
+
+export const all = entries();
+export const letters = [...new Set(all.map((e) => e.term[0].toUpperCase()))];
+export const byKey = Object.fromEntries(all.map((e) => [e.key, e]));
+
+This page explains the technical words the site uses. On other pages, a word with a dotted underline has an entry here: point at it, or move to it with Tab, to see a short meaning, and choose it to come here.
+
+Words about the careers office itself, like Event or Partner Organization, are not here. They have their own page: [Domain words](/domain-words/).
+
+<nav class="gl-letters" aria-label="Jump to a letter">
+  {letters.map((l) => <a href={`#letter-${l.toLowerCase()}`}>{l}</a>)}
+</nav>
+
+<div class="gl-list">
+  {letters.map((l) => (
+    <section aria-labelledby={`letter-${l.toLowerCase()}`}>
+      <h2 id={`letter-${l.toLowerCase()}`}>{l}</h2>
+      <dl>
+        {all.filter((e) => e.term[0].toUpperCase() === l).map((e) => (
+          <div class="gl-entry">
+            <dt id={e.key}><a href={`#${e.key}`}>{e.term}</a></dt>
+            <dd>
+              <p class="gl-short">{e.short}</p>
+              <p set:html={renderLong(e.long)} />
+              {e.see?.length > 0 && (
+                <p class="gl-see">See also: {e.see.map((k, i) => <>{i > 0 && ', '}<a href={`#${k}`}>{byKey[k].term}</a></>)}</p>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ))}
+</div>
+
+<style>{`
+  .gl-letters { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-weight: 600; }
+  .gl-list dl { margin: 0; }
+  .gl-entry { margin-top: 1.5rem; }
+  .gl-entry dt { font-size: var(--sl-text-h4); font-weight: 600; scroll-margin-top: calc(var(--sl-nav-height, 4rem) + 1rem); }
+  .gl-entry dt a { color: var(--sl-color-white); text-decoration: none; }
+  .gl-entry dt a:hover, .gl-entry dt a:focus-visible { text-decoration: underline; }
+  .gl-entry dd { margin: 0.25rem 0 0; }
+  .gl-entry dd p { margin-top: 0.5rem; }
+  .gl-entry .gl-short { font-weight: 600; }
+  .gl-entry .gl-see { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); }
+  .gl-entry:target dt a { color: var(--sl-color-text-accent); }
+`}</style>

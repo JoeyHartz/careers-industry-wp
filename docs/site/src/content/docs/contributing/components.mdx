@@ -1,0 +1,334 @@
+---
+title: Components
+description: How to show real code from the repository on a page, the template for a function's entry, how to explain a technical word, and the interactive components (sandboxes, flows, quizzes and the live site).
+---
+
+import Code from '../../../components/Code.astro';
+import Function from '../../../components/Function.astro';
+import Summary from '../../../components/Summary.astro';
+import Walkthrough from '../../../components/Walkthrough.astro';
+import Step from '../../../components/Step.astro';
+import Term from '../../../components/Term.astro';
+import Sandbox from '../../../components/Sandbox.astro';
+import Flow from '../../../components/Flow.astro';
+import Stage from '../../../components/Stage.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Choice from '../../../components/Choice.astro';
+import Playground from '../../../components/Playground.astro';
+import RepoTree from '../../../components/RepoTree.astro';
+
+This page is for you if you write pages for this site. It shows the <Term k="component">components</Term> that put real <Term k="code">code</Term> from the <Term k="repository">repository</Term> on a page, the template every <Term k="function">function</Term>'s entry follows, and how to explain a technical word.
+
+Every example here uses one small function: `cic_event_slug` in `careers-industry-core/inc/events/rules.php`. It turns an [event](/domain-words/#event)'s title and date into the last part of the event's <Term k="url">web address</Term>, its <Term k="slug">slug</Term>.
+
+## Where the code comes from
+
+You never paste code into a page. The components read it from the repository each time the site is <Term k="build">built</Term>, so a page always shows the code as it is today.
+
+They find a function through the source index, a list the build makes of every <Term k="file">file</Term> and function. A function is named by its file and its name, like `careers-industry-core/inc/events/rules.php` and `cic_event_slug`. To see every name the index knows, run the <Term k="command">command</Term> `npm run index` in the `docs/site` <Term k="folder">folder</Term> and open `src/generated/source-index.json`.
+
+If a function is renamed or removed, the build stops and tells you which one is missing:
+
+```text
+careers-industry-core/inc/events/rules.php#cic_event_slug is not in the source index (renamed or removed?)
+```
+
+## Code: show some code
+
+`<Code>` shows a function, or a whole file if you leave out `name`. The line numbers are the file's own, so a reader can find the same lines in their editor. Once the file has its own page under Codebase, the file name above the code links to that page.
+
+```mdx
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" />
+```
+
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" />
+
+Use `<Code>` when you want the reader to see the code but not go through it line by line.
+
+## Walkthrough and Step: go through code one step at a time
+
+`<Walkthrough>` shows the same code with numbered steps under it. Each `<Step>` explains a few lines. When the reader chooses a step, by clicking it, by pressing Enter or Space on it, or with the Next and Back buttons, those lines light up in the code.
+
+The `lines` on a step count from 1 at the function's first line, not from the top of the file. Use one number for one line (`lines="2"`) or a range (`lines="3-4"`). The button on each step shows the file's real line numbers for you.
+
+```mdx
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, and the three things it needs: the title, the start time and the time zone.</Step>
+  <Step lines="2">Turns the title into lowercase letters, numbers and hyphens.</Step>
+  <Step lines="3-4">Adds the date to the end and hands back the result.</Step>
+</Walkthrough>
+```
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, and the three things it needs: the title, the start time and the time zone.</Step>
+  <Step lines="2">Turns the title into lowercase letters, numbers and hyphens.</Step>
+  <Step lines="3-4">Adds the date to the end and hands back the result.</Step>
+</Walkthrough>
+
+A few rules keep walkthroughs useful:
+
+- Put the steps in the order the code runs, and cover every line once.
+- Keep each step to one idea. If a step needs three sentences, split its lines into two steps.
+- If the function gets shorter and a step now points past its end, the build stops and names the step, so you can fix it:
+
+```text
+Walkthrough careers-industry-core/inc/events/rules.php#cic_event_slug: step "3-9" is outside the function's 4 lines
+```
+
+## Function: one function's entry
+
+Each function the site explains gets one `<Function>` entry. It gives the function a heading with its name and a link you can share. The link ends in `#fn-` and the name, so this one is `#fn-cic_event_slug`. In a name, a `.` becomes `-` and `::` becomes `--`.
+
+`<Function>` needs three things, written exactly like this, because the coverage check reads them:
+
+- `file`: the file's path from the top of the repository.
+- `name`: the function's name in the source index.
+- `hash`: a short code made from the function's lines, called a <Term k="hash">hash</Term>. Copy it from the function's line in `src/generated/source-index.json`. When someone changes the function, its hash changes, and the coverage check tells you the entry needs another look. Read the entry again, update it, then copy the new hash.
+
+### The template
+
+Copy this into a page and fill in each part. Keep the parts in this order, and keep their labels, so every entry reads the same way.
+
+```mdx
+<Function file="path/to/the/file.php" name="the_function" hash="0123456789">
+<Summary>One or two sentences: what the function does, in everyday words.</Summary>
+
+**When it runs.** What makes this function run: a page loading, a button, another function.
+
+**What goes in / what comes out.** Each thing it is given, and what it hands back.
+
+<Walkthrough file="path/to/the/file.php" name="the_function">
+  <Step lines="1">What the first line does.</Step>
+</Walkthrough>
+
+**If you changed this.** What would change for the people who use the site, and what to check.
+
+**Related.** Links to the functions it uses and the ones that use it.
+</Function>
+```
+
+Leave an empty line after `<Summary>…</Summary>` and around each labeled paragraph. Without it the paragraphs run together.
+
+### The template, filled in
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" hash="835ca16d64">
+<Summary>Makes the last part of an event's web address from its title and its start date, like `resume-clinic-2027-02-09`.</Summary>
+
+**When it runs.** Each time a Published event is saved in <Term k="wordpress">WordPress</Term>, and when an event becomes Published, `cic_event_upkeep_slug` asks this function what the event's address should be.
+
+**What goes in / what comes out.** It is given three <Term k="argument">arguments</Term>: the event's title, its start time (as a <Term k="timestamp">number of seconds</Term>), and the <Term k="time-zone">time zone</Term> to read that time in, which is Chicago. Its <Term k="return-value">return value</Term> is the address as text, a <Term k="string">string</Term>: only lowercase letters, numbers and hyphens, then the date.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, the three things it is given, and `: string`, which says it hands back text.</Step>
+  <Step lines="2">Read this line from the inside out. WordPress's `sanitize_title` turns the title into a lowercase address, which can still hold underscores and `%` codes for letters of other scripts (like `%e4`). The inner `preg_replace` deletes every `%` code. The outer `preg_replace` turns each run of anything that isn't `a`–`z` or `0`–`9` into one hyphen. Last, `trim` cuts any hyphens off both ends. The result is kept in `$base`.</Step>
+  <Step lines="3-4">If nothing is left (a title like `!!!`), it uses `event` instead. Then it adds a hyphen and the start date in Chicago, and hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** Published events would get a new address too, not only new events: the next time one is saved, `cic_event_upkeep_slug` works out its address again with your changed function. The address it had is kept in the <Term k="post-meta">post meta</Term> `cic_ev_old_slugs`, so links people have saved still arrive at the event. The checks in `dev/checks.php` <Term k="test">test</Term> this function with a few titles: run them after any change.
+
+**Related.** `cic_event_upkeep_slug` in `careers-industry-core/inc/events/store.php` is the only place the plugin uses it. The checks in `dev/checks.php` also call it.
+</Function>
+
+## Summary
+
+`<Summary>` is the lead paragraph at the top of a `<Function>` entry. It sets the text a little larger, so a reader skimming the page can find what each function does. Use it once per entry, as the first thing inside `<Function>`.
+
+## Glossary
+
+Many readers have never coded before, so every technical word is explained where it appears. The explanations live in one place, the [glossary](/glossary/), and pages point to them with `<Term>`.
+
+### Term: explain a technical word
+
+Wrap a technical word in `<Term>` the first time it appears on a page. Do it once per page, at the first use, not every time. `k` is the word's key in the glossary, and the text inside is what the reader sees, so it can be a plural or another form of the word.
+
+```mdx
+import Term from '../../../components/Term.astro';
+
+WordPress runs your code at a <Term k="hook">hook</Term>.
+```
+
+WordPress runs your code at a <Term k="hook">hook</Term>.
+
+The word gets a dotted underline. Pointing at it, or moving to it with Tab, shows the entry's short meaning, and Escape hides it again. Choosing it opens the word's entry on the Glossary page.
+
+If the key isn't in the glossary, the build stops and names the key and the page:
+
+```text
+Unknown glossary term "hok" (on page /contributing/coverage/)
+```
+
+Words about the careers office itself, like Event, Member or Partner Organization, are not glossary words. Link them to the [Domain words](/domain-words/) page instead, which defines them (see the next section).
+
+### Add a glossary entry
+
+Every entry is in `docs/site/src/data/glossary.json`, under its key:
+
+```json
+"hook": {
+  "term": "hook",
+  "short": "A named moment in WordPress where your own code can join in.",
+  "long": "WordPress runs its own code in a fixed order ... There are two kinds: [[action|actions]] and [[filter|filters]].",
+  "see": ["action", "filter"]
+}
+```
+
+- **The key** is the word in lowercase, with hyphens between words, like `post-meta`. It is also the end of the entry's link: `/glossary/#post-meta`.
+- **`term`** is the word as it appears in the middle of a sentence: lowercase, unless it is a name like `WordPress` or `CSS`.
+- **`short`** is one sentence, shown in the tooltip. A reader who knows no other entry must be able to understand it.
+- **`long`** is one paragraph for the Glossary page. Write `[[key]]` to link another entry by its term, or `[[key|other words]]` to link it with other words. Put code in backticks.
+- **`see`** lists the keys of related entries.
+
+Keep each definition true in general, and add one example from this repository where it helps. If it says what the repository does, check the code first. Then run `npm run test`: it fails if a `[[key]]` or a `see` key has no entry.
+
+## Domain words
+
+The careers office's own words (Event, Member, Partner Organization, Published, Series…) are defined in the repository's `CONTEXT.md`. The [Domain words](/domain-words/) page shows them. It is made from `CONTEXT.md` each time the site is built, so never copy a definition into a page: change `CONTEXT.md`, and the page follows.
+
+### Link a domain word
+
+Link a domain word the first time it appears on each page, with an ordinary Markdown link to its heading on the Domain words page:
+
+```mdx
+Staff create an [Event](/domain-words/#event) for each date.
+Each [Partner Organization](/domain-words/#partner-organization) has [Members](/domain-words/#member).
+```
+
+Staff create an [Event](/domain-words/#event) for each date.
+Each [Partner Organization](/domain-words/#partner-organization) has [Members](/domain-words/#member).
+
+- The part after `#` is the word's anchor: the word as `CONTEXT.md` writes it, in lowercase, with spaces as dashes and most punctuation dropped (`Site calendar` is `#site-calendar`, `No-show` is `#no-show`). It is the same for every form of the word, so `[Events]` and `[Review Sessions]` link to `#event` and `#review-session`.
+- The link text can be any form of the word: plural, singular, or lowercase in the middle of a sentence.
+- If the anchor isn't a word on the page, the build stops and names the page and the link, because the links checker (`starlight-links-validator`) checks anchors too. When a word is renamed in `CONTEXT.md`, the build lists every link to fix.
+- To point at the whole list rather than one word, link to `/domain-words/`.
+
+### How the page is made
+
+`src/lib/domain-words.mjs` reads `CONTEXT.md`: each `## ` heading is a section, and each word is written `**Word**:`, then its definition, then an optional `_Avoid_:` line. The page shows each section and each word as a heading, with the definition and, under it, "Words we avoid for this". The list under `## Distinctions` is shown as a list, with each bold word linked to its heading. The title and the paragraph before the first section are left out.
+
+If `CONTEXT.md` has something the reader doesn't understand (a word with no definition, a word without its colon, an unknown `_Field_:` line, text after `_Avoid_:`, a word defined twice), the build stops and names the line, so no word is left out without anyone noticing. `npm run dev` watches `CONTEXT.md` and remakes the page when it changes.
+
+## RepoTree: the top of the repository
+
+`<RepoTree>` shows the folders and files at the top of the repository, read from the source index when the site is built. Each folder shows how many files of the codebase it holds. It never shows `docs/`, the lockfiles or anything else the index leaves out.
+
+`notes` adds a few words to an entry, by its name. A note for a name that isn't at the top of the repository stops the build, so a folder that is renamed or removed can't keep a description it no longer deserves:
+
+```text
+RepoTree: "tool" is not at the top of the repository (on page /contributing/components/)
+```
+
+```mdx
+<RepoTree notes={{ 'careers-industry': 'The theme.', 'careers-industry-core': 'The plugin.' }} />
+```
+
+<RepoTree notes={{ 'careers-industry': 'The theme.', 'careers-industry-core': 'The plugin.' }} />
+
+## Sandbox: let the reader try code
+
+`<Sandbox>` shows editable panes for the <Term k="html">HTML</Term>, <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> you give it, and a preview that rebuilds 300 milliseconds after the reader stops typing. A pane appears only if you give it text. Reset puts every pane back to its starting text.
+
+The preview runs in its own frame that has no way to reach the rest of the page, so whatever the reader types cannot harm the site. The panes are plain text boxes: Tab indents, and Escape then Tab moves on to the next control.
+
+In <Term k="mdx">MDX</Term>, pass the text as a <Term k="template-literal">template literal</Term>, so the quotes and line breaks need no care:
+
+```mdx
+<Sandbox
+  html={`<h1>Hello</h1>\n<button class="chip">Hi</button>`}
+  css={`h1 { color: rebeccapurple; }`}
+  js={`document.querySelector('.chip').onclick = () => document.body.append(' Hi!');`}
+  height="10rem"
+/>
+```
+
+To start the CSS pane with a rule from the <Term k="repository">repository</Term>, give a `from` <Term k="file">file</Term> and the rule's <Term k="selector">selector</Term> as `css-rule`. The pane then holds that rule's real text, and anything you pass in `css` comes after it. The build finds the first rule whose selector is exactly the one you give, and stops if the file has none:
+
+```text
+Sandbox: careers-industry/assets/css/site.css has no rule with the selector ".chipp" (on page /contributing/components/)
+```
+
+```mdx
+<Sandbox from="careers-industry/assets/css/site.css" css-rule=".chip" html={`<button class="chip">Hi</button>`} />
+```
+
+To use the theme's own values instead of typing them, import `tokenRule` and `cssRule` from `src/lib/real-css.mjs`. `tokenRule(['--ink', '--paper'])` makes a `:root` rule holding those <Term k="design-token">design tokens</Term> with their values from `careers-industry/assets/css/tokens.css`, and `cssRule(file, selector)` gives any other real rule's text. Both are read when the site is built, and a name that isn't there stops the build. [What code is](/learn/00-foundations/04-what-is-code/) uses both.
+
+Try it. Change `border-radius` or the colors, then press Reset.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".chip"
+  html={`<h1>Chips</h1>\n<button class="chip">Resumes</button>\n<button class="chip" aria-pressed="true">Events</button>`}
+  css={`/* The real rule uses these values from the theme. */\n:root { --touch: 44px; --radius-pill: 999px; --ink: #13294b; --paper: #f8f6f2; --card: #fff; --sans: system-ui, sans-serif; }`}
+  js={`document.querySelectorAll('.chip').forEach((chip) => {\n  chip.addEventListener('click', () => chip.toggleAttribute('aria-pressed'));\n});`}
+/>
+
+## Flow and Stage: follow a request step by step
+
+`<Flow>` shows a journey as boxes joined by arrows, one `<Stage>` per box. Next and Back light one box at a time, and under the boxes the reader sees only the text of the lit stage. Without scripts, every stage's text is shown. A <Term k="screen-reader">screen reader</Term> hears "Stage 2 of 4" each time the stage changes.
+
+`who` says which part of the system acts in that stage: `browser`, `server`, `wordpress`, `plugin`, `theme` or `database`. Each has its own color and shape, and its name is always printed in the box, so color is never the only clue.
+
+```mdx
+<Flow title="A visit to the events page">
+  <Stage label="Ask" who="browser">The <Term k="browser">browser</Term> asks for the page.</Stage>
+  <Stage label="Look up" who="wordpress">WordPress looks up which page the address means.</Stage>
+</Flow>
+```
+
+<Flow title="A visit to the events page">
+  <Stage label="Ask" who="browser">You type the events page's <Term k="url">web address</Term>, and the <Term k="browser">browser</Term> sends a <Term k="request">request</Term> to the <Term k="server">server</Term>.</Stage>
+  <Stage label="Look up" who="wordpress">The server runs <Term k="wordpress">WordPress</Term>, which looks up which page the address means.</Stage>
+  <Stage label="Fetch" who="database">The events are read from the <Term k="database">database</Term>, where WordPress keeps all of its content.</Stage>
+  <Stage label="Show" who="theme">The <Term k="theme">theme</Term> turns the events into a page, and the browser draws it.</Stage>
+</Flow>
+
+## Quiz and Choice: check what the reader took in
+
+`<Quiz>` asks one question. Each `<Choice>` is an answer: mark the right one with `correct`, and put the explanation in `<span slot="why">`. When the reader chooses an answer, it is marked "Correct" or "Not quite" in words and color, and its explanation appears. The reader can then try another answer. Put one question in each `<Quiz>`; a page can hold several.
+
+```mdx
+<Quiz question="Which one runs in the reader's browser?">
+  <Choice>PHP<span slot="why">PHP runs on the server.</span></Choice>
+  <Choice correct>JavaScript<span slot="why">Yes: the browser runs it after the page arrives.</span></Choice>
+</Quiz>
+```
+
+The next question is about <Term k="php">PHP</Term>.
+
+<Quiz question="Where does PHP code run?">
+  <Choice>In the reader's browser<span slot="why">The browser runs JavaScript. PHP never reaches it: only the page PHP builds does.</span></Choice>
+  <Choice correct>On the server<span slot="why">The server runs the PHP and sends the finished page to the browser.</span></Choice>
+  <Choice>Inside the database<span slot="why">The database only stores and returns information. It does not run the site's code.</span></Choice>
+</Quiz>
+
+<Quiz question="What does CSS control?">
+  <Choice correct>How a page looks<span slot="why">Colors, sizes and spacing are CSS.</span></Choice>
+  <Choice>Where the events are stored<span slot="why">Storing is the database's job.</span></Choice>
+</Quiz>
+
+## Playground: run the real site in the reader's browser
+
+`<Playground>` lets the reader try the real <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term>, not a picture of them. It uses [WordPress Playground](https://wordpress.org/playground/), which runs WordPress in the browser with <Term k="webassembly">WebAssembly</Term>. The site runs on the reader's own computer, starts empty each time, and forgets everything when the page is closed.
+
+Nothing loads until the reader presses "Start the real site in your browser". Then the box downloads a <Term k="zip">zip file</Term> of the theme and one of the plugin from this site, starts Playground, installs both, and opens the page you name in `land`. Starting can take a minute.
+
+```mdx
+<Playground land="/events/" caption="The Events page, with three made-up Events." />
+```
+
+- **`land`** is the address of the page to open, starting with `/`, like `/events/`. It is `/` if you leave it out. Anything else stops the build.
+- **`caption`** is optional text shown under the box, before the sentence that says the site runs only in the reader's browser. That sentence is always there.
+
+The zips come from `docs/site/scripts/build-zips.sh`, which runs before every build. It packs only the files <Term k="git">Git</Term> tracks, so the theme uses its readable source files rather than shortened copies. The script also copies `docs/site/playground/seed.php`, which sets the site up the way the end-to-end tests do: the address style, the Chicago time zone, the theme's pages, then the plugin. It then makes three Events: one coming up with sign-up open, one that has passed, and one that was cancelled.
+
+If the site can't start, the box says why and points the reader back to the page:
+
+```text
+The live site couldn't start here (it couldn't be downloaded). Everything it would show is explained in the pages above.
+```
+
+The reason is "it couldn't be downloaded" when a zip is missing, and "Playground is unreachable" when playground.wordpress.net doesn't answer. Write the page around it so a reader who can't start it still learns everything.
+
+Try it. Press the button, wait for the Events page, and find the three Events.
+
+<Playground land="/events/" caption="The Events page, with three made-up Events." />

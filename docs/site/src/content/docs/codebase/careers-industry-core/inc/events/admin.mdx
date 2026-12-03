@@ -1,0 +1,345 @@
+---
+title: admin.php
+description: The staff side of Events. The Details box on an Event's editing screen and its save, the All events list, and the Cancel, Restore and Delete permanently screens.
+source: careers-industry-core/inc/events/admin.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is what staff see when they look after [Events](/domain-words/#event) in the <Term k="dashboard">dashboard</Term>:
+
+- The **Details box**, a <Term k="meta-box">meta box</Term> on an Event's editing screen. Staff fill in the date, times, place, description, [Event Type](/domain-words/#event-type), audience, sign-up and booking there. Its save, [`cic_event_apply`](#fn-cic_event_apply), checks the facts and refuses a save that would break something, like turning sign-up off while people are signed up.
+- The **All events** list, under Events › All events, with tabs for Upcoming, Past, Drafts, Cancelled and All.
+- The **confirmation screens** for Cancel and Delete permanently, and the buttons that send Cancel, Restore and Delete permanently.
+
+What those buttons do to an Event lives in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/). This file shows them and passes on what staff chose.
+
+## Where it fits
+
+- The Details box reads an Event with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and saves it with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts). [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) in `rules.php` checks what was typed.
+- The save asks [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) whether booking may change, and keeps the Event's [Review Event](/domain-words/#review-event) in step. It hands the sign-ups and emails to [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
+- [`series.php`](/codebase/careers-industry-core/inc/events/series/) adds the Duplicate button and the Series row to the box and the list.
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_events_admin_page`](#fn-cic_events_admin_page) on the Events page as its All events tab.
+- [`cic_event_flash`](#fn-cic_event_flash) and [`cic_event_flash_show`](#fn-cic_event_flash_show) carry a short message to the next screen. `lifecycle.php` and `series.php` use them too.
+
+## Before reading this
+
+Read [`store.php`](/codebase/careers-industry-core/inc/events/store/) for an Event's facts and [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) for Cancel and Restore. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What is WordPress](/learn/00-foundations/06-what-is-wordpress/) shows the dashboard.
+
+## What runs when the file loads
+
+Ten <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wordpress">WordPress</Term>'s <Term k="hook">hooks</Term>:
+
+- **At the <Term k="action">action</Term> `add_meta_boxes_ci_event`**, when an Event's editing screen is built, WordPress's `add_meta_box` adds the box `cic_event_details`, titled Details, drawn by [`cic_event_details_box`](#fn-cic_event_details_box), high in the main column.
+- **At the action `save_post_ci_event`**, each time an Event is saved, it saves the Details box. It does nothing for an automatic save, for a saved earlier version of the Event (a revision), or for a save that didn't send the box. The <Term k="block-editor">block editor</Term> saves an Event twice, first the post through the <Term k="rest-api">REST API</Term> and then the boxes, and only the second carries the box. It checks the box's <Term k="nonce">nonce</Term> with `wp_verify_nonce` and that the person may manage the site (`current_user_can( 'manage_options' )`). Then it hands the box's fields, `$_POST['cic_ev']`, to [`cic_event_apply`](#fn-cic_event_apply).
+- **At the action `rest_api_init`**, WordPress's `register_rest_field` adds `cic_refused` to an Event as the REST API gives it: the message the last save refused with. It is read-only, and only staff editing the Event see it (the `edit` context).
+- **At the action `enqueue_block_editor_assets`**, on an Event's editing screen, it adds a short <Term k="javascript">JavaScript</Term> program to the block editor. The block editor saves the box in the background and never reloads, so a refused save would still say "Published". The program shows the refusal as an error notice when the Event opens. Each time the box's save ends, it reads the Event again, puts its real state and address into the editor, points the notice's View link at that address, and shows or clears the refusal. A refusal also removes the editor's own "Published" or "Updated" notice.
+- **At the action `admin_init`**, early on each dashboard page, it sends staff who can manage the site (`manage_options`), on an ordinary page load rather than a background (AJAX) request, from WordPress's own Events list (`edit.php?post_type=ci_event`) on to All events with a <Term k="redirect">redirect</Term>. The Trash list is let through, so staff can restore from it. When the block editor's Move to trash comes back here but the Event was kept, it first leaves a message saying why ([`cic_event_leave_refusal`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal)).
+- **At the action `admin_footer`**, at the bottom of each dashboard page, it prints the hidden Restore <Term k="form">form</Term> when the Details box asked for one. The box sits inside the editor's own form, and a form can't hold another form.
+- **At the action `admin_notices`**, on WordPress's Trash list for Events, it shows the waiting message with [`cic_event_flash_show`](#fn-cic_event_flash_show).
+- **At the actions `admin_post_cic_event_cancel`, `admin_post_cic_event_restore` and `admin_post_cic_event_delete`**, which WordPress runs when a form is sent to `admin-post.php` with that `action`, it does what the button says. Each accepts only a POST (a form being sent, never a link being opened) and answers anything else with "405, not allowed". It checks the form's nonce with `check_admin_referer` and that the person may manage the site. Then:
+  - Cancel calls [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel), leaves a message saying how many people are emailed, and goes to the Cancelled tab.
+  - Restore calls [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore) and goes back to All events.
+  - Delete permanently checks the Event is in the Trash, counts what goes with it, allows the delete with [`cic_event_delete_allowed`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_allowed), deletes it with WordPress's `wp_delete_post`, and goes back to the Trash list with a message.
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_preset" hash="4b6adc2760">
+<Summary>Fills in a new Event's Details box ahead of time when staff came from Add a Review Event: a Portfolio Reviews Event with booking on and sign-up off.</Summary>
+
+**When it runs.** Only inside [`cic_event_details_box`](#fn-cic_event_details_box), each time the box is drawn. The button Add a Review Event, on the staff list of Review Events (`careers-industry-core/inc/reviews/admin.php`), opens a new Event with `?cic_new=review` on its address.
+
+**What goes in / what comes out.** The Event's facts, the preset from the address, and the Event's <Term k="post-status">post status</Term>. It hands back the facts, changed or not.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_preset">
+  <Step lines="1-4">Any preset but `review`, or any Event that isn't brand new, gets its facts back unchanged. A brand-new Event's status is `auto-draft`: WordPress makes one the moment the editing screen opens.</Step>
+  <Step lines="5-13">`array_merge` lays three facts over the rest: the Event Type `reviews`, booking on, sign-up off. Nothing is saved: the form shows them until staff save.</Step>
+</Walkthrough>
+
+**If you changed this.** Add a Review Event would open an ordinary empty Event, or the preset could reach Events that already exist. `dev/checks.php` checks both cases, and the end-to-end test `35-review-events-on-events` follows the button.
+
+**Related.** Called by [`cic_event_details_box`](#fn-cic_event_details_box).
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_details_box" hash="29dc6c33cc">
+<Summary>Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, and the form fields for its facts.</Summary>
+
+**When it runs.** WordPress calls it to draw the box, because the `add_meta_boxes_ci_event` action above named it in `add_meta_box`. That happens each time an Event's editing screen opens.
+
+**What goes in / what comes out.** The Event's <Term k="post">post</Term>. It hands back nothing: it prints <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_details_box">
+  <Step lines="1-2">The Event's facts, with [`cic_event_preset`](#fn-cic_event_preset) applied. `sanitize_key` and `wp_unslash` make the address's `cic_new` safe to compare.</Step>
+  <Step lines="3-6">The Chicago time zone, the Event's state from [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) ([Draft](/domain-words/#draft), [Published](/domain-words/#published), [Past](/domain-words/#past) or [Cancelled](/domain-words/#cancelled)), the date and time fields from [`cic_event_form_values`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_form_values), and what was typed into a refused save (the <Term k="post-meta">post meta</Term> `_cic_ev_refused_in`).</Step>
+  <Step lines="7-11">If a save was refused, [`cic_event_form_typed`](#fn-cic_event_form_typed) fills the form with what was typed, so staff can correct it rather than type it all again.</Step>
+  <Step lines="12-14">`wp_nonce_field` adds the box's hidden nonce, which the save checks. Then a link back to All events, and any message waiting for this Event, from Duplicate or Unlink.</Step>
+  <Step lines="15-18">The message the last save refused with, `_cic_ev_refused`, in a red notice. `esc_html` <Term k="escape">escapes</Term> it, as every value printed here is escaped.</Step>
+  <Step lines="19-25">For a Published Event, a note on who is told when the date or place changes: from [`cic_event_change_notice_rev`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_change_notice_rev) when it has a Review Event, else from [`cic_event_change_notice`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_change_notice).</Step>
+  <Step lines="26-38">For a Cancelled Event, when it was cancelled and who was emailed. If [`cic_event_can_restore`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_can_restore) allows it, a Restore button: it sets `$GLOBALS['cic_event_restore_form']` so the `admin_footer` action prints its form, and the button's `form` <Term k="attribute">attribute</Term> names that form. Otherwise it says why it can't be restored. A Published Event gets a link to its Cancel confirmation instead.</Step>
+  <Step lines="39">[`cic_event_series_box`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_box) adds the Duplicate button.</Step>
+  <Step lines="40-49">A table of fields, each named `cic_ev[…]` so the save finds them together: date and end date, from and to with All day, place, description, and the Event Type from [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages). `selected` and `checked` are WordPress's way to mark the choice already made.</Step>
+  <Step lines="50-58">The audience: students and partners, students, or partners.</Step>
+  <Step lines="59-67">Sign-up and its limit, and booking. With booking on, a Published Event links to its Review Event's Reviewers, Slots and settings. A Draft says to publish first, because it has no Review Event yet.</Step>
+  <Step lines="68-71">The outside link and its label, the Series row from `cic_event_series_box`, and the end of the table.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different box. A field renamed here would need the same name in [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean), or its value would be lost on save. `dev/checks.php` checks that the box fills from a refused save and shows the Series row, and the end-to-end tests `33-site-events` to `36-series-and-site-calendar` fill it in.
+
+**Related.** Uses [`cic_event_preset`](#fn-cic_event_preset), [`cic_event_form_typed`](#fn-cic_event_form_typed) and [`cic_event_flash_show`](#fn-cic_event_flash_show). Its fields are saved by [`cic_event_apply`](#fn-cic_event_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_form_typed" hash="804e0a2f02">
+<Summary>Works out what the Details box shows after a refused save: what was typed, laid over the facts as saved.</Summary>
+
+**When it runs.** Only inside [`cic_event_details_box`](#fn-cic_event_details_box), when `_cic_ev_refused_in` holds what was typed. A copy from Duplicate is shown this way too, with its time of day ([`cic_event_duplicate_form`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_form)).
+
+**What goes in / what comes out.** The facts and the typed fields, as <Term k="string">strings</Term>. A box left unticked isn't sent at all. It hands back `facts` for the box to read and `values`, the date and time fields.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_form_typed">
+  <Step lines="1-3">Two small helpers. `$s` reads one field as a string, or `''` when it is missing or not text. `$on` says whether a box was ticked: present and not `0`.</Step>
+  <Step lines="4-9">The ticked boxes, and the limit as a whole number no lower than 0.</Step>
+  <Step lines="10-12">The text fields as typed.</Step>
+  <Step lines="13-22">`$out + $facts` keeps what was typed and fills the rest from the saved facts. The date and time fields go back as typed, even when they made no sense: that is what staff need to correct.</Step>
+</Walkthrough>
+
+**If you changed this.** After a refused save, staff could lose what they typed, or see boxes ticked that they had unticked. `dev/checks.php` checks ticked and unticked boxes, the booking box and a Duplicate's form.
+
+**Related.** Called by [`cic_event_details_box`](#fn-cic_event_details_box). Reads what [`cic_event_apply`](#fn-cic_event_apply) keeps.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_apply" hash="fe968d93c6">
+<Summary>Saves an Event's Details. It checks every rule first, and on a refusal keeps the facts the Event had. On success it saves, moves the sign-ups and sends the change emails, and keeps the Review Event in step.</Summary>
+
+**When it runs.** In the `save_post_ci_event` action above, each time staff save the Details box. And in the end-to-end tests' helper that makes and changes Events, in `tests/e2e/mu-plugins/ci-e2e.php`, so the tests save the way staff do.
+
+**What goes in / what comes out.** The Event's ID and the box's fields as strings (`date`, `end_date`, `from`, `to`, `allday`, `loc`, `desc`, `type`, `aud`, `signup`, `cap`, `link`, `link_label`, `booking`). It hands back `true`, or a `WP_Error`, WordPress's way of handing back a problem with its message. Unless it stopped at once for a post that isn't an Event, it updates `_cic_ev_refused` and `_cic_ev_refused_in`, so the box and the block editor can show what happened.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_apply">
+  <Step lines="1-5">WordPress's `get_post` loads the post. If there is none, or it isn't an Event, the save stops.</Step>
+  <Step lines="6">`array_map` makes every field a string, so nothing odd reaches the rules.</Step>
+  <Step lines="7-11">It reads the Event as it was, before anything changes. `_cic_ev_first` is set from the moment an Event is published until a save of its facts goes through. So `$first` means "this is its first publish", and `$old_state` counts it as a Draft. `$publishing` means the Event is Published or scheduled.</Step>
+  <Step lines="12-22">A Draft may have no date yet. Then [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) is handed a stand-in all-day date, 1 January 2000, so it checks every other field, and the date is cleared again below. A Published Event must have a date, so it gets the fields as typed.</Step>
+  <Step lines="23-28">`$live` counts the people signed up, when asked (it is a small anonymous function, so the count runs only when it is called). Then the Event's Review Event from [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev), and its Reviewers and Review Sessions from [`cic_event_rev_counts`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts).</Step>
+  <Step lines="29-39">[`cic_event_booking_refusal`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_booking_refusal) says whether booking or the Event Type may change. People signed up are counted only when booking is being turned on. A refusal becomes a `WP_Error`, so the steps below skip.</Step>
+  <Step lines="40-42">Sign-up can't be turned off while people are signed up.</Step>
+  <Step lines="43-49">A Past Event given a date still to come asks [`cic_event_redate_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_redate_refusal), which counts its sign-ups and its Review Event's people.</Step>
+  <Step lines="50-55">With booking turned off, [`cic_event_rev_drop`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_drop) deletes the Review Event when nothing is attached, or refuses.</Step>
+  <Step lines="56-67">A refusal. [`cic_event_refusal`](#fn-cic_event_refusal) decides what happens. A first publish or a scheduled Event goes back to Draft: `$wpdb->update` writes the status straight into the posts <Term k="table">table</Term>, so the `save_post` action isn't started a second time, `clean_post_cache` throws away WordPress's saved copy of the post, and `_cic_ev_first` is deleted, since the Event is no longer on its first publish. Otherwise the Event keeps the facts it had, and [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) keeps its address matched to its title, which the block editor saved first.</Step>
+  <Step lines="68-82">Success. A dateless Draft's date is cleared again, keeping whether All day was ticked. [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts) saves, the address follows, and `_cic_ev_first` goes. [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) moves the sign-ups and sends the change emails. A number below 0 means it couldn't, and [`cic_event_moved_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_moved_says) says what to do. [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure) gives a Published Event with booking its Review Event.</Step>
+  <Step lines="83-85">Every Event gets its sign-up key, `cic_ev_key`, if it has none yet.</Step>
+  <Step lines="86-100">What to remember. A refusal saves its message and the typed fields (`wp_slash` protects them, because WordPress removes one layer of backslashes when saving post meta). If the same save also tried to take the Event out of Published and the `wp_insert_post_data` filter in `lifecycle.php` refused that, [`cic_event_held`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_held) has its sentence: then the Details went through but the move didn't, and that message is kept. Otherwise both are cleared, except that a dateless Draft with times typed keeps them in the form, the way a copy from Duplicate does.</Step>
+  <Step lines="101-103">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists of Events and the Site calendar, so the site shows the change. It hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Event save goes through here. A rule moved below the save would let a bad save through. A refusal that didn't go back to Draft would leave a first publish Published with no date. `dev/checks.php` checks the order of the refusals, the booking refusal and the counts it uses. The end-to-end tests' Event helper saves through it, so every test that makes an Event through that helper does too.
+
+**Related.** Uses [`cic_event_refusal`](#fn-cic_event_refusal) and the files named in the steps. Its result is shown by [`cic_event_details_box`](#fn-cic_event_details_box) and the block editor program above.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_refusal" hash="138db71349">
+<Summary>Decides what a refused save does to an Event: a first publish or a scheduled Event goes back to Draft, and any other Event keeps the facts it had. It also writes the message staff see.</Summary>
+
+**When it runs.** Only inside [`cic_event_apply`](#fn-cic_event_apply), when a save is refused.
+
+**What goes in / what comes out.** The Event's post status as the save found it, whether this is its first publish, and why it was refused. It hands back `draft` (true to put it back to Draft) and `message`.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_refusal">
+  <Step lines="1-7">A scheduled Event (`future`) or a first publish goes back to Draft: "This Event was not published:" and why.</Step>
+  <Step lines="8-12">Any other stays as it is: "The Details were not saved:" and why. A Published one adds that it is still Published with the details it had, so staff know the public page didn't change.</Step>
+</Walkthrough>
+
+**If you changed this.** A Published Event that people have signed up for could vanish from the site because one save was refused. `dev/checks.php` checks the first publish, the scheduled, the kept and the Draft cases.
+
+**Related.** Called by [`cic_event_apply`](#fn-cic_event_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_signup_cell" hash="f45baf5dbc">
+<Summary>Writes an Event's Sign-ups cell on All events: "3 / 10" with a limit, "3" without, ", +2 waiting" when some wait, and a dash when sign-up is off.</Summary>
+
+**When it runs.** In [`cic_events_admin_page`](#fn-cic_events_admin_page), for each Event with sign-up on and a date.
+
+**What goes in / what comes out.** The counts from `cic_signup_counts` (in `careers-industry-core/inc/accounts/signups.php`), the limit, and whether sign-up is on. It hands back the cell's text.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_signup_cell">
+  <Step lines="1-4">Sign-up off is a dash.</Step>
+  <Step lines="5-8">The confirmed count, then `/` and the limit when there is one, then the waiting count when it is above 0. `? :` chooses between two pieces of text.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the list differently. `dev/checks.php` checks each form of the cell.
+
+**Related.** [`cic_event_booking_cell`](#fn-cic_event_booking_cell) is the cell for an Event with booking.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_booking_cell" hash="f15c4ce18f">
+<Summary>Writes the Sign-ups cell of an Event with booking: "Booking: 3 Reviewers, 5 booked".</Summary>
+
+**When it runs.** In [`cic_events_admin_page`](#fn-cic_events_admin_page), for each Event that has a Review Event. Its numbers come from `cic_rev_stats` in `careers-industry-core/inc/reviews/admin.php`: approved Reviewers and booked Review Sessions.
+
+**What goes in / what comes out.** The two counts. It hands back the text.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_booking_cell">
+  <Step lines="1-3">"Reviewer" for one, "Reviewers" otherwise.</Step>
+</Walkthrough>
+
+**If you changed this.** The All events cell would read differently. `dev/checks.php` checks one and several Reviewers, and the end-to-end test `35-review-events-on-events` reads the cell.
+
+**Related.** [`cic_event_signup_cell`](#fn-cic_event_signup_cell) is the cell for ordinary sign-up.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_page_window" hash="cfdbb1e52d">
+<Summary>Works out the paging of All events: which page, how many rows to show, and whether Previous and Next links are needed.</Summary>
+
+**When it runs.** In [`cic_events_admin_page`](#fn-cic_events_admin_page), each time the list is drawn.
+
+**What goes in / what comes out.** The page asked for, how many rows came back, and the rows per page (50). The list asks for one more row than a page holds: if that row comes back, there is a next page. It hands back `page`, `show`, `has_prev` and `has_next`.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_page_window">
+  <Step lines="1-9">The page is at least 1. It shows no more than 50 rows. There is a previous page after the first, and a next page when the extra row came back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could see a Next link that leads to an empty page, or lose one row between pages. `dev/checks.php` checks the first, middle and last pages, exactly 50 rows, and page 0.
+
+**Related.** Called by [`cic_events_admin_page`](#fn-cic_events_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_events_admin_page" hash="549a82092a">
+<Summary>Draws the All events tab: its views, its Event Type filter, a table of Events with their actions, and paging. With `?cancel=` or `?delete=` on its address it draws that confirmation instead.</Summary>
+
+**When it runs.** When staff open Events › All events. `cic_events_hub` in `careers-industry-core/inc/admin-menu.php` lists it as the `events` tab of the Events page.
+
+**What goes in / what comes out.** Nothing goes in; it reads `view`, `type`, `series` and `paged` from the address. It prints the tab and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_events_admin_page">
+  <Step lines="1-9">`?cancel=` draws [`cic_event_cancel_screen`](#fn-cic_event_cancel_screen) and `?delete=` draws [`cic_event_delete_screen`](#fn-cic_event_delete_screen). Either ends here.</Step>
+  <Step lines="10-18">The five views, each with its label and the state it asks for. A view the address names is used only if it is one of them; otherwise Upcoming.</Step>
+  <Step lines="19-23">An Event Type, if it is a real one, and a Series, if it looks like one (`s` and digits, checked by a <Term k="regular-expression">regular expression</Term>).</Step>
+  <Step lines="24-32">The time zone, the time now, and what to ask for.</Step>
+  <Step lines="33-46">[`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query) finds one page of Events, with `peek` asking for one extra. [`cic_event_page_window`](#fn-cic_event_page_window) decides what to show, and `array_slice` drops the extra. `$keep` and `$tab` build the view links so they keep the chosen type and Series.</Step>
+  <Step lines="47-49">Any waiting message from [`cic_event_flash_show`](#fn-cic_event_flash_show), and the Add event button.</Step>
+  <Step lines="50-59">The view links, the one in use marked current. A Trash link with its count appears when anything is in the Trash.</Step>
+  <Step lines="60-72">A small <Term k="form">form</Term> to filter by Event Type. When one Series is shown, a line says so, with a link to show every Event.</Step>
+  <Step lines="73-81">The table's headings, the names of the states, and `$sizes`, which remembers how many Events each Series has, so each is counted once.</Step>
+  <Step lines="82-88">For each Event: its facts, state, and when it is in words from [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when) ("No date yet" without one), its editing link, and its Review Event if it has booking.</Step>
+  <Step lines="89-106">The Sign-ups cell. With a Review Event, [`cic_event_booking_cell`](#fn-cic_event_booking_cell) linking to its Reviewers. With sign-up on and a date, [`cic_event_signup_cell`](#fn-cic_event_signup_cell) linking to the Sign-ups tab for that Event. Otherwise a dash.</Step>
+  <Step lines="107-116">The row's actions: Edit, View when Published, Cancel for a Published Event that hasn't passed, Restore when [`cic_event_can_restore`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_can_restore) allows it ([`cic_event_restore_button`](#fn-cic_event_restore_button)), and Duplicate ([`cic_event_duplicate_button`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_button)).</Step>
+  <Step lines="117-130">The Series cell: from [`cic_event_series_cell`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_cell) and [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members), linking to a list of that Series alone.</Step>
+  <Step lines="131-133">The row, each value escaped. The cells built above were escaped as they were built.</Step>
+  <Step lines="134-137">With no Events, a row that says so with a link to add one.</Step>
+  <Step lines="138-150">Previous and Next buttons, each keeping the view, type and Series.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different list. A row action shown where [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) refuses it would only lead to an error message. `dev/checks.php` checks when Cancel and Restore are offered and that the list includes every Event. The end-to-end tests `34-event-sign-ups` to `36-series-and-site-calendar` use its buttons.
+
+**Related.** Uses the functions named in the steps.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_cancel_screen" hash="b60ae640bd">
+<Summary>Draws the Cancel confirmation: the Event, when it is, how many people cancelling emails, and a button that sends the cancel.</Summary>
+
+**When it runs.** In [`cic_events_admin_page`](#fn-cic_events_admin_page), when the address has `?cancel=` and the Event's ID. The Cancel link on a row and in the Details box lead here.
+
+**What goes in / what comes out.** Nothing goes in. It prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_cancel_screen">
+  <Step lines="1-4">The ID from the address (`absint` keeps only a whole number of 0 or more), the post, and the address of All events.</Step>
+  <Step lines="5-9">No such Event: a message and a link back.</Step>
+  <Step lines="10-15">Its facts, state, title and when it is, as a heading.</Step>
+  <Step lines="16-20">Only a Published Event that hasn't passed can be cancelled. Any other gets a message saying why, and a link back.</Step>
+  <Step lines="21-25">[`cic_event_cancel_sentence`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel_sentence) says how many people are emailed. Then a form posting to `admin-post.php` with `action` `cic_event_cancel`, the Event's ID and a nonce for this Event, and a Keep it link.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would decide with different facts in front of them. The cancel itself is checked again by [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). The end-to-end test `34-event-sign-ups` cancels through this screen, and checks that a cancel sent as a GET, or with another Event's nonce, is refused.
+
+**Related.** The form is handled by the `admin_post_cic_event_cancel` action above.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_delete_screen" hash="7ccfc763dd">
+<Summary>Draws the Delete permanently confirmation for an Event in the Trash: what goes with it, and a button that sends the delete.</Summary>
+
+**When it runs.** In [`cic_events_admin_page`](#fn-cic_events_admin_page), when the address has `?delete=` and the Event's ID. [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) sends staff here from the Trash list's Delete Permanently, for an Event that has sign-up records, or a Review Event with Reviewers or Review Sessions.
+
+**What goes in / what comes out.** Nothing goes in. It prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_delete_screen">
+  <Step lines="1-4">The ID, the post, and the Trash list's address.</Step>
+  <Step lines="5-9">No such Event: a message and a link back.</Step>
+  <Step lines="10-11">The heading.</Step>
+  <Step lines="12-15">Only an Event in the Trash can be deleted permanently.</Step>
+  <Step lines="16-21">[`cic_event_delete_counts`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_counts) counts what goes with it, and [`cic_event_delete_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_says) says so. Then the form, with `action` `cic_event_delete` and its own nonce, and a Keep it link back to the Trash.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could delete records without being told what goes. The end-to-end tests `34-event-sign-ups` and `35-review-events-on-events` delete through this screen.
+
+**Related.** The form is handled by the `admin_post_cic_event_delete` action above.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_restore_fields" hash="4a217ac187">
+<Summary>Writes the hidden fields of a Restore form: the action, the Event's ID and its nonce.</Summary>
+
+**When it runs.** Inside [`cic_event_restore_button`](#fn-cic_event_restore_button), for each row of All events that can be restored, and in the `admin_footer` action above, for the Details box's Restore button.
+
+**What goes in / what comes out.** The Event's ID. It hands back the HTML of three hidden fields.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_restore_fields">
+  <Step lines="1-3">The nonce is made with `wp_create_nonce` and written by hand. `wp_nonce_field` would also give it `id="_wpnonce"`, and the editor's own form and every row repeat that ID, which a page must not do.</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong action or nonce would make Restore fail with WordPress's "link has expired" message. The end-to-end test `34-event-sign-ups` reads the row's Restore nonce and checks that sending it as a GET, not a POST, is refused with 405.
+
+**Related.** Used by [`cic_event_restore_button`](#fn-cic_event_restore_button).
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_restore_button" hash="8be9a01d97">
+<Summary>Writes a Restore button inside a form of its own, posting to `admin-post.php`.</Summary>
+
+**When it runs.** In [`cic_events_admin_page`](#fn-cic_events_admin_page), on the row of each Cancelled Event that can be restored.
+
+**What goes in / what comes out.** The Event's ID and the button's look (`button-link` on the list, so it looks like the other row links). It hands back the form's HTML.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_restore_button">
+  <Step lines="1-3">A form shown inline, the fields from [`cic_event_restore_fields`](#fn-cic_event_restore_fields), and the button.</Step>
+</Walkthrough>
+
+**If you changed this.** The Restore on All events would look or post differently.
+
+**Related.** The form is handled by the `admin_post_cic_event_restore` action above.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_flash" hash="cef4ce8387">
+<Summary>Leaves a short message for the next screen this person opens: what a Cancel, Restore, Delete, Duplicate or Unlink did.</Summary>
+
+**When it runs.** Before each <Term k="redirect">redirect</Term> that ends an action. In this file: the `admin_init` action (a refused trash) and the three `admin_post_` actions. In [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/), when Empty Trash or a bulk delete kept some Events. In [`series.php`](/codebase/careers-industry-core/inc/events/series/), after Duplicate and Unlink.
+
+**What goes in / what comes out.** The message, whether it is good news, and, for a message meant for one Event's Details box, that Event's ID (0 for the next list). It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_flash">
+  <Step lines="1-11">It saves the message as a <Term k="transient">transient</Term> named after the person's user ID, for 5 minutes. Each person has one, so a second message replaces the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could see another person's message, or none after a redirect.
+
+**Related.** [`cic_event_flash_show`](#fn-cic_event_flash_show) shows it.
+</Function>
+
+<Function file="careers-industry-core/inc/events/admin.php" name="cic_event_flash_show" hash="c07a003f65">
+<Summary>Shows the message [`cic_event_flash`](#fn-cic_event_flash) left, once, when it is meant for this screen, then forgets it.</Summary>
+
+**When it runs.** In [`cic_event_details_box`](#fn-cic_event_details_box), for that Event's messages. In [`cic_events_admin_page`](#fn-cic_events_admin_page), for the list's. And in the `admin_notices` action above, on the Trash list.
+
+**What goes in / what comes out.** Whether to show it inside the page (`true`) or as a notice that can be closed at the top, and which Event it must be meant for (0 for the lists). It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_flash_show">
+  <Step lines="1-3">It reads this person's message.</Step>
+  <Step lines="4-8">When there is one meant for this screen, it deletes it, so it shows once, and prints it in green for good news or red otherwise.</Step>
+</Walkthrough>
+
+**If you changed this.** Messages could show twice, or on the wrong screen: a Duplicate's "Give this one its date" on All events instead of on the copy. The end-to-end test `34-event-sign-ups` reads "Restored:" on All events.
+
+**Related.** Shows what [`cic_event_flash`](#fn-cic_event_flash) saved.
+</Function>

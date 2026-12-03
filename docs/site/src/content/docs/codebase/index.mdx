@@ -1,0 +1,74 @@
+---
+title: Codebase
+description: The reference half of this site. One page for each file of the careers site, explaining every function in it. What its three groups hold, and how to read a page.
+---
+
+import Term from '../../../components/Term.astro';
+import RepoTree from '../../../components/RepoTree.astro';
+
+Codebase is the reference half of this site. It has one page for each <Term k="file">file</Term> of the careers site, and on each page an entry for every <Term k="function">function</Term> in that file, in the same order as the file. Come here when you want to know what one file or one function does, the way you would look a word up in a dictionary.
+
+The lessons under Learn teach the ideas in order. Codebase doesn't teach from the start: each page says which lessons to read first.
+
+## Three groups
+
+The pages sit in three groups in the sidebar, the list of pages down the side of this site. They follow the <Term k="folder">folders</Term> at the top of the <Term k="repository">repository</Term>:
+
+- **Theme**: the `careers-industry` folder, the <Term k="theme">theme</Term>. It sets how every page looks and draws the pages. Start at [the theme overview](/codebase/careers-industry/).
+- **Plugin**: the `careers-industry-core` folder, the <Term k="plugin">plugin</Term>. It holds the site's features: [Events](/domain-words/#event), jobs, accounts, advising and more. Start at [the plugin overview](/codebase/careers-industry-core/).
+- **Checking & shipping**: everything else. The checks that <Term k="test">test</Term> the theme and plugin, the tools that prepare a release, and the settings files at the top. Start at [the Checking & shipping overview](/codebase/checking-and-shipping/).
+
+Here is the top of the repository, with the group each part belongs to:
+
+<RepoTree
+  notes={{
+    'careers-industry': 'Theme.',
+    'careers-industry-core': 'Plugin.',
+    tests: 'Checking & shipping.',
+    dev: 'Checking & shipping.',
+    tools: 'Checking & shipping.',
+    '.github': 'Checking & shipping.',
+    '.git-blame-ignore-revs': 'Checking & shipping.',
+    '.gitignore': 'Checking & shipping.',
+    '.phpcs.xml.dist': 'Checking & shipping.',
+    VERSION: 'Checking & shipping.',
+    'composer.json': 'Checking & shipping.',
+    'package.json': 'Checking & shipping.',
+  }}
+/>
+
+## Finding a file's page
+
+A page's address follows the file's <Term k="path">path</Term>. `careers-industry-core/inc/events/rules.php` is explained at `/codebase/careers-industry-core/inc/events/rules/`: the path, without the `.php` at the end, under `/codebase/`. Files in the Checking & shipping group sit under `/codebase/checking-and-shipping/`.
+
+When a lesson shows you some code, the file's name above it links to that file's page, once the page is written. Pages are being written a group at a time, so some files don't have one yet.
+
+## How to read a page
+
+Every file's page has the same parts, in the same order:
+
+1. **What this file is for**: the file's job, in a few sentences.
+2. **Where it fits**: which other files it works with, often as a diagram you can step through.
+3. **Before reading this**: the lessons to read first.
+4. **Functions**: one entry for each function, in the order they appear in the file.
+
+Some pages add a part before the functions, **What runs when the file loads**, for code that isn't inside any function.
+
+## How to read a function's entry
+
+Each entry starts with the function's name, then the file and the lines it is on. Under that come the same labeled parts every time:
+
+- **A summary** in larger text: what the function does, in everyday words.
+- **When it runs**: what makes it run. That might be a <Term k="hook">hook</Term> in <Term k="wordpress">WordPress</Term>, a button, or another function that calls it.
+- **What goes in / what comes out**: its <Term k="argument">arguments</Term> and its <Term k="return-value">return value</Term>.
+- **A walkthrough**: the function's real code, with steps under it that explain it a few lines at a time. Choose a step, or use Back and Next, and the lines it explains light up.
+- **If you changed this**: what a visitor or a member of staff would notice, and which check would catch a mistake.
+- **Related**: the functions it uses and the ones that use it, linked when their pages exist.
+
+Each function's name is a link you can share. It ends in `#fn-` and the name, like [`/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug).
+
+Every technical word is explained where it first appears on each page: point at a word with a dotted underline to see its meaning. Words that belong to the careers office, like [Event](/domain-words/#event) or [Published](/domain-words/#published), link to the [Domain words](/domain-words/) page, which is made from the repository's own word list, `CONTEXT.md`.
+
+## The pages are checked against the code
+
+Each function's entry carries a short code, a <Term k="hash">hash</Term>, made from the function's lines when the entry was last checked. When someone changes that function in the careers site's code, its hash changes. A check runs on every <Term k="pull-request">pull request</Term> and every push to the main <Term k="branch">branch</Term> of the repository, and lists the entry as needing another look. That keeps these pages true to the code as it is today.

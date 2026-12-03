@@ -1,0 +1,117 @@
+---
+title: Files, folders and this repository
+description: How the careers site's code is stored, how to read a file's path, and what each folder at the top of the repository holds.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import RepoTree from '../../../../components/RepoTree.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The last lesson said the careers site lives on a <Term k="server">server</Term>. What the server runs is a set of <Term k="file">files</Term>, the same kind you keep on your own computer. This lesson opens them up. Once you can find your way around them, every later lesson can point you to the exact place it is talking about.
+
+## What you'll learn
+
+- Read a file's <Term k="path">path</Term> and say where the file is.
+- Tell what kind of file something is from the end of its name.
+- Say what a <Term k="repository">repository</Term> is, and what each <Term k="folder">folder</Term> at the top of this one holds.
+
+## Files and folders
+
+A file is one named document saved on a computer: a photo, a letter, or a piece of <Term k="code">code</Term>. A folder holds files and other folders, so you can keep related things together.
+
+Code is kept in files too. A <Term k="website">website</Term>'s code is usually spread over many files, each with one job, kept in folders by what they are for.
+
+## The end of a name says what is inside
+
+The letters after the last dot in a file's name are its <Term k="file-extension">file extension</Term>. They tell you, and your computer, what kind of file it is. You'll meet these most:
+
+| Ends in | Holds | In this repository |
+|---|---|---|
+| `.php` | <Term k="php">PHP</Term> code | the theme's and the plugin's code, which runs on the server. The checks in `dev/` are PHP too, and run on their own, without a server or WordPress |
+| `.js` | <Term k="javascript">JavaScript</Term> code | mostly code that runs in the <Term k="browser">browser</Term>: the theme's, for visitors, and the plugin's `admin.js`, for staff. The ones in `tools/` and `tests/` run on the computer of whoever works on the site, and the tests also run on GitHub's computers for every proposed change |
+| `.css` | <Term k="css">CSS</Term>: how pages look | the theme's styles, which the browser reads |
+| `.html` | <Term k="html">HTML</Term>: what is on a page | the theme's page layouts, in `careers-industry/templates/` and `careers-industry/parts/`. WordPress reads them on the server and builds each page from them; they are never sent to the browser as they are |
+| `.json` | <Term k="json">JSON</Term>: information written down so programs can read it | read by the theme's and the plugin's PHP, fetched by the theme's JavaScript, or read by the tools. WordPress itself reads the theme's `theme.json`, and the tools that set up the project read `composer.json` and `package.json` |
+
+Some files, like `VERSION`, have no extension at all. Their name says enough.
+
+## A path is a file's address
+
+A path names every folder you open, from the outside in, and then the file, with a `/` between each:
+
+```text
+careers-industry/assets/css/tokens.css
+```
+
+Read it as directions: open the folder `careers-industry`, then `assets` inside it, then `css`, and there is the file `tokens.css`. On this site, a path always starts from the top of the repository.
+
+## A repository: the files and their history
+
+A repository is a project's folder of files together with the full history of every change made to them. The careers site's repository is called `careers-industry-wp`.
+
+The history is kept by <Term k="git">Git</Term>, a program that records each set of changes as a <Term k="commit">commit</Term>: a saved snapshot of the files, with a message saying what changed and why. Nothing that was committed is lost. Any earlier version of any file can be brought back, and you can see who changed each line, and when.
+
+## What is at the top
+
+Two folders at the top matter most. `careers-industry/` is the <Term k="theme">theme</Term> and `careers-industry-core/` is the <Term k="plugin">plugin</Term>, which adds features such as [Events](/domain-words/#event). They are the two parts this repository adds to <Term k="wordpress">WordPress</Term>, the software that runs the site. Together they are the careers site. Everything else is there to <Term k="test">test</Term> them, check them, and send out new versions of them.
+
+Here is the whole top of the careers site's repository. This list is made from the repository itself each time this site is built, so it is always up to date. Folders come first, each with how many files it holds, then the files that sit at the top on their own.
+
+<RepoTree
+  notes={{
+    'careers-industry': 'The theme: how every page looks, and the code that draws it.',
+    'careers-industry-core': "The plugin: the site's features, such as Events, jobs, accounts and advising.",
+    tests: 'Tests that start the real site and use it in a browser, the way a visitor would, to check that it works.',
+    dev: "Quick checks of the theme's and the plugin's logic that run without WordPress, in checks.php.",
+    tools: "Small programs that make or tidy some of the theme's files, such as the smaller copies of its code that a release ships.",
+    '.github': 'Instructions for GitHub, the website that keeps this repository: the checks it runs on every proposed change, and how a new version is released.',
+    '.git-blame-ignore-revs': 'Tells Git which past changes only reformatted code, so they can be skipped when you ask who wrote a line.',
+    '.gitignore': 'Lists the files Git should never keep, such as downloaded tools and built copies.',
+    '.phpcs.xml.dist': 'The formatting rules the PHP code is checked against.',
+    VERSION: 'The release version number. Changing it starts a new release, stamped with that number.',
+    'composer.json': 'Lists the tools that check how the PHP code is formatted.',
+    'package.json': 'Lists the tools that build and test the careers site, and names the tasks that run them.',
+  }}
+/>
+
+A release, in these notes, is a finished new version of the theme and the plugin, packed up so the careers site can install it.
+
+A file whose name starts with a dot, like `.gitignore`, is a settings file for a tool. Computers often hide such files unless you ask to see them.
+
+The list leaves out a few things that aren't code this course covers: the repository's documents (`README.md`, `CONTEXT.md`, and the `docs` folder, which holds this site), and two long lists of the exact tool versions, called lockfiles.
+
+## Open a real file
+
+Here is one whole file from the theme: `careers-industry/style.css`. WordPress reads the lines between `/*` and `*/` to learn the theme's name, who made it and which versions of WordPress and PHP it needs. The numbers down the side are the file's own line numbers.
+
+<Code file="careers-industry/style.css" />
+
+And here is `VERSION`, the whole file:
+
+<Code file="VERSION" />
+
+On your own computer you would open files like these in a <Term k="code-editor">code editor</Term>: an app for reading and writing code, which colors its parts and numbers its lines, the way this page does.
+
+## Check your understanding
+
+<Quiz question="A lesson mentions careers-industry-core/inc/events/rules.php. What can you tell before opening it?">
+  <Choice correct>It is PHP code in the plugin, in a folder of files about Events<span slot="why">Yes. The first folder, careers-industry-core, is the plugin. The folders inside narrow it down to Events, and .php says it is PHP, which runs on the server.</span></Choice>
+  <Choice>It is part of the theme, because it says careers-industry<span slot="why">The names are close, which makes this easy to mix up. The theme's folder is exactly careers-industry. This path starts with careers-industry-core, the plugin's folder.</span></Choice>
+  <Choice>It runs in the visitor's browser<span slot="why">The extension .php says it is PHP, and PHP runs on the server. What reaches the browser is the page PHP builds, and the theme's .js and .css files.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone changes a file in the repository and the site breaks. What does Git let you do?">
+  <Choice>Nothing, because the old file was overwritten<span slot="why">That is how saving works for most documents, so it's a fair guess. A repository is different: Git keeps every earlier version, so the old file is still there.</span></Choice>
+  <Choice correct>See exactly what changed, and bring back the version from before<span slot="why">Yes. Every change is a commit with a message, so you can see what was changed and why, and undo it.</span></Choice>
+</Quiz>
+
+<Quiz question="Why is the list of folders on this page made from the repository, instead of typed out?">
+  <Choice correct>So it stays true when someone adds, renames or removes a folder<span slot="why">Yes. A typed list goes out of date as soon as the files change. This one is remade every time the site is built.</span></Choice>
+  <Choice>Because typing it would be against the rules of HTML<span slot="why">HTML has no such rule: you could type the list by hand. It is made from the repository so that it can never fall out of date.</span></Choice>
+</Quiz>
+
+## Next
+
+[What code is](/learn/00-foundations/04-what-is-code/) looks inside the files: what code is, and how the three languages of a <Term k="web-page">web page</Term> work together on one real button.

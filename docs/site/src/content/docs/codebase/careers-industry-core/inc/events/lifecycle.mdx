@@ -1,0 +1,489 @@
+---
+title: lifecycle.php
+description: What a change to an Event does to its people. Moving their sign-ups and emailing them after a save, cancelling and restoring, and stopping an Event with people from leaving the site.
+source: careers-industry-core/inc/events/lifecycle.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> looks after the people of an [Event](/domain-words/#event) when staff change it. When a save moves the Event to a new time or place, their sign-ups move with it and they get an <Term k="email">email</Term>. When staff cancel it, everyone signed up is told. When nobody was told, staff can restore it.
+
+It also keeps an Event that people are signed up for from slipping off the site. While a [Published](/domain-words/#published) Event still to come has people signed up, it can't leave Published by any route: not back to [Draft](/domain-words/#draft), not to Pending review, scheduled, private or the Trash. A Past or Cancelled Event isn't held this way. And a permanent delete asks staff to confirm what it takes with it.
+
+## Where it fits
+
+- [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) calls [`cic_event_after_save`](#fn-cic_event_after_save) after each save of the Details box, and calls [`cic_event_cancel`](#fn-cic_event_cancel) and [`cic_event_restore`](#fn-cic_event_restore) from its Cancel and Restore buttons. Its screens use this file's sentences, like [`cic_event_cancel_sentence`](#fn-cic_event_cancel_sentence).
+- It uses the rules in [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), the facts in [`store.php`](/codebase/careers-industry-core/inc/events/store/) and the [Review Event](/domain-words/#review-event) helpers in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/).
+- The sign-ups themselves are kept by `careers-industry-core/inc/accounts/signups.php`: this file asks it to move them, list them and move people up the waitlist, and builds the emails they are sent.
+
+The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows how all of these call each other.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term> and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Read [`rules.php`](/codebase/careers-industry-core/inc/events/rules/) and [`store.php`](/codebase/careers-industry-core/inc/events/store/) first: this file uses their functions on almost every line.
+
+## What runs when the file loads
+
+The file holds some fixed sentences, each a constant (a named value that never changes). Most are at the top, like `CIC_EVENT_MOVE_BUSY`: what staff read when a save could not move the people signed up. Three more sit in the middle of the file, before the cancel code: `CIC_EVENT_GUARD_TAIL`, the end of each sentence that refuses to take an Event with people off the site ("…for this Event. Cancel it instead, so they are told."); `CIC_EVENT_CANCEL_REV_BUSY`, for a cancel stopped by a busy Review Event; and `CIC_EVENT_NO_RESTORE`, for a Cancelled Event that can't be restored. The rest of the code outside the functions asks <Term k="wordpress">WordPress</Term> to run small <Term k="anonymous-function">anonymous functions</Term> at its hooks. Together they are the doors an Event could leave Published by, each with the same check, [`cic_event_leave_refusal`](#fn-cic_event_leave_refusal):
+
+- **At the <Term k="filter">filter</Term> `rest_pre_insert_ci_event`**, which runs before the <Term k="block-editor">block editor</Term> (or any program using the <Term k="rest-api">REST API</Term>) saves an Event, a status other than Published asked for on a held Event is refused with its sentence, before anything is written. [`cic_event_rest_status`](#fn-cic_event_rest_status) works out which status the save asks for.
+- **At the filter `wp_insert_post_data`**, which runs before every other save of a post, a held Event is kept Published, with the date it had. The refusal is recorded with [`cic_event_leave_record`](#fn-cic_event_leave_record) and [`cic_event_held`](#fn-cic_event_held).
+- **At the filter `pre_trash_post`**, a held Event is not moved to the Trash.
+- **At the filter `rest_request_before_callbacks`**, a DELETE through the REST API (the block editor's Move to trash) is refused with the sentence. A permanent delete of an Event with records is refused too, with a sentence saying to delete it from the Trash, where staff are asked to confirm.
+- **At the filter `pre_delete_post`**, a permanent delete is stopped for a held Event, and for an Event with records unless this <Term k="request">request</Term> confirmed it ([`cic_event_delete_allowed`](#fn-cic_event_delete_allowed)).
+- **At the <Term k="action">action</Term> `before_delete_post`**, which runs as an Event is deleted for good, its sign-up records and its Review Event go with it ([`cic_event_rev_delete`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_delete)), and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists.
+- **At the filter `post_row_actions`**, in the Trash list, the Delete Permanently link of an Event with records goes to the plugin's confirmation screen instead.
+- **At the actions `admin_action_trash` and `admin_action_delete`**, the trash and delete links of `post.php` show the refusal on a page of its own, or send a delete to the confirmation screen.
+- **At the action `load-edit.php`**, which runs as the Events list in the <Term k="dashboard">dashboard</Term> loads, Empty Trash and a bulk Delete Permanently are taken over when some of the Events have records. The others are deleted, those are kept, and the list says how many it kept ([`cic_event_bulk_delete_split`](#fn-cic_event_bulk_delete_split), [`cic_event_kept_says`](#fn-cic_event_kept_says)).
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_moved_says" hash="c2d78a1683">
+<Summary>Turns the code that [`cic_event_after_save`](#fn-cic_event_after_save) hands back, when it could not move an Event's people, into the sentence staff read.</Summary>
+
+**When it runs.** In `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), when `cic_event_after_save` hands back a number below 0. The sentence is shown above the Details box.
+
+**What goes in / what comes out.** A whole <Term k="number">number</Term>: -1 (the sign-ups were busy), -2 (the Review Event was busy, for a change of time, including a quiet change of times on a Review Event nobody is attached to), -3 (someone was added to the Review Event while the save changed between all day and set times), -4 (busy, for a change of place) or -5 (busy, for both). It hands back the sentence as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_moved_says">
+  <Step lines="1-9">PHP's `match` picks the line whose number matches and hands back its value. -2, -3, -4 and -5 each have their own sentence. Anything else, -1 included, gets `CIC_EVENT_MOVE_BUSY`: "The time and place were not changed, because people were signing up for this Event at that moment…". `CIC_EVENT_REV_ALLDAY` lives in `booking.php`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read a different sentence after a save that could not move its people. The save itself would do the same. `dev/checks.php` checks the sentence for -1, -2, -3, -4 and -5.
+
+**Related.** Its numbers come from [`cic_event_after_save`](#fn-cic_event_after_save). Called by `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_change_notice_rev" hash="aa18c08418">
+<Summary>The notice in the Details box of an Event with a Review Event: how many people will be sent an updated invite if the time or place changes.</Summary>
+
+**When it runs.** When staff open a Published Event that has a Review Event. [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box) in `admin.php` asks for it, with the count from [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people).
+
+**What goes in / what comes out.** How many people the Review Event has: [Reviewers](/domain-words/#reviewer), booked [Review Sessions](/domain-words/#review-session) still to come, and its waitlist. It hands back the sentence, or an empty string when there is nobody.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_change_notice_rev">
+  <Step lines="1-4">With nobody, there is nothing to say.</Step>
+  <Step lines="5-6">One person gets "1 person is booked or reviewing and will be sent an updated invite…". More get the number and "people are…".</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read different words above the Details box. `dev/checks.php` checks the sentence for 0, 1 and 5 people.
+
+**Related.** The same notice without a Review Event is [`cic_event_change_notice`](#fn-cic_event_change_notice). Called by [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_change_notice" hash="b05fad49b3">
+<Summary>The notice in the Details box of a Published Event: how many people are signed up and will be emailed about a change of time or place.</Summary>
+
+**When it runs.** When staff open a Published Event with no Review Event. [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box) asks for it, with the count from [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people).
+
+**What goes in / what comes out.** How many people are signed up (confirmed or on the waitlist). It hands back the sentence, or an empty string when nobody is.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_change_notice">
+  <Step lines="1-4">With nobody signed up, there is nothing to say.</Step>
+  <Step lines="5-6">"1 person is" or "4 people are", then "signed up and will be emailed about a change of time or place."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read different words above the Details box. Nothing about the emails would change: [`cic_event_after_save`](#fn-cic_event_after_save) decides those. `dev/checks.php` checks the sentence for 0, 1 and 4 people.
+
+**Related.** [`cic_event_change_notice_rev`](#fn-cic_event_change_notice_rev) is the version for an Event with a Review Event.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_move_plan" hash="ecb0fe0767">
+<Summary>Decides whether a save touches an Event's sign-up records, and whether the people get their reminder email again because the Event moved to another day.</Summary>
+
+**When it runs.** Only inside [`cic_event_after_save`](#fn-cic_event_after_save), once per save of an Event without booking.
+
+**What goes in / what comes out.** The facts before the save (`$old`) and after it (`$new`), whether the title changed, whether the Event is Published, and the Chicago <Term k="time-zone">time zone</Term>. It hands back an <Term k="array">array</Term> with two <Term k="boolean">booleans</Term>: `move` (move or refresh the sign-ups) and `rearm` (send their reminder again).
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_move_plan">
+  <Step lines="1-4">`$from` and `$to` are the start before and after, as <Term k="timestamp">timestamps</Term>, and `$moved` says whether they differ.</Step>
+  <Step lines="5">The sign-ups are found by their start, so there is nothing to move without a start before and after. With both, a Published Event always refreshes them. Any other Event does only when its start moved, its title changed, or [`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails) finds a new end, all day or place. That rule is asked as if the Event were Published, so it compares the facts and nothing else.</Step>
+  <Step lines="6-10">`rearm` is true only when the start moved to another date in Chicago. WordPress's `wp_date` writes each start as year-month-day in that time zone, and the two are compared.</Step>
+</Walkthrough>
+
+**If you changed this.** People's accounts could show an Event's old title, time or place, or a moved Event could leave its sign-ups behind at the old start. With `rearm` wrong, people would get no reminder for the new day, or a second one for the same day. `dev/checks.php` checks several moves, including a change of date near midnight that is a new day in Chicago but not in UTC, the clock the world's computers share.
+
+**Related.** Uses [`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails). Called by [`cic_event_after_save`](#fn-cic_event_after_save).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_signup_copy" hash="e277152b01">
+<Summary>Makes the copy of an Event that each sign-up record keeps: its title, when it is, and its place, worded as a new sign-up words them.</Summary>
+
+**When it runs.** Twice in [`cic_event_after_save`](#fn-cic_event_after_save): once for the Event as it is now, to refresh the sign-ups, and once as it was, for the "was" part of the change email. `cic_signup_open_copy` in `careers-industry-core/inc/accounts/signups.php` uses it when someone signs up. The end-to-end test helper `/event-signups` in `tests/e2e/mu-plugins/ci-e2e.php` uses it to make sign-ups for the tests.
+
+**What goes in / what comes out.** The title, the Event's facts, the time now, and the time zone. It hands back an array with `title`, `when` (like `Tuesday, March 16 · 6–8 pm`) and `loc`.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_signup_copy">
+  <Step lines="1-7">[`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row) works out the Event's row as the lists show it, and `cic_signup_when`, in `signups.php`, writes its day and time as one line. The place is the fact `loc`, or empty.</Step>
+</Walkthrough>
+
+**If you changed this.** People's accounts and their emails would describe Events in other words. Sign-ups made before the change keep their old wording until the Event's next save refreshes them. `dev/checks.php` checks that `Portfolio Night` on March 16 from 6 to 8 pm reads `Tuesday, March 16 · 6–8 pm`.
+
+**Related.** Uses [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row). Called by [`cic_event_after_save`](#fn-cic_event_after_save) and `cic_signup_open_copy`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_put_time_back" hash="4b87713d6f">
+<Summary>Undoes the new time of a save whose people could not be moved: the Event's start, end and all day go back as they were, and its place too when asked.</Summary>
+
+**When it runs.** Only inside [`cic_event_after_save`](#fn-cic_event_after_save): when the sign-ups could not be moved even on a second try, and when the Event's Review Event could not follow a new time: because it was busy, or because someone was added to it while the save changed between all day and set times (the code `cic_event_allday`).
+
+**What goes in / what comes out.** The Event's ID, its facts before the save, and `$place`, true to put the place back too. It hands back nothing. It changes the Event's <Term k="post-meta">post meta</Term> and, through [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug), maybe its address.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_put_time_back">
+  <Step lines="1-3">WordPress's `update_post_meta` saves the old start and end again.</Step>
+  <Step lines="4-8">All day is saved as 1 when it was on, and removed with `delete_post_meta` when it was off.</Step>
+  <Step lines="9-11">When `$place` is true, the old place is saved again.</Step>
+  <Step lines="12-13">The address has the start date in it, so `cic_event_upkeep_slug` brings it back in step with the start the Event kept.</Step>
+</Walkthrough>
+
+**If you changed this.** After a busy moment, the Event and its sign-ups could disagree: the page would show the new time while the sign-ups stayed at the old one. The end-to-end test `34-event-sign-ups` checks that the time is put back when the sign-ups can't be moved.
+
+**Related.** Uses [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug). Called by [`cic_event_after_save`](#fn-cic_event_after_save).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_after_save" hash="21e2b32b1b">
+<Summary>After staff save an Event's facts, brings its people along: their sign-ups follow the new start and words, people move up the waitlist, and everyone is emailed when a Published Event's time or place changed.</Summary>
+
+**When it runs.** Once per save that goes through, in `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), after the new facts are saved. That is the save of the Details box at the action `save_post_ci_event`, and the end-to-end tests' `/event` helper, which saves through `cic_event_apply` too.
+
+**What goes in / what comes out.** The Event's ID, its facts before the save, its title before the save, and its state before the save (a first publish counts as a Draft). It hands back how many people were emailed, or a number below 0 when it could not move the people: -1 for busy sign-ups, and -2 to -5 for a busy Review Event, as [`cic_event_moved_says`](#fn-cic_event_moved_says) explains. Along the way it moves and refreshes sign-up records, and puts emails in the waiting list that sends them.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_after_save">
+  <Step lines="1-5">It reads the post. With no post, there is nothing to do.</Step>
+  <Step lines="6-10">The time zone, the facts as saved now (from [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)), the sign-up key (the stored one, or [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key)), the title, and `$live`: Published and not [Cancelled](/domain-words/#cancelled).</Step>
+  <Step lines="11-12">An Event with booking on has no sign-ups. Students book its Review Event instead. If it has one yet, [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) moves the Review Event to the Event's new time and words, and tells its people itself.</Step>
+  <Step lines="13-21">If that failed, it hands back a `WP_Error`: WordPress's way of saying "something went wrong", with a code, a message and sometimes some data. When the Session Change that moves a new time or tells a new place failed, the data says whether the time (`time`), the place (`place`) or both could not be moved. A change between all day and set times refused because someone was added (the code `cic_event_allday`, with no data) counts as the time. [`cic_event_put_time_back`](#fn-cic_event_put_time_back) puts the time back, with the place when it failed too, and a place alone is put back with `update_post_meta`. One case puts nothing back: a quiet change of times (`set` in `cic_event_rev_follow`) whose Review Event stayed busy hands back `cic_rev_busy` with neither `time` nor `place`, so the Event keeps its new times and the second call below tries the row again.</Step>
+  <Step lines="22-27">`cic_event_rev_follow` runs once more, so the Review Event takes the words it can (the title and the address) while its time and place stay as they are again. Then the code: -3 for the all-day change, -5 for both, -4 for the place alone, and -2 for anything else, the time or the busy `set` case.</Step>
+  <Step lines="28-29">With booking, nothing else happens: 0 people were emailed by this function.</Step>
+  <Step lines="30-41">Without booking, [`cic_event_move_plan`](#fn-cic_event_move_plan) decides whether to touch the sign-ups. When it says move, [`cic_event_signup_copy`](#fn-cic_event_signup_copy) makes the new copy and `cic_signup_move`, in `signups.php`, moves every sign-up at the old start to the new one with that copy. It hands back -1 when it could change nothing, for example because someone was signing up for that start at that moment, so this tries a second time. If that fails too, the time and place are put back and the function hands back -1. Nobody is emailed.</Step>
+  <Step lines="42-44">For a live Event still to come, `cic_signup_promote_now` moves people up from the waitlist when there is room, for example when staff raised the limit, and emails each one who moved up.</Step>
+  <Step lines="45-47">[`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails) decides whether anyone is emailed: only when the Event was Published and its start, end, all day or place changed. If not, it hands back 0.</Step>
+  <Step lines="48-65">`$was` is the copy of the Event as it was. For each person signed up at the new start, `cic_signup_mail_args` builds the email `event_changed`, with the old time and place. When their address is a real one (WordPress's `is_email`), `cic_email_queue` saves the email in a waiting list, which <Term k="cron">cron</Term> sends a batch at a time. Each one is counted.</Step>
+  <Step lines="66-67">It hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** People signed up would see the change differently: in their emails, in their account's list of sign-ups, and in their reminders. If the sign-ups were not moved, they would stay at the old start, and the Event's page and their account would disagree. The emails go out from the waiting list over the next minutes, not at once. The end-to-end tests `34-event-sign-ups` (moves, new titles and places, busy sign-ups) and `35-review-events-on-events` (a busy Review Event) check this. `dev/checks.php` checks the order of its steps.
+
+**Related.** Uses [`cic_event_move_plan`](#fn-cic_event_move_plan), [`cic_event_signup_copy`](#fn-cic_event_signup_copy), [`cic_event_put_time_back`](#fn-cic_event_put_time_back), [`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev) and [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow). Called by `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), which shows its negative codes with [`cic_event_moved_says`](#fn-cic_event_moved_says).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_cancel_says" hash="8bc7bfc949">
+<Summary>The sentence on the cancel confirmation of an Event without a Review Event: how many people cancelling will email.</Summary>
+
+**When it runs.** Inside [`cic_event_cancel_sentence`](#fn-cic_event_cancel_sentence), which the cancel screen asks for.
+
+**What goes in / what comes out.** How many people are signed up or on the waitlist. It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_cancel_says">
+  <Step lines="1-4">With nobody: "Nobody is signed up, so nobody will be emailed. You can restore the Event afterwards."</Step>
+  <Step lines="5-6">Otherwise "Cancelling emails 4 people who are signed up or on the waitlist. This cannot be undone once they are emailed."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read a different warning before they cancel. What cancelling does would not change. `dev/checks.php` checks both sentences.
+
+**Related.** Called by [`cic_event_cancel_sentence`](#fn-cic_event_cancel_sentence).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_cancel_sentence" hash="f3e4155685">
+<Summary>Picks the cancel confirmation's sentence: the sign-ups' one, or for an Event with a Review Event, one that names the people booked, reviewing or on its waitlist.</Summary>
+
+**When it runs.** When staff open the cancel screen of a Published Event, [`cic_event_cancel_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_cancel_screen) in `admin.php`.
+
+**What goes in / what comes out.** How many people (from [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people)) and whether the Event has a Review Event. It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_cancel_sentence">
+  <Step lines="1-4">Without a Review Event, or with nobody at all, it hands over to [`cic_event_cancel_says`](#fn-cic_event_cancel_says).</Step>
+  <Step lines="5-6">With a Review Event and people: "Cancelling emails 5 people who are booked, reviewing or on the waitlist."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read different words on the cancel screen. `dev/checks.php` checks the sentence with and without a Review Event.
+
+**Related.** Uses [`cic_event_cancel_says`](#fn-cic_event_cancel_says). Called by [`cic_event_cancel_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_cancel_screen).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_rev_told" hash="f994404659">
+<Summary>Works out how many of a Review Event's people a cancel told, counting anyone who joined while the cancel was waiting its turn.</Summary>
+
+**When it runs.** Only inside [`cic_event_cancel`](#fn-cic_event_cancel), for an Event with a Review Event.
+
+**What goes in / what comes out.** `$before`, the people counted before the Review Event was cancelled. `$after`, the people counted after it, and `$cancelled`, how many Review Sessions the cancel cancelled. It hands back the larger of `$before` and `$after + $cancelled`, and never less than 0.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_rev_told">
+  <Step lines="1-3">PHP's `max` hands back the largest of its values. After the cancel, the booked sessions still to come are 0, so they are counted as `$cancelled` instead.</Step>
+</Walkthrough>
+
+**If you changed this.** The number saved as `cic_ev_cancel_mailed` could be too small. A Cancelled Event whose people were told could then offer Restore, which [`cic_event_can_restore`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_can_restore) allows only when nobody was told. `dev/checks.php` checks it with someone who joined in between.
+
+**Related.** Called by [`cic_event_cancel`](#fn-cic_event_cancel), with counts from [`cic_event_rev_counts`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_mailed_says" hash="480db924e6">
+<Summary>Writes "N people were emailed." for a cancelled Event.</Summary>
+
+**When it runs.** In the Details box of a Cancelled Event ([`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box)), in the message after a cancel (the `admin_post_cic_event_cancel` action in `admin.php`), and in the line [`cic_event_cancel`](#fn-cic_event_cancel) adds to the plugin's Activity log (the record of changes staff read under Reports › Activity log).
+
+**What goes in / what comes out.** How many people were emailed. It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_mailed_says">
+  <Step lines="1-3">"1 person was emailed." for one. Otherwise the number, never below 0, and "people were emailed."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read different words in those three places. `dev/checks.php` checks 3, 1 and 0.
+
+**Related.** Called by [`cic_event_cancel`](#fn-cic_event_cancel) and by `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_cancel" hash="d56e2e8851">
+<Summary>Cancels a Published Event that has not passed. Every live sign-up is closed and its person emailed, its Review Event is cancelled first, and the Event keeps its page, marked Cancelled, but leaves the lists.</Summary>
+
+**When it runs.** When staff press Cancel this Event on the cancel screen. The form posts to `admin-post.php`, and the action `admin_post_cic_event_cancel` in `admin.php` calls this function. The end-to-end tests' `/event-cancel` helper in `tests/e2e/mu-plugins/ci-e2e.php` calls it too.
+
+**What goes in / what comes out.** The Event's ID. It hands back how many people were told, or a `WP_Error` (WordPress's "something went wrong", with a message) when the Event was not cancelled. Usually that means nothing changed, but see the sign-ups step below. On the way it closes sign-ups, saves `cic_ev_cancelled` (when), `cic_ev_cancel_mailed` (how many) and `_cic_ev_touched`, puts the emails in the waiting list, writes to the Activity log and throws away the saved lists.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_cancel">
+  <Step lines="1-4">`cic_lock`, in `careers-industry-core/inc/helpers.php`, takes the <Term k="lock">lock</Term> `event_cancel_` and the ID, waiting up to 10 seconds. If another cancel or restore of this Event holds it, the function stops with a message.</Step>
+  <Step lines="5-10">Inside `try`, so the lock is let go at the end whatever happens. `wp_cache_delete` and `clean_post_cache` make WordPress forget its copy of the Event and its facts, so it reads what the request that held the lock wrote. An ID that isn't an Event stops it.</Step>
+  <Step lines="11-18">It reads the facts. An Event already Cancelled, or one that isn't Published and still to come ([`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state)), is refused. That is why a second press of the button changes nothing and emails nobody.</Step>
+  <Step lines="19-25">The sign-ups <Term k="table">table</Term>, the Event's key, and a second lock: the one a new sign-up for this start takes. Holding it, nobody can sign up between the count and the close.</Step>
+  <Step lines="26-38">For an Event with a Review Event, it counts the Review Event's people, then asks `cic_rev_change`, in `careers-industry-core/inc/reviews/change.php`, for the [Session Change](/domain-words/#session-change) `event_cancelled`. That cancels the Review Event and emails its people with the reviews code's own emails. If the Review Event is busy, nothing is cancelled. Then [`cic_event_rev_told`](#fn-cic_event_rev_told) works out how many it told.</Step>
+  <Step lines="39-44">It reads every live sign-up (confirmed or on the waitlist, at any start), then sets them all to `closed` in one <Term k="sql">SQL</Term> update. If the update fails, it stops: the Event is not marked Cancelled and nobody signed up is emailed. But for an Event with a Review Event, the step above has already cancelled the Review Event and emailed its people, and that stays done.</Step>
+  <Step lines="45-52">The count is the sign-ups plus the Review Event's people. It saves when it was cancelled, how many were told, and `_cic_ev_touched`, which the [Site calendar](/domain-words/#site-calendar) reads as the Event's last change ([`cic_event_cal_stamp`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_stamp)). A refusal that told staff to cancel instead is cleared, now that they have. [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists before anyone waiting to sign up looks.</Step>
+  <Step lines="53-55">`finally` runs whatever happened above, and lets go of the sign-up lock.</Step>
+  <Step lines="56-61">For each closed sign-up, the email `event_cancelled` goes into the waiting list. A person with no account or no working address is counted but gets nothing.</Step>
+  <Step lines="62-64">`cic_log` adds a line to the Activity log: the Event's title, when it is (from [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when)) and how many were emailed. It hands back the count.</Step>
+  <Step lines="65-68">The outer `finally` lets go of the cancel lock.</Step>
+</Walkthrough>
+
+**If you changed this.** People signed up would be told differently, or not at all. The Event's page shows "Cancelled" and the lists drop it at once, because the saved lists are thrown away. The count it saves decides whether staff can restore the Event later. The end-to-end tests `34-event-sign-ups` and `35-review-events-on-events` cancel Events with and without a Review Event, twice in a row, and while the Review Event is busy.
+
+**Related.** Uses [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev), [`cic_event_rev_counts`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts), [`cic_event_rev_told`](#fn-cic_event_rev_told), [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when), [`cic_event_mailed_says`](#fn-cic_event_mailed_says) and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust). Undone by [`cic_event_restore`](#fn-cic_event_restore) when nobody was told.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_restore" hash="70805e7dc2">
+<Summary>Brings back a Cancelled Event whose cancel emailed nobody: it is no longer Cancelled, it is back in the lists, and its Review Event is open again.</Summary>
+
+**When it runs.** When staff press Restore, in the Details box or on the All events list. The form posts to `admin-post.php`, and the action `admin_post_cic_event_restore` in `admin.php` calls this function. The end-to-end tests' `/event-restore` helper calls it too.
+
+**What goes in / what comes out.** The Event's ID. It hands back `true`, or a `WP_Error` with a message when nothing was changed. It removes `cic_ev_cancelled` and `cic_ev_cancel_mailed`, saves `_cic_ev_touched`, writes to the Activity log and throws away the saved lists.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_restore">
+  <Step lines="1-4">It takes the same lock as a cancel, so a cancel and a restore of one Event never run at once.</Step>
+  <Step lines="5-17">It forgets WordPress's copy of the facts and reads the Event. Anything but an Event, an Event that isn't Cancelled, or one whose cancel told someone ([`cic_event_can_restore`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_can_restore)), is refused. The last one says "People were emailed that this Event is cancelled, so it cannot be restored. Duplicate it to run it again."</Step>
+  <Step lines="18-40">When its Review Event was cancelled with it, `cic_rev_with_event`, in `reviews/change.php`, runs a small anonymous function while holding the Review Event's lock. The function sets the Review Event's row back to `active` with `$wpdb->update`, WordPress's way of changing a row in a table. If the Review Event stays busy, nothing is restored.</Step>
+  <Step lines="41-46">It removes the two cancel facts. They are removed rather than set to 0, because the lists ask whether `cic_ev_cancelled` exists at all. `_cic_ev_touched` is set to now, later than the cancel, so a calendar app takes the restore. Then the saved lists go, the log gets a line, and it hands back `true`.</Step>
+  <Step lines="47-50">`finally` lets go of the lock.</Step>
+</Walkthrough>
+
+**If you changed this.** A restored Event would come back differently: still marked Cancelled in the lists, or with its Review Event closed to bookings. Letting a restore through after people were told would leave them believing it was off. The end-to-end test `34-event-sign-ups` checks that a restored Event is back in the lists and out of the Cancelled view.
+
+**Related.** Uses [`cic_event_can_restore`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_can_restore), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev) and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust). Undoes [`cic_event_cancel`](#fn-cic_event_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_leave_decision" hash="52391b865a">
+<Summary>Decides whether an Event may move from one <Term k="post-status">post status</Term> to another: a Published Event with people may not leave Published.</Summary>
+
+**When it runs.** Only inside [`cic_event_leave_refusal`](#fn-cic_event_leave_refusal), which every door out of Published asks.
+
+**What goes in / what comes out.** The status now (`publish`, `draft` and so on), the status asked for, the Event's state, how many people it has, and whether it has a Review Event. It hands back an empty string when the move is allowed, or the sentence that refuses it.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_leave_decision">
+  <Step lines="1-4">An Event that isn't Published now, or a move that keeps it Published, is allowed.</Step>
+  <Step lines="5-6">Otherwise [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard) decides: a Published Event, not Past or Cancelled, with people, is held, with a sentence like "2 people are signed up for this Event. Cancel it instead, so they are told."</Step>
+</Walkthrough>
+
+**If you changed this.** Events with people could be taken off the site without anyone being told, or Events with nobody could get stuck. `dev/checks.php` checks moves to Draft, the Trash, scheduled, pending and private, and Past and Cancelled Events.
+
+**Related.** Uses [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard). Called by [`cic_event_leave_refusal`](#fn-cic_event_leave_refusal).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_leave_refusal" hash="7c0f57113c">
+<Summary>Asks, for an Event as it is stored now, whether it may move to another status, and gives the sentence that refuses it if not.</Summary>
+
+**When it runs.** At every door out of Published, listed under "What runs when the file loads": the hooks `rest_pre_insert_ci_event`, `wp_insert_post_data`, `pre_trash_post`, `rest_request_before_callbacks`, `pre_delete_post`, `admin_action_trash` and `admin_action_delete`. Also at the `admin_init` action in `admin.php`, to say on All events why a trashed Event is still Published.
+
+**What goes in / what comes out.** The Event's ID and the status asked for (the Trash when left out; a permanent delete counts as the Trash). It hands back an empty string, or the refusal.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_leave_refusal">
+  <Step lines="1-5">Anything that isn't a Published Event, or a move that keeps it Published, is let through.</Step>
+  <Step lines="6-8">It reads the facts and asks [`cic_event_leave_decision`](#fn-cic_event_leave_decision), with the state from [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state), the people from [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people), and whether [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev) finds a Review Event.</Step>
+</Walkthrough>
+
+**If you changed this.** Every door at once would let Events through or hold them back. The end-to-end test `34-event-sign-ups` tries every door out of Published and checks that the Event stays Published.
+
+**Related.** Uses [`cic_event_leave_decision`](#fn-cic_event_leave_decision). Called by the hooks above and by `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_held" hash="f0014c3f74">
+<Summary>Remembers, for the rest of one request, that a save tried to take an Event out of Published and was refused.</Summary>
+
+**When it runs.** The `wp_insert_post_data` filter above records the refusal here. Later in the same save, `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply) reads it, so the Details box can say why the Event is still Published even though its facts were saved.
+
+**What goes in / what comes out.** The Event's ID and, to record one, the refusal. It hands back the refusal recorded for that Event in this request, or an empty string.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_held">
+  <Step lines="1-2">`static` keeps the variable `$held` between calls, for as long as this request lasts. Each new request starts with it empty.</Step>
+  <Step lines="3-7">With a refusal, it is saved under the Event's ID. Either way it hands back what is saved there.</Step>
+</Walkthrough>
+
+**If you changed this.** A save that changed the facts but not the status would say nothing about the status, so staff would think the Event became a Draft.
+
+**Related.** Written by the `wp_insert_post_data` filter, read by `cic_event_apply`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_leave_record" hash="a438fbaca0">
+<Summary>Saves a refusal on the Event, so the Details box and the block editor can show it.</Summary>
+
+**When it runs.** In the `wp_insert_post_data` and `pre_trash_post` filters above, when they refuse a move.
+
+**What goes in / what comes out.** The Event's ID and the refusal. It hands back nothing. It saves the post meta `_cic_ev_refused`.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_leave_record">
+  <Step lines="1-3">`update_post_meta` saves the sentence as `_cic_ev_refused`, the same place a refused save of the Details box leaves its message.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would not see why their trash or unpublish did nothing. The block editor reads `_cic_ev_refused` through a REST field added in `admin.php`.
+
+**Related.** Called by the filters above. `admin.php` shows and clears `_cic_ev_refused`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_counts" hash="932ff3b967">
+<Summary>Counts what a permanent delete of an Event takes with it: its sign-up records, and its Review Event's Reviewers and Review Sessions.</Summary>
+
+**When it runs.** On the permanent delete confirmation ([`cic_event_delete_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_delete_screen)) and its `admin_post_cic_event_delete` action in `admin.php`, in the `rest_request_before_callbacks` filter above, and inside [`cic_event_delete_count`](#fn-cic_event_delete_count).
+
+**What goes in / what comes out.** The Event's ID. It hands back an array with `signups`, `reviewers` and `sessions`.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_counts">
+  <Step lines="1-5">The sign-ups table, the Review Event if there is one, and its counts from [`cic_event_rev_counts`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts).</Step>
+  <Step lines="6-11">`signups` counts every sign-up record with the Event's key, in any status, closed ones too, with an SQL `COUNT`. The Reviewers and sessions are every one the Review Event ever had.</Step>
+</Walkthrough>
+
+**If you changed this.** The confirmation would name other numbers, and the checks that send a delete to the confirmation would trigger at other times. `dev/checks.php` checks that the Review Event's people are counted.
+
+**Related.** Uses [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key) and [`cic_event_rev_counts`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts). Its numbers are worded by [`cic_event_delete_parts`](#fn-cic_event_delete_parts).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_count" hash="d1e6277caf">
+<Summary>Adds up [`cic_event_delete_counts`](#fn-cic_event_delete_counts) into one number: how many records a permanent delete must confirm.</Summary>
+
+**When it runs.** In the `pre_delete_post`, `post_row_actions`, `admin_action_delete` and `load-edit.php` hooks above, to decide whether a delete needs the confirmation screen.
+
+**What goes in / what comes out.** The Event's ID. It hands back a whole number. 0 means WordPress may delete the Event its own way.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_count">
+  <Step lines="1-3">PHP's `array_sum` adds the three counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Events would go to the confirmation screen at other times, or be deleted without one. The end-to-end test `34-event-sign-ups` checks Empty Trash and bulk deletes with and without records.
+
+**Related.** Uses [`cic_event_delete_counts`](#fn-cic_event_delete_counts).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_parts" hash="3d1204b3b5">
+<Summary>Words what a permanent delete also takes, naming only the parts there are: "2 sign-up records and 4 Review Sessions".</Summary>
+
+**When it runs.** Inside [`cic_event_delete_says`](#fn-cic_event_delete_says), and in the message after a permanent delete (the `admin_post_cic_event_delete` action in `admin.php`).
+
+**What goes in / what comes out.** The three counts. It hands back the words, or an empty string when all three are 0.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_parts">
+  <Step lines="1-2">`$parts` starts as an empty list.</Step>
+  <Step lines="3-11">The <Term k="loop">loop</Term> goes through the three counts, each with its word for one and for many. Each count above 0 adds a part like `1 Reviewer` or `3 Reviewers`.</Step>
+  <Step lines="12-14">`array_pop` takes off the last part. The others are joined with commas, then " and " and the last. With one part, it is that part alone.</Step>
+</Walkthrough>
+
+**If you changed this.** The confirmation and the message after a delete would read differently. `dev/checks.php` checks one part, two parts and all three.
+
+**Related.** Called by [`cic_event_delete_says`](#fn-cic_event_delete_says) and by `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_says" hash="3c2ab2cf5f">
+<Summary>The sentence on the permanent delete confirmation: what deleting the Event also deletes, and that it can't be undone.</Summary>
+
+**When it runs.** On the confirmation screen, [`cic_event_delete_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_delete_screen), and in the `rest_request_before_callbacks` filter above, which refuses a REST delete with it.
+
+**What goes in / what comes out.** The title, the sign-up records, and the Reviewers and Review Sessions (0 when left out). It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_says">
+  <Step lines="1-4">With parts from [`cic_event_delete_parts`](#fn-cic_event_delete_parts): `Deleting "Clinic" permanently also deletes 3 sign-up records. This cannot be undone.` With none: `Deleting "Clinic" permanently cannot be undone.`</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read a different warning. `dev/checks.php` checks the sentence for sign-up records and for Reviewers and Review Sessions.
+
+**Related.** Uses [`cic_event_delete_parts`](#fn-cic_event_delete_parts).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_kept_says" hash="5e1297d8e9">
+<Summary>What Empty Trash or a bulk Delete Permanently says about the Events it kept because they have records.</Summary>
+
+**When it runs.** In the `load-edit.php` action above, after it has deleted the others.
+
+**What goes in / what comes out.** How many Events were kept. It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_kept_says">
+  <Step lines="1-3">"1 Event with sign-up or review records was kept. Delete it from its row to confirm." or the plural.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read a different message at the top of the Trash list. `dev/checks.php` checks the plural.
+
+**Related.** Shown with [`cic_event_flash`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_flash).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_bulk_delete_split" hash="f60a3a77b0">
+<Summary>Sorts the posts of an Empty Trash or a bulk Delete Permanently: Events in the Trash with records are kept, the others deleted, and anything else is left alone.</Summary>
+
+**When it runs.** Only in the `load-edit.php` action above.
+
+**What goes in / what comes out.** An array from each post's ID to its type, status and record count. It hands back two lists of IDs: `delete` and `keep`.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_bulk_delete_split">
+  <Step lines="1-5">Two empty lists.</Step>
+  <Step lines="6-11">For each post: anything that isn't an Event in the Trash (a page, a blog post, a Published Event) is skipped with `continue`. An Event with records goes in `keep`, the rest in `delete`.</Step>
+  <Step lines="12-13">It hands back the two lists.</Step>
+</Walkthrough>
+
+**If you changed this.** Empty Trash could delete Events with sign-ups without asking, or touch posts that aren't Events. When `keep` is empty, the `load-edit.php` action leaves the whole delete to WordPress. `dev/checks.php` checks a mixed list.
+
+**Related.** Called by the `load-edit.php` action. Its counts come from [`cic_event_delete_count`](#fn-cic_event_delete_count).
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_allowed" hash="6a48c12ac1">
+<Summary>Remembers, for one request, that staff confirmed the permanent delete of an Event on the confirmation screen.</Summary>
+
+**When it runs.** The `admin_post_cic_event_delete` action in `admin.php` records the confirmation right before it calls WordPress's `wp_delete_post`. The `pre_delete_post` and `rest_request_before_callbacks` filters above ask it.
+
+**What goes in / what comes out.** The Event's ID and `$allow`, true to record one. It hands back whether this request confirmed that Event's delete.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_delete_allowed">
+  <Step lines="1-2">`static` keeps `$ok` between calls, for this request only.</Step>
+  <Step lines="3-7">With `$allow`, the Event is marked. It hands back whether it is marked.</Step>
+</Walkthrough>
+
+**If you changed this.** If the mark lasted past the request, a later Empty Trash could delete an Event with records without asking. If it were never set, the confirmation screen could never delete one.
+
+**Related.** Set by `admin.php`, read by the filters above.
+</Function>
+
+<Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_rest_status" hash="33250db1ae">
+<Summary>Works out which status a save through the REST API asks for: the one it sends or the one stored, with a Published date still to come counted as scheduled.</Summary>
+
+**When it runs.** Only in the `rest_pre_insert_ci_event` filter above, before the block editor saves an Event.
+
+**What goes in / what comes out.** `$prepared`, the post as WordPress has read it from the save, and `$stored`, the post as saved now. It hands back a status, like `publish`, `draft` or `future`.
+
+<Walkthrough file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_rest_status">
+  <Step lines="1-2">The status sent, or the stored one when none was sent.</Step>
+  <Step lines="3-8">WordPress schedules a post whose date is still to come, so this does the same. It reads the date in UTC as sent, or turns the local date into UTC with WordPress's `get_gmt_from_date`. A date at least a minute ahead (`MINUTE_IN_SECONDS` is 60) makes the status `future`.</Step>
+  <Step lines="9-10">It hands back the status.</Step>
+</Walkthrough>
+
+**If you changed this.** Giving a held Event a date to come could slip past the check, because WordPress would schedule it, which takes it out of Published. The end-to-end test `34-event-sign-ups` tries every door out of Published.
+
+**Related.** Its answer goes to [`cic_event_leave_refusal`](#fn-cic_event_leave_refusal).
+</Function>

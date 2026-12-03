@@ -1,0 +1,360 @@
+---
+title: rules.php
+description: The rules of Events. Pure functions that clean an Event's facts and work out its address, its state, its dates as visitors read them, and its entry in the lists.
+source: careers-industry-core/inc/events/rules.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the rules of [Events](/domain-words/#event): what counts as a good date, what an Event's address is, whether it is a [Draft](/domain-words/#draft), [Published](/domain-words/#published), [Past](/domain-words/#past) or [Cancelled](/domain-words/#cancelled), and how its date reads on the site.
+
+Every <Term k="function">function</Term> here is a <Term k="pure-function">pure function</Term>. It works only with what it is handed and looks nothing up in the <Term k="database">database</Term>. The other Events files read the facts, hand them to these rules, and act on the answer.
+
+## Where it fits
+
+The rules use nothing from the rest of the <Term k="plugin">plugin</Term>: only <Term k="php">PHP</Term>'s own functions and a few of <Term k="wordpress">WordPress</Term>'s.
+
+Almost every other part of Events uses them:
+
+- [`events.php`](/codebase/careers-industry-core/inc/events/) builds the lists of upcoming Events with `cic_event_row`, `cic_event_rows_live`, `cic_event_rows_folded` and `cic_event_rows_with_expo`.
+- [`store.php`](/codebase/careers-industry-core/inc/events/store/) builds an Event's page and its address with `cic_event_state`, `cic_event_when`, `cic_event_signup_open` and `cic_event_slug`.
+- [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) builds an Event's full address with `cic_event_path`.
+- `admin.php`, `lifecycle.php`, `booking.php` and `series.php`, in the same folder, use the rules when staff save, cancel, restore or duplicate an Event.
+- `careers-industry-core/inc/accounts/signups.php` asks `cic_event_signup_refusal` before it takes a sign-up.
+
+The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows how all of these call each other.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) goes through `cic_event_slug`, the second function on this page, one line at a time. Read it first. Part 3, PHP basics, will cover the rest of the PHP these functions use.
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_clean" hash="0349639d2a">
+<Summary>Checks and cleans what staff typed into an Event's Details box. It hands back the Event's facts ready to save, or a message saying what to fix.</Summary>
+
+**When it runs.** Each time staff save an Event's Details box. WordPress runs the plugin's code at the <Term k="action">action</Term> `save_post_ci_event`, which hands the box's fields to `cic_event_apply` in `admin.php`, and `cic_event_apply` asks this function to clean them. The end-to-end <Term k="test">tests</Term> make their Events through `cic_event_apply` too.
+
+**What goes in / what comes out.** Two <Term k="argument">arguments</Term>. `$in` is an <Term k="array">array</Term> of the box's fields as text: `date`, `end_date`, `allday`, `from`, `to`, `loc` (the place), `desc` (the description), `type` (the [Event Type](/domain-words/#event-type)), `aud` (the audience), `signup`, `cap` (the sign-up limit), `link`, `link_label` and `booking`. `$tz` is the <Term k="time-zone">time zone</Term> the dates and times were typed in, Chicago.
+
+Its <Term k="return-value">return value</Term> is one of two things. When the facts are good, it is an array of the cleaned facts, with the start and end as <Term k="timestamp">timestamps</Term>. When they are not, it is a `WP_Error`: WordPress's way of saying "something went wrong", which carries a message such as `Give the event a date.` Staff see that message above the Details box.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_clean">
+  <Step lines="1-4">The function's name and its two arguments. The <Term k="loop">loop</Term> goes through every field name and gives any field that is missing an empty <Term k="string">string</Term>, so the rest of the function never has to ask whether a field exists.</Step>
+  <Step lines="5-11">Two small helpers, each an <Term k="anonymous-function">anonymous function</Term> kept in a <Term k="variable">variable</Term>. `$err` makes a `WP_Error` with the code `cic_event` and a message. `$day` reads text like `2027-02-09` as midnight on that day in Chicago. It gives `null`, meaning "nothing", when the text is not a real date: PHP warns about `2027-02-30` instead of refusing it, so `$day` checks for warnings too.</Step>
+  <Step lines="12-20">The dates. With no good first date, the function stops and hands back `Give the event a date.` The last date is the end date when staff typed one, and the first date when they didn't. A last date before the first stops it with `The end date is before the start date.`</Step>
+  <Step lines="21-26">A third helper, `$at`, joins a day and a time of day like `16:00` and gives the timestamp of that moment in Chicago, or `null` when the time is not real (like `25:00`).</Step>
+  <Step lines="27-30">An all-day Event starts at midnight on its first day. It ends at the midnight after its last day, so a one-day Event on March 14 ends at midnight starting March 15. The code adds one day on the calendar and sets the clock to midnight, rather than adding 24 hours, because a day is not always 24 hours long: the day the clocks change has 23 or 25.</Step>
+  <Step lines="31-51">An Event with times. It needs a start time on its first day, and its end time is read on its last day. With no end time, it lasts an hour, unless it runs over several days: then the function refuses, because an hour from the start would quietly lose the end date. With an end time, the end must not be before the start, and an end equal to the start becomes an hour later. `HOUR_IN_SECONDS` is WordPress's name for 3600.</Step>
+  <Step lines="52-58">The text fields. WordPress's `esc_url_raw` cleans the outside link. `sanitize_text_field` strips tags, line breaks and extra spaces from the link's label, which is cut to 40 characters. `wp_strip_all_tags` removes every <Term k="html">HTML</Term> tag from the description, and the description keeps at most one empty line between paragraphs. An Event Type that isn't one of the five becomes none. Booking stays on only for a Portfolio Reviews Event.</Step>
+  <Step lines="59-73">The cleaned facts. PHP's `mb_substr` cuts the place to 200 characters and the description to 5,000. An unknown audience becomes `SP`, students and partners. Sign-up is off and the limit is 0 when booking is on, because students book [Review Sessions](/domain-words/#review-session) instead. The limit is kept between 0 and 10,000. A link that doesn't start with `http://` or `https://` is dropped, and an empty label becomes `More information`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change the next time they save an Event: a new rule refuses saves it used to take, or the reverse. Events already saved keep the facts they had until someone saves them again, because only a save runs this function. A refused save keeps what staff typed on screen and, for an Event that was Published, keeps its old facts. `dev/checks.php` tries this function with good and bad dates, times and fields, so run `php dev/checks.php` after any change.
+
+**Related.** `cic_event_apply` in `admin.php` is its only caller in the plugin. What it hands back is saved by [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" hash="835ca16d64">
+<Summary>Makes the last part of an Event's <Term k="url">web address</Term> from its title and its start date, like `resume-clinic-2027-02-09`.</Summary>
+
+**When it runs.** Only [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) calls it. That happens when an Event becomes Published, each time staff save the Details box of a Published Event, and when a save's new time could not be carried through to the people signed up, so `cic_event_put_time_back` in `lifecycle.php` puts the old time back.
+
+**What goes in / what comes out.** The Event's title, its start time as a timestamp, and the time zone to read the date in (Chicago). It hands back the address as a string: lowercase letters, digits and hyphens, then a hyphen and the start date. This last part of an address is the Event's <Term k="slug">slug</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, its three arguments, and `: string`, which says it hands back text.</Step>
+  <Step lines="2">Read it from the inside out. WordPress's `sanitize_title` makes the title lowercase and puts hyphens for spaces. A letter it can't make plain, it writes as `%` codes. The inner `preg_replace` deletes those codes, and the outer one turns each run of anything that isn't a to z or 0 to 9 into one hyphen. `trim` cuts hyphens off both ends. The result is kept in `$base`.</Step>
+  <Step lines="3-4">If nothing is left (a title like `!!!`), it uses `event`. Then it adds a hyphen and the start date, written year-month-day by WordPress's `wp_date` in the time zone it was given, and hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Published Event would get a new address the next time it is saved, not only new Events. The old address is kept in the <Term k="post-meta">post meta</Term> `cic_ev_old_slugs`, so saved links still arrive. `dev/checks.php` tests titles like `Resume Clinic` (`resume-clinic-2027-02-09`) and `!!!` (`event-2027-02-09`).
+
+**Related.** Called by [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug), which makes the address unique and saves it.
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_state" hash="05caf15504">
+<Summary>Says which of four states an Event is in: `draft`, `published`, `past` or `cancelled`.</Summary>
+
+**When it runs.** Whenever the plugin needs to know what an Event is now. Among others: [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) when an Event's page is drawn; the Details box and `cic_event_apply` in `admin.php` when staff open or save an Event; the All events screen for its State column; `cic_event_cancel` in `lifecycle.php` before it cancels; and `cic_signup_open_copy` in `careers-industry-core/inc/accounts/signups.php` before it takes a sign-up.
+
+**What goes in / what comes out.** The Event's <Term k="post-status">post status</Term> (WordPress's word for its stage, such as `publish` or `draft`), its end as a timestamp, the time now, and a <Term k="boolean">boolean</Term> saying whether it is Cancelled (false when left out). It hands back the state as a string.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_state">
+  <Step lines="1">The four arguments. `bool $cancelled = false` means the last one may be left out.</Step>
+  <Step lines="2-4">Anything that isn't Published (`publish`) is a Draft as far as Events go: a scheduled, private or pending post too.</Step>
+  <Step lines="5-7">A Published Event whose end has come is Past, unless it is Cancelled. Cancelled wins over Past.</Step>
+  <Step lines="8-9">Otherwise it is still to come or happening now: Cancelled or Published.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly everything about an Event would follow: which badge its page shows, whether it offers sign-up, whether staff can cancel it, and what the All events screen says. The lists of upcoming Events don't call it: they ask the database for Events that haven't ended. `dev/checks.php` checks each state.
+
+**Related.** Called by [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) and many functions in `admin.php`, `lifecycle.php`, `booking.php` and `series.php`. Its answer is handed to [`cic_event_signup_open`](#fn-cic_event_signup_open), [`cic_event_guard`](#fn-cic_event_guard) and [`cic_event_signup_refusal`](#fn-cic_event_signup_refusal).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_change_mails" hash="fc6350d5fe">
+<Summary>Decides whether a save emails the people signed up for an Event: yes only when a Published Event's time or place changed.</Summary>
+
+**When it runs.** After a save of an Event's facts has gone through, `cic_event_after_save` in `lifecycle.php` asks it whether to email everyone signed up. `cic_event_move_plan`, in the same file, also asks it, to decide whether the sign-ups need their copy of the time and place refreshed.
+
+**What goes in / what comes out.** The Event's facts before the save (`$old`), its facts after (`$new`), and its state before the save. It hands back true when people should be emailed and false when not.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_change_mails">
+  <Step lines="1">The three arguments and `: bool`: it hands back true or false.</Step>
+  <Step lines="2-4">A Draft, Past or Cancelled Event emails nobody.</Step>
+  <Step lines="5-9">Otherwise the answer is true if any one of four things differs: the start, the end, all day, or the place. `||` means "or". The place is compared after `trim` cuts spaces off its ends, so ` Room 1 ` counts as the same place as `Room 1`. A new title or description emails nobody.</Step>
+</Walkthrough>
+
+**If you changed this.** People signed up would get more emails or fewer. Adding the title here, for example, would email everyone each time staff fix a typo in it. The emails are saved in a waiting list and sent from there, so they leave a little after the save. `dev/checks.php` tests each kind of change.
+
+**Related.** Called by `cic_event_after_save` and `cic_event_move_plan` in `lifecycle.php`. The state it is given comes from [`cic_event_state`](#fn-cic_event_state).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_guard" hash="793f3bd633">
+<Summary>Gives the sentence that stops a Published Event with people signed up from being taken out of Published, or empty text when it may go.</Summary>
+
+**When it runs.** Whenever something would take a Published Event out of Published: saving it as a Draft or scheduling it, moving it to the Trash, or deleting it. `lifecycle.php` joins WordPress at several <Term k="hook">hooks</Term> for this, among them the <Term k="filter">filters</Term> `wp_insert_post_data`, `rest_pre_insert_ci_event`, `pre_trash_post` and `pre_delete_post`. Each asks `cic_event_leave_refusal`, which asks `cic_event_leave_decision`, which asks this function.
+
+**What goes in / what comes out.** The Event's state, how many people it has, and whether it has a [Review Event](/domain-words/#review-event) (false when left out). It hands back the refusal as a string, or an empty string when the Event may leave.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_guard">
+  <Step lines="1">The three arguments.</Step>
+  <Step lines="2-4">A Draft, Past or Cancelled Event, or one with nobody, may change: the answer is empty text.</Step>
+  <Step lines="5-6">Otherwise it builds the sentence. One person gets `1 person is`, and more get `3 people are`. An Event with a Review Event says `booked, reviewing or on the waitlist`, and any other says `signed up`. Both end with `for this Event. Cancel it instead, so they are told.`</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different message when WordPress refuses to move the Event, in the editor or above the Details box. Making it hand back empty text more often would let an Event vanish from the site with nobody told. `dev/checks.php` and the end-to-end tests `34-event-sign-ups` and `35-review-events-on-events` check its exact sentences, so they would need the new wording.
+
+**Related.** Called by `cic_event_leave_decision` in `lifecycle.php`. The number of people comes from [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_can_restore" hash="2a891f9db1">
+<Summary>Says whether a Cancelled Event can be restored: only when cancelling it emailed nobody.</Summary>
+
+**When it runs.** When the Details box and the All events screen in `admin.php` decide whether to show a Restore button for a Cancelled Event, and when `cic_event_restore` in `lifecycle.php` checks again before it restores one.
+
+**What goes in / what comes out.** Whether the Event is Cancelled, and how many people the cancellation emailed. It hands back true or false. Every caller passes `true` for the first, because each has already checked that the Event is Cancelled.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_can_restore">
+  <Step lines="1-3">It is true only when both hold: the Event is Cancelled (`&&` means "and") and the count of emails is exactly 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could restore Events whose people were already told they were called off, and those people would get no word that it is back on. `dev/checks.php` tests the three cases.
+
+**Related.** Called by `cic_event_details_box`, `cic_events_admin_page` (both in `admin.php`) and `cic_event_restore` (in `lifecycle.php`).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_signup_open" hash="1c04a2bdcd">
+<Summary>Says whether an Event itself takes sign-ups now: Published, sign-up on, and not yet started.</Summary>
+
+**When it runs.** When [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) builds an Event's page, to decide whether the page shows a Sign up button.
+
+**What goes in / what comes out.** The Event's state, whether sign-up is on, its start, and the time now. It hands back true or false. Whether the visitor's own account may sign up is checked elsewhere, by the page's <Term k="javascript">JavaScript</Term> and by the sign-up itself.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_signup_open">
+  <Step lines="1-3">True only when all three hold: the state is `published`, sign-up is on, and the start is still in the future. Once the Event starts, sign-up closes.</Step>
+</Walkthrough>
+
+**If you changed this.** The Sign up button on Event pages would appear or disappear to match. The sign-up itself asks [`cic_event_signup_refusal`](#fn-cic_event_signup_refusal), which must agree: `dev/checks.php` checks that the two give the same answer in every case.
+
+**Related.** Called by [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view). Its twin for sign-ups is [`cic_event_signup_refusal`](#fn-cic_event_signup_refusal).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_redate_refusal" hash="1112c974de">
+<Summary>Stops staff from giving an Event that has passed a new date still to come while people signed up for it, or were reviewed at it. It hands back the sentence that refuses the save, or empty text.</Summary>
+
+**When it runs.** When staff save the Details box of an Event whose end has passed with a new end still to come. `cic_event_apply` in `admin.php` asks it before anything is saved.
+
+**What goes in / what comes out.** The Event's end before the save (`$old_end`, 0 when it had no date), the end the save would give it, the time now, how many live sign-ups it has (confirmed or on the waitlist), and how many [Reviewers](/domain-words/#reviewer) and Review Sessions its Review Event has (0 when left out). It hands back the refusal, or an empty string when the save may go ahead.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_redate_refusal">
+  <Step lines="1">The five arguments.</Step>
+  <Step lines="2-4">The save may go ahead when any one of these holds: nobody is signed up or reviewing, the Event had no date, it has not passed yet, or the new end has passed too.</Step>
+  <Step lines="5-6">Otherwise it refuses. With Reviewers or Review Sessions, the sentence names them. With sign-ups only, it says people were signed up. Both ask staff to make a new Event for the new date.</Step>
+</Walkthrough>
+
+**If you changed this.** People who signed up for a day that has gone by could find themselves on a new date: counted, reminded, or moved off a waitlist for an Event they never chose. `dev/checks.php` tests each case, including an Event that ends exactly now, which counts as passed.
+
+**Related.** Called by `cic_event_apply` in `admin.php`, which turns the sentence into a refused save.
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_signup_refusal" hash="7162cd0fe7">
+<Summary>Says why a sign-up for an Event is refused (`closed`, `started` or `off`), or gives empty text when it may be taken.</Summary>
+
+**When it runs.** When a signed-in person presses Sign up. The <Term k="browser">browser</Term> sends the sign-up to the plugin's <Term k="rest-api">REST API</Term> at `/wp-json/ci/v1/signups`, and on the way `cic_signup_open_copy` in `careers-industry-core/inc/accounts/signups.php` asks this function about the Event.
+
+**What goes in / what comes out.** The Event's state, whether sign-up is on, its start, the start the sign-up names (`$ts`), and the time now. It hands back `closed`, `started`, `off` or an empty string. `signups.php` turns each into what the person reads, such as `That event has already started.`
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_signup_refusal">
+  <Step lines="1">The five arguments.</Step>
+  <Step lines="2-4">`closed` when the Event isn't Published, or when the sign-up names a start the Event no longer has, because staff moved it since the page was loaded.</Step>
+  <Step lines="5-7">`started` once the start has come.</Step>
+  <Step lines="8-9">`off` when staff turned sign-up off, and empty text when all is well.</Step>
+</Walkthrough>
+
+**If you changed this.** People would see a different message, or be let in where they weren't before. It must agree with [`cic_event_signup_open`](#fn-cic_event_signup_open), or a page would show a Sign up button that is then refused. `dev/checks.php` checks that they agree.
+
+**Related.** Called by `cic_signup_open_copy` in `careers-industry-core/inc/accounts/signups.php`, which gets the state from [`cic_event_state`](#fn-cic_event_state).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_times" hash="157d12613d">
+<Summary>Writes an Event's time of day the short way: `4–5 pm`, `10 am–3:30 pm` or `4 pm`.</Summary>
+
+**When it runs.** [`cic_event_when`](#fn-cic_event_when) calls it for an Event on one day with set times. `cic_rev_time` in `careers-industry-core/inc/reviews/events.php` calls it for a Review Event's times.
+
+**What goes in / what comes out.** The start and end as timestamps, and the time zone. It hands back the time as a string.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_times">
+  <Step lines="1-2">WordPress's `wp_date` writes the start as a time, like `4:00 pm`.</Step>
+  <Step lines="3-9">When the end is after the start and less than a day later, it writes the end the same way. If both are in the afternoon (or both in the morning), it cuts ` pm` off the start, so it reads `4:00–5:00 pm`. Then it joins the two with a dash.</Step>
+  <Step lines="10-11">Last, every `:00` goes, leaving `4–5 pm`. A time like `3:30` keeps its minutes.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list, Event page and Review Event that shows a time would change with it. The lists keep a copy of the time for up to 10 minutes (the <Term k="transient">transient</Term> `cic_ev_site`), so they may show the old form for a few minutes. `dev/checks.php` checks `4–5 pm` and `10 am–3:30 pm` through `cic_event_when`.
+
+**Related.** Called by [`cic_event_when`](#fn-cic_event_when) and `cic_rev_time`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_when" hash="833eef3478">
+<Summary>Writes when an Event is, as visitors read it, such as `Tue, Mar 16 · 4–5 pm` or `Mar 20 – Apr 11`, and says whether it is happening now.</Summary>
+
+**When it runs.** Whenever an Event's date is shown. [`cic_event_row`](#fn-cic_event_row) calls it for the lists, and [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) for an Event's page and its [Series](/domain-words/#series)' other dates. The All events screen, the cancel screen and the Series box in the <Term k="dashboard">dashboard</Term>, and the activity log written when an Event is cancelled, use it too.
+
+**What goes in / what comes out.** The start and end as timestamps, whether it is all day, the time now, and the time zone. It hands back an array with two parts: `text`, the words, and `on`, true while the Event has started and not yet ended.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_when">
+  <Step lines="1">The five arguments, and `: array`.</Step>
+  <Step lines="2-3">`$year` is this year. `$d` is a helper that writes a date as `Mar 16`, adding the year (`Jan 5, 2028`) only when it isn't this year.</Step>
+  <Step lines="4-7">`$last` is the last moment of the Event. An all-day Event ends at the next midnight, so its last day is one second earlier. `$one` is true when the start and the last moment fall on the same day. `$on` is true while it is happening.</Step>
+  <Step lines="8-9">One day: an all-day Event reads `Mar 16`, and one with times reads `Tue, Mar 16 · 4–5 pm`, its time from [`cic_event_times`](#fn-cic_event_times).</Step>
+  <Step lines="10-11">Several days and happening now: `On now, until Apr 11`.</Step>
+  <Step lines="12-14">Several days, not yet started: the first and last day, `Mar 20 – Apr 11`.</Step>
+  <Step lines="15-19">It hands back the words and `on`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every date on the lists, on Event pages and on the staff screens would change. The lists keep a copy for up to 10 minutes, so they catch up a little later than the pages. `dev/checks.php` checks each form above with real dates.
+
+**Related.** Uses [`cic_event_times`](#fn-cic_event_times). Called by [`cic_event_row`](#fn-cic_event_row), [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), and functions in `admin.php`, `lifecycle.php` and `series.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_path" hash="f819771ac7">
+<Summary>Joins the page an Event sits under and its slug into its path, like `events/workshops/resume-clinic-2027-02-09`.</Summary>
+
+**When it runs.** When [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url) builds an Event's full address.
+
+**What goes in / what comes out.** The Event Type, the slug, and `$bases`: an array from each Event Type to the path of its page, with `''` for Fairs & Events. It hands back the path, with no slash at either end.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_path">
+  <Step lines="1">The three arguments.</Step>
+  <Step lines="2">It picks the Event Type's page. When that type has no page, it uses Fairs & Events instead (`''`), and when there is none of those either, nothing. `??` means "or, if that is missing".</Step>
+  <Step lines="3-4">It joins the page and the slug with a slash, cuts any slash off the ends, and hands back the path.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Event's address would change. The address rules in `routes.php` expect a page's path, a slash and a slug, so a path of another shape would need new rules there too, or visitors would not find the Event at its new address. `dev/checks.php` checks three cases, including an Event Type with no page of its own, which lands under Fairs & Events.
+
+**Related.** Called by [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), which gets `$bases` from [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_form_values" hash="f34af7c734">
+<Summary>Turns an Event's saved start and end back into what the Details box shows: a date, an end date, a from time and a to time.</Summary>
+
+**When it runs.** When staff open an Event and the Details box is drawn (`cic_event_details_box` in `admin.php`), and when staff duplicate an Event, so the copy keeps the original's times of day (`cic_event_duplicate_times` in `series.php`). The end-to-end tests also call it, in `tests/e2e/mu-plugins/ci-e2e.php`, to fill in an Event's form.
+
+**What goes in / what comes out.** The Event's facts (only `start`, `end` and `allday` are read) and the time zone. It hands back an array of four strings: `date` and `end_date` like `2027-02-09`, and `from` and `to` like `16:00`. Each is empty where there is nothing to show.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_form_values">
+  <Step lines="1-7">It starts with four empty boxes.</Step>
+  <Step lines="8-12">It reads the start and end. With no start (a Draft with no date yet), the boxes stay empty.</Step>
+  <Step lines="13-15">`$fmt` is a helper that writes a timestamp in Chicago time in a format it is given. The date box gets the start's day.</Step>
+  <Step lines="16-19">The end date box. For an all-day Event the last day is the one holding one second before the end, since the end is the next midnight. The box stays empty when the last day is the same as the first.</Step>
+  <Step lines="20-23">An Event with times gets its from and to times. An all-day Event leaves them empty.</Step>
+  <Step lines="24-25">It hands back the four values.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different values when they open an Event. If they then saved without noticing, [`cic_event_clean`](#fn-cic_event_clean) would read those values and the Event would get new dates. `dev/checks.php` checks that a round trip through this function and `cic_event_clean` gives back the same facts, including on the day the clocks change.
+
+**Related.** The reverse of [`cic_event_clean`](#fn-cic_event_clean). Called by `cic_event_details_box` in `admin.php` and `cic_event_duplicate_times` in `series.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_row" hash="76adc6701c">
+<Summary>Shapes one Event into the entry the site's lists read, with the short names the <Term k="theme">theme</Term>'s JavaScript expects.</Summary>
+
+**When it runs.** When [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build) builds the list of upcoming Events, once for each Event. [`cic_event_rows_with_expo`](#fn-cic_event_rows_with_expo) uses it for the [Expo](/domain-words/#expo)'s entry, and `cic_event_signup_copy` in `lifecycle.php` uses it to word what a sign-up remembers of its Event.
+
+**What goes in / what comes out.** `$ev`, an array of the Event's key, title, address, photo and facts; the time now; and the time zone. It hands back an array with short names: `id`, `date`, `ts` (the start), `time`, `t` (the title), `loc`, `desc`, `aud`, `page` (the Event Type), `type`, `url`, `img`, `series`, `rev`, `signup`, `end` and `on`.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_row">
+  <Step lines="1-5">It reads the start, end and all day, and asks [`cic_event_when`](#fn-cic_event_when) for the words.</Step>
+  <Step lines="6-7">`$cut` finds the ` · ` in text like `Tue, Mar 16 · 4–5 pm`. Only a one-day Event with times has one. `$type` keeps the Event's Event Type as text, or empty text when it has none.</Step>
+  <Step lines="8-12">The first entries. `date` is the start's day, except for an Event that is on now: that one is dated today, so a list sorted by day shows it today. `ts` keeps the real start, so sign-up stays closed. `time` is the part after ` · `, or the whole text when there is none, like `On now, until Apr 11`.</Step>
+  <Step lines="13-21">The words and links. WordPress's `wp_trim_words` cuts the description to 40 words and adds `…`. An unknown audience becomes `SP`. `page` holds the Event Type, and `type` stays empty: only the Expo's entry fills it, with `expo`.</Step>
+  <Step lines="22-27">`rev` stays empty (the lists fill it for an Event with a Review Event). Then whether sign-up is on, the end, and whether it is on now.</Step>
+</Walkthrough>
+
+**If you changed this.** The theme's JavaScript, starting with `careers-industry/assets/js/site.js`, reads these names. Renaming one would break the lists that read it, on the home page, on Fairs & Events and on each Event Type's page. The plugin keeps the built list for up to 10 minutes (`cic_ev_site`), so a change shows only once that copy is thrown away. `dev/checks.php` checks the exact list of names.
+
+**Related.** Uses [`cic_event_when`](#fn-cic_event_when). Called by [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build), [`cic_event_rows_with_expo`](#fn-cic_event_rows_with_expo) and `cic_event_signup_copy`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_live" hash="83774f8b27">
+<Summary>Drops the entries of Events that have ended since the list was saved, keeping the rest in order.</Summary>
+
+**When it runs.** Each time [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) hands out the list of upcoming Events. The list can be up to 10 minutes old, so an Event may have ended since it was built.
+
+**What goes in / what comes out.** The list's entries and the time now. It hands back the entries still to list.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_live">
+  <Step lines="1-3">PHP's `array_filter` keeps each entry whose end is after now, and any entry with no end. `array_values` numbers what is left from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event that ended a few minutes ago could stay on the lists until the saved copy runs out. `dev/checks.php` checks it, and checks that `cic_events_for_site` uses it.
+
+**Related.** Called by [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_folded" hash="2e64a9e514">
+<Summary>Shows each Series once on a list: its Events for the same Event Type and audience become one entry, led by the earliest, with its first three dates.</Summary>
+
+**When it runs.** When [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) makes the list that the site's pages and `/wp-json/ci/v1/events` show.
+
+**What goes in / what comes out.** The list's entries, soonest first, and the time zone. It hands back the entries with two more parts each: `dates`, up to three `[ 'd' => 'Feb 9', 'url' => … ]` pairs, and `more`, how many further dates there are. An entry that folds nothing has no dates and 0 more.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_folded">
+  <Step lines="1-3">`$lead` remembers where each Series' first entry is, and `$out` collects the result.</Step>
+  <Step lines="4-10">For each entry, `$group` is its Series, Event Type and audience joined together, or empty when it is in no Series. `$date` is its short date and its address. The date is read at noon, well away from midnight, so a change of clocks can't move it to another day.</Step>
+  <Step lines="11-19">When an earlier entry leads this group, this one is folded into it: its date joins the leader's while it has fewer than three, and after that `more` counts up. `continue` skips to the next entry, so this one isn't listed on its own.</Step>
+  <Step lines="20-30">Otherwise this entry leads its group: its place is remembered and it is added with its own date and `more` 0.</Step>
+  <Step lines="31-35">An entry that folded nothing has only its own date, so its dates are emptied: one date isn't worth a row of dates.</Step>
+  <Step lines="36-37">It hands back the list, in the same order.</Step>
+</Walkthrough>
+
+**If you changed this.** The lists on the site would show Series differently, for example as one entry per Event again. Event pages are not affected: their Other dates come from `cic_event_view`. `dev/checks.php` checks five Events of one Series (`Feb 9`, `Feb 16`, `Feb 23` and 2 more), a Series on two Event Types, and one with two audiences.
+
+**Related.** Called by [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists), after [`cic_event_rows_with_expo`](#fn-cic_event_rows_with_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_with_expo" hash="883185fae8">
+<Summary>Adds the current Illinois Design Expo to the list as one entry, in date order, while it is public and not yet over.</Summary>
+
+**When it runs.** When [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) makes the site's list, before Series are folded.
+
+**What goes in / what comes out.** The list's entries; `$expo`, the current Expo from `cic_expo_current` (or `null` when there is none); the Expo page's address; the time now; and the time zone. It hands back the list with the Expo's entry added, or the list unchanged.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_rows_with_expo">
+  <Step lines="1-2">The five arguments. `?array` means the Expo may be `null`.</Step>
+  <Step lines="3-5">No Expo, one that isn't `published`, one with no start, or one that has ended: the list goes back unchanged.</Step>
+  <Step lines="6-24">It builds the Expo's entry with [`cic_event_row`](#fn-cic_event_row) from the Expo's title, address, times and venue, for everyone (`SP`). PHP's `array_merge` then sets `type` to `expo` and turns sign-up off. The entry's `id` and `page` stay empty.</Step>
+  <Step lines="25-28">It walks along the list while each entry starts at or before the Expo, so the Expo lands after Events that start at the same moment.</Step>
+  <Step lines="29-31">PHP's `array_splice` puts the entry in at that place, and the list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo would show on the lists at a different time, or not at all. The theme shows its entry on Fairs & Events only. `dev/checks.php` checks its place and that a Draft, Cancelled or finished Expo is left out.
+
+**Related.** Uses [`cic_event_row`](#fn-cic_event_row). Called by [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists). The Expo comes from `cic_expo_current` in `careers-industry-core/inc/expo/expos.php`.
+</Function>

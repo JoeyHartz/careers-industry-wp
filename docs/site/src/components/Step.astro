@@ -1,0 +1,11 @@
+---
+// One step of a <Walkthrough>. lines="a-b" (or "a") counts from 1 at the function's first line.
+// The Walkthrough checks the range and fills in the button's label.
+interface Props {
+  lines: string;
+}
+
+const { lines } = Astro.props;
+---
+
+<li class="wt-step" data-wt-lines={lines}><button class="wt-pick" type="button"></button><div class="wt-prose"><slot /></div></li>

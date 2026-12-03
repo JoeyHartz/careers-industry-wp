@@ -1,0 +1,41 @@
+---
+// The repository's top level, from the source index the build makes: each folder with how many files it holds, then
+// each file. `notes` adds a few words to an entry by name; a note for a name that isn't there stops the build.
+import index from '../generated/source-index.json';
+import { topLevel } from '../lib/repo-tree.mjs';
+
+interface Props {
+  notes?: Record<string, string>;
+}
+
+let entries;
+try {
+  entries = topLevel(index, Astro.props.notes ?? {});
+} catch (err) {
+  throw new Error(`${(err as Error).message} (on page ${Astro.url.pathname})`, { cause: err });
+}
+---
+
+<div class="repo-tree">
+  <p class="repo-tree-root"><code>careers-industry-wp/</code></p>
+  <ul>
+    {entries.map((e) => (
+      <li data-folder={e.folder ? '' : undefined}>
+        <code>{e.folder ? `${e.name}/` : e.name}</code>
+        {e.folder && <span class="repo-tree-count">{e.files === 1 ? '1 file' : `${e.files} files`}</span>}
+        {e.note && <span class="repo-tree-note">{e.note}</span>}
+      </li>
+    ))}
+  </ul>
+</div>
+
+<style is:global>
+  .repo-tree { margin-top: 1.5rem; padding: 0.75rem 1rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.5rem; background: var(--sl-color-gray-6); }
+  .repo-tree p.repo-tree-root { margin: 0; }
+  .repo-tree code { background: none; padding: 0; font-weight: 600; }
+  .repo-tree ul { list-style: none; margin: 0.25rem 0 0; padding-inline-start: 1rem; border-inline-start: 2px solid var(--sl-color-hairline); }
+  .repo-tree li { margin: 0.35rem 0 0; padding-inline-start: 0.5rem; overflow-wrap: anywhere; }
+  .repo-tree li:not([data-folder]) code { font-weight: 400; }
+  .repo-tree .repo-tree-count { margin-inline-start: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+  .repo-tree .repo-tree-note { display: block; font-size: var(--sl-text-sm); }
+</style>

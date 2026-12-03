@@ -1,0 +1,96 @@
+---
+title: event-page.php
+description: How the theme draws an Event's own page from the facts the plugin gives it, and which picture an Event without a photo shows.
+source: careers-industry/inc/event-page.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Each [Event](/domain-words/#event) has its own page on the site, like `/events/workshops/resume-clinic-2027-03-16/`. This <Term k="file">file</Term> draws that page: the title, a Cancelled or "has passed" notice, when and where, the photo, the description, the sign-up button or booking area, the Add to calendar button, the free area staff fill with <Term k="block">blocks</Term>, and the Event's other dates.
+
+The facts come from the <Term k="plugin">plugin</Term>. [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) hands over everything the page needs, already worked out, and this file only turns it into <Term k="html">HTML</Term>. That split is the rule for the whole <Term k="theme">theme</Term>: the plugin decides what is true, the theme decides how it looks.
+
+## Where it fits
+
+- `ci_render_page_area` in `careers-industry/inc/blocks.php` draws the main part of every page (WordPress calls it to draw the theme's Page content block, which every template holds). After its checks for a page that isn't found and for a Pathway's or an Industry's own page, it asks whether the page is an Event, and hands it to [`ci_render_event`](#fn-ci_render_event) before the branches for the site's own pages and their saved copies (snapshots). So an Event never shows a saved copy of an older page.
+- The page's sign-up and booking places are left empty here. The theme's `assets/js/site.js` fills them in the <Term k="browser">browser</Term>: `fillEvSignups` puts the sign-up button in the place marked `data-ev-signup`, and `fillEvBooking` draws the [Review Event](/domain-words/#review-event)'s booking area in the place marked `data-ev-booking`. `ci_section_files` in `careers-industry/inc/sections.php` loads the Review Event section's <Term k="javascript">JavaScript</Term> on an Event's page with booking, for that.
+- The plugin asks this file for an Event's default picture, through the <Term k="filter">filter</Term> `cic_event_default_img` (in `cic_event_view` and in the site's lists of Events).
+
+## Before reading this
+
+Read [`store.php`](/codebase/careers-industry-core/inc/events/store/) for [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), which builds what this page shows. [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and plugins, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## What runs when the file loads
+
+The theme's `functions.php` loads this file with the others in `inc/`. One <Term k="anonymous-function">anonymous function</Term> waits at a <Term k="hook">hook</Term>:
+
+- **At the filter `cic_event_default_img`**, it answers the plugin's question "which picture for an Event of this type with no photo?" with [`ci_event_default_img`](#fn-ci_event_default_img). The plugin asks with an empty answer, so a site without this theme gets no picture rather than a broken one.
+
+## Functions
+
+<Function file="careers-industry/inc/event-page.php" name="ci_event_html" hash="d5f3608f96">
+<Summary>Builds an Event page's HTML from the plugin's view of the Event and the free area's HTML. It reads nothing from <Term k="wordpress">WordPress</Term>, so it can be tested with made-up facts.</Summary>
+
+**When it runs.** In [`ci_render_event`](#fn-ci_render_event), each time an Event's page is shown.
+
+**What goes in / what comes out.** `$v`, the <Term k="array">array</Term> from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view): `crumbs`, `title`, `state`, `when`, `loc`, `aud`, `img`, `img_alt`, `desc`, `signup`, `booking`, `rev`, `link`, `ics` and `others`. And `$content`, the free area as WordPress drew it. It hands back the page's HTML as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_html">
+  <Step lines="1-6">The page's heading starts with its trail of links, like Events / Workshops, and the Event's own title at the end, marked as the current page. `esc_url` and `esc_html` <Term k="escape">escape</Term> each value, as every fact is escaped here, so a title can't add HTML of its own.</Step>
+  <Step lines="7">The title, as the page's one `<h1>`.</Step>
+  <Step lines="8-12">A [Cancelled](/domain-words/#cancelled) Event says Cancelled, and a [Past](/domain-words/#past) one says it has passed. Cancelled is checked first, so a Cancelled Event that has passed still says Cancelled. `role="status"` makes a <Term k="screen-reader">screen reader</Term> say it.</Step>
+  <Step lines="13-28">The facts line: when, where, and who it is for. Only "For students" or "For partners" is shown: an Event for both says nothing. `array_filter` drops the empty ones, and the rest are joined by dots.</Step>
+  <Step lines="29-32">The heading ends and the body starts. With a photo (or the default picture), a `<figure>` shows it, with the alt text staff gave the photo.</Step>
+  <Step lines="33-38">The description. `preg_split` cuts it at each blank line, so each part becomes a paragraph, and `nl2br` turns a single line break into `<br>`.</Step>
+  <Step lines="39-47">The place for sign-up or booking, which `site.js` fills. With a live Review Event, the booking area's place, carrying its ID. With booking but no Review Event to show, an empty hidden place, so a personal link that arrives here can be told it isn't available. Otherwise, while sign-up is open and the Event isn't Cancelled or Past, the sign-up button's place, carrying the Event's key and start.</Step>
+  <Step lines="48-50">The outside link, opening in a new tab (`target="_blank"`). `rel="noopener noreferrer"` stops the other site from reaching back into this page.</Step>
+  <Step lines="51-53">The Add to calendar button, when the plugin gave its address (`?ics=1`, answered by [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/)).</Step>
+  <Step lines="54-57">The body ends. The free area is added as WordPress drew it, in the theme's text styles (`ci-prose`). It isn't escaped again: it is the HTML of the blocks staff placed there, and escaping it would show its tags as text.</Step>
+  <Step lines="58-65">The Event's other dates in its [Series](/domain-words/#series), each linking to its own page.</Step>
+  <Step lines="66-67">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Event's page would change. A value printed without escaping would let an Event's title or place add its own HTML to the page. `dev/checks.php` checks this function with made-up views: the audience line, the notices, the escaped sign-up key and Review Event ID, which place is printed when, Other dates and Add to calendar.
+
+**Related.** Called by [`ci_render_event`](#fn-ci_render_event). Its facts come from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view).
+</Function>
+
+<Function file="careers-industry/inc/event-page.php" name="ci_render_event" hash="85924334fe">
+<Summary>Draws an Event's whole page inside the same `<main>` the other pages use: the facts and free area, or a password form, or only the title when the plugin is off.</Summary>
+
+**When it runs.** In `ci_render_page_area` in `careers-industry/inc/blocks.php`, when the page asked for is an Event.
+
+**What goes in / what comes out.** The Event's <Term k="post">post</Term>. It hands back the page's main HTML.
+
+<Walkthrough file="careers-industry/inc/event-page.php" name="ci_render_event">
+  <Step lines="1-4">Without the plugin (`function_exists` asks whether `cic_event_view` is there), only the title, in the theme's plain page heading (`ci_phead`). The site keeps working with the plugin off.</Step>
+  <Step lines="5-7">An Event with a password that this visitor hasn't entered yet ([`cic_event_password_shown`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown)) shows WordPress's own password form, `get_the_password_form`, instead of the facts and the free area.</Step>
+  <Step lines="8-10">Otherwise, [`ci_event_html`](#fn-ci_event_html) builds the page from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) and the free area. `apply_filters( 'the_content', … )` is how WordPress turns a post's saved blocks into HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's page would be drawn differently, or a password-protected Event could show its facts. `dev/checks.php` checks that the page area hands an Event here first, and that the password form comes before the facts and the free area are read.
+
+**Related.** Uses [`ci_event_html`](#fn-ci_event_html).
+</Function>
+
+<Function file="careers-industry/inc/event-page.php" name="ci_event_default_img" hash="7ca62bf12f">
+<Summary>Gives the address of the picture an Event with no photo shows: one for each Event Type, or a general one.</Summary>
+
+**When it runs.** In the `cic_event_default_img` filter above, whenever the plugin needs a picture for an Event with no photo: for an Event's page and for the site's lists of Events.
+
+**What goes in / what comes out.** The Event's [Event Type](/domain-words/#event-type), like `workshops`. It hands back the picture's address.
+
+<Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_default_img">
+  <Step lines="1-4">The five types with their own picture. Any other type, or none, gets `default.svg`. The pictures are in the theme's `assets/img/events/` <Term k="folder">folder</Term>, and `CI_THEME_URI` is the theme's address.</Step>
+</Walkthrough>
+
+**If you changed this.** Events without a photo would show other pictures. A new Event Type gets the general picture until its name is added here and its picture is added to the folder. `dev/checks.php` checks that the plugin asks through the filter and the theme answers.
+
+**Related.** Answers the filter the plugin applies in [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view).
+</Function>

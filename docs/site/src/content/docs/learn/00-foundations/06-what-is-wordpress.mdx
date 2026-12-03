@@ -1,0 +1,109 @@
+---
+title: What WordPress is
+description: What WordPress does for the careers site, what the theme and the plugin each add, how Events are stored, and how code joins in at hooks. Then run the real site in your browser.
+---
+
+import Term from '../../../../components/Term.astro';
+import Playground from '../../../../components/Playground.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The <Term k="function">function</Term> in the last lesson doesn't run on its own. It lives inside a much larger program that runs the whole careers site. This lesson meets that program, <Term k="wordpress">WordPress</Term>, and the two parts this <Term k="repository">repository</Term> adds to it. At the end you start the real site, in your own <Term k="browser">browser</Term>.
+
+## What you'll learn
+
+- Say what WordPress does for a <Term k="website">website</Term>, and what the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term> each add.
+- Say what a <Term k="post">post</Term> and a <Term k="post-type">post type</Term> are, and how an [Event](/domain-words/#event) is stored.
+- Explain what a <Term k="hook">hook</Term> is, with a real one from the plugin.
+
+## WordPress runs the site
+
+WordPress is free software for building and running websites. A large share of the web's sites run on it. It is written in <Term k="php">PHP</Term> and runs on the <Term k="server">server</Term>.
+
+WordPress does the work every website needs, so the careers site doesn't have to:
+
+- It answers each visit, works out which page an address means, and sends the page back.
+- It keeps the site's content in a <Term k="database">database</Term>.
+- It gives staff a <Term k="dashboard">dashboard</Term>: a private area, under `/wp-admin/`, where they sign in to write pages and add Events without writing any <Term k="code">code</Term>.
+- It keeps track of people's accounts and what each one is allowed to do.
+
+## The theme and the plugin
+
+WordPress on its own gives you a plain, general-purpose site. Two kinds of add-on make it into a particular site, and this repository holds one of each.
+
+- A theme sets how the site looks: its layout, colors, fonts and page designs. The careers site's theme is the `careers-industry` <Term k="folder">folder</Term>.
+- A plugin adds features. The careers site's plugin is the `careers-industry-core` folder. It adds Events, the job board, accounts for partners and alumni, advising appointments and more.
+
+Each one tells WordPress who it is in a few lines at the top of one <Term k="file">file</Term>. For the theme, that is `style.css`, which you saw in [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/). For the plugin, it is `careers-industry-core.php`, which starts with `Plugin Name: Careers & Industry Core`. Each says it is meant to be used with the other.
+
+Keeping looks and features apart has a purpose. The Events, accounts and jobs belong to the plugin, and their content lives in the database, so none of them depends on the theme. A different theme could show the same Events in a different way.
+
+## Content is stored as posts
+
+WordPress keeps nearly every piece of content as a post: one item with a title, some text and a few other details, saved as one row in the database. A blog post is a post. So is each page of the careers site.
+
+Each post has a post type that says what kind of content it is. WordPress comes with a few, like pages and blog posts. A plugin can add its own. The careers site's plugin adds one for Events, named `ci_event`. So in the database, each Event is a post whose type is `ci_event`, with its title as the post's title.
+
+An Event has facts a plain post has no place for, like its start time and where it happens. The plugin saves those alongside the post as <Term k="post-meta">post meta</Term>: extra named facts kept with one post. The start time, for example, is saved under the name `cic_ev_start`, as the <Term k="timestamp">timestamp</Term> you met in the last lesson.
+
+## Hooks: where your code joins in
+
+WordPress does its work in a fixed order, every time a page is asked for. At named moments along the way, it stops and runs any code that has asked to join in at that moment. Each of those moments is a hook.
+
+A hook where WordPress runs your code when something happens is an <Term k="action">action</Term>. Code asks to join in with `add_action`, giving the hook's name and the code to run. The plugin's file `careers-industry-core/inc/events/store.php` does this in two places you can now follow:
+
+- At the `init` hook, which WordPress reaches early in every visit, the plugin tells WordPress about the `ci_event` post type. Without that, WordPress wouldn't know Events exist.
+- At the `transition_post_status` hook, which WordPress reaches each time it saves a post's state ([Draft](/domain-words/#draft), [Published](/domain-words/#published) and so on), the plugin checks whether an Event has, at that moment, become Published. If it has, it runs `cic_event_upkeep_slug`, which asks `cic_event_slug`, from the last lesson, for the Event's address.
+
+That is what makes `cic_event_upkeep_slug` run, and with it `cic_event_slug`. Nobody runs them by hand. WordPress reaches a hook, the plugin's code joins in, and the address is made. Saving an Event's details runs it too, through another hook, `save_post_ci_event`, which WordPress reaches each time an Event is saved. Part 4 is all about hooks.
+
+## Try it: the real site, in your browser
+
+The box below runs the real careers site: this repository's theme and plugin, inside WordPress, all running in your own browser. It uses [WordPress Playground](https://wordpress.org/playground/), which runs WordPress in a browser with <Term k="webassembly">WebAssembly</Term> instead of on a server. Nothing is sent to the careers site, and nothing you do can change it.
+
+Press the button. Starting can take a minute. It opens on the Fairs & Events page, the one whose visit you followed in [The browser and the server](/learn/00-foundations/02-browser-and-server/).
+
+<Playground land="/events/" caption="The Fairs & Events page, with three made-up Events." />
+
+### What you are looking at
+
+Before it opened the page, the box set WordPress up the way the careers site's own tests do, and made three made-up Events, with dates counted from today:
+
+- **Portfolio Review Workshop**, two weeks from today, open for sign-up.
+- **Resume Clinic**, two weeks ago. It is [Past](/domain-words/#past).
+- **Alumni Panel**, three weeks from today. It has been [Cancelled](/domain-words/#cancelled).
+
+Scroll down to the list of Events. Only the Portfolio Review Workshop is on it. That is the plugin's rule from [The browser and the server](/learn/00-foundations/02-browser-and-server/) at work: Past and Cancelled Events leave the list, though each keeps its own page.
+
+Things to try:
+
+- Open the Portfolio Review Workshop from the list. Its page's address ends with its title and its date, made by the function you read in the last lesson.
+- Go back, and try the buttons above the list that choose who the Events are for. This Event is for students and partners, so it stays on the list for each.
+- Look at the header and the footer: the theme drew them on the server. Most of the rest, the list included, the theme's <Term k="javascript">JavaScript</Term> drew in your browser.
+
+If the box says the site couldn't start, you haven't missed anything: this page has told you everything it would have shown.
+
+## Check your understanding
+
+<Quiz question="The careers office wants a new look for the whole site, but every Event, job and account must stay. What would change?">
+  <Choice correct>The theme<span slot="why">Yes. The theme sets how the site looks. The Events, jobs and accounts belong to the plugin, and their content is in the database, so neither changes with the look.</span></Choice>
+  <Choice>The plugin<span slot="why">The plugin adds the features, like Events and accounts. Changing it would change what the site can do, not how it looks.</span></Choice>
+  <Choice>WordPress itself<span slot="why">WordPress is shared by millions of sites and is the same for all of them. A site's own look is never made by changing WordPress: that is what the theme is for.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone deletes the plugin's add_action at the init hook, the one that tells WordPress about the ci_event post type. What happens to the Events?">
+  <Choice>They are deleted from the database<span slot="why">It's natural to worry about that, but deleting code never touches the database. Every Event is still stored there, exactly as it was.</span></Choice>
+  <Choice correct>They are still in the database, but WordPress no longer knows what they are, so it can't show them<span slot="why">Yes. WordPress learns about the ci_event post type only because the plugin tells it, at the init hook, on every visit. Without that, the posts are still stored, but WordPress treats them as a kind of content it doesn't know.</span></Choice>
+  <Choice>Nothing: WordPress finds the post type by itself<span slot="why">WordPress knows only its own post types and the ones it is told about. A hook nobody joins is normal, so it carries on without an error, and without Events.</span></Choice>
+</Quiz>
+
+<Quiz question="In the database, what is an Event?">
+  <Choice correct>A post of type ci_event, with its facts saved as post meta<span slot="why">Yes. The plugin adds the ci_event post type, so each Event is stored like any other WordPress content, with its start time, place and other facts kept beside it.</span></Choice>
+  <Choice>A file in the plugin's folder<span slot="why">The plugin's files hold code: the rules for Events. The Events themselves are content that staff add, so WordPress keeps them in the database.</span></Choice>
+</Quiz>
+
+## Next
+
+That is the end of Foundations. You now know what a website is made of, where its files are, how to read a function, and how WordPress, the theme and the plugin fit together.
+
+Part 1, HTML & CSS, comes next. It opens the theme's own HTML and CSS and teaches you to read them.

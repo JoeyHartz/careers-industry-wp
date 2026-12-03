@@ -1,0 +1,106 @@
+---
+title: What code is
+description: What code is, why a computer needs it written exactly, and how HTML, CSS and JavaScript work together on one of the careers site's real buttons.
+---
+
+import Term from '../../../../components/Term.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { cssRule, tokenRule } from '../../../../lib/real-css.mjs';
+
+export const extraCss = [
+  '/* The next rule is also from site.css: how the button looks when you point at it. */',
+  cssRule('careers-industry/assets/css/site.css', '.btn:hover'),
+  '/* The values of the tokens the two rules use, from tokens.css. */',
+  tokenRule(['--ink', '--paper', '--radius-pill', '--font-sans', '--sans', '--ease']),
+  '/* Added for this example only: the page behind the button. */',
+  'body { background: var(--paper); padding: 16px; }',
+].join('\n\n');
+
+You have seen that a <Term k="web-page">web page</Term> is text, and that the text lives in <Term k="file">files</Term>. This lesson looks at that text as <Term k="code">code</Term>: what it is, why it has to be exact, and how three languages share the work on one real button from the careers site.
+
+## What you'll learn
+
+- Say what code and a <Term k="programming-language">programming language</Term> are.
+- Point to the <Term k="html">HTML</Term>, the <Term k="css">CSS</Term> and the <Term k="javascript">JavaScript</Term> of a button, and say what each part does.
+- Explain what a <Term k="design-token">design token</Term> is, and why the careers site uses them.
+- Predict what happens when code has a mistake in it.
+
+## Code is instructions
+
+Code is instructions written for a computer, in a language it can follow. That language is a programming language: a language with strict rules about what each word and symbol means.
+
+A recipe is a fair comparison, with one big difference. A cook reading "a pinch of salt" makes a sensible guess. A computer never guesses. It does exactly what the code says, in order, and if the code says something it doesn't understand, it either skips it or stops. Most of learning to code is learning to say exactly what you mean.
+
+## One button, three languages
+
+The careers site has a button style it uses all over the site, called `btn`. Here is how the three languages of a web page share the work of one such button.
+
+**HTML says the button is there.** Each part of a page is an <Term k="element">element</Term>, written between tags in angle brackets:
+
+```html
+<button class="btn">Sign up</button>
+```
+
+`<button>` opens the element and `</button>` closes it. "Sign up" is what it says. `class="btn"` gives it a name the CSS can find it by.
+
+**CSS says how it looks.** A CSS rule starts with a <Term k="selector">selector</Term> that picks which elements it applies to. `.btn` picks every element whose class is `btn`. Between the braces `{ }` come its <Term k="property">properties</Term>, each a name, a colon, a value and a semicolon, like `border-radius: var(--radius-pill);`, which rounds the corners into a pill shape.
+
+**JavaScript says what it does.** An <Term k="event-listener">event listener</Term> asks the <Term k="browser">browser</Term> to run some code each time something happens, such as a click on the button.
+
+## Design tokens: one name for one value
+
+Look at that value again: `var(--radius-pill)`. It isn't a size, it is a name. The careers site keeps its colors, sizes and fonts as design tokens: named values, kept in one file, `careers-industry/assets/css/tokens.css`, that every rule uses by name.
+
+So `--ink` is the site's dark blue text color, and every rule that wants that blue writes `var(--ink)` instead of the color itself. If the careers office ever changed its blue, one line in `tokens.css` would change it on every page. In dark mode, when your device is set to show light text on a dark background, the same file gives `--ink` a light value, so all those rules follow at once.
+
+## Try it: the site's real button
+
+The CSS pane below starts with the real `.btn` rule, copied from `careers-industry/assets/css/site.css` when this site was built. After it come the real `.btn:hover` rule, which says how the button looks while you point at it ("hover" over it), and the values of the tokens those rules use, read from `tokens.css`. The HTML and the JavaScript are written for this example.
+
+The button's font, Inter Tight, isn't loaded inside the preview, so it shows the first of the other fonts listed in `--font-sans` that your device has.
+
+Try these, one at a time, and press Reset between them:
+
+1. Press the button a few times. Point at it with your mouse (on a touch screen, tap it): the `.btn:hover` rule fills it with `--ink`.
+2. In the CSS pane, find `--radius-pill: 999px;` near the bottom and change `999px` to `0`. The corners go square.
+3. Change the value of `--ink` to `orange`. The border, the text and the hover color all change, because all three use the one token.
+4. In the JavaScript pane, change `addEventListener` to `addEventListner` (one letter missing), then press the button.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".btn"
+  css={extraCss}
+  html={`<button class="btn">Sign up</button>\n<p id="said">Not signed up yet.</p>`}
+  js={`let presses = 0;\nconst button = document.querySelector('.btn');\nbutton.addEventListener('click', () => {\n  presses = presses + 1;\n  document.querySelector('#said').textContent = 'Times pressed: ' + presses;\n});`}
+  height="16rem"
+/>
+
+## What the mistake did
+
+In step 4, the button stopped doing anything. `addEventListner` isn't a word JavaScript knows, so it stopped at that line and never got as far as listening for clicks. The page gave you no message. Browsers keep their error messages in a hidden panel for people who write code, called the <Term k="console">console</Term>, so a visitor never sees them.
+
+CSS is more forgiving. Misspell a property, like `colr: red;`, and the browser skips that one line and uses the rest of the rule. Neither language guesses what you meant.
+
+## A fourth language, on the server
+
+HTML, CSS and JavaScript are the languages of the page your browser draws. The careers site's <Term k="server">server</Term> speaks a fourth one, <Term k="php">PHP</Term>, which builds the page before it is sent. You'll read PHP from the next lesson on. It looks different, but it is instructions too, followed exactly.
+
+## Check your understanding
+
+<Quiz question="You change --ink in tokens.css to a green. What happens on the careers site?">
+  <Choice>Only the btn buttons turn green<span slot="why">The btn rule does use --ink, but it isn't the only one. Every rule that writes var(--ink) changes, all over the site.</span></Choice>
+  <Choice correct>Everything that uses --ink turns green: text, borders and buttons, on every page<span slot="why">Yes. That is what a design token is for: one name, one value, used everywhere, so one change reaches every place at once. (In dark mode tokens.css gives --ink its own value, so dark mode would need the same change there.)</span></Choice>
+  <Choice>Nothing, until each rule is changed by hand<span slot="why">That would be true if each rule wrote the color's own code itself. Because they write var(--ink), they all read the new value.</span></Choice>
+</Quiz>
+
+<Quiz question="A button looks right, but clicking it does nothing. Which language is the first place to look?">
+  <Choice>HTML<span slot="why">The HTML puts the button on the page, and it is there, so the HTML did its job. What a click does is set elsewhere.</span></Choice>
+  <Choice>CSS<span slot="why">CSS sets only how the button looks, and it looks right. CSS can't make a click do something.</span></Choice>
+  <Choice correct>JavaScript<span slot="why">Yes. What happens on a click is set by JavaScript, with an event listener. A single misspelled word there, as you saw, stops it silently.</span></Choice>
+</Quiz>
+
+## Next
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) takes you through your first piece of PHP: the real code that makes each [Event](/domain-words/#event)'s web address.

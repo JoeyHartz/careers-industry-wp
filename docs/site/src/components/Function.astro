@@ -1,0 +1,29 @@
+---
+// One function's entry in the docs. The coverage check reads its file, name and hash attributes.
+import { fnAnchor, getUnit } from '../lib/source.mjs';
+
+interface Props {
+  file: string;
+  name: string;
+  hash: string;
+}
+
+const { file, name, hash } = Astro.props;
+const unit = getUnit(file, name);
+const id = fnAnchor(name);
+const where = unit.start === unit.end ? `line ${unit.start}` : `lines ${unit.start}–${unit.end}`;
+---
+
+<section class="fn-entry" aria-labelledby={id} data-hash={hash}>
+  <h2 id={id}><a class="fn-anchor" href={`#${id}`}><code>{name}</code></a></h2>
+  <p class="fn-where">In <code>{file}</code>, {where}</p>
+  <slot />
+</section>
+
+<style is:global>
+  .fn-entry { margin-top: 2.5rem; }
+  .fn-entry > h2 code { font-size: 0.85em; background: none; padding: 0; overflow-wrap: anywhere; }
+  .fn-entry .fn-anchor { color: inherit; text-decoration: none; }
+  .fn-entry .fn-anchor:hover code, .fn-entry .fn-anchor:focus-visible code { text-decoration: underline; }
+  .fn-entry .fn-where { color: var(--sl-color-gray-2); font-size: var(--sl-text-sm); margin-top: 0.25rem; overflow-wrap: anywhere; }
+</style>

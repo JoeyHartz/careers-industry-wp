@@ -1,0 +1,60 @@
+---
+title: event-pages.js
+description: The sections of the five Event pages (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews and Field Trips), drawn in the browser, and how the Portfolio Reviews page lists each Review Event's date.
+source: careers-industry/assets/js/sections/event-pages.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The site has a page for each of five [Event Types](/domain-words/#event-type): Workshops, Guest Speakers, Exhibitions, Portfolio Reviews and Field Trips. The five pages have the same shape, so this one <Term k="file">file</Term> draws them all, in the <Term k="browser">browser</Term>. Each page has five sections: its heading, the next date, what to expect, this season's dates, and how to get involved.
+
+The Portfolio Reviews page also lists [Review Events](/domain-words/#review-event) that belong to no Event of the site, like the Expo's, each linking to its own page. [`revRows`](#fn-revRows) writes those rows.
+
+## Where it fits
+
+- Like every section file, it is loaded only on the pages that need it. `ci_section_files` in `careers-industry/inc/sections.php` picks it from the list `CI_SECTION_FILES`, where `event-pages` is this file and the five pages. `careers-industry/inc/setup.php` loads it before the theme's `assets/js/site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls it with `SEC_API`, its shared toolbox, called `A` here. It holds `SECTION`, which registers a section; wording helpers such as `T` and `TD`, which read text staff can change; drawing helpers such as `evRows`, which writes a list of Events; and the site's facts, like `A.EVENTS` and `A.CI`, read at the moment they are used.
+- The facts come from the <Term k="plugin">plugin</Term>, through `ci_front_data` in `careers-industry/inc/setup.php`: `events` is the site's list of Events, and `revs` comes from `cic_rev_for_site` in `careers-industry-core/inc/reviews/events.php`. That gives one row per upcoming Review Event that isn't an Event's own (an Event's Review Event is already in the list as its Event).
+
+## Before reading this
+
+Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains section files with a smaller example. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. When `site.js` calls it, it:
+
+- builds `EVENT_PAGES`, the five pages' text: title, who it is for, the intro, what to show when nothing is scheduled, the What to expect rows, and the Get involved text. Each goes through `TD`, so staff can change the words. The Exhibitions page also shows student projects, and Portfolio Reviews adds a box about one-on-one reviews.
+- registers five sections for each page with `SECTION`, named after the page, like `workshops.head`:
+  - `.head`, the page heading.
+  - `.next`, the next Event of that kind, from `A.EVENTS`, drawn by `nextUp`.
+  - `.expect`, the What to expect rows.
+  - `.dates`, this season's dates, drawn by `evRows`. On Portfolio Reviews, when `A.CI.revs` has any rows, it shows them first with [`revRows`](#fn-revRows), then the page's Events.
+  - `.involved`, the Get involved text and button.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/event-pages.js" name="revRows" hash="96db02d799">
+<Summary>Writes the Portfolio Reviews page's rows for Review Events: each date, time, title, place and description, with a button to the Review Event's own page.</Summary>
+
+**When it runs.** In the `reviews.dates` section above, each time it is drawn, when the plugin sent rows in `A.CI.revs`.
+
+**What goes in / what comes out.** The list of rows. Each has `date` (like `2027-03-16`), `time`, `t` (the title), `loc`, `desc` and `rev`, the address of its page. It hands back the rows' <Term k="html">HTML</Term> as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/event-pages.js" name="revRows">
+  <Step lines="1-2">An empty list is handed to `evRows`, which writes "More dates to be announced".</Step>
+  <Step lines="3-4">For each row, `map` makes a JavaScript `Date` at noon on its day. Noon keeps the day the same in any <Term k="time-zone">time zone</Term> the visitor's computer is in.</Step>
+  <Step lines="5-6">Each row is an `<article>` shaped like the other Event rows: the day's number, the month, weekday and time, the title, the place and the description. `esc` <Term k="escape">escapes</Term> each value, because they are text staff typed. The button's label comes from `A.revLabel()`: "Book a review" for an approved student account, "Volunteer to review" for an approved faculty, employer, community or alumni account, and "Details" for anyone else, an account not yet approved included. Its `aria-label` adds the title and date, for a <Term k="screen-reader">screen reader</Term>. `--i` numbers the rows for the theme's animation.</Step>
+  <Step lines="7-8">`join('')` puts the rows together into one string.</Step>
+</Walkthrough>
+
+**If you changed this.** The Portfolio Reviews page's Review Event dates would look different from the page's other rows, or lose their link to the booking page. Printing a value without `esc` would let a title add its own HTML.
+
+**Related.** `evRows` and `revLabel` live in `site.js` and come through `A`. The rows come from `cic_rev_for_site` in the plugin.
+</Function>

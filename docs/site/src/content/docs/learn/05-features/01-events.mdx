@@ -1,0 +1,148 @@
+---
+title: Events, a guided tour
+description: Follow Events through the code from end to end, from a visitor opening an Event's page to staff saving one, signing up, Series and the Site calendar, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Playground from '../../../../components/Playground.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+In [Reading a function](/learn/00-foundations/05-reading-a-function/) you read one small rule of Events, line by line. This lesson steps back and tours the whole feature. It follows an [Event](/domain-words/#event) through the <Term k="code">code</Term>: what happens when someone opens its page, when staff save it, and when a student signs up. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section, where every line is explained.
+
+## What you'll learn
+
+- Say what an Event is, how it is stored, and which four states it can be in.
+- Follow a visit to an Event's page through the <Term k="plugin">plugin</Term> and the <Term k="theme">theme</Term>, naming the function at each step.
+- Say what a staff save does, step by step, and who gets an email.
+- Explain how sign-ups, Series and the Site calendar work, and find each one in the Codebase section.
+
+## What an Event is
+
+The careers office's own definition: an Event is one occurrence, with a start and an end, that staff create on the site. Each Event has its own page. It may have an [Event Type](/domain-words/#event-type) (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips), which decides the page its own page sits under. A repeat on another date is a separate Event, and the repeats can stay linked as a [Series](/domain-words/#series).
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) showed how an Event is stored. It is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_event`. Its facts, like its start, its place and its sign-up limit, are kept beside it as <Term k="post-meta">post meta</Term>, each with a name that starts `cic_ev_`.
+
+At any moment, an Event is in one of four states. One small function decides which:
+
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_state" />
+
+Read it top to bottom. Anything that isn't Published (`publish`) counts as a [Draft](/domain-words/#draft), which only staff can see. A Published Event whose end has gone by is [Past](/domain-words/#past), unless staff called it off. Then it is [Cancelled](/domain-words/#cancelled), because Cancelled wins over Past. Everything else is [Published](/domain-words/#published). [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) is a <Term k="pure-function">pure function</Term>, like `cic_event_slug`, and many other parts of Events ask it.
+
+The code for Events lives in the plugin's `careers-industry-core/inc/events/` <Term k="folder">folder</Term>, one <Term k="file">file</Term> per job. The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) lists the files and how they call each other.
+
+## Who sees what
+
+**Staff** work in the <Term k="dashboard">dashboard</Term>. Each Event's editing screen has a Details box, a <Term k="meta-box">meta box</Term> drawn by [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box), where they set the date, times, place, Event Type, audience and sign-up. The All events screen, drawn by [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), lists every Event with buttons to Cancel, Restore and Duplicate.
+
+**Visitors** meet Events in four places:
+
+- The lists of upcoming Events, on the home page and Fairs & Events. [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) builds them, and the theme's <Term k="javascript">JavaScript</Term> draws them. On Fairs & Events, [`events.js`](/codebase/careers-industry/assets/js/sections/events/) lays out the section around the list, and `renderEvents` in `site.js` draws its rows.
+- Each Event Type's page, like Workshops, drawn by [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/).
+- Each Event's own page, drawn by [`event-page.php`](/codebase/careers-industry/inc/event-page/).
+- The [Site calendar](/domain-words/#site-calendar), in their own calendar app.
+
+Across all of these, one rule holds: the plugin decides what is true, and the theme decides how it looks.
+
+## A visitor opens an Event's page
+
+Choose Next to follow one visit, from the address to the finished page.
+
+<Flow title="A visitor opens an Event's page">
+  <Stage label="Ask" who="browser">The visitor's <Term k="browser">browser</Term> asks for an address like `/events/workshops/portfolio-review-workshop-2027-03-16/`: the Event Type's page, then the Event's <Term k="slug">slug</Term>.</Stage>
+  <Stage label="Match" who="wordpress"><Term k="wordpress">WordPress</Term> compares the address with its <Term k="rewrite-rule">rewrite rules</Term>. One that `routes.php` added matches, and puts the slug in the <Term k="query-variable">query variable</Term> `ci_event`.</Stage>
+  <Stage label="Find" who="plugin">[`cic_event_route_vars`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_route_vars) decides which Event the slug names, with [`cic_event_resolve`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_resolve). If the slug is one the Event had before its title or date changed, [`cic_event_needs_redirect`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_needs_redirect) decides the visitor must go to its address now, and the plugin's code at the action `template_redirect` sends them there with a <Term k="redirect">redirect</Term>.</Stage>
+  <Stage label="Start" who="theme">The theme draws the page. [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event) first asks [`cic_event_password_shown`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown) whether to show a password form instead.</Stage>
+  <Stage label="Gather" who="plugin">[`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) reads the Event's facts from the <Term k="database">database</Term> and works out everything the page shows: its state, when it is, the trail of links above the title, whether sign-up is open, its other dates and its Add to calendar address.</Stage>
+  <Stage label="Write" who="theme">[`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) turns that into the page's <Term k="html">HTML</Term>. It <Term k="escape">escapes</Term> every fact, and adds a Cancelled or "This event has passed." notice when the state says so.</Stage>
+  <Stage label="Show" who="browser">The page arrives. The theme's `site.js` then draws the Sign up button in the place the page left for it, when sign-up is open.</Stage>
+</Flow>
+
+Notice that nothing here is saved between visits. `cic_event_view` runs on every visit, so a change staff make shows on the Event's page at once. The lists are different: they keep a saved copy, as the next section shows.
+
+## Staff save an Event
+
+When staff press Update on an Event, WordPress saves the post and then reaches the <Term k="action">action</Term> `save_post_ci_event`. The plugin joins in there, and the save passes through most of the Events files.
+
+<Flow title="Staff save an Event">
+  <Stage label="Save" who="wordpress">Staff press Update. WordPress saves the post and fires `save_post_ci_event`. The plugin checks that the person may manage the site, and hands the Details box's fields to [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply).</Stage>
+  <Stage label="Before" who="plugin">`cic_event_apply` reads the Event as it was, with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), so it can compare later.</Stage>
+  <Stage label="Check" who="plugin">[`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) checks and cleans what staff typed. An end before the start stops the save with a message, and so does a missing date, except on a Draft, which may wait for its date. Then `cic_event_apply` itself checks the changes that would hurt people signed up, like turning sign-up off while people are signed up.</Stage>
+  <Stage label="Store" who="database">[`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts) saves the facts as post meta. For a Published Event, [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) brings its address up to date and remembers the old one.</Stage>
+  <Stage label="People" who="plugin">[`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) moves the sign-ups to the new start. If a Published Event's time or place changed, [`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails) says so, and everyone signed up is sent an <Term k="email">email</Term>.</Stage>
+  <Stage label="Refresh" who="plugin">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved list of Events and the Site calendar, so the next visitor sees the change.</Stage>
+</Flow>
+
+A save that breaks a rule changes none of the Event's facts. [`cic_event_refusal`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_refusal) decides what happens next: a first publish goes back to Draft, and any other Event keeps the facts it had. `cic_event_apply` then does it. Staff see the message at the top of the Details box, and as a notice in the editor.
+
+Two other staff buttons don't go through the Details box's save. Cancel runs [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel): every sign-up is closed and its person emailed, and the Event leaves the lists but keeps its page, marked Cancelled. Restore runs [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore), but only when the cancel emailed nobody. And while a Published Event still to come has people signed up, [`cic_event_leave_refusal`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal) stops it from leaving Published by any route: not back to Draft, and not into the Trash, where WordPress keeps deleted posts for a while. Staff are told to cancel it instead, so the people are told.
+
+## Signing up and cancelling
+
+The sign-up code sits outside the Events folder, in `careers-industry-core/inc/accounts/signups.php`, which has no Codebase page yet. Here is the journey through it.
+
+1. **The button.** On an Event's page, `cic_event_view` offers sign-up only when [`cic_event_signup_open`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open) says yes: the Event is Published, staff turned sign-up on, and it hasn't started. In the browser, `site.js` draws a Sign up button for someone signed in whose account may sign up, and a "Sign in to sign up" link for a visitor who isn't signed in. It draws that link only when staff have opened accounts to visitors, a setting that starts off.
+2. **The request.** Pressing Sign up sends the Event's sign-up key (a code that names the Event) and its start to the plugin's address `ci/v1/signups`, part of its <Term k="rest-api">REST API</Term>. The key comes from [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key) and never changes, even when the Event's title does.
+3. **One at a time.** `cic_signup_add` takes a <Term k="lock">lock</Term> for that Event and start, so two people can't take the last place at the same moment.
+4. **The checks.** The person's account must be approved. `cic_signup_open_copy` then reads the Event itself, not the saved list, and asks [`cic_event_signup_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_refusal). That rule is the twin of `cic_event_signup_open`, and `dev/checks.php` checks that the two always agree.
+5. **Confirmed or waitlist.** Someone already signed up stays as they are. Otherwise, if the Event's limit is reached, the person joins the waitlist. If not, they are confirmed. The sign-up is saved as a row in the sign-ups <Term k="table">table</Term>, with a copy of the Event's title, time and place.
+6. **The email.** Once the lock is let go, the person is sent a confirmation, or a "you're on the waitlist" email, at once.
+
+Pressing the button again cancels, after the browser asks "Cancel your sign-up for…?". `cic_signup_cancel` marks the row cancelled. If the person had a confirmed place, `cic_signup_promote` moves the first person on the waitlist up and emails them.
+
+The day before an Event, each confirmed person gets a reminder. Once a day, WordPress's <Term k="cron">cron</Term> runs `cic_signup_queue_reminders`, which puts a reminder for each of tomorrow's confirmed sign-ups in the plugin's waiting list of emails. Staff can turn reminders off; they start on.
+
+## Series and the Site calendar
+
+**Series.** Staff often run the same Event again. The Duplicate button runs [`cic_event_duplicate`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate), which makes a Draft copy with the same title, place and settings, but no date and nobody signed up. The copy and the original share a Series name, saved as `cic_ev_series`. Three things follow from that name:
+
+- On the lists, [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded) shows the upcoming Events of one Series, for the same Event Type and audience, as one entry with several dates, led by the earliest.
+- Each Event's page lists the Series' other upcoming dates. `cic_event_view` finds them with [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members).
+- Staff can take one Event out with [`cic_event_series_unlink`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_unlink). Each Event in a Series still has its own page and its own sign-ups.
+
+**The Site calendar.** Anyone can follow the site's Events in their own calendar app, at the address `site-calendar.ics`. It is a <Term k="calendar-file">calendar file</Term>, plain text that calendar apps read. [`cic_event_cal_events`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_events) gathers the Published Events from the last 30 days on, and [`cic_event_cal_window`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_window) keeps a Cancelled one, marked cancelled, for 30 days after it was cancelled. The result is kept as a saved copy for an hour, and the file asks calendar apps to check again each hour, so changes reach people's calendars by themselves. The Subscribe link at the end of Fairs & Events comes from [`evSubscribe`](/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe).
+
+Each upcoming Event's page also has an Add to calendar button. It asks for the Event's own address with `?ics=1` on the end, a note added to the address that asks for the calendar file instead of the page, and [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) answers with a file holding that one Event.
+
+## Try it: the Events in the real site
+
+Press the button to start the real site in your browser, as in [What WordPress is](/learn/00-foundations/06-what-is-wordpress/). It opens on Fairs & Events, with three made-up Events, all Workshops: the **Portfolio Review Workshop**, two weeks from today; the **Resume Clinic**, which was two weeks ago; and the **Alumni Panel**, three weeks from today, which has been Cancelled.
+
+<Playground land="/events/" caption="Fairs & Events, with three made-up Events." />
+
+Things to try:
+
+- Scroll to the list. Only the Portfolio Review Workshop is on it. The list holds upcoming Events that aren't Cancelled, so the Resume Clinic (Past) and the Alumni Panel (Cancelled) are left out.
+- Open the Portfolio Review Workshop with the Details link on its row. That is the first Flow above, run for real. Find the trail of links above the title (Home, Fairs & Events, Workshops), the line with when and where it is, and the Add to calendar button.
+- Look under the description for a Sign up button. `cic_event_view` says sign-up is open, so the page leaves a place for it. But `site.js` fills that place only for someone signed in, or when staff have opened accounts to visitors, and in a fresh copy of the site that setting is off. So if you see no button, that is why.
+
+The Resume Clinic and the Alumni Panel still have their own pages, but no link on the site leads to them, and the box has no address bar to type one. If you could open them, the Resume Clinic would say "This event has passed." and the Alumni Panel would say "Cancelled". Neither would offer sign-up or Add to calendar.
+
+If the box says the site couldn't start, you haven't missed anything: this page has described everything it would show.
+
+## Check your understanding
+
+<Quiz question="Five people are signed up for a Published Event. Staff change its start from 4 pm to 5 pm and press Update. What happens to the five?">
+  <Choice correct>Their sign-ups move to 5 pm, and each of them is emailed about the change<span slot="why">Yes. After the save, cic_event_after_save moves every sign-up to the new start, and cic_event_change_mails says yes because a Published Event's time changed. The emails go into a waiting list that cron sends a batch at a time.</span></Choice>
+  <Choice>Their sign-ups stay at 4 pm, and staff must tell them by hand<span slot="why">That would leave the Event's page and the people's sign-ups disagreeing, which the plugin is built to avoid. cic_event_after_save moves the sign-ups and queues the emails as part of the same save.</span></Choice>
+  <Choice>The save is refused, because people are signed up<span slot="why">A fair worry, since some changes are refused, like turning sign-up off while people are signed up. A new time is allowed: the people are moved and told instead.</span></Choice>
+</Quiz>
+
+<Quiz question="A student saved a link to an Event last month. Since then, staff changed the Event's title, so its address changed. What happens when the student opens the old link?">
+  <Choice>They see "page not found"<span slot="why">That's what many sites do. This plugin remembers each Event's earlier addresses: cic_event_upkeep_slug keeps them when the address changes, so the old slug still names the Event.</span></Choice>
+  <Choice correct>They are sent on to the Event's address now<span slot="why">Yes. cic_event_resolve finds the Event that had the old slug, cic_event_needs_redirect decides the visitor must move, and WordPress sends the browser on to the current address, so the link keeps working.</span></Choice>
+  <Choice>They see the Event's page as it was last month<span slot="why">The plugin keeps no copy of old pages. cic_event_view builds the page fresh on every visit, from the facts as they are now. The old address only leads to the Event.</span></Choice>
+</Quiz>
+
+<Quiz question="An Event has a limit of 30 and 29 people are confirmed. Two students press Sign up at the same moment. What happens?">
+  <Choice>Both are confirmed, and the Event ends up with 31<span slot="why">That could happen if both requests counted the places at once. The lock in cic_signup_add stops it: the second request waits until the first has counted and saved.</span></Choice>
+  <Choice correct>One is confirmed and the other joins the waitlist<span slot="why">Yes. The lock makes the two go one at a time. The first takes the 30th place. The second then counts 30 confirmed, so it is put on the waitlist, and moves up if someone cancels.</span></Choice>
+  <Choice>Both are refused, and must try again<span slot="why">Neither is refused for that. The second waits its turn behind the lock, which takes a moment, then is counted. Only if the wait goes past 10 seconds is the person asked to try again.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the Events tour. To read any part in full, start at the [events folder overview](/codebase/careers-industry-core/inc/events/overview/), then [`rules.php`](/codebase/careers-industry-core/inc/events/rules/) and [`store.php`](/codebase/careers-industry-core/inc/events/store/).

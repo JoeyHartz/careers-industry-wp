@@ -1,0 +1,89 @@
+---
+title: The browser and the server
+description: Follow a visit to the careers site's Events page, from typing the address to seeing the list, and learn which computer does each part.
+---
+
+import Term from '../../../../components/Term.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+In the last lesson you saw that a <Term k="web-page">web page</Term> is text. This lesson follows where that text comes from. Two computers take part in every visit, and knowing which one does what tells you where each <Term k="file">file</Term> of the careers site runs.
+
+## What you'll learn
+
+- Say what a <Term k="browser">browser</Term> and a <Term k="server">server</Term> each do in a visit to a page.
+- Say what a <Term k="request">request</Term> and a <Term k="response">response</Term> are.
+- Follow a visit to the careers site's Fairs & Events page, step by step.
+
+## Two computers, one conversation
+
+When you visit a page, two computers talk to each other.
+
+- Your browser, on your phone or laptop. It asks for pages and draws them.
+- A server: a computer somewhere else that stays on and connected, waiting for anyone to ask it for something. The careers site lives on one.
+
+The browser's message is called a request: "please send me the page at this address." The server's answer is called a response: usually the page itself, with a short number saying how it went. You may have met one of those numbers: 404, which means "there is no page at that address."
+
+A restaurant is a fair picture of this. You (the browser) order from the menu. The kitchen (the server) cooks the dish and sends it out. You never see the kitchen, only what comes out of it.
+
+## The page is put together when you ask
+
+Some <Term k="website">websites</Term> keep a finished copy of every page, ready to send. The careers site works differently. Its server puts each page together at the moment you ask for it, with the latest [Events](/domain-words/#event) and jobs. Then <Term k="code">code</Term> that travels with the page finishes drawing it in your browser.
+
+Three pieces of software on the server share the server's part of the work:
+
+- <Term k="wordpress">WordPress</Term>, which runs the whole site. It is written in <Term k="php">PHP</Term>, a language whose code runs on the server.
+- The <Term k="plugin">plugin</Term>, `careers-industry-core`, which adds the site's own features, such as Events, jobs and accounts.
+- The <Term k="theme">theme</Term>, `careers-industry`, which sets how every page looks and builds it.
+
+They keep the site's information, such as each Event's title and date, in a <Term k="database">database</Term>: an organized store that a program can search and change quickly.
+
+## Follow a visit to the Events page
+
+Here is what happens when you visit the Fairs & Events page, whose address ends in `/events/`. Press Next to move through the visit one step at a time, and Back to go over a step again. Each box says which part acts in that step.
+
+<Flow title="A visit to the Fairs & Events page">
+  <Stage label="Ask" who="browser">You type the page's <Term k="url">web address</Term>, or choose a link to it. Your browser sends a request for that address to the careers site's server.</Stage>
+  <Stage label="Find the page" who="wordpress">The server runs WordPress. WordPress reads the address and works out which page it means: Fairs & Events, one of the pages the theme made when it was first set up.</Stage>
+  <Stage label="Ask for the Events" who="plugin">The theme asks the plugin for the list of upcoming Events. The plugin keeps a ready-made copy of the list for up to ten minutes, or until an Event changes, so it doesn't have to look them up for every visitor.</Stage>
+  <Stage label="Look them up" who="database">When there is no ready-made copy, the plugin reads the upcoming [Published](/domain-words/#published) Events from the database. [Cancelled](/domain-words/#cancelled) and [Past](/domain-words/#past) ones are left out of the list, though each still has its own page.</Stage>
+  <Stage label="Build the page" who="theme">The theme writes the page's <Term k="html">HTML</Term>: its header and footer, and a space for the page's own content. It puts the Events' facts (titles, dates, places) inside the page as a list the page's JavaScript can read.</Stage>
+  <Stage label="Answer" who="server">The server sends the finished page back to your browser. That is the response.</Stage>
+  <Stage label="Draw" who="browser">Your browser draws the page. Then the theme's <Term k="javascript">JavaScript</Term>, which runs in your browser, draws the page's content in the space left for it. That includes the list of Events, made from the data: one entry per Event, grouped by month.</Stage>
+</Flow>
+
+## What to notice
+
+- **PHP runs on the server, JavaScript runs in your browser.** WordPress, the plugin and much of the theme are PHP: they never leave the server. Only the page they build travels to you. The theme's JavaScript travels with the page and runs on your computer, where it draws most of what you see.
+- **The page is not the only thing your browser asks for.** The HTML names other files the page needs, like the theme's <Term k="css">CSS</Term>, its JavaScript and its fonts. The browser sends a request for each one, and the server answers each.
+- **The database is never sent to you.** The server reads what the page needs and puts only that into it.
+
+## Where this happens in the files
+
+Each part of the visit is in a different place in the <Term k="repository">repository</Term>:
+
+- The plugin's list of upcoming Events: `careers-industry-core/inc/events.php`.
+- The theme's code that puts the Events' data into the page: `careers-industry/inc/setup.php`.
+- The JavaScript that draws the page's content, and the list, in your browser: `careers-industry/assets/js/site.js`, with the Events page's own parts in `careers-industry/assets/js/sections/events.js`.
+
+You'll read them later in the course. For now, it's enough to know that the <Term k="path">path</Term> of a file tells you which part it belongs to. That is what the next lesson is about.
+
+## Check your understanding
+
+<Quiz question="Staff fix a typo in an Event's title. Where must the fix be saved so that every visitor sees it?">
+  <Choice>In each visitor's browser<span slot="why">Each browser only draws what the server sends it. A change has to be where every visit starts: on the server.</span></Choice>
+  <Choice correct>On the server, in the database<span slot="why">Yes. Every visit asks the server, and the server builds the page from what is in the database, so one fix there reaches everyone. (The plugin's ready-made list is thrown away when an Event changes, so it won't hold the old title.)</span></Choice>
+  <Choice>In the theme's JavaScript<span slot="why">The JavaScript draws whatever Events the page's data holds. It doesn't keep any titles of its own, so changing it wouldn't fix the typo.</span></Choice>
+</Quiz>
+
+<Quiz question="You visit the Events page with JavaScript turned off in your browser. Which part of the visit can't happen?">
+  <Choice>The server building the page<span slot="why">The server runs PHP, not JavaScript, and it doesn't know or care what your browser can do. It builds and sends the page as usual.</span></Choice>
+  <Choice>The plugin reading the Events from the database<span slot="why">That happens on the server too, before anything reaches your browser, so it isn't affected.</span></Choice>
+  <Choice correct>The browser turning the Events' data into the list<span slot="why">Yes. That last step is JavaScript, which runs in your browser. Everything before it happens on the server. (The theme can also store a copy of what a page looked like, a "snapshot", and the server sends it with the page, so you'd still see a list, but only as it was when the copy was made.)</span></Choice>
+</Quiz>
+
+## Next
+
+In [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) you open the careers site's files and see where the theme, the plugin and the rest live.

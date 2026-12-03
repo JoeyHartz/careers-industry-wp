@@ -1,0 +1,16 @@
+---
+// One stage of a <Flow>. `who` decides its colour and shape; the Flow also always prints the word.
+const WHO = ['browser', 'server', 'wordpress', 'plugin', 'theme', 'database'];
+
+interface Props {
+  label: string;
+  who: 'browser' | 'server' | 'wordpress' | 'plugin' | 'theme' | 'database';
+}
+
+const { label, who } = Astro.props;
+if (!WHO.includes(who)) {
+  throw new Error(`Stage "${label}": who="${who}" is not one of ${WHO.join(', ')} (on page ${Astro.url.pathname})`);
+}
+---
+
+<li class="flow-stage" data-flow-label={label} data-flow-who={who}><slot /></li>

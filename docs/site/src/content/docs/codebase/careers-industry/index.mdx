@@ -1,0 +1,40 @@
+---
+title: The theme
+description: What the careers-industry theme holds, how its folders are arranged, and how it gets its facts from the plugin.
+sidebar:
+  label: About the theme
+  order: 0
+---
+
+import Term from '../../../../components/Term.astro';
+
+The `careers-industry` <Term k="folder">folder</Term> is the site's <Term k="theme">theme</Term>, Careers & Industry. It is the site's design: the header and footer, the layout of every page, the colors and fonts, dark mode, the scrolling portfolio and resume guides, and Quick find. It also draws each [Event](/domain-words/#event)'s own page.
+
+The theme decides how things look. The facts it shows, like the jobs, the Events and the advising times, come from the <Term k="plugin">plugin</Term> in the `careers-industry-core` folder. The theme asks the plugin for them and draws them. The [plugin overview](/codebase/careers-industry-core/) explains that half.
+
+## How the folder is arranged
+
+- **`style.css`**: <Term k="wordpress">WordPress</Term> reads the theme's name and version from the comment at its top. The theme's real styles are in `assets/css/`.
+- **`functions.php`**: WordPress runs this <Term k="file">file</Term> when the theme is in use. It loads every <Term k="php">PHP</Term> file in `inc/`, in a fixed order.
+- **`theme.json`**: settings in <Term k="json">JSON</Term> that tell WordPress the theme's colors, fonts and page widths, and which choices staff get in the editor.
+- **`templates/`**: one <Term k="template">template</Term> for each kind of page, such as an ordinary page, the front page or a page that isn't found. Each is a short list of <Term k="block">blocks</Term>: the header, the page's content, the footer.
+- **`parts/`**: the header and the footer, kept apart so every template can use them.
+- **`patterns/`**: ready-made groups of blocks, such as a callout or a row of cards, that staff can add to a page in the editor.
+- **`inc/`**: the PHP code, one file per job. For example, `setup.php` loads the theme's styles and scripts and hands the site's <Term k="javascript">JavaScript</Term> its facts, `blocks.php` adds the theme's own blocks, `sections.php` draws the sections pages are made of, and `event-page.php` draws an Event's page from the facts the plugin gives it.
+- **`assets/`**: the files the <Term k="browser">browser</Term> downloads. `css/` holds the <Term k="css">CSS</Term>, `js/` the JavaScript, `fonts/` the two typefaces, and `img/events/` the picture an Event's page shows when it has no photo of its own, one for each [Event Type](/domain-words/#event-type). `data/` holds the layouts of the portfolio guide's example pages.
+- **`screenshot.png`**: the picture WordPress shows for the theme under Appearance › Themes.
+- **`README.md`**: for staff and developers, how to install the theme and what each page shows.
+
+## The pages written so far
+
+Pages for the theme's files are being written a feature at a time. These are ready, all for Events:
+
+- [`inc/event-page.php`](/codebase/careers-industry/inc/event-page/): how an Event's own page is drawn from the plugin's facts.
+- [`assets/js/sections/events.js`](/codebase/careers-industry/assets/js/sections/events/): the Fairs & Events page's sections, and its Subscribe link to the Site calendar.
+- [`assets/js/sections/event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/): the sections of the five Event pages, like Workshops.
+
+The sidebar lists every page that exists, under Theme.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains what a theme and a plugin are, and [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where the theme sits in the repository.

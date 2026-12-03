@@ -1,0 +1,12 @@
+---
+// One answer in a <Quiz>. Put the explanation in <span slot="why">…</span>.
+interface Props {
+  correct?: boolean;
+}
+
+const { correct = false } = Astro.props;
+const why = (await Astro.slots.render('why')) ?? '';
+if (!why.trim()) throw new Error(`A <Choice> has no <span slot="why"> explanation (on page ${Astro.url.pathname})`);
+---
+
+<li><button type="button" class="quiz-choice" data-correct={String(correct)}><span class="quiz-mark"></span><slot /></button><div class="quiz-why" hidden set:html={why} /></li>
