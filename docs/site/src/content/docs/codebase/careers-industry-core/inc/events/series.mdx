@@ -19,7 +19,7 @@ The original and its copies share a [Series](https://github.com/JoeyHartz/career
 ## Where it fits
 
 - [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) shows this file's buttons: [`cic_event_series_box`](#fn-cic_event_series_box) in the Details box, and [`cic_event_duplicate_button`](#fn-cic_event_duplicate_button) and [`cic_event_series_cell`](#fn-cic_event_series_cell) on the All events list. Its save uses [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times) and [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form) for a Draft with no date.
-- [`store.php`](/codebase/careers-industry-core/inc/events/store/) asks [`cic_event_series_members`](#fn-cic_event_series_members) for an Event's other dates, and saves a copy's facts with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
+- [`store.php`](/codebase/careers-industry-core/inc/events/store/) asks [`cic_event_series_members`](#fn-cic_event_series_members) for an Event's other dates. In the other direction, [`cic_event_duplicate`](#fn-cic_event_duplicate) saves a copy's facts with `store.php`'s [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
 - [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) uses [`cic_event_duplicate_rev_settings`](#fn-cic_event_duplicate_rev_settings) when a copy with booking gets its [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
 - The lists that fold a Series are made in [`events.php`](/codebase/careers-industry-core/inc/events/) with [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded).
 
@@ -160,7 +160,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 
 **When it runs.** When staff press Duplicate, in the Details box or on the All events list: the `admin_post_cic_event_duplicate` action above calls it. The end-to-end tests' `/event-duplicate` helper in `tests/e2e/mu-plugins/ci-e2e.php` calls it too.
 
-**What goes in / what comes out.** The original's ID. It hands back the copy's ID, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message). It saves a new post with its facts, Series, key, filled-in form, photo and booking settings, may give the original a Series, writes the audit log and throws away the saved lists.
+**What goes in / what comes out.** The original's ID. It hands back the copy's ID, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message). It saves a new post with its facts, Series, key, filled-in form, photo and booking settings, may give the original a Series, adds a line to the plugin's Activity log (the record of changes staff read under Reports › Activity log) and throws away the saved lists.
 
 <Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate">
   <Step lines="1-8">An ID that isn't an Event, or one in the Trash or never saved (`auto-draft`), is refused. So is anyone who isn't staff who can manage the site.</Step>
@@ -170,7 +170,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
   <Step lines="32-35">The photo is shared, not copied: `set_post_thumbnail` points the copy at the same picture.</Step>
   <Step lines="36-43">With booking on, the settings of the original's Review Event ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)) are kept on the copy as `_cic_ev_rev_settings`. An original not yet Published has no Review Event, so it passes on the settings it carries itself.</Step>
   <Step lines="44-46">An original that was in no Series joins the new one.</Step>
-  <Step lines="47-50">`cic_log` writes a line to the audit log, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists so the original's Series shows, and it hands back the copy's ID.</Step>
+  <Step lines="47-50">`cic_log` adds a line to the Activity log, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists so the original's Series shows, and it hands back the copy's ID.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would get different copies. A copy that shared the original's key would share its sign-ups. Copies are Drafts, so visitors see nothing until staff give one a date and publish it. The end-to-end test `36-series-and-site-calendar` checks a copy's facts, photo, times, Series and booking settings.
@@ -221,7 +221,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 **What goes in / what comes out.** `duplicate` or `unlink`, and the Event's ID. It hands back three hidden <Term k="html">HTML</Term> fields as a string.
 
 <Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_fields">
-  <Step lines="1-3">`action` tells `admin-post.php` which action to run, like `cic_event_duplicate`. `id` is the Event. `_wpnonce` holds a nonce from WordPress's `wp_create_nonce`, made for this action and this Event alone. It is written by hand because `wp_nonce_field` would give it the `id` `_wpnonce`, which the editor's own form already uses. `esc_attr` <Term k="escape">escapes</Term> text put inside an attribute.</Step>
+  <Step lines="1-3">`action` tells `admin-post.php` which action to run, like `cic_event_duplicate`. `id` is the Event. `_wpnonce` holds a nonce from WordPress's `wp_create_nonce`, made for this action and this Event alone. It is written by hand because `wp_nonce_field` would give it the `id` `_wpnonce`, which the editor's own form already uses. `esc_attr` <Term k="escape">escapes</Term> text put inside an <Term k="attribute">attribute</Term>.</Step>
 </Walkthrough>
 
 **If you changed this.** The buttons would stop working if the action or nonce no longer matched what the `admin_post_` actions check: they would end in an error page instead. The end-to-end test `36-series-and-site-calendar` checks that each needs its own Event's nonce.

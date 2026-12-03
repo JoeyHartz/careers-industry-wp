@@ -132,7 +132,7 @@ Four <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wo
 </Function>
 
 <Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_window" hash="b176bc3e29">
-<Summary>Says whether an Event belongs in the Site calendar: still to come or ended in the last 30 days, and, if Cancelled, cancelled in the last 30 days.</Summary>
+<Summary>Says whether an Event belongs in the Site calendar. An Event that isn't Cancelled is in while it is still to come or ended in the last 30 days. For a Cancelled Event only the cancel date counts: it is in while it was cancelled in the last 30 days, whenever it ends.</Summary>
 
 **When it runs.** In [`cic_event_cal_events`](#fn-cic_event_cal_events) for each Published Event, and in [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) and [`cic_event_cal_expo`](#fn-cic_event_cal_expo) for the Expo and its [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
 

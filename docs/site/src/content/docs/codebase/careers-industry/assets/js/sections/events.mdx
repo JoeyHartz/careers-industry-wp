@@ -36,7 +36,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
   - `events.head`, the page heading.
   - `events.fair`, the spring fair: its date, a countdown (`#cd-d` and its neighbours, which `site.js` updates every second) and the For students and For partners tabs.
   - `events.expo`, the Expo, with a link to its page.
-  - `events.season`, the list: its audience buttons, the empty `#ev-list`, and [`evSubscribe`](#fn-evSubscribe)'s links at the end. Its `core` version is the one shown when the list is placed on a page built from blocks: the buttons, the list and the links, without the heading.
+  - `events.season`, the list: its audience buttons, the empty `#ev-list`, and [`evSubscribe`](#fn-evSubscribe)'s links at the end. Its `core` version is the one shown when the section is placed as a feature (a section block with its `c` setting on, in `inc/sections.php`): only the live part, the buttons, the list and the links, because the feature's heading and intro are ordinary blocks around it. A page built from blocks can also hold the full section, heading and all.
 - adds an <Term k="event-listener">event listener</Term> for clicks anywhere on the page. A click on Copy the address puts the address on the clipboard with `navigator.clipboard.writeText` and says "Address copied." beside it. It leaves the click alone when another script has handled it, or when a key like Ctrl or Shift is held, so opening the link in a new tab still works. A browser that has no clipboard, or refuses, gets the link's own behavior: the address opens.
 
 ## Functions
@@ -44,13 +44,13 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 <Function file="careers-industry/assets/js/sections/events.js" name="evSubscribe" hash="e417dbdfe2">
 <Summary>Writes the Subscribe and Copy the address links for the Site calendar, or nothing when the page has no calendar address.</Summary>
 
-**When it runs.** Each time the `events.season` section is drawn, in its full and its `core` version. `site.js` draws it when the Fairs & Events page opens, or when a page built from blocks holds the section.
+**When it runs.** Each time the `events.season` section is drawn, in its full and its `core` version. `site.js` draws it when the Fairs & Events page opens, or when a page built from blocks holds the section, in full or as a feature.
 
 **What goes in / what comes out.** Nothing goes in; it reads `A.CI.calendar`. It hands back the links' <Term k="html">HTML</Term> as a <Term k="string">string</Term>, or `''`.
 
 <Walkthrough file="careers-industry/assets/js/sections/events.js" name="evSubscribe">
   <Step lines="1-2">It reads the address. `||` gives `''` when there is none: without the plugin, the page's facts have no calendar.</Step>
-  <Step lines="3">A <Term k="regular-expression">regular expression</Term> checks that the address starts `http://` or `https://`. Anything else gets no links, so only the site's own address is ever used.</Step>
+  <Step lines="3">A <Term k="regular-expression">regular expression</Term> checks that the address starts `http://` or `https://`. Anything else gets no links. The address is the site's own because it comes from the page's facts, which the theme writes; the check makes sure that what goes in the link is a web address.</Step>
   <Step lines="4-5">Subscribe swaps `https://` for `webcal://`, which tells the computer to open the address in its calendar app. Copy the address is an ordinary link to the address, so it still works without JavaScript, and the listener above turns it into a copy. The empty `role="status"` place beside them is where "Address copied." appears, and a <Term k="screen-reader">screen reader</Term> reads it out. `esc` <Term k="escape">escapes</Term> the address, and `T` gives each label, which staff can change.</Step>
 </Walkthrough>
 

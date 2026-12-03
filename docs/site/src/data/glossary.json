@@ -894,5 +894,23 @@
     "see": [
       "database"
     ]
+  },
+  "attribute": {
+    "term": "attribute",
+    "short": "A named setting written inside a tag of a web page, like the address in a link, that adds to what that tag does.",
+    "long": "In [[html|HTML]], an attribute sits inside an [[element]]'s opening tag as a name and a value: `<a href=\"/events/\">` gives a link its address, and `<button form=\"cic-ev-restore-7\">` ties a button to a [[form]] printed elsewhere on the page. Some attributes have no value: `hidden` hides the element. Names starting `data-`, like `data-ev-signup`, are free for a site's own [[javascript|JavaScript]] to read.",
+    "see": [
+      "html",
+      "element"
+    ]
+  },
+  "block-editor": {
+    "term": "block editor",
+    "short": "The WordPress screen where staff write and arrange a page piece by piece, then save or publish it.",
+    "long": "The block editor (also called Gutenberg) is where staff edit [[post|posts]] and pages in the [[dashboard]]. Each paragraph, picture or heading is a [[block]]. It is a [[javascript|JavaScript]] program running in the [[browser]]: it saves the post through the [[rest-api|REST API]] without reloading the page, and then sends the old-style [[meta-box|meta boxes]] below it, such as an Event's Details box, in a second save in the background.",
+    "see": [
+      "block",
+      "meta-box"
+    ]
   }
 }

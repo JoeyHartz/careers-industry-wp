@@ -164,6 +164,7 @@ Examples:
 | `tests/e2e/playwright.config.js` | `codebase/checking-and-shipping/tests/e2e/playwright.config.mdx` | `/codebase/checking-and-shipping/tests/e2e/playwrightconfig/` |
 | `.github/workflows/ci.yml` | `codebase/checking-and-shipping/github/workflows/ci.mdx` | `/codebase/checking-and-shipping/github/workflows/ci/` |
 | `careers-industry/templates/index.html` | `codebase/careers-industry/templates/index-html.mdx` | `/codebase/careers-industry/templates/index-html/` |
+| `careers-industry-core/inc/events/` (the folder, beside `inc/events.php`) | `codebase/careers-industry-core/inc/events/overview.mdx` | `/codebase/careers-industry-core/inc/events/overview/` |
 
 `<Code>` and `<Walkthrough>` link a file's name to that address once the page exists, so put the page exactly there.
 
