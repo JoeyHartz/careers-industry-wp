@@ -1,0 +1,76 @@
+---
+title: change.php
+description: Session Changes. The one road every change to Review Sessions takes, from booking and cancelling to moving a whole Review Event, and how it decides who is emailed.
+source: careers-industry-core/inc/reviews/change.php
+sidebar:
+  label: About this file
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Review Session](/domain-words/#review-session) changes for many reasons. A student books or cancels. A [Reviewer](/domain-words/#reviewer) cancels, withdraws or moves to Zoom. Staff move a session or cancel the whole [Review Event](/domain-words/#review-event). The Review Event's [Event](/domain-words/#event) moves, or its place changes. Someone asks for their data to be erased. Each of these is one [Session Change](/domain-words/#session-change), and this <Term k="file">file</Term> carries out every one of them.
+
+It always works the same way. It takes the Review Event's <Term k="lock">lock</Term>, so nothing else can change it at the same moment. It reads the facts again from the <Term k="database">database</Term>. It asks a <Term k="pure-function">pure function</Term> what to write and who to tell. It writes everything at once, lets go of the lock, and only then sends the <Term k="email">emails</Term>. The file's top comment says it is the only code that writes a Review Session's status or its SEQUENCE, the <Term k="number">number</Term> that tells calendar apps which invite is the newest.
+
+The file is long, so this site explains it on three pages, one for each part. This page covers the file as a whole.
+
+## The parts of the file
+
+Each part is a run of <Term k="function">functions</Term> about one step, in the order they appear in the file.
+
+| Part | What it does |
+|---|---|
+| [The lock and the facts](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/) | Holding a Review Event's lock, the function every caller asks (`cic_rev_change`), and reading the facts a change needs. |
+| [The plan](/codebase/careers-industry-core/inc/reviews/change/the-plan/) | The pure function that decides, for each kind of change, what is refused, what is written and who is emailed. |
+| [Writing and telling](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/) | Saving the plan in one go, then the emails, the staff alert, the waitlist and the log. |
+
+## Where it fits
+
+Choose Next to follow one Session Change, a student cancelling their booking, through the file.
+
+<Flow title="A student cancels a Review Session">
+  <Stage label="Ask" who="browser">The student presses Cancel. The <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term> sends a DELETE <Term k="request">request</Term> to the <Term k="rest-api">REST API</Term> address `reviews/session/<id>`, which [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) adds.</Stage>
+  <Stage label="Check" who="plugin">`cic_rev_cancel` in `sessions.php` checks that this is the session's own student. Then it asks [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) for the change `student_cancelled`.</Stage>
+  <Stage label="Lock" who="plugin">[`cic_rev_with_event`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_with_event) takes the Review Event's lock. If someone else still holds it after 10 seconds of waiting, the student is told to try again and nothing changes.</Stage>
+  <Stage label="Facts" who="database">[`cic_rev_change_facts`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_facts) reads the session, its Reviewer and the Review Event again, as they are now.</Stage>
+  <Stage label="Plan" who="plugin">[`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) checks the rules: is it too late, has it already started? If not, the plan says: mark the session cancelled by the student, email the Reviewer with a calendar cancellation, and let the waitlist know a time may have opened.</Stage>
+  <Stage label="Write" who="database">[`cic_rev_change_write`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_write) saves the plan as one <Term k="transaction">transaction</Term>. Then the lock is let go.</Stage>
+  <Stage label="Tell" who="plugin">[`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) puts the Reviewer's email in the waiting list that sends emails, asks `cic_rev_slot_opened` in `sessions.php` to tell students on the waitlist if booking is open and a time is free, and writes a line in the log.</Stage>
+</Flow>
+
+Every caller names a cause and what it touches. These are the callers today:
+
+| Cause | Who asks for it |
+|---|---|
+| `student_booked` | `cic_rev_book` in `sessions.php`: a student booking on the page, or staff adding a walk-in |
+| `student_cancelled`, `reviewer_cancelled`, `staff_cancelled` | `cic_rev_cancel` in `sessions.php`, for whichever of the three is asking. `student_cancelled` also comes from `cic_expo_review_cancel_for` in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), when an [Expo Attendee](/domain-words/#expo-attendee) cancels |
+| `staff_moved` | `cic_rev_move` in `sessions.php`, from the staff grid |
+| `reviewer_withdrew` | [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) in `reviewers.php` |
+| `reviewer_erased`, `student_erased` | the erasers in `inc/privacy.php`, when someone's data is erased |
+| `event_moved` | [`cic_rev_shift`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_shift), [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) in `booking.php`, and `cic_expo_review_move` in `inc/expo/review.php` |
+| `event_place_changed` | [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) |
+| `event_cancelled` | [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), and [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) for an Event's Review Event |
+| `zoom_changed` | `cic_rev_zoom_set` in `notify.php`, when staff save the [Event Zoom Link](/domain-words/#event-zoom-link) |
+| `reviewer_room_changed` | [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) when a Reviewer changes their [Reviewer Mode](/domain-words/#reviewer-mode), and [`cic_rev_do_reviewer`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_reviewer) and [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) on the staff screens |
+
+Callers check who is asking before they call. The file trusts them on that, and checks the rules (too late, already started, already cancelled) itself.
+
+The file uses many neighbors: `reviews/events.php` reads Review Events, `sessions.php` reads sessions and checks bookings, [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) reads Reviewers, `notify.php` builds the emails' words and <Term k="calendar-file">calendar invites</Term>, and [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) names the <Term k="table">tables</Term>.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the database. Read [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) first: the plan asks it what a Review Event's status allows and when its windows close.
+
+## What runs when the file loads
+
+The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it sets two <Term k="constant">constants</Term>, values with a name that never change:
+
+- `CIC_REV_CAUSES` lists every cause, each with the one thing it touches: a `session` (by its ID), a `reviewer` (a Reviewer's sign-up, by its ID) or an `event` (a Review Event, by its ID). [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) refuses a cause that isn't in the list, and the other functions use it to find the Review Event and to know which facts to read.
+- `CIC_REV_PLACE_TOLD` is the sentence an updated invite carries when only where a session happens changed: "Where your review happens has changed: see Where below."
+
+Nothing else runs on its own. There are no <Term k="hook">hooks</Term> here: every function runs because another one calls it.

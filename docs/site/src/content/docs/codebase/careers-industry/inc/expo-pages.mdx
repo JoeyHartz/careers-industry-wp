@@ -1,0 +1,288 @@
+---
+title: expo-pages.php
+description: The blocks the theme writes for the Illinois Design Expo's pages. The landing page's order when staff convert it, the starting content of its five pages made from blocks, and a one-time addition to an older My Expo page.
+source: careers-industry/inc/expo-pages.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo) has six pages on the site. The landing page starts life as the <Term k="theme">theme</Term>'s own drawn sections, and staff can turn it into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. This <Term k="file">file</Term> decides the order those blocks land in. The other five pages (Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo)) are made of blocks from the start, and this file writes the blocks each one starts with.
+
+Each page is a mix of two things. Some blocks are plain words and pictures that editors change as they like. Others are features: a block that holds one live part, like the sign-up <Term k="form">form</Term> or the list of [Exhibitors](/domain-words/#exhibitor), which the theme's <Term k="javascript">JavaScript</Term> fills in the <Term k="browser">browser</Term>. Some groups of blocks are shown only to some people, through a setting called "Show to".
+
+The file writes all of this as text. A block is saved in a page as an <Term k="html">HTML</Term> comment like `<!-- wp:paragraph -->`, with the block's HTML after it. So most functions here hand back a <Term k="string">string</Term> of that markup.
+
+## Where it fits
+
+- The small `ci_b_…` helpers in `careers-industry/inc/convert.php` write one block each: `ci_b_p` a paragraph, `ci_b_h` a heading, `ci_b_group` a group of blocks, `ci_b_split` a section with its heading pinned on the left, and so on. `ci_b_feature` in `inc/convert-features.php` writes a feature block. This file builds its pages from them.
+- `ci_conv_page` in `inc/convert.php` turns a page's drawn sections into blocks. For the Expo's landing page, it hands the result to [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) to put in order. Staff start it from Appearance › Convert pages (`inc/convert-admin.php`).
+- `ci_create_pages` in `inc/pages.php` makes the site's pages when the theme is switched on, and after an update that adds a page. For a page whose entry in `ci_page_defs` says `'blocks'`, it asks [`ci_page_blocks_for`](#fn-ci_page_blocks_for) for its content.
+- The features themselves are drawn by `careers-industry/assets/js/sections/expo-live.js` ([its page](/codebase/careers-industry/assets/js/sections/expo-live/)). The landing page's drawn sections are in [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 4, WordPress, will cover blocks in depth.
+
+## What runs when the file loads
+
+The theme's `functions.php` loads this file with the others in `inc/`. It first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it sets three <Term k="constant">constants</Term>, fixed lists that never change while the site runs:
+
+- `CI_EXPO_LANDING_FEATURES`, the ten features the landing page places itself, like `expo.when` (the date) and `expo.signup`.
+- `CI_EXPO_LANDING_SECTIONS`, the landing page's six own sections, from `expo.head` to `expo.posted`.
+- `CI_EXPO_MY_V2`, the two features a My Expo page made before version 1.45.0 lacks, each with the eyebrow and heading that go above it.
+
+At its end, one <Term k="anonymous-function">anonymous function</Term> waits at the <Term k="action">action</Term> `admin_init`, which WordPress runs at the start of each <Term k="dashboard">dashboard</Term> page. When the signed-in person may change the site's look (the capability `edit_theme_options`), it runs [`ci_expo_my_v2`](#fn-ci_expo_my_v2).
+
+## Functions
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_b_show_to" hash="d80279203e">
+<Summary>Wraps some blocks in a group that only one kind of visitor sees, such as students, partners or people who are signed out.</Summary>
+
+**When it runs.** While a page's blocks are being written: [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) uses it four times, and [`ci_page_blocks_for`](#fn-ci_page_blocks_for) for the Exhibitors and For partners pages.
+
+**What goes in / what comes out.** `$who` is who may see the group, one of the values of the theme's list `CI_SHOW_TO`, like `students` or `signed-out`. `$inner` is an <Term k="array">array</Term> of blocks. It hands back the group's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_b_show_to">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">`ci_b_group` writes a group block, `wide` like the page's sections. The last argument adds the setting `ciShowTo` to the block, with `$who` as its value. That setting is what the theme reads to show or hide the group.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every "Show to" group on the Expo's new and converted pages would change with it. Pages made already keep their own copy. A group hidden this way is still in the page's HTML: "Show to" only hides it. That is why the forms are never put in two such groups (see [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing)). The end-to-end test `27-expo-site` checks who sees which group.
+
+**Related.** Uses `ci_b_group` in `inc/convert.php`. Called by [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) and [`ci_page_blocks_for`](#fn-ci_page_blocks_for).
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_menu_block" hash="45769258f8">
+<Summary>Writes the Expo menu feature in its own wide group, which sits under each Expo page's heading.</Summary>
+
+**When it runs.** [`ci_page_blocks_for`](#fn-ci_page_blocks_for) puts it under the heading of each of the five pages made from blocks. [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) uses it on the landing page.
+
+**What goes in / what comes out.** `$feature` is the menu feature's markup to use, or nothing. It hands back the group's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_menu_block">
+  <Step lines="1">The name. `$feature = ''` means the argument may be left out, and is then empty.</Step>
+  <Step lines="2">`?:` picks the left side unless it is empty, so an empty `$feature` becomes a new `expo.menu` feature from `ci_b_feature`. The group gets the class `ci-expo-menu-wrap`. Nothing in the theme's stylesheets or scripts uses that class today.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The menu's place on every new Expo page would change, and on the landing page the next time it is converted. Pages already made keep their own copy.
+
+**Related.** Uses `ci_b_group` in `inc/convert.php` and `ci_b_feature` in `inc/convert-features.php`.
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_feature_split" hash="ba2ceb49f3">
+<Summary>Puts a feature in a section, beside its eyebrow and heading, with the wording the site holds for that feature.</Summary>
+
+**When it runs.** Each time [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) or [`ci_page_blocks_for`](#fn-ci_page_blocks_for) places a feature that has its own heading: My Expo, Exhibitors, Sign-up, [Sponsorship Packages](/domain-words/#sponsorship-package), [Table Registration](/domain-words/#table-registration) and the attending students.
+
+**What goes in / what comes out.** `$w` is a function that looks up the site's wording by its key. `$key` is the feature's name in that wording, like `'Exhibitors'`. `$feature` is the feature's markup. It hands back the section's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_feature_split">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">It asks `$w` for two pieces of wording, like `Illinois Design Expo|Exhibitors › Eyebrow` and `… › Heading`, in their `'html'` form (with the few tags the site allows, like `<em>`). `ci_b_split` puts them on the left and the feature on the right.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The headings beside the features would change on new pages and on a newly converted landing page. Each heading's default wording is in `careers-industry/inc/site-text.json`, so a key that isn't there gives an empty heading.
+
+**Related.** Uses `ci_b_split` in `inc/convert.php`. Called by [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) and [`ci_page_blocks_for`](#fn-ci_page_blocks_for).
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_faq" hash="9e11fc32f4">
+<Summary>Writes a section of questions that each open to show their answer. The first one starts open.</Summary>
+
+**When it runs.** [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing) uses it for the landing page's "Good to know" questions, and [`ci_page_blocks_for`](#fn-ci_page_blocks_for) for the two "Before you register" groups on For partners.
+
+**What goes in / what comes out.** An eyebrow, a heading, and `$qa`, a list of pairs: each a question and its answer, as plain text. It hands back the section's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_faq">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">`$q` starts as an empty array, for the questions' blocks.</Step>
+  <Step lines="3-5">A <Term k="loop">loop</Term> over the pairs. `array_values` numbers them from 0, and `[ $a, $b ]` takes each pair apart into the question and the answer. `ci_b_details` writes a block that opens and closes, with both <Term k="escape">escaped</Term> by `esc_html`. `0 === $i` is true only for the first, which starts open.</Step>
+  <Step lines="6-7">`ci_b_split` puts the eyebrow and heading on the left and the questions on the right.</Step>
+</Walkthrough>
+
+**If you changed this.** The question sections on new pages would change. Because the text is escaped, a question can't hold a link or bold words.
+
+**Related.** Uses `ci_b_details` and `ci_b_split` in `inc/convert.php`.
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_fact" hash="4d52b1eafc">
+<Summary>Writes one figure for the Recap: a big number, its label in bold, and a line of text under it.</Summary>
+
+**When it runs.** Three times in [`ci_expo_recap`](#fn-ci_expo_recap).
+
+**What goes in / what comes out.** The big text (`'20–35'`), its label (`'Exhibitors'`) and the line. Each is HTML as given: nothing is escaped. It hands back a group's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_fact">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">`ci_b_group` gets three paragraphs: the big text in the style `big-number`, the label wrapped in `<strong>` for bold, and the line in the style `muted`.</Step>
+  <Step lines="4-10">The group's style is `ruled`, and its layout is `flex` and `vertical`, which stacks the three paragraphs. The empty `''` leaves its width as it is.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The figures in the Recap would look different on a newly converted landing page. The comment names `fact()` in `tools/patterns.py`, which writes the same figure for the theme's patterns, so the two should stay alike.
+
+**Related.** Uses `ci_b_group` and `ci_b_p` in `inc/convert.php`. Called by [`ci_expo_recap`](#fn-ci_expo_recap).
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_alts" hash="955d5d5cbe">
+<Summary>Makes placeholder descriptions for a row of photos: "Describe photo 1", "Describe photo 2" and so on.</Summary>
+
+**When it runs.** For the Recap's six photos ([`ci_expo_recap`](#fn-ci_expo_recap)) and the photo strip on For students ([`ci_page_blocks_for`](#fn-ci_page_blocks_for)).
+
+**What goes in / what comes out.** `$n`, how many photos. It hands back an array of `$n` strings.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_alts">
+  <Step lines="1">The name and the number.</Step>
+  <Step lines="2">`range( 1, $n )` makes the numbers 1 to `$n`. `array_map` runs the short function `fn( $i ) => …` on each, which joins the words and the number.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The words a <Term k="screen-reader">screen reader</Term> reads for each placeholder photo would change. They are there to remind editors to describe the real photo once they put one in.
+
+**Related.** Called by [`ci_expo_recap`](#fn-ci_expo_recap) and [`ci_page_blocks_for`](#fn-ci_page_blocks_for).
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_recap" hash="495ce35f5d">
+<Summary>Writes the Recap section: last year's photos and three figures, which editors replace with their own.</Summary>
+
+**When it runs.** Once in [`ci_conv_expo_landing`](#fn-ci_conv_expo_landing), near the end of the landing page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the section's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_recap">
+  <Step lines="1-3">The name, and the start of a group of blocks.</Step>
+  <Step lines="4-5">An eyebrow, "Recap", and a heading, "Last year in <em>photos</em>".</Step>
+  <Step lines="6">A gallery of six placeholder photos in the style `mosaic`, each with a description from [`ci_expo_alts`](#fn-ci_expo_alts).</Step>
+  <Step lines="7">Three columns, each holding one figure from [`ci_expo_fact`](#fn-ci_expo_fact): 20–35 Exhibitors, ID + GD students, and 1 day in Chicago.</Step>
+  <Step lines="8-12">The group is a `section`, as wide as the page's sections (`wide`).</Step>
+</Walkthrough>
+
+**If you changed this.** A newly converted landing page would start with your Recap. One already converted keeps what its editors made of it.
+
+**Related.** Uses [`ci_expo_alts`](#fn-ci_expo_alts), [`ci_expo_fact`](#fn-ci_expo_fact), `ci_b_gallery` in `inc/convert-drawn.php`, and `ci_b_group`, `ci_b_p`, `ci_b_h` and `ci_b_cols` in `inc/convert.php`.
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_conv_expo_landing" hash="f9b3517f77">
+<Summary>Puts the Expo landing page's blocks in their order once it is converted, adds the parts it doesn't have yet, and keeps any other blocks at the end.</Summary>
+
+**When it runs.** In `ci_conv_page` in `inc/convert.php`, for the page whose view is `expo`, once at least one of its sections has turned into blocks. That happens when staff open Appearance › Convert pages (its list works out what each page would become), preview a page there, or convert it.
+
+**What goes in / what comes out.** `$w` looks up the page's wording. `$out` is the page's blocks so far, in order, and `$from` says where each one came from, at the same place in its list: a section's name like `expo.day`, a feature's name with a `*` after it like `expo.when*`, or `''` for any other block. It hands back the new list of blocks.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_conv_expo_landing">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-4">Three empty arrays: `$sec` for the page's own sections, `$feat` for the features, `$rest` for everything else.</Step>
+  <Step lines="5-7">A loop over the blocks. `$s` is where this block came from. When it ends in `*`, `$f` is the feature's name without it; otherwise `$f` is empty.</Step>
+  <Step lines="8-9">One of the six landing sections, the first time it appears, is kept under its name.</Step>
+  <Step lines="10-11">One of the ten landing features is kept under its name. `??` keeps the copy already there, so only the first copy of a feature is kept, with any wording edits it carries. A second copy goes nowhere: it is not added to `$rest` either.</Step>
+  <Step lines="12-15">Anything else goes to `$rest`: other blocks, other features, and a second copy of a section.</Step>
+  <Step lines="16-17">Two short functions. `$s( id )` gives a section's blocks, or `''` when the page had none. `$f( id )` gives the page's own feature, or a new one from `ci_b_feature`.</Step>
+  <Step lines="18-20">`$hero` starts as the banner section, the photo at the top. `$top` will hold features that have nowhere else to go.</Step>
+  <Step lines="21-30">For the date (`expo.when`) and the viewer's status (`expo.status`), when the page already had one: if the banner holds a new copy of it, `str_replace` swaps in the page's own, so its wording edits survive. With no banner, or a banner without a new copy to swap, it goes in `$top`, under the page heading.</Step>
+  <Step lines="31-34">The "For students" part is the students section, if the page had it. `array_filter` drops it when empty. The "For partners" part is the employers section and the Sponsorship Packages beside their heading.</Step>
+  <Step lines="35-39">The landing order starts: the page heading, anything in `$top`, then the banner.</Step>
+  <Step lines="40-42">My Expo, beside its heading, and the [Representative](/domain-words/#representative)'s table (`expo.rep`). The comment explains that on the landing page My Expo draws nothing for people not taking part.</Step>
+  <Step lines="43-45">The Expo menu, how the day runs, and the Exhibitors beside their heading.</Step>
+  <Step lines="46-47">The "For students" part twice, each in a "Show to" group from [`ci_b_show_to`](#fn-ci_b_show_to): once for students, once for people who are signed out. With no students section, both are left out.</Step>
+  <Step lines="48-49">The sign-up, for everyone. The feature itself draws nothing for partners, staff, or after the Expo, and its heading hides with it.</Step>
+  <Step lines="50-51">The "For partners" part twice: once for partners, once for people who are signed out.</Step>
+  <Step lines="52-53">Table Registration, once, for everyone. The comment on the earlier lines says why it is not in the two groups: "Show to" only hides, so a partner would get two working forms on one page.</Step>
+  <Step lines="54-55">The attending students, which the feature draws only for people allowed to see them.</Step>
+  <Step lines="56">The Recap from [`ci_expo_recap`](#fn-ci_expo_recap).</Step>
+  <Step lines="57-66">Four questions and answers from [`ci_expo_faq`](#fn-ci_expo_faq): who can come, the cost, where it is, and portfolio feedback.</Step>
+  <Step lines="67-69">The "Stay posted" section ends the landing order.</Step>
+  <Step lines="70-71">`$rest` goes after it. Then any empty piece is dropped, and `array_values` numbers the list again from 0.</Step>
+</Walkthrough>
+
+**If you changed this.** A newly converted Expo landing page would have your order. Pages already converted keep theirs: converting writes the page once, and editors change it from there. The end-to-end test `27-expo-site` converts the Expo page and checks the order, its "Show to" groups and the Representative's table. Another test converts a page holding an edited date feature and checks the edit is kept in the hero.
+
+**Related.** Uses [`ci_b_show_to`](#fn-ci_b_show_to), [`ci_expo_menu_block`](#fn-ci_expo_menu_block), [`ci_expo_feature_split`](#fn-ci_expo_feature_split), [`ci_expo_recap`](#fn-ci_expo_recap), [`ci_expo_faq`](#fn-ci_expo_faq) and `ci_b_feature` in `inc/convert-features.php`. Called by `ci_conv_page` in `inc/convert.php`. The six sections it places are drawn by [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/) before conversion.
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_page_blocks_for" hash="bb64a1bccf">
+<Summary>Writes the starting content of one of the Expo's five pages made from blocks: Exhibitors, Program, My Expo, For partners or For students.</Summary>
+
+**When it runs.** In `ci_create_pages` in `inc/pages.php`, for each page it makes whose entry in `ci_page_defs` ends in `'blocks'`. `ci_create_pages` runs at the action `after_switch_theme`, when the theme is switched on, and at `init` after a theme update when a page is missing. It never writes over a page that exists.
+
+**What goes in / what comes out.** `$view`, the page's name in `ci_page_defs`, like `expo-program`. It hands back the page's blocks joined by blank lines, or `''` for any other page.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_page_blocks_for">
+  <Step lines="1">The name and the page's view.</Step>
+  <Step lines="2-5">It looks the view up in `ci_page_defs`. An unknown view gets `''`.</Step>
+  <Step lines="6-8">`$w` is the site's default wording, from `ci_pat_wording` in `inc/section-patterns.php`. `$head` is the page heading from `ci_conv_head`: the breadcrumbs, the eyebrow "Illinois Design Expo — " with the page's title, the page's own title block, and its lede. The title and the lede are escaped first. `$menu` is the Expo menu from [`ci_expo_menu_block`](#fn-ci_expo_menu_block).</Step>
+  <Step lines="9">A `switch` picks the blocks by the view.</Step>
+  <Step lines="10-20">**Exhibitors**: "Who's coming", two paragraphs, and the Exhibitors feature.</Step>
+  <Step lines="21-35">Then, for partners only, "Reserve your table" with a Register a table button to For partners. `ci_page_url` finds that page's address. `break` ends the case.</Step>
+  <Step lines="36-54">**Program**: what Workshops, Talks and Panels are (the [Program Formats](/domain-words/#program-format)), then the [Program](/domain-words/#program) feature.</Step>
+  <Step lines="55-66">Then "Pitch a workshop or talk", with the [Program Pitch](/domain-words/#program-pitch) feature. It is not in a "Show to" group: the feature draws itself only for people who may pitch, and two copies would mean two forms.</Step>
+  <Step lines="67-69">**My Expo**: the My Expo feature.</Step>
+  <Step lines="70-71">The Panel invitations feature, beside "Your invitations". It draws only for someone with an invitation to answer.</Step>
+  <Step lines="72-75">The [Expo Survey](/domain-words/#expo-survey) and the opt-out from [Return Invitations](/domain-words/#return-invitation), each from [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block). They draw only when their <Term k="email">email</Term>'s link is followed (and a presenter's averages, for a presenter who is signed in).</Step>
+  <Step lines="76-93">Then "What's on My Expo", a list of what the page holds, with a link to the Program.</Step>
+  <Step lines="94-110">**For partners**: "Meet the next class of designers", with three reasons to come.</Step>
+  <Step lines="111-112">The Sponsorship Packages and Table Registration, each beside its heading, from [`ci_expo_feature_split`](#fn-ci_expo_feature_split).</Step>
+  <Step lines="113-127">A placeholder photo beside the three figures.</Step>
+  <Step lines="128-158">"Before you register" twice, from [`ci_expo_faq`](#fn-ci_expo_faq), each in a "Show to" group: four questions for partners, and three for people who are signed out, starting with "Do we need an account?".</Step>
+  <Step lines="159-166">**For students**: "A day in Chicago", then the sign-up feature beside its heading.</Step>
+  <Step lines="167-181">"How to prepare": a list with links to the resume and portfolio guides and the Exhibitors page.</Step>
+  <Step lines="182-201">A navy band, "Get a second look", with a Book a portfolio review button. It links to Portfolio Reviews. The group's class `ci-expo-review` lets `expo-live.js` point the button at the Expo's [Review Event](/domain-words/#review-event) once there is one.</Step>
+  <Step lines="202-205">A strip of five placeholder photos, from [`ci_expo_alts`](#fn-ci_expo_alts).</Step>
+  <Step lines="206-208">Any other view gets `''`, so `ci_create_pages` gives it no blocks from here.</Step>
+  <Step lines="209-210">The heading, the menu and the chosen blocks are joined with blank lines between them.</Step>
+</Walkthrough>
+
+**If you changed this.** Only pages made after your change would get it, because `ci_create_pages` never writes over a page that exists. The wording here is a starting point for editors. The end-to-end test `27-expo-site` checks that the five pages exist under the Expo, published, with their heading, features and "Show to" groups, the review band's link and the guides' links on For students.
+
+**Related.** Uses [`ci_expo_menu_block`](#fn-ci_expo_menu_block), [`ci_b_show_to`](#fn-ci_b_show_to), [`ci_expo_feature_split`](#fn-ci_expo_feature_split), [`ci_expo_faq`](#fn-ci_expo_faq), [`ci_expo_alts`](#fn-ci_expo_alts) and [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block), with `ci_page_defs` and `ci_page_url` in `inc/pages.php`, `ci_pat_wording` in `inc/section-patterns.php` and the `ci_b_…` and `ci_conv_…` block helpers. Called by `ci_create_pages` in `inc/pages.php`.
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_my_v2_block" hash="f91fcc7456">
+<Summary>Writes the Expo Survey or the opt-out feature in its section, with its eyebrow and heading.</Summary>
+
+**When it runs.** In [`ci_page_blocks_for`](#fn-ci_page_blocks_for), for a new My Expo page, and in [`ci_expo_my_v2`](#fn-ci_expo_my_v2), for an older one. Both use it, so the two pages get the same markup.
+
+**What goes in / what comes out.** `$s`, the feature's name: `expo.survey` or `expo.optout`. It hands back the section's markup.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_my_v2_block">
+  <Step lines="1">The name and the feature's name.</Step>
+  <Step lines="2">It reads the eyebrow and heading for that feature from the constant `CI_EXPO_MY_V2`. `[ $eyebrow, $heading ] = …` takes the pair apart into two <Term k="variable">variables</Term>. Any other name isn't in the list, and PHP would warn.</Step>
+  <Step lines="3-4">`ci_b_split` puts the eyebrow and heading beside a new copy of the feature.</Step>
+</Walkthrough>
+
+**If you changed this.** Both a new My Expo page and an older one gaining these features would change. The end-to-end site's helper in `tests/e2e/mu-plugins/ci-e2e.php` also calls it to find and remove the same markup, so the test `27-expo-site` follows your change.
+
+**Related.** Uses `ci_b_split` in `inc/convert.php` and `ci_b_feature` in `inc/convert-features.php`. Called by [`ci_page_blocks_for`](#fn-ci_page_blocks_for) and [`ci_expo_my_v2`](#fn-ci_expo_my_v2).
+</Function>
+
+<Function file="careers-industry/inc/expo-pages.php" name="ci_expo_my_v2" hash="369058f392">
+<Summary>Adds the Expo Survey and the opt-out to a My Expo page made before they existed, once. A feature an editor later removes is never put back.</Summary>
+
+**When it runs.** At the action `admin_init`, on each dashboard page, when the signed-in person has the capability `edit_theme_options`. The anonymous function at the end of this file checks that and calls it. After the first time, it stops at its first line.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out. It reads and saves the My Expo page and an <Term k="option">option</Term>.
+
+<Walkthrough file="careers-industry/inc/expo-pages.php" name="ci_expo_my_v2">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">It stops when the option `ci_expo_my_v2` says it has run (`ci_flag` in `inc/setup.php` reads it). It also stops unless this is the dashboard (`is_admin()`) or WP-CLI, WordPress's <Term k="command">command</Term> line.</Step>
+  <Step lines="5">It finds the My Expo page's ID in the option `ci_pages`, where `ci_create_pages` keeps each page's ID. `(int)` makes it a whole number, and `?? 0` gives 0 when there is none.</Step>
+  <Step lines="6-8">With no page, or one that isn't [Published](/domain-words/#published) yet, it stops without saving anything, so it tries again on a later dashboard page.</Step>
+  <Step lines="9">It saves `ci_expo_my_v2` as 1 now, before changing the page. The `true` asks WordPress to load the option with every page, so the check above needs no extra trip to the <Term k="database">database</Term>.</Step>
+  <Step lines="10-11">It reads the page's content as saved, and starts an empty `$add`.</Step>
+  <Step lines="12-16">For each of the two features, it looks for `"s":"expo.survey"` (or `expo.optout`) in the content, which is how a feature block names itself. When it isn't there, the feature's section from [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block) is added to `$add`.</Step>
+  <Step lines="17-24">If anything was added, `wp_update_post` saves the content with the new sections at its end. WordPress keeps a revision, so an editor can go back. `wp_slash` adds the backslashes that WordPress takes off again when it saves.</Step>
+  <Step lines="25">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The option is saved before the page, so a change here reaches only sites where it has not run yet. Deleting the option `ci_expo_my_v2` makes it run again, once. The end-to-end test `27-expo-site` takes the two features out of My Expo and checks that the front of the site never adds them. Then it opens the dashboard and checks they come back once, at the page's end, with one new revision, and that a feature an editor removes stays removed. `dev/checks.php` checks the function's first line and that the option is saved to load with every page.
+
+**Related.** Uses `ci_flag` in `inc/setup.php` and [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block). The Expo menu has migrations like this one in `inc/menus.php`.
+</Function>

@@ -1,0 +1,45 @@
+{
+ "revRows": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the reviews.dates section",
+    "note": "on the Portfolio Reviews page, each time it is drawn, only when `A.CI.revs` has at least one row"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "the reviews page links each date to its own page"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.evRows",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.revLabel"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.revs",
+    "note": "passed in as `list` by the section; built by `cic_rev_for_site()` (upcoming Review Events that are no Event's own)"
+   },
+   {
+    "kind": "global",
+    "name": "ME",
+    "note": "not directly: `revLabel` reads the signed-in account, whose approved kind picks the button's words"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "article.ev",
+    "note": "returned HTML, one per row, each with a link to the row's `rev` address; for an empty list, `evRows([])`'s empty-list text"
+   }
+  ],
+  "assumes": [
+   "Each row has `date` as `Y-m-d`, and `time`, `t`, `loc`, `desc` and `rev` as strings: `r.time.toUpperCase()` throws on a row without `time`.",
+   "The date is read at noon in the visitor's own time zone, so the day shown is the row's `date` whatever the zone.",
+   "Every row value goes through `esc` (the `rev` address too, with no `safeUrl` check); `revLabel()`'s answer is put in the `aria-label` with its tags stripped but not escaped, and in the link as it is."
+  ]
+ }
+}

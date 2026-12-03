@@ -91,7 +91,8 @@ jobs:
       - name: composer audit
         run: composer audit --no-interaction --locked
   docs:
-    # the Learn site in docs/site: index, coverage (warnings only for now), build, unit and browser tests.
+    # the Learn site in docs/site: index, coverage (warnings only for now), the agent reference in docs/agents, build,
+    # unit and browser tests.
     # On a pull request, or when asked for (Run workflow, or a caller passing docs: true); never for a release, whose
     # event is a push or Run workflow but whose inputs come from workflow_call, where docs defaults to false.
     if: github.event_name == 'pull_request' || inputs.docs == true
@@ -110,6 +111,9 @@ jobs:
           cache-dependency-path: docs/site/package-lock.json
       - name: Install the docs site's tools (versions from its package-lock.json)
         run: cd docs/site && npm ci --no-audit --no-fund
+      - name: Check the agent reference (docs/agents) is up to date
+        # fails when a change to the docs pages, facts or code notes was not followed by `cd docs/site && npm run agents`
+        run: cd docs/site && npm run agents -- --check
       - name: Install the browser the tests use
         run: cd docs/site && npx playwright install --with-deps chromium
       - name: Check the docs site

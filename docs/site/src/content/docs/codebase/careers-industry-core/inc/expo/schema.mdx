@@ -1,0 +1,90 @@
+---
+title: schema.php
+description: The fourteen tables of the Illinois Design Expo. Their names, the columns of each, and how the plugin makes them and brings them up to date.
+source: careers-industry-core/inc/expo/schema.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+An [Expo](/domain-words/#expo) is not an [Event](/domain-words/#event), and it doesn't keep its facts in <Term k="wordpress">WordPress</Term>'s own <Term k="post">posts</Term>. Everything about it lives in <Term k="table">tables</Term> of its own, which the <Term k="plugin">plugin</Term> adds to the site's <Term k="database">database</Term>: the Expos, their [Sponsorship Packages](/domain-words/#sponsorship-package), [Table Registrations](/domain-words/#table-registration) and [Representatives](/domain-words/#representative), the [Expo Attendees](/domain-words/#expo-attendee), the [Spaces](/domain-words/#space) and [Schedule Entries](/domain-words/#schedule-entry), the [Program Items](/domain-words/#program-item) and their people, the [Program Pitches](/domain-words/#program-pitch), what each person chose for [My Expo](/domain-words/#my-expo), the [Expo Survey](/domain-words/#expo-survey) and its answers, and the [Return Invitations](/domain-words/#return-invitation).
+
+This <Term k="file">file</Term> sets those fourteen tables out: their names, their columns and the <Term k="database-key">keys</Term> that make them quick to search. It also makes sure every site has them, in their latest shape.
+
+## Where it fits
+
+Nearly every file in `careers-industry-core/inc/expo/` asks [`cic_expo_tables`](#fn-cic_expo_tables) for a table's name before it reads or writes one. So do three files outside that <Term k="folder">folder</Term>: `inc/accounts/core.php`, which deletes a person's Expo Attendee rows when their account is deleted, `inc/accounts/org-public.php`, and `inc/privacy.php`, which exports and erases a person's data.
+
+The plugin's main file, `careers-industry-core.php`, loads this file first of the Expo files, so the names are ready before anything asks for them.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the database and <Term k="hook">hooks</Term>. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [`schema.php` of Portfolio reviews](/codebase/careers-industry-core/inc/reviews/schema/) does the same job for five tables, and is a shorter place to start.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress), so nobody can run it on its own from the web.
+
+Then it sets one <Term k="constant">constant</Term>, `CIC_EXPO_DB`, which is 6. It is the version of the tables' shape. Its comment says to raise it when a table changes, and that 6 added the `expo_id` keys on the choices and answers tables.
+
+Last, it joins WordPress at the <Term k="action">action</Term> `plugins_loaded` with an <Term k="anonymous-function">anonymous function</Term>. WordPress fires that action on every <Term k="request">request</Term>, once all plugins have loaded. The `5` at the end is its priority: it runs before code at the usual priority of 10. The function reads the <Term k="option">option</Term> `cic_expo_db`, the version the site's tables were last made at. When that is lower than `CIC_EXPO_DB`, it calls [`cic_expo_install_tables`](#fn-cic_expo_install_tables).
+
+This is the only place that makes the Expo tables. Activating the plugin (`cic_activate`, in `careers-industry-core.php`) makes the accounts and Portfolio reviews tables, but not these: on a new site they are made on the first request after the plugin is switched on, when the option doesn't exist yet and so reads as 0.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schema.php" name="cic_expo_tables" hash="32893312bc">
+<Summary>Gives the full names of the fourteen Expo tables, each under a short label like `reps` or `items`.</Summary>
+
+**When it runs.** Whenever code reads or writes one of the tables, which is many times on most requests that touch the Expo. Almost every file in `inc/expo/` calls it, and so do `inc/accounts/core.php`, `inc/accounts/org-public.php` and `inc/privacy.php`. The end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too, and `dev/checks.php` runs it against a stand-in database.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of fourteen <Term k="string">strings</Term>, each a table's name, under the labels `expos`, `packages`, `regs`, `reps`, `attendees`, `spaces`, `entries`, `items`, `people`, `pitches`, `choices`, `surveys`, `answers` and `returns`.
+
+<Walkthrough file="careers-industry-core/inc/expo/schema.php" name="cic_expo_tables">
+  <Step lines="1-2">The function's name. `global $wpdb` lets it use WordPress's database helper, `$wpdb`, which every function in WordPress shares.</Step>
+  <Step lines="3-17">Each name is the site's table prefix, `$wpdb->prefix`, joined to the table's own name. On most sites the prefix is `wp_`, so the Representatives table is `wp_cic_expo_reps`. The labels on the left are what other code asks for: `cic_expo_tables()['reps']`.</Step>
+  <Step lines="18-19">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_expo_install_tables`](#fn-cic_expo_install_tables) would make a new, empty one at the next raise of `CIC_EXPO_DB`, and every Expo, Table Registration and Program Item would seem to vanish, though the old table would still hold them. `dev/checks.php` checks that every table named here is on the list `CIC_WIPE_TABLES` in `inc/uninstall-wipe.php`, so a new table must be added there too, or deleting the plugin's data would leave it behind.
+
+**Related.** Used by [`cic_expo_install_tables`](#fn-cic_expo_install_tables) and by nearly every Expo function, such as [`cic_expo_rep_by_token`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_by_token).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schema.php" name="cic_expo_install_tables" hash="e8982f7f1b">
+<Summary>Makes the fourteen tables, or brings them up to the shape this file describes, then records the version it made.</Summary>
+
+**When it runs.** Only from the code at `plugins_loaded`, above: on the first request on a new site, and on the first request after an update raises `CIC_EXPO_DB`.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. What it does is change the database, and save the option `cic_expo_db`.
+
+<Walkthrough file="careers-industry-core/inc/expo/schema.php" name="cic_expo_install_tables">
+  <Step lines="1-5">It loads WordPress's file `wp-admin/includes/upgrade.php`, which holds `dbDelta`, then reads the table names from [`cic_expo_tables`](#fn-cic_expo_tables) and the database's <Term k="encoding">encoding</Term> settings from `get_charset_collate`, so the new tables store text the same way as WordPress's own.</Step>
+  <Step lines="6-22">The Expos table, written in <Term k="sql">SQL</Term> as `CREATE TABLE`. Each line is one column: its name, its kind (`varchar(190)` is text up to 190 characters, `bigint` a whole number, `text` and `longtext` long text, `datetime` a date and time) and its starting value. An Expo has a title, a start and end as <Term k="timestamp">timestamps</Term>, a venue and address, an introduction, a `status` that starts as `draft`, and `settings`, its other choices as <Term k="json">JSON</Term>. `PRIMARY KEY  (id)` makes the ID the row's own name, shared by no other row, and the key on `start_ts` makes finding Expos by date quick.</Step>
+  <Step lines="23-37">The Sponsorship Packages: each belongs to one Expo (`expo_id`), with a name, a price, its benefits, how many `tables` it includes, `qty` (how many can be sold), a `sort` order and whether it is `active`.</Step>
+  <Step lines="38-59">The Table Registrations: one [Partner Organization](/domain-words/#partner-organization) (`org_id`) at one Expo, with its package, a `status` that starts as `pending`, where its invoice stands (`pay`, starting as `none`), what it is looking for, its disciplines and website, its table label `tbl`, when it `arrived` on the day (`NULL`, meaning empty, until then), its Space and a staff note. `UNIQUE KEY expo_org` is a rule as well as a shortcut: one organization can register only once for each Expo.</Step>
+  <Step lines="60-73">The Representatives: each belongs to one Table Registration (`reg_id`), with an account if they have one (`user_id`, 0 if not), a name and an email. `token` is exactly 32 characters (`char(32)`): the <Term k="token">token</Term> in their own link. `sent` says whether that link has been emailed. The keys make finding a registration's Representatives, or a Representative by email, quick.</Step>
+  <Step lines="74-89">The Expo Attendees: one account at one Expo, with its `kind` (student, faculty or alumni), how they came (`source`, starting as `signup`), a `status` that starts as `attending`, and when they `checked_in`. `UNIQUE KEY expo_user` signs each account up once per Expo.</Step>
+  <Step lines="90-100">The Spaces: a room or hall at one Expo, with a name, a capacity (0 when it has none) and a `sort` order.</Step>
+  <Step lines="101-120">The Schedule Entries: one block of time at one Expo. `kind` says what it is (starting as `other`), and `item_id` is its Program Item, if it is one. It has a title, a start and end, a Space, an `audience` (starting as `everyone`), `fixed` for a [Fixed Entry](/domain-words/#fixed-entry), and `seq`, a count that goes up each time its time or Space changes, so a <Term k="calendar-file">calendar file</Term> made later can say it is a newer version. The key on `item_id` makes finding a Program Item's entry quick.</Step>
+  <Step lines="121-138">The Program Items: one Workshop, Talk or Panel at one Expo. Its [Program Format](/domain-words/#program-format) is `format`, starting as `workshop`. Then its title, description (`descr`), who it is for (`audience`, in words), an image from the Media Library (`image_id`), a `capacity` (0 for open), a `status` that starts as `draft`, and `pitch_id`, the Program Pitch it came from, if any.</Step>
+  <Step lines="139-156">The people on Program Items: presenters and [Panelists](/domain-words/#panelist). Each row is one person on one item (`item_id`), with an account if they have one, a name and an email. `role` starts as `presenter`, and `status` as `invited`. `pool` says where a Panelist came from. `invited` and `answered` are when they were asked and when they answered, and `reminded` whether their one reminder has gone.</Step>
+  <Step lines="157-179">The Program Pitches: one person's (`user_id`) request to give a Workshop or Talk at one Expo, with their organization, the format, title, description, audience, `length`, the co-presenters and needs (long text), a `status` that starts as `submitted`, a note from staff, and the Program Item it became.</Step>
+  <Step lines="180-193">The choices: one account's choice of one Program Item for their My Expo. `status` starts as `chosen`; for a Workshop with a capacity it is a [Workshop Place](/domain-words/#workshop-place) or a place on the waitlist. `UNIQUE KEY item_user` lets each account choose each item once.</Step>
+  <Step lines="194-211">The Expo Survey: one row for each person asked, by account or as a Representative (`rep_id`), with their email and name, which groups they belong to (`grps`), the items they are asked about, and when it was sent, reminded and answered. `UNIQUE KEY expo_email` asks each email address once per Expo.</Step>
+  <Step lines="212-228">The Expo Survey answers: one row for each answer, tied to its survey row. The question's ID, wording and kind are kept beside the answer, so an answer still makes sense after the questions change. `item_id` is the Program Item an answer is about, if any.</Step>
+  <Step lines="229-242">The Return Invitations: one row for each person invited to this Expo (`expo_id`) because they took part in an earlier one (`from_expo`), with their organization, their group and when it was sent. `UNIQUE KEY expo_user` invites each account once per Expo.</Step>
+  <Step lines="243-244">Last, it saves `CIC_EXPO_DB` in the option `cic_expo_db`. The `true` asks WordPress to load the option with every request, since the check at `plugins_loaded` reads it on each one.</Step>
+</Walkthrough>
+
+`dbDelta` is WordPress's own function, and it doesn't run `CREATE TABLE` as written. It compares each statement with the table in the database. It makes a table that is missing, adds missing columns and keys, and changes a column whose kind differs. It never removes a column. It is also strict about layout: one column on each line, and two spaces after `PRIMARY KEY`, which is why that line looks odd.
+
+**If you changed this.** A new column or key reaches a live site only if you also raise `CIC_EXPO_DB`. Otherwise the check at `plugins_loaded` sees nothing to do, and the code that uses the new column fails there. Removing a column here removes nothing from sites that already have it. The function saves the new version even if one of its `dbDelta` calls failed, so a failed change isn't tried again on the next request. `dev/checks.php` reads this function's text and checks that the choices and answers tables have their `expo_id` keys and that the version is 6, so a change of version means changing that check too. The end-to-end <Term k="test">tests</Term> start a fresh site, which makes the tables with this function.
+
+**Related.** Uses [`cic_expo_tables`](#fn-cic_expo_tables). Called only by the code at `plugins_loaded` in this file.
+</Function>

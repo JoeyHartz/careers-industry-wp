@@ -1,0 +1,132 @@
+{
+ "cic_expo_tables": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb",
+    "note": "its table prefix"
+   }
+  ],
+  "assumes": [
+   "Each name is `$wpdb->prefix` plus `cic_expo_` and the key: `expos`, `packages`, `regs`, `reps`, `attendees`, `spaces`, `entries`, `items`, `people`, `pitches`, `choices`, `surveys`, `answers`, `returns`; it does not check that the tables exist."
+  ]
+ },
+ "cic_expo_install_tables": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "plugins_loaded",
+    "note": "priority 5, through a closure in this file, only while the option `cic_expo_db` is below `CIC_EXPO_DB` (6)"
+   }
+  ],
+  "calls": [
+   "cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb",
+    "note": "its charset and collation"
+   },
+   {
+    "kind": "file",
+    "name": "wp-admin/includes/upgrade.php",
+    "note": "loaded for `dbDelta`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_reps",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_spaces",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_pitches",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_returns",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_expo_db",
+    "note": "set to `CIC_EXPO_DB`, autoloaded"
+   }
+  ],
+  "assumes": [
+   "`dbDelta` adds and widens columns and keys but never drops one, so a column taken out of a `CREATE TABLE` here stays in the database.",
+   "It records the new version whether or not every `dbDelta` worked.",
+   "Plugin activation does not call it: the tables appear on the first request after the plugin loads."
+  ]
+ }
+}

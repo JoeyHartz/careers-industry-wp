@@ -1,0 +1,77 @@
+---
+title: survey.php
+description: The Expo Survey. Its questions and the editor staff change them in, the hourly job that sends it, its reminder and the day-before email, the signed link people answer through, the results and CSV for staff, presenters' averages, and erasing a person's answers.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: About survey.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The day after an [Expo](/domain-words/#expo), the people who took part get the [Expo Survey](/domain-words/#expo-survey), a short questionnaire. Each question is meant for one or more groups: students, faculty and alumni who checked in, the [Representatives](/domain-words/#representative) of [Exhibitors](/domain-words/#exhibitor) whose table arrived, and presenters. So each person is asked only what fits them. People with an account can also rate the [Program Items](/domain-words/#program-item) they chose or hold a place in.
+
+This <Term k="file">file</Term> of the <Term k="plugin">plugin</Term> holds all of it:
+
+- **The questions**: a global list that every new Expo copies, and each Expo's own copy, which staff can change until the survey goes out.
+- **The editor** on the Expo's screen in the <Term k="dashboard">dashboard</Term>, and on its own screen for the global list.
+- **Sending**: the <Term k="cron">cron</Term> job that runs every hour and sends three things, each once, when it is due: the email the day before the Expo (made in `day.php`), the survey, and its one reminder.
+- **Answering**: the private link in each email, and saving the answers.
+- **The results** staff read on the Expo's screen and download as a <Term k="csv">CSV</Term>, and the averages a presenter sees for what they presented.
+- **Erasing** a person's survey answers when they ask, or when their account is deleted.
+
+## The parts of this file
+
+The file runs past 1,000 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [The questions](/codebase/careers-industry-core/inc/expo/survey/questions/) | The starting questions, the global list and each Expo's own, and saving them. |
+| [The editor](/codebase/careers-industry-core/inc/expo/survey/editor/) | The rows of the question editor, the edits kept after a failed save, and the two staff screens. |
+| [Sending](/codebase/careers-industry-core/inc/expo/survey/sending/) | Claiming a one-off milestone under the Expo's <Term k="lock">lock</Term>, what each person rates, the emails, and sending the survey and its reminder. |
+| [Answering](/codebase/careers-industry-core/inc/expo/survey/answering/) | Reading a survey row, checking its signed link, what the survey page shows, saving the answers, and presenters' averages. |
+| [Results and the hourly job](/codebase/careers-industry-core/inc/expo/survey/results/) | Each question's summary, the results, the status line, the results tables and the CSV for staff, and the hourly job. |
+| [Personal data](/codebase/careers-industry-core/inc/expo/survey/personal-data/) | Erasing one person's survey rows and Return Invitation rows. |
+
+## Where it fits
+
+Choose Next to follow one survey from the end of the Expo to the staff screen.
+
+<Flow title="One Expo Survey">
+  <Stage label="Wait" who="plugin">Every hour, cron runs `cic_expo_hourly`. From 9:00 Chicago time on the day after the Expo ends, the survey is due for 7 days.</Stage>
+  <Stage label="Claim" who="database">Holding the Expo's lock, the code marks the survey as sent, freezes the questions, and writes one row for each person in a survey group to the surveys <Term k="table">table</Term>. Each row gets one <Term k="email">email</Term> in the mail queue. All of this is one <Term k="transaction">transaction</Term>: kept together, or not at all.</Stage>
+  <Stage label="Open" who="browser">The email's link opens the [My Expo](/domain-words/#my-expo) page with `?survey=` and `&sig=` on the end. The page's <Term k="javascript">JavaScript</Term>, in `careers-industry/assets/js/sections/expo-live.js`, asks the site for the questions.</Stage>
+  <Stage label="Check" who="plugin">The <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/expo/survey`, in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), checks the link's <Term k="signature">signature</Term> and answers with that person's questions and the Program Items they rate.</Stage>
+  <Stage label="Answer" who="database">The person sends their answers. They are saved once, one row per answer, in the answers table.</Stage>
+  <Stage label="Remind" who="plugin">Three days after the survey went out, whoever hasn't answered gets one reminder. Thirty days after, the link takes no more answers.</Stage>
+  <Stage label="Read" who="wordpress">Staff see the counts, each question's summary, the ratings and every answer on the Expo's screen, and can download them. A presenter sees the average of each Program Item they presented on their My Expo.</Stage>
+</Flow>
+
+The file works with its neighbors:
+
+- The rules it leans on are <Term k="pure-function">pure functions</Term> in `rules.php`, so `dev/checks.php` can <Term k="test">test</Term> them: `cic_expo_survey_clean` for the editor, `cic_expo_survey_due`, `cic_expo_survey_remind_due` and `cic_expo_survey_open` for the dates, `cic_expo_survey_groups` for who is in which group, and `cic_expo_rating_summary` for averages.
+- `cic_expo_people` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) lists everyone who took part. `day.php` also sends the day-before email.
+- [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), in `admin.php`, receives the editor's two forms, and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) draws this file's section on the Expo's screen. When staff make a new Expo, [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) gives it a copy of the global questions.
+- `notify.php` defines the two emails, `expo_survey` and `expo_survey_reminder`.
+- The answers are checked with [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value), borrowed from the [Session Survey](/domain-words/#session-survey) of portfolio reviews, which works much the same way.
+- `careers-industry-core/inc/privacy.php` and `careers-industry-core/inc/accounts/core.php` erase a person's answers through this file.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The surveys and answers tables are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page. The portfolio reviews' own survey, on the [`reviews/survey.php`](/codebase/careers-industry-core/inc/reviews/survey/) page, is a good first read: this one follows the same pattern.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordPress</Term> didn't load it. Then it sets one <Term k="constant">constant</Term>, `CIC_EXPO_SURVEY_SENT`: the sentence staff read when they try to change the questions after the survey went out.
+
+Three pieces of <Term k="code">code</Term> outside the functions join WordPress at its <Term k="action">actions</Term>:
+
+- **At `admin_post_cic_expo_survey_csv`**, an <Term k="anonymous-function">anonymous function</Term> answers the "Download answers CSV" button. Only someone who may manage the site gets past it (anyone else sees "Not allowed." with the code 403), and `check_admin_referer` checks the link's <Term k="nonce">nonce</Term>. It reads the Expo's number from the `expo` part of the address and answers "No such Expo." with 404 when there is none. Then it calls [`cic_expo_survey_csv`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_csv) and stops, so WordPress adds nothing after the file.
+- **At `cic_expo_hourly`**, the plugin's own hourly action, it runs [`cic_expo_hourly`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly).
+- **At `init`**, early in every request, an anonymous function checks with `wp_next_scheduled` that `cic_expo_hourly` is on cron's list. If it isn't, `wp_schedule_event` adds it, every hour, starting 10 minutes from now. When the plugin is turned off, `cic_deactivate` in `careers-industry-core.php` takes it off the list again.
+
+The end-to-end test `30-expo-after` follows the whole survey: the editor, sending with two runs at once, a person in several groups, the reminder, a bad link, answering, the 30 days, the results and the CSV, and that a cancelled Expo gets none of the three emails.

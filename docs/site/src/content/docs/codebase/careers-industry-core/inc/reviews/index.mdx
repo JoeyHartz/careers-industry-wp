@@ -1,0 +1,69 @@
+---
+title: The reviews folder
+description: What each file in careers-industry-core/inc/reviews/ does, and how they call each other when a student books a Review Session.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `careers-industry-core/inc/reviews/` <Term k="folder">folder</Term> holds the code for Portfolio reviews: [Review Events](/domain-words/#review-event), the [Reviewers](/domain-words/#reviewer) who sign up for them, the [Slots](/domain-words/#slot) they offer, and the [Review Sessions](/domain-words/#review-session) students book. A Review Event belongs either to a Portfolio Reviews [Event](/domain-words/#event) with booking on, or to the [Expo](/domain-words/#expo). Two <Term k="file">files</Term> outside the folder make them: [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) in the events folder makes an Event's, and [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/) makes the Expo's. Everything that happens to a Review Event after that is in this folder.
+
+Unlike the events folder, Portfolio reviews keep their records in <Term k="table">tables</Term> of the <Term k="plugin">plugin</Term>'s own, not in <Term k="wordpress">WordPress</Term> <Term k="post">posts</Term>.
+
+## The files
+
+Each file has one job. The plugin's main file, `careers-industry-core.php`, loads them in this order. The longest ones (`notify.php`, `reviewers.php`, `change.php` and `admin.php`) are each explained on a few pages, from an overview page you reach by the link here.
+
+| File | Its job |
+|---|---|
+| [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) | The tables (Review Events, Reviewers, Review Sessions, the waitlist and the [Session Survey](/domain-words/#session-survey) answers), and how the plugin makes them and brings them up to date. |
+| [`events.php`](/codebase/careers-industry-core/inc/reviews/events/) | Review Events themselves: their IDs, addresses and settings, reading one from the <Term k="database">database</Term>, the Expo's Review Event page under Portfolio Reviews, and the details the <Term k="theme">theme</Term> shows. It also schedules the hourly <Term k="cron">cron</Term> run the reminders and surveys use. |
+| [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) | Review Sessions: the Slots, the rules for booking one, booking, editing, cancelling and moving, the waitlist, who may open a student's portfolio, and what each side sees of its sessions. |
+| [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) | The <Term k="email">emails</Term> and calendar invites: their wording, where a session happens, the staff alert, the day-before reminders, the [Event Zoom Link](/domain-words/#event-zoom-link), and the email to students waiting for a time. |
+| [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) | Reviewers: the [Expertise Areas](/domain-words/#expertise-area), signing up with or without an account, the times they offer, staff's decisions, their other dates, and what each person is shown. |
+| [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) | [Session Changes](/domain-words/#session-change): the one road every booking, cancel and move takes, under the Review Event's <Term k="lock">lock</Term>, and how it decides who is emailed. |
+| [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) | What a Review Event's status allows, when booking opens and closes, and staff's Shift and Cancel for a whole Review Event. |
+| [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/) | The Session Survey: its questions, sending it, the answers, the [Review Notes](/domain-words/#review-notes) and the [No-show](/domain-words/#no-show) counts. |
+| [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) | The <Term k="rest-api">REST API</Term> addresses a Review Event's page and the account page call, and the checks on who may use each. |
+| [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/) | The staff screens: the list of Review Events, each one's screen and grid, the run-of-show, and the Settings pages. |
+
+## How they call each other
+
+A student booking a Review Session passes through most of the files. Choose Next to follow it.
+
+<Flow title="A student books a Review Session">
+  <Stage label="Book" who="browser">The student picks a Reviewer and a time and presses Book. The theme's <Term k="javascript">JavaScript</Term> sends a <Term k="request">request</Term> to the address `reviews/<id>/book`.</Stage>
+  <Stage label="rest.php" who="plugin">[`cic_rev_rest_student`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student) checks that this is a signed-in, approved student, and [`cic_rev_rest_live`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_live) that the Review Event is open to the public.</Stage>
+  <Stage label="sessions.php" who="plugin">[`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) finds the Reviewer and the Review Event (with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) from `events.php`) and cleans what the student shares.</Stage>
+  <Stage label="change.php" who="plugin">[`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) takes the Review Event's lock and reads every fact again. Its plan asks [`cic_rev_book_check`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book_check) in `sessions.php` and [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) in `lifecycle.php` whether the booking is allowed.</Stage>
+  <Stage label="Write" who="database">The new Review Session is written to its table, the one [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) in `schema.php` names. Then the lock is let go.</Stage>
+  <Stage label="notify.php" who="plugin">After the lock, `change.php` emails the student and the Reviewer, each with a calendar invite, in the words `notify.php` defines. It takes the student off the waitlist, if they were on it.</Stage>
+  <Stage label="Answer" who="plugin">`rest.php` answers with the student's sessions from [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions), and the page redraws to show the booking.</Stage>
+</Flow>
+
+Every call between the files of this folder, by file. "Uses" means the file calls at least one <Term k="function">function</Term> from that file.
+
+| File | Uses |
+|---|---|
+| `schema.php` | Nothing else in the folder |
+| `events.php` | `schema.php`, `lifecycle.php`, `rest.php` |
+| `sessions.php` | `schema.php`, `events.php`, `lifecycle.php`, `reviewers.php`, `change.php`, `survey.php` |
+| `notify.php` | `schema.php`, `events.php`, `sessions.php`, `reviewers.php`, `lifecycle.php`, `change.php` |
+| `reviewers.php` | `schema.php`, `events.php`, `sessions.php`, `lifecycle.php`, `change.php`, `admin.php` |
+| `change.php` | `schema.php`, `events.php`, `sessions.php`, `notify.php`, `reviewers.php`, `lifecycle.php`, `admin.php` |
+| `lifecycle.php` | `events.php`, `change.php`, `admin.php` |
+| `survey.php` | `schema.php`, `events.php`, `sessions.php`, `notify.php`, `reviewers.php`, `lifecycle.php`, `rest.php` |
+| `rest.php` | `events.php`, `sessions.php`, `reviewers.php`, `lifecycle.php` |
+| `admin.php` | `schema.php`, `events.php`, `sessions.php`, `notify.php`, `reviewers.php`, `change.php`, `lifecycle.php`, `survey.php` |
+
+Three things to notice. `schema.php` uses nothing, and nearly every file uses it, because it names the tables. `change.php` is used by every file that changes a Review Session, since a booking, cancel or move is never written anywhere else. And, as in the events folder, the files call each other in both directions, like `sessions.php` and `change.php`. That works because none of them calls another's functions while it is loading: the calls happen later, at WordPress's <Term k="hook">hooks</Term> or when a request arrives, by which time every file has loaded.
+
+The folder also works with code outside it. It reads Events through `booking.php`, [`store.php`](/codebase/careers-industry-core/inc/events/store/), [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) and [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), and the Chicago <Term k="time-zone">time zone</Term> from [`events.php`](/codebase/careers-industry-core/inc/events/) beside the events folder. It uses accounts, files and the audit log from `inc/accounts/`, sends its emails through `inc/emails.php`, and takes its locks and signed links from `inc/helpers.php`.
+
+## Before reading the files
+
+Start with [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/), which shows what each table holds, then [`events.php`](/codebase/careers-industry-core/inc/reviews/events/) and [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/). [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) and [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) come next. The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) explains how an Event gets its Review Event, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks.

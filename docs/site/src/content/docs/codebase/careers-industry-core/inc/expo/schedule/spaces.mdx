@@ -1,0 +1,153 @@
+---
+title: Spaces
+description: The second part of schedule.php. Reading an Expo's Spaces, saving one, counting what uses one, and deleting one that nothing uses.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: Spaces
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/). A [Space](/domain-words/#space) is a room or hall at one [Expo](/domain-words/#expo). Each is one row of the <Term k="table">table</Term> `wp_cic_expo_spaces`, with an `id`, the Expo's `expo_id`, a `name`, a `capacity` (0 when staff gave none) and a `sort` number that sets the order Spaces are listed in.
+
+Two things can use a Space: a [Schedule Entry](/domain-words/#schedule-entry) placed in it, and a [Table Registration](/domain-words/#table-registration) whose table is in it. A Space either of them uses can't be deleted.
+
+## Where it fits
+
+- Staff add, change and delete Spaces on the Expo's screen. [`cic_expo_do_space`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space) and [`cic_expo_do_space_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space_delete) in `admin.php` call [`cic_expo_space_save`](#fn-cic_expo_space_save), [`cic_expo_space_uses`](#fn-cic_expo_space_uses) and [`cic_expo_space_delete`](#fn-cic_expo_space_delete).
+- [`cic_expo_spaces`](#fn-cic_expo_spaces) is read by the staff screens, by the run of show and the <Term k="csv">CSV</Term>, by [My Expo](/domain-words/#my-expo) in `myexpo.php`, and by [`cic_expo_reg_set_table`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_set_table) in `registrations.php`, which checks a table's Space belongs to the Expo.
+- [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule) copies one Expo's Spaces to a new one with `cic_expo_space_save`.
+- The table's name comes from [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) in `schema.php`.
+
+## Before reading this
+
+[`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) shows the table. Each function here asks the <Term k="database">database</Term> with WordPress's `$wpdb`: `get_results` for many rows, `get_row` for one, `get_var` for one value, and `insert`, `update` and `delete` to write. `$wpdb->prepare` puts each value into the <Term k="sql">SQL</Term> safely, in place of `%d` (a whole <Term k="number">number</Term>) or `%s` (a <Term k="string">string</Term>).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_row" hash="5b622d4d46">
+<Summary>Tidies one stored Space: its numbers come out of the database as text, and this turns them back into numbers.</Summary>
+
+**When it runs.** Each time [`cic_expo_spaces`](#fn-cic_expo_spaces) or [`cic_expo_space_get`](#fn-cic_expo_space_get) reads a row.
+
+**What goes in / what comes out.** One row as an <Term k="array">array</Term>. It hands back the same row with `id`, `expo_id`, `capacity` and `sort` as whole numbers.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_row">
+  <Step lines="1">The name and the row.</Step>
+  <Step lines="2-4">For each of the four fields, `(int)` turns the text into a number.</Step>
+  <Step lines="5-6">The tidied row goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Other code compares these numbers with `===`, which is true only when both the value and its kind match. `cic_expo_space_save` checks `$was['expo_id'] !== $expo_id`, so a Space's `expo_id` left as text would never match and every change to a Space would be refused as "No such Space."
+
+**Related.** Called by [`cic_expo_spaces`](#fn-cic_expo_spaces) and [`cic_expo_space_get`](#fn-cic_expo_space_get).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_spaces" hash="b96b4674ed">
+<Summary>Reads one Expo's Spaces, in their order, each under its own ID.</Summary>
+
+**When it runs.** Whenever a Space's name or capacity is needed: [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) checks an entry's Space against it, [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule) copies them, and [`cic_expo_schedule_clashes`](/codebase/careers-industry-core/inc/expo/schedule/clashes/#fn-cic_expo_schedule_clashes), the run of show and the CSV name them. Outside this file, [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for) and [`cic_expo_program_times`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_program_times) in `myexpo.php`, three staff screens in `admin.php`, `cic_expo_reg_set_table` in `registrations.php`, and the end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` read them.
+
+**What goes in / what comes out.** The Expo's ID. It hands back an array of Spaces keyed by their ID, so `cic_expo_spaces( 7 )[ 12 ]` is Space 12. An Expo with no Spaces gives an empty array.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_spaces">
+  <Step lines="1">The name, the Expo's ID, and `: array`.</Step>
+  <Step lines="2-4">`global $wpdb` reaches WordPress's database object, `$t` is the table's name, and `$out` starts empty.</Step>
+  <Step lines="5-8">One <Term k="query">query</Term> reads every Space of the Expo, ordered by `sort` and then by ID. Each row is tidied by [`cic_expo_space_row`](#fn-cic_expo_space_row) and kept under its ID.</Step>
+  <Step lines="9-10">The array goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The order here is the order of the Spaces' columns on the run of show and of their menus on the staff screen. Keying by ID is what lets `cic_expo_entry_save` and `cic_expo_reg_set_table` check a Space with `isset( … [ $id ] )`, so a list without keys would make both refuse every Space.
+
+**Related.** Uses [`cic_expo_space_row`](#fn-cic_expo_space_row). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_get" hash="47895b02ad">
+<Summary>Reads one Space by its ID, or gives `null` when there is no such Space.</Summary>
+
+**When it runs.** Before a Space is changed ([`cic_expo_space_save`](#fn-cic_expo_space_save)) or deleted ([`cic_expo_space_delete`](#fn-cic_expo_space_delete)). Staff's actions in `admin.php` read one to name it in a message, `cic_expo_do_table` among them, and [`cic_expo_entry_when`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_entry_when) in `program.php` reads an entry's Space to say where a Program Item is.
+
+**What goes in / what comes out.** A Space's ID. It hands back the tidied row, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_get">
+  <Step lines="1">The name, the ID, and `: ?array`: an array, or `null`.</Step>
+  <Step lines="2-4">One query for the row with that ID.</Step>
+  <Step lines="5-6">A row found is tidied by [`cic_expo_space_row`](#fn-cic_expo_space_row). No row gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check which Expo the Space belongs to, so each caller that cares checks `expo_id` itself, as `cic_expo_space_save` and `cic_expo_do_space_delete` do.
+
+**Related.** Uses [`cic_expo_space_row`](#fn-cic_expo_space_row). Called by [`cic_expo_space_save`](#fn-cic_expo_space_save), [`cic_expo_space_delete`](#fn-cic_expo_space_delete), `cic_expo_entry_when` in `program.php`, and three functions in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_save" hash="46fac7458f">
+<Summary>Adds a new Space to an Expo, or changes one, after checking its name and capacity.</Summary>
+
+**When it runs.** When staff press Add Space or Save on a Space's row: [`cic_expo_do_space`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space) in `admin.php` passes the form's `name`, `capacity` and `sort`. [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule) calls it for each Space it copies, and the end-to-end test helpers call it to set up a Space.
+
+**What goes in / what comes out.** The Expo's ID, the fields as an array (`name`, `capacity`, `sort`), and the Space's ID (0, or left out, for a new one). It hands back the Space's ID, or a `WP_Error`: 404 "No such Space." when the Space isn't this Expo's or the Expo doesn't exist, 400 with a message for each bad field, or 500 when the database refused the write.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_save">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>. There is no return type, because it hands back either a number or an error.</Step>
+  <Step lines="2-4">The table, and for a change, the Space as it is now ([`cic_expo_space_get`](#fn-cic_expo_space_get)).</Step>
+  <Step lines="5-7">A change to a Space that doesn't exist or belongs to another Expo, or any save for an Expo that doesn't exist ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)), is refused.</Step>
+  <Step lines="8">`+=` on arrays adds only the keys `$in` doesn't have yet. So a field left out of a change keeps its stored value.</Step>
+  <Step lines="9-10">The name: WordPress's `sanitize_text_field` takes out tags and line breaks, `trim` cuts spaces from the ends, and `mb_substr` keeps the first 120 letters. The capacity is kept as text for now.</Step>
+  <Step lines="11-17">An empty name is an error. So is a capacity with anything but the digits 0 to 9 in it: PHP's `ctype_digit` checks that. An empty capacity is fine.</Step>
+  <Step lines="18-27">Any error stops here with 400 and the messages under each field's name, so the screen can show them beside the fields.</Step>
+  <Step lines="28-33">The row to write. An empty capacity is stored as 0, which means "none given".</Step>
+  <Step lines="34-39">A change is an `update`. `false` means the database refused, and that is an error. Anything else, even "nothing changed", hands back the ID.</Step>
+  <Step lines="40-44">A new Space is an `insert`, and its new ID goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see your rules on the Expo's screen when they add or rename a Space. A capacity counts for the clash "a Workshop larger than its Space" ([`cic_expo_schedule_clashes`](/codebase/careers-industry-core/inc/expo/schedule/clashes/#fn-cic_expo_schedule_clashes)) and shows in brackets on the run of show. The function takes no <Term k="lock">lock</Term>. `dev/checks.php` checks that it tests the result of its `update` (the check "Q24: saving a Space checks its update"). The end-to-end test "staff add a Space and an entry" adds "Room 101" with capacity 30.
+
+**Related.** Uses [`cic_expo_space_get`](#fn-cic_expo_space_get) and `cic_expo_get` in `expos.php`. Called by `cic_expo_do_space` in `admin.php` and [`cic_expo_copy_schedule`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_copy_schedule).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_uses" hash="751d173eda">
+<Summary>Counts what uses a Space: how many Schedule Entries are in it, and how many Table Registrations have their table in it.</Summary>
+
+**When it runs.** Before a Space is deleted: [`cic_expo_do_space_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space_delete) in `admin.php` asks it to explain why it can't be, and [`cic_expo_space_delete`](#fn-cic_expo_space_delete) asks again under the lock.
+
+**What goes in / what comes out.** The Space's ID. It hands back an array of two numbers: entries, then registrations.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_uses">
+  <Step lines="1">The name, the ID, and `: array`.</Step>
+  <Step lines="2-4">The database object and every table's name. The `phpcs:disable` comment tells the code checker not to warn about the two direct queries that follow.</Step>
+  <Step lines="5-8">Two counts, each with `COUNT(*)`: rows of `wp_cic_expo_entries` with this `space_id`, then rows of `wp_cic_expo_regs` with it. Any registration counts, whatever its status.</Step>
+  <Step lines="9-10">`phpcs:enable` turns the warnings back on. It comes after `return`, so it is only a note to the checker and never runs.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's message names both counts ("Room 101 can’t be deleted while it’s in use (1 Schedule Entry)."), as the end-to-end test "staff add a Space and an entry" checks. If a use were left out here, a Space could be deleted while entries or tables still point to it, and they would then show no Space.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_space_delete`](#fn-cic_expo_space_delete) and `cic_expo_do_space_delete` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_delete" hash="c335844c1c">
+<Summary>Deletes a Space, but only when nothing uses it, holding the Expo's lock so nothing starts using it meanwhile.</Summary>
+
+**When it runs.** When staff press Delete on a Space: [`cic_expo_do_space_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_space_delete) in `admin.php` calls it after its own check of the uses.
+
+**What goes in / what comes out.** The Space's ID. It hands back `true` when the Space was deleted, and `false` for anything else: no such Space, a Space in use, an Expo too busy to lock, or a delete the database refused.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_space_delete">
+  <Step lines="1">The name, the ID, and `: bool`.</Step>
+  <Step lines="2-5">The Space as it is now ([`cic_expo_space_get`](#fn-cic_expo_space_get)). None found is `false`.</Step>
+  <Step lines="6-8">[`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked) runs the <Term k="anonymous-function">anonymous function</Term> that follows while holding the lock of the Space's Expo. `use ( $id )` lets that function see the ID.</Step>
+  <Step lines="9-12">Under the lock, it counts the uses again ([`cic_expo_space_uses`](#fn-cic_expo_space_uses)). `array_sum` adds the two counts, and any use means `false`.</Step>
+  <Step lines="13-15">Otherwise the row is deleted. `(bool)` turns the number of rows deleted into `true` or `false`.</Step>
+  <Step lines="16-17">`cic_expo_locked` hands back what the function did, or an error when the lock couldn't be had. `true === $ok` is true only for a real `true`, so an error counts as `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** The check under the lock is what keeps a Space from being deleted while another request places an entry in it: [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) checks the Space while holding the same lock. Without it, an entry could point to a Space that no longer exists. `admin.php` reads a `false` here as "Someone else is changing this Expo right now", whichever of the reasons it was.
+
+**Related.** Uses [`cic_expo_space_get`](#fn-cic_expo_space_get), [`cic_expo_space_uses`](#fn-cic_expo_space_uses), `cic_expo_locked` in `registrations.php` and `cic_expo_tables` in `schema.php`. Called by `cic_expo_do_space_delete` in `admin.php`.
+</Function>

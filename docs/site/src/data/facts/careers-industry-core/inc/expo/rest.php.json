@@ -1,0 +1,290 @@
+{
+  "cic_expo_private": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/me",
+        "note": "and nearly every other route in this file, from the route callback"
+      },
+      {
+        "kind": "call",
+        "name": "careers-industry-core/inc/expo/reps.php",
+        "note": "the Representative's signed-link route"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "header",
+        "name": "Cache-Control: no-store, private",
+        "note": "on the response it makes"
+      },
+      {
+        "kind": "response",
+        "name": "WP_REST_Response",
+        "note": "the data with the given status (200 when left out)"
+      }
+    ]
+  },
+  "cic_expo_private_any": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/survey",
+        "note": "from the route callback, for the survey or its refusal"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/survey",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/optout",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/optout",
+        "note": "from the route callback"
+      }
+    ],
+    "calls": [
+      "cic_expo_private"
+    ],
+    "sends": [
+      {
+        "kind": "header",
+        "name": "Cache-Control: no-store, private",
+        "note": "on an answer and on an error alike"
+      },
+      {
+        "kind": "response",
+        "name": "WP_REST_Response",
+        "note": "the data, or the error made into its response by `rest_convert_error_to_response`"
+      }
+    ]
+  },
+  "cic_expo_rest_signed_in": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/me",
+        "note": "the permission callback, as for every route in this file except `GET /expo` and the GET and POST of `/expo/panel`, `/expo/survey` and `/expo/optout`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_signin 401",
+        "note": "or `true`"
+      }
+    ]
+  },
+  "cic_expo_rest_rate": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/registration",
+        "note": "first in the route callback, as in PATCH `/expo/registration`, `/expo/registration/withdraw`, POST and DELETE `/expo/attend`, `/expo/registration/logo`, POST `/expo/pitches`, PATCH `/expo/pitches/(?P<id>\\d+)` and its `withdraw`, and `/expo/panel/mine`"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/helpers.php#cic_rate_ok"
+    ],
+    "reads": [
+      {
+        "kind": "transient",
+        "name": "cic_rl_expo_w_u<uid>",
+        "note": "this person's count, through `cic_rate_ok`"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "transient",
+        "name": "cic_rl_expo_w_u<uid>",
+        "note": "one more, for an hour, through `cic_rate_ok`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_slow 429",
+        "note": "or `true`"
+      }
+    ],
+    "assumes": [
+      "One count of 30 an hour is shared by every route that calls it; each call counts whether or not the change then works."
+    ]
+  },
+  "cic_expo_rest_my_reg": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "PATCH /ci/v1/expo/registration",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/registration/withdraw",
+        "note": "from the route callback"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+      "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_can",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_can_message",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_for_org"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the current Expo, through `cic_expo_current`"
+      },
+      {
+        "kind": "user-meta",
+        "name": "cic_org",
+        "note": "the caller's organization, through `cic_user_org`"
+      },
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "the caller's role and status, through `cic_expo_can`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_regs",
+        "note": "the organization's registration, through `cic_expo_reg_for_org`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404, or cic_expo_<code> 403 from `cic_expo_can`",
+        "note": "or the registration's row"
+      }
+    ],
+    "assumes": [
+      "The organization is always the caller's own, never taken from the request.",
+      "`''` and `closed` from `cic_expo_can` are let through."
+    ]
+  },
+  "cic_expo_rest_attending": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/me",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/attend",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "DELETE /ci/v1/expo/attend",
+        "note": "from the route callback"
+      }
+    ],
+    "assumes": [
+      "PURE. The row has `status`, and `updated` (UTC, without a zone) when attending; `attending_since` is ISO 8601 or `null`."
+    ]
+  },
+  "cic_expo_rest_my_pitch": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "PATCH /ci/v1/expo/pitches/(?P<id>\\d+)",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/pitches/(?P<id>\\d+)/withdraw",
+        "note": "from the route callback"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+      "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_get"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the current Expo, through `cic_expo_current`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_pitches",
+        "note": "the pitch, through `cic_expo_pitch_get`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404",
+        "note": "the same for someone else's pitch, another Expo's, or none; or the pitch's row"
+      }
+    ]
+  },
+  "cic_expo_rest_taking_part": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/my",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/my.ics",
+        "note": "from the route callback"
+      },
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/program-times",
+        "note": "from the route callback"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+      "careers-industry-core/inc/expo/myexpo.php#cic_expo_taking_part"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the current Expo, through `cic_expo_current`"
+      },
+      {
+        "kind": "other",
+        "name": "whether the person takes part",
+        "note": "through `cic_expo_taking_part`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404 or cic_expo_not_taking_part 403",
+        "note": "or the Expo's row"
+      }
+    ]
+  },
+  "cic_expo_rest_body": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/registration",
+        "note": "and every other route in this file that reads fields from the body"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "request",
+        "name": "the request's body",
+        "note": "its JSON fields, else its form fields"
+      }
+    ]
+  }
+}

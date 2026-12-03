@@ -1,0 +1,94 @@
+---
+title: Table Registration emails
+description: The first part of notify.php. The gaps every Table Registration email shares, the shared parts of their definitions, and the emails to an organization's Members, its Representatives and staff about one registration.
+source: careers-industry-core/inc/expo/notify.php
+sidebar:
+  label: Table Registration emails
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A partner registers for a table at the [Expo](/domain-words/#expo) by choosing a [Sponsorship Package](/domain-words/#sponsorship-package). From then on, every step of that [Table Registration](/domain-words/#table-registration) sends an <Term k="email">email</Term>: received, confirmed, declined, withdrawn, invoiced, paid. This part of [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) holds the wording of each one, and the two <Term k="function">functions</Term> that keep them alike: one fills the gaps they share, one writes the parts of their definitions they share.
+
+The functions that send these emails are on the next page, [Expo Attendees, the Expo page and sending](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/), where they sit in the file.
+
+## Before reading this
+
+Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) first. [The Portfolio reviews emails](/codebase/careers-industry-core/inc/reviews/notify/emails/) explains what each part of a definition (`group`, `label`, `to`, `subject`, `body`, `vars`, `sample`) is for and how the wording is written. These work the same way.
+
+## The emails, and what sends them
+
+Each row names the email by its ID.
+
+| Email | Who gets it, and when | Sent by |
+|---|---|---|
+| `expo_reg_received` | The [Member](/domain-words/#member) who registered, at once: staff will look at it. | `cic_expo_reg_create` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), through [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) |
+| `expo_reg_confirmed` | Every approved Member of the organization, when staff confirm it. | `cic_expo_reg_act`, through `cic_expo_mail` |
+| `expo_rep_confirmed` | Each [Representative](/domain-words/#representative) of a confirmed registration, with their own link, and an invitation to make an account when their address has none. | `cic_expo_reps_mail` in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) |
+| `expo_reg_declined` | Every approved Member, when staff decline it, with staff's note or "No reason was given." | `cic_expo_reg_act`, through `cic_expo_mail` |
+| `expo_reg_withdrawn` | Every approved Member, when staff agree to a withdrawal, or when a partner withdraws a registration staff haven't confirmed yet. | `cic_expo_reg_act`, through `cic_expo_mail` |
+| `expo_reg_withdraw_refused` | Every approved Member, when staff refuse a withdrawal, with staff's note or "No reason was given." | `cic_expo_reg_act`, through `cic_expo_mail` |
+| `expo_reg_invoiced`, `expo_reg_paid` | Every approved Member, when staff mark it invoiced or paid. | `cic_expo_reg_set_pay`, through `cic_expo_mail` |
+| `expo_alert_new` | Staff: a new registration waits for them. | `cic_expo_reg_create`, through [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) |
+| `expo_alert_withdraw` | Staff: a confirmed registration asks to withdraw. | `cic_expo_reg_act`, through `cic_expo_alert` |
+| `expo_alert_no_reps` | Staff: after a person's data was erased, a registration has no Representatives left to reach. | `cic_priv_groups` in `careers-industry-core/inc/privacy.php`, through `cic_expo_alert` |
+
+## What to notice
+
+**Two emails are defined in full, not through the shared helper.** `expo_rep_confirmed` goes to a Representative, who may have no account and isn't a Member, and `expo_alert_no_reps` greets no one. So their gaps differ from the rest, and each lists its own `vars` and `sample`.
+
+**`{invoice}` and `{note}` may be empty.** A free package's `{invoice}` is empty, so its sentence about an invoice disappears. `{note}` sits alone in its paragraph, and an empty paragraph is left out of the email, so an email without a note has no gap where it would be.
+
+**The staff alerts' `to` names where staff set the address**: Settings › Email › Who gets notified › Illinois Design Expo. The address comes from `cic_notify_to( 'expo' )`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_vars" hash="32c6d61acd">
+<Summary>Fills in the gaps every Table Registration email shares: the reader's first name, the organization, the Expo's name and date, the package, its price, the invoice sentence, the Expo page and staff's note.</Summary>
+
+**When it runs.** For each email about a registration: in [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) once per Member, in [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) for staff, and in `cic_expo_reps_mail` in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) for each Representative. `dev/checks.php` <Term k="test">tests</Term> it too.
+
+**What goes in / what comes out.** The registration (with its `package`: name and price), the Expo (its title and start), the Exhibitor's name, the reader's first name and the Expo page's address. It hands back an <Term k="array">array</Term> with one value for each gap: `first`, `org`, `expo`, `package`, `price`, `invoice`, `expo_url` and `note`. It looks things up for no one: the senders read the rows and pass them in.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_vars">
+  <Step lines="1">The name, the five things it is given, and `: array`.</Step>
+  <Step lines="2">The package's price as a whole <Term k="number">number</Term>, or 0 when there is none.</Step>
+  <Step lines="3-5">The array begins. The first name and the organization go in as given.</Step>
+  <Step lines="6">`expo` is the Expo's title, a dot, and its date written like `Fri, Nov 20`. WordPress's `wp_date` writes it in Chicago's <Term k="time-zone">time zone</Term>, from `cic_ev_tz`.</Step>
+  <Step lines="7">The package's name.</Step>
+  <Step lines="8-9">A price above 0 is written with a dollar sign and commas, like `$2,500`, and the invoice sentence is "We’ll send an invoice separately." A free package is "No charge", with no invoice sentence: it is never invoiced.</Step>
+  <Step lines="10-11">The Expo page's address, and the registration's own note, which a caller can replace with staff's note.</Step>
+  <Step lines="12-13">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Table Registration email would change at once: the Members', the Representatives' and staff's. Nothing stores the values, but a queued email already holds the old ones. `dev/checks.php` checks a $2,500 package at an Expo starting at 6 pm on November 20 in Chicago: `expo` is `Illinois Design Expo · Fri, Nov 20`, `price` is `$2,500`, and the invoice sentence is there. For a free package, `price` is `No charge` and `invoice` is empty.
+
+**Related.** Uses `cic_ev_tz` in `careers-industry-core/inc/events.php`. Called by [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail), [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert) and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_def" hash="9245df7f4c">
+<Summary>Writes most of a Table Registration email's definition: its group, the help line for each shared gap, and the sample values the preview shows, so each email only gives its own label, recipients and wording.</Summary>
+
+**When it runs.** While the file loads, once for each Table Registration email defined through it, from the `cic_email_def` calls at the top of the file.
+
+**What goes in / what comes out.** The email's label, who it goes to (in words, for staff), its subject and body, and `$more`: extra gaps, as `vars` and `sample`. It hands back the definition as an array, ready for `cic_email_def`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_def">
+  <Step lines="1">The name, the four pieces of text, the optional extras, and `: array`.</Step>
+  <Step lines="2-7">The definition begins: the group `Illinois Design Expo`, then the four pieces as given.</Step>
+  <Step lines="8-16">A few words for each shared gap, which staff see beside the editor. `+` adds the extra gaps: for two arrays, `+` keeps every key of the first and adds only the keys the second has that the first doesn't.</Step>
+  <Step lines="17-25">The sample values for the preview and the test email, such as `Pat` from `Acme Design Co.`, with the extras' samples added the same way.</Step>
+  <Step lines="26-27">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The help and samples staff see in Settings › Email would change for every email made through it. The wording a reader receives doesn't come from here, except the subject and body passed in. A gap added to the help but not filled by [`cic_expo_mail_vars`](#fn-cic_expo_mail_vars) would show in the email in braces.
+
+**Related.** Called by the top-level code of this file. The emails go on to `cic_email_def` in `careers-industry-core/inc/emails.php`.
+</Function>

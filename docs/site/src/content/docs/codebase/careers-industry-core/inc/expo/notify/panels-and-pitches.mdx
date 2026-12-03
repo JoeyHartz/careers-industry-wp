@@ -1,0 +1,151 @@
+---
+title: Panels and Program Pitches
+description: The fourth part of notify.php. The Panelist invitation, its reminder and staff's alert when someone declines, and every Program Pitch email, with the functions that fill and send them.
+source: careers-industry-core/inc/expo/notify.php
+sidebar:
+  label: Panels and Program Pitches
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Two kinds of people ask, or are asked, to take part in the [Program](/domain-words/#program) of the [Expo](/domain-words/#expo):
+
+- **Panelists.** Staff invite a [Panelist](/domain-words/#panelist) to a Panel. The invitation <Term k="email">email</Term> carries two links of their own, Accept and Decline. Someone who hasn't answered after 5 days gets a reminder, and staff hear when someone declines.
+- **People who pitch.** A partner or an alum sends a [Program Pitch](/domain-words/#program-pitch): a Workshop or Talk they would like to give. They hear that it arrived, and then that staff approved it, declined it or asked for changes. Staff hear about each new or resent pitch.
+
+This part of [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) holds the wording of all of these, the two <Term k="function">functions</Term> that write most of their definitions, and the three that fill and send the pitch emails. The Panel emails are sent from [`program.php`](/codebase/careers-industry-core/inc/expo/program/panels/).
+
+## Before reading this
+
+Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [Expo Attendees, the Expo page and sending](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/): the Panel emails build on [`cic_expo_attend_def`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_def). Program Pitches themselves are explained on the [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) page.
+
+## The emails, and what sends them
+
+| Email | Who gets it, and when | Sent by |
+|---|---|---|
+| `expo_panel_invite` | The person invited, at once, when staff invite them or press Send again. | [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send) in `program.php` |
+| `expo_panel_reminder` | The person invited, through the mail queue, when they haven't answered after 5 days. | `cic_expo_invite_send`, from [`cic_expo_invite_remind`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_remind), which the Expo's daily task runs |
+| `expo_alert_panel_declined` | Staff, when someone declines. | [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply) in `program.php` |
+| `expo_pitch_received` | The person who pitched, at once. | `cic_expo_pitch_create` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create), through [`cic_expo_pitch_mail`](#fn-cic_expo_pitch_mail) |
+| `expo_pitch_approved` | The person who pitched, when staff approve it. `{copresenters_line}` names their co-presenters. | `cic_expo_pitch_act`, through `cic_expo_pitch_mail` |
+| `expo_pitch_declined` | The person who pitched, with staff's note or "No reason was given." | `cic_expo_pitch_act`, through `cic_expo_pitch_mail` |
+| `expo_pitch_changes` | The person who pitched, with what staff would like changed. | `cic_expo_pitch_act`, through `cic_expo_pitch_mail` |
+| `expo_alert_pitch` | Staff, through the mail queue, for a new pitch and for one sent again after changes. | `cic_expo_pitch_create` and `cic_expo_pitch_update`, through [`cic_expo_pitch_alert`](#fn-cic_expo_pitch_alert) |
+
+`expo_alert_panel_declined` is written in full. The two Panel invitation emails are made with [`cic_expo_panel_def`](#fn-cic_expo_panel_def), and the five pitch emails with [`cic_expo_pitch_def`](#fn-cic_expo_pitch_def).
+
+## What to notice
+
+**The Panel invitation's links are the person's own.** Its wording says "please don’t forward this email", because anyone with the links could answer for them. Each link asks the person to confirm before anything changes.
+
+**The two Panel emails put their own `to` first.** `[ 'to' => … ] + cic_expo_panel_def( … )` joins two <Term k="array">arrays</Term> with `+`, which keeps the first `to` it meets. So the invitation is listed as going to "The person invited to be a Panelist", not to "The student, faculty member or alum" that `cic_expo_attend_def` would say.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_panel_def" hash="cd62c9c6e1">
+<Summary>Writes a Panel invitation email's definition: an Expo Attendee email's definition, with three more gaps, the Panel's title and the person's own Accept and Decline links.</Summary>
+
+**When it runs.** While the file loads, from the `cic_email_def` calls for `expo_panel_invite` and `expo_panel_reminder`.
+
+**What goes in / what comes out.** The label, subject and body. It hands back the definition, with the gaps `title`, `accept_url` and `decline_url` added to the Expo Attendee email's.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_panel_def">
+  <Step lines="1">The name, the three pieces of text, and `: array`.</Step>
+  <Step lines="2-5">It hands the work to [`cic_expo_attend_def`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_def), with the three pieces of text.</Step>
+  <Step lines="6-17">The extras: help for the three new gaps, and samples, including made-up Accept and Decline links to the My Expo page with `panel=`, `do=` and `sig=`.</Step>
+  <Step lines="18-19">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different help and samples for both Panel emails. The links themselves are made by `cic_expo_invite_link` in [`program.php`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_link), not here.
+
+**Related.** Uses [`cic_expo_attend_def`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_def). Called by the top-level code of this file.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_def" hash="0d06aaada6">
+<Summary>Writes most of a Program Pitch email's definition: its group, label, recipients and wording as given, the help for each shared gap, and the sample values for the preview.</Summary>
+
+**When it runs.** While the file loads, from the `cic_email_def` calls for the five pitch emails.
+
+**What goes in / what comes out.** The label, who it goes to (in words), the subject and body, and `$more`: extra gaps as `vars` and `sample`. It hands back the definition. Its shared gaps are `first`, `title`, `format`, `length`, `expo` and `expo_url`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_def">
+  <Step lines="1">The name, the four pieces of text, the optional extras, and `: array`.</Step>
+  <Step lines="2-7">The group, then the four pieces as given.</Step>
+  <Step lines="8-15">The help for the six shared gaps; `format` is "Workshop or Talk", since a Panel is never pitched. The extras' gaps are added by `+`.</Step>
+  <Step lines="16-23">The samples, such as a 60-minute Workshop, with the extras' samples added.</Step>
+  <Step lines="24-25">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The five pitch emails' help and samples in Settings › Email would change. What a reader gets is filled by [`cic_expo_pitch_vars`](#fn-cic_expo_pitch_vars).
+
+**Related.** Called by the top-level code of this file.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_vars" hash="9718a7a65a">
+<Summary>Fills in the gaps of a Program Pitch email: the reader's first name, the pitch's title, format and length, a line naming the co-presenters, the Expo's name and page, and an empty note.</Summary>
+
+**When it runs.** In [`cic_expo_pitch_mail`](#fn-cic_expo_pitch_mail) and [`cic_expo_pitch_alert`](#fn-cic_expo_pitch_alert).
+
+**What goes in / what comes out.** The pitch, its Expo and the reader's first name. It hands back an array with `first`, `title`, `format`, `length`, `copresenters_line`, `expo`, `expo_url` and `note`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_vars">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2-4">The first name and the pitch's title.</Step>
+  <Step lines="5-6">The format as people read it, from `cic_expo_format_label` (like `Workshop`), and the length in minutes as text.</Step>
+  <Step lines="7">With co-presenters, the sentence "Your co-presenters, " and their names joined by commas, then ", are down as presenters too. " with a space at the end, so the next sentence follows on. Without, nothing. `array_column` takes the `name` of each co-presenter.</Step>
+  <Step lines="8-10">The Expo's title, the Expo page's address, and an empty `note`, which a caller fills with staff's note.</Step>
+  <Step lines="11-12">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** All five pitch emails would change. The co-presenter sentence reads "Your co-presenters, Cora Presenter, are down as presenters too." even for one co-presenter, so a change there would show for everyone approved with others.
+
+**Related.** Uses [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label) and [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url). Called by [`cic_expo_pitch_mail`](#fn-cic_expo_pitch_mail) and [`cic_expo_pitch_alert`](#fn-cic_expo_pitch_alert).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_mail" hash="3e3d834ec5">
+<Summary>Emails the person who made a Program Pitch, at once.</Summary>
+
+**When it runs.** When someone sends a pitch (`expo_pitch_received`, from `cic_expo_pitch_create` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create)), and when staff approve it, decline it or ask for changes (from `cic_expo_pitch_act`).
+
+**What goes in / what comes out.** The email's ID, the pitch, and `$extra`, gaps to fill over the usual ones (staff's `note`). It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_mail">
+  <Step lines="1">The name, the three things it is given, and `: void`.</Step>
+  <Step lines="2-6">The pitch's Expo and the account that pitched. If either is missing, or the account has no working address, nothing is sent.</Step>
+  <Step lines="7">The first name, or the display name when it is empty.</Step>
+  <Step lines="8-9">`cic_email` sends it at once, with the extra gaps over [`cic_expo_pitch_vars`](#fn-cic_expo_pitch_vars)'s.</Step>
+</Walkthrough>
+
+**If you changed this.** The person who pitched would hear differently about their pitch. These go at once, not through the queue: each goes to one person.
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_pitch_vars`](#fn-cic_expo_pitch_vars) and `cic_email`. Called by `cic_expo_pitch_create` and `cic_expo_pitch_act` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_alert" hash="db3af57478">
+<Summary>Tells staff a Program Pitch is waiting for them, through the mail queue, with who pitched and a link to the Expo's pitches in the dashboard.</Summary>
+
+**When it runs.** When someone sends a new pitch (`cic_expo_pitch_create`) and when they send one again after staff asked for changes (`cic_expo_pitch_update`), both in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
+
+**What goes in / what comes out.** The pitch. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_pitch_alert">
+  <Step lines="1">The name, the pitch, and `: void`.</Step>
+  <Step lines="2-6">The Expo and the account that pitched. If either is missing, no alert.</Step>
+  <Step lines="7">The organization's name, from `cic_expo_org_name`, when the pitch was made for one.</Step>
+  <Step lines="8">The usual gaps, with no first name.</Step>
+  <Step lines="9">`who`: the person's display name, and the organization in brackets, like `Emma Ployer (Acme Labs)`.</Step>
+  <Step lines="10">`admin_url`: the Expo's screen, opened at its pitches (`#expo-pitches-h`).</Step>
+  <Step lines="11-12">`cic_email_queue` puts `expo_alert_pitch` in the queue for staff's Expo address.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would hear about pitches differently. `dev/checks.php` checks, by reading this function's code, that the alert goes through the queue and not at once.
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name), [`cic_expo_pitch_vars`](#fn-cic_expo_pitch_vars), `cic_notify_to` and `cic_email_queue`. Called by `cic_expo_pitch_create` and `cic_expo_pitch_update` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
+</Function>

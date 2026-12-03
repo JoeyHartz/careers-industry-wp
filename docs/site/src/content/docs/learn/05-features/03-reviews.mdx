@@ -1,0 +1,138 @@
+---
+title: Portfolio reviews, a guided tour
+description: Follow portfolio reviews through the code, from a Reviewer signing up and a student booking a time to the changes, emails and Session Survey that follow, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The [Events tour](/learn/05-features/01-events/) followed an [Event](/domain-words/#event) from its page to a staff save. This tour picks up one kind of Event, Portfolio Reviews, where students book short meetings with faculty, partners and alumni. It follows a [Reviewer](/domain-words/#reviewer) signing up, a student booking a [Review Session](/domain-words/#review-session), and everything that happens after: changes, <Term k="email">emails</Term> and the survey. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+
+## What you'll learn
+
+- Say what a Review Event is, where it comes from, and when booking opens and closes.
+- Follow a Reviewer's sign-up and a student's booking through the <Term k="plugin">plugin</Term>, naming the function at each step.
+- Say who is emailed when a Review Session is booked, cancelled or moved, and why every change goes through one function.
+- Explain the reminders, the Session Survey and No-shows, and find each in the Codebase section.
+
+## What a Review Event is
+
+A [Review Event](/domain-words/#review-event) holds the Reviewers, [Slots](/domain-words/#slot) and Review Sessions of one Portfolio Reviews Event, or of the [Expo](/domain-words/#expo). For an Event, staff turn booking on in its Details box. When the Event is saved as [Published](/domain-words/#published) with booking on, [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure) makes its Review Event. After that, [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) keeps its title, place and time in step with the Event. Students book on the Event's own page.
+
+Review Events don't live in posts. The plugin keeps them in <Term k="table">tables</Term> of its own in the <Term k="database">database</Term>, made by [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/): one for Review Events, one for Reviewers, one for Review Sessions, one for the waitlist and one for survey answers. The <Term k="code">code</Term> lives in the plugin's `careers-industry-core/inc/reviews/` <Term k="folder">folder</Term>, one <Term k="file">file</Term> per job.
+
+Each Review Event has a few settings staff can change. [`cic_rev_settings_defaults`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_settings_defaults) gives their starting values: each Slot lasts 20 minutes with no gap, each student may book one Review Session, booking opens 7 days before the start and closes 24 hours before it. One <Term k="pure-function">pure function</Term> turns those settings into every "when" the rest of the code asks about. Choose each step in turn and watch which lines light up.
+
+<Walkthrough file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_timing">
+  <Step lines="1">The function is given the Review Event's row from the table and the moment to judge, `$now`, as a <Term k="timestamp">number of seconds</Term>. It hands back an <Term k="array">array</Term> of answers.</Step>
+  <Step lines="2-4">The start, then when booking opens: `book_days` days earlier (86400 is the number of seconds in a day). Then when it closes: `close_hours` hours earlier.</Step>
+  <Step lines="5">`$live` is true only while the Review Event's status is `active`. A Review Event can also be `moved` or `cancelled`.</Step>
+  <Step lines="6-9">The answers begin: when booking opens, when it closes, and when the Review Event ends (its start, if it has no later end).</Step>
+  <Step lines="10-12">Whether students can book now, whether Reviewers can still sign up (until booking closes), and whether booking has closed.</Step>
+  <Step lines="13-15">Whether it is over, whether students' day-before reminders are due, and whether the Reviewers' schedules are due, once booking has closed and the list is final.</Step>
+  <Step lines="16-17">The end of the list and of the function.</Step>
+</Walkthrough>
+
+Notice that Reviewer sign-up and booking close at the same moment. [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) is asked by the booking rules, the reminders and the page, so they always agree.
+
+## A Reviewer signs up
+
+The booking area on an Event's page is drawn by the <Term k="theme">theme</Term>'s [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/). A visitor who isn't signed in sees two boxes: one for students, who must sign in to book, and one for faculty, partners and alumni, with a Volunteer to review button.
+
+1. **The form.** The Reviewer gives a name, an email address, an organization and job title, a short bio, and the [Expertise Areas](/domain-words/#expertise-area) they can give feedback on. At a hybrid Review Event they also choose their [Reviewer Mode](/domain-words/#reviewer-mode): in the room or on Zoom.
+2. **The guards.** The <Term k="form">form</Term> goes to the plugin's address `ci/v1/reviews/<id>/reviewers`, part of its <Term k="rest-api">REST API</Term>. For someone who isn't signed in, the plugin quietly ignores a form that fills in a hidden trap field, allows at most five sign-ups an hour from one connection, and, once staff have set it up, asks for a check that the person isn't a robot. Sign-up is refused once booking has closed.
+3. **The check.** [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean) checks the fields. [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) then takes the Review Event's <Term k="lock">lock</Term> and writes the Reviewer's row. An email address can sign up only once for each Review Event.
+4. **Approved or waiting.** A person signed in with an approved faculty, employer, community or alumni account is approved at once, unless staff have set the Review Event to approve everyone by hand. Anyone else waits, and staff approve or decline them on the Portfolio reviews screen, under Events in the <Term k="dashboard">dashboard</Term>. Approving or declining emails the Reviewer.
+5. **The link.** A Reviewer who signs up without signing in gets a "we got your sign-up" email, and their row gets a <Term k="token">token</Term>. The approval email's link carries it, so the link alone lets them manage their sign-up. It stops working 14 days after the Review Event ends, once they are declined or withdraw, or once a signed-in account with the same verified email address takes the sign-up over.
+6. **The times.** On the page, the Reviewer ticks the Slots they offer, their [Availability](/domain-words/#availability), and presses Save my times. [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) keeps only real Slots of the Review Event, and refuses to drop a time a student has already booked.
+
+[`cic_rev_slots`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slots) works out the Slots: from the start, one Slot length plus the gap at a time, keeping only whole Slots. `dev/checks.php` checks that two hours of 20-minute Slots make six. The rest of the sign-up functions are in the [reviewers files](/codebase/careers-industry-core/inc/reviews/reviewers/) and the [sessions file](/codebase/careers-industry-core/inc/reviews/sessions/).
+
+## A student books a Review Session
+
+Choose Next to follow one booking, from the page to the emails.
+
+<Flow title="A student books a Review Session">
+  <Stage label="Ask" who="browser">A signed-in, approved student opens the Event's page. `review-event.js` asks the plugin for the Review Event at `ci/v1/reviews/<slug>`, with any Expertise Areas the student has chosen.</Stage>
+  <Stage label="List" who="plugin">[`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) gathers the approved Reviewers and, while booking is open, the times each has free. [`cic_rev_rank`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_rank) puts the best match first: most matching Expertise Areas, then most open Slots, then name, with anyone fully booked last.</Stage>
+  <Stage label="Pick" who="browser">The student picks a time, writes what they want feedback on, and gives a portfolio link, shares the portfolio PDF from their account, or both. Book this time sends it to `ci/v1/reviews/<id>/book`.</Stage>
+  <Stage label="Check" who="plugin">[`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book) checks the person is an approved student and cleans what they share, with [`cic_rev_share_clean`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_share_clean). Then it asks for a [Session Change](/domain-words/#session-change) of the cause `student_booked`.</Stage>
+  <Stage label="Lock" who="plugin">[`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) takes the Review Event's lock and reads everything again from the database. Its planner, [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan), asks `cic_rev_book_check` whether the time may be booked.</Stage>
+  <Stage label="Save" who="database">[`cic_rev_change_write`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_write) adds the Review Session as a row in the sessions table. If any write fails, every write of the change is undone.</Stage>
+  <Stage label="Tell" who="plugin">The lock is let go. The student and the Reviewer are each sent a "Review booked" email at once, with a <Term k="calendar-file">calendar file</Term> attached that their calendar app can add. The student leaves the waitlist, if they were on it.</Stage>
+</Flow>
+
+The lock matters here. Two students who press Book on the same time at once are checked one after the other, so only one gets it. The second is told the time was taken, and to pick another.
+
+The rules themselves are one pure function. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_check">
+  <Step lines="1">It is given one array, `$ctx`, holding every fact it needs, and hands back a <Term k="string">string</Term>: empty when the booking is fine, or the name of the first rule it breaks.</Step>
+  <Step lines="2-3">The Slot asked for, and whether staff are making this booking for a walk-in student.</Step>
+  <Step lines="4-9">Too early (`not_open`) or too late (`closed`). Staff skip both.</Step>
+  <Step lines="10-12">The Reviewer must be approved. Staff can't skip this one.</Step>
+  <Step lines="13-18">The Reviewer must offer that Slot (`slot`), and no one may have booked it (`taken`).</Step>
+  <Step lines="19-21">The student already has as many Review Sessions here as they may (`limit`). Staff skip this one too.</Step>
+  <Step lines="22-26">For each time the student already has here, the new one must not start within one Slot length of it (`overlap`). Staff can't skip this one.</Step>
+  <Step lines="27-32">A portfolio and a note are needed (`portfolio`, `note`). Staff skip both.</Step>
+  <Step lines="33-34">Every rule passed: it hands back an empty string.</Step>
+</Walkthrough>
+
+`dev/checks.php` tests each rule, and that a staff booking skips only the rules it should. [`cic_rev_book_message`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book_message) turns each name into the sentence the student sees.
+
+If every time is taken, or no Reviewer has offered one yet, the student can join the waitlist. When a time opens, [`cic_rev_slot_opened`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened) emails everyone waiting who hasn't been told in the last hour and still has room to book.
+
+## Every change is a Session Change
+
+Booking is one cause of a Session Change. Others are a student, Reviewer or staff cancelling, a Reviewer withdrawing or changing between the room and Zoom, staff moving a session, the Review Event moving, changing place, changing its [Event Zoom Link](/domain-words/#event-zoom-link) or being cancelled, and a person's data being erased. Each goes through the same function, `cic_rev_change`, in the [change files](/codebase/careers-industry-core/inc/reviews/change/): take the lock, read the facts again, plan, write, let go, then send. The cause decides who is told, and whether staff get an alert (at most one for the whole change):
+
+- **A student cancels.** Their Reviewer is emailed. Students can cancel, from the Portfolio reviews tab of their account, only until booking closes. After that they are told to write to their Reviewer or Industry Relations.
+- **A Reviewer cancels one session.** Allowed until the session starts. The student is emailed a link to book another time, and staff get an alert.
+- **A Reviewer withdraws.** No one can book them any more. Each of their students still to come is emailed, and staff get one alert.
+- **Staff cancel or move a session.** The student and the Reviewer are told. A moved session sends an updated calendar invite.
+- **The Event moves or changes place.** Staff change it on the Event. Everyone with a session still to come gets an updated invite with the new time. A new place is sent to the in-person sessions only, since a Zoom session's place is the link.
+- **The Event is [Cancelled](/domain-words/#cancelled).** Every session still to come is cancelled. Each student booked, each Reviewer still taking part and each person on the waitlist gets one email.
+
+Waitlist emails, alerts and most others join a line of emails waiting to go out, which <Term k="cron">cron</Term> sends in small batches every five minutes. Only the two "Review booked" emails for a new booking are sent at once. Staff can change the wording of every one in Settings › Email; the [notify files](/codebase/careers-industry-core/inc/reviews/notify/) define them.
+
+## The day before and the day after
+
+Every hour, <Term k="wordpress">WordPress</Term>'s cron runs the <Term k="action">action</Term> `cic_rev_hourly`, which the plugin set up in [`events.php`](/codebase/careers-industry-core/inc/reviews/events/). Two jobs join in there.
+
+**Reminders.** [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind) sends each student a "Review tomorrow" email for a session starting within 36 hours, once `cic_rev_timing` says reminders are due. Once booking has closed and the Review Event is less than 36 hours away, each Reviewer with sessions gets their schedule. The plugin's daily job at 7 am runs the same reminders once more. Each row is marked as sent before its email goes, so two runs at once never send twice. The same Event reminders setting that controls sign-up reminders turns these off too.
+
+**The Session Survey.** [`cic_rev_survey_tick`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_tick) sends the [Session Survey](/domain-words/#session-survey) to both people an hour after a session ends, and one reminder a day later to a side that hasn't answered. The link opens the Review Event's page with a code the site makes for that one session and side, which no one else can make. Each side is asked whether the other attended. A "no" counts as a [No-show](/domain-words/#no-show), which [`cic_rev_noshows`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_noshows) counts for staff. The Reviewer may also write [Review Notes](/domain-words/#review-notes): [`cic_rev_survey_save`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save) saves them and emails the student that they are ready. Only the student sees them, in their account.
+
+## Try it
+
+The live site from earlier lessons can't show this feature. Its three made-up Events are Workshops, and none has booking on, so it has no Review Event. Follow the Flow and the walkthroughs above instead.
+
+## Check your understanding
+
+<Quiz question="Two students choose the last open time with the same Reviewer and press Book together. What happens?">
+  <Choice>Both are booked, and the Reviewer has two students at once<span slot="why">That could happen if both requests checked the time before either saved it. cic_rev_change takes the Review Event's lock first, so the second request waits, then reads the facts again.</span></Choice>
+  <Choice correct>One is booked, and the other is told the time was taken<span slot="why">Yes. Inside the lock, the second request's cic_rev_book_check sees the time is booked and returns taken. The student picks another time, or joins the waitlist if none is left.</span></Choice>
+  <Choice>Both are refused, and must try again<span slot="why">The lock makes them take turns rather than both fail. Only if the wait goes past 10 seconds is a student asked to try again in a moment.</span></Choice>
+</Quiz>
+
+<Quiz question="Staff move a Portfolio Reviews Event from 5–7 pm to 6–8 pm on the same day. Its Slots are 20 minutes long. What happens to a student booked at 5:20 pm?">
+  <Choice>Their session is cancelled, and they must book again<span slot="why">A move doesn't cancel anything. The event_moved change moves every Reviewer's offered Slots and every booked session along with the Event.</span></Choice>
+  <Choice>Their session stays at 5:20 pm<span slot="why">Then the session would be before the Event starts. cic_event_rev_follow sees the new time and asks for event_moved, which moves the session by the same Slot of the day.</span></Choice>
+  <Choice correct>Their session moves to 6:20 pm, and they and their Reviewer get an updated invite<span slot="why">Yes. The session keeps its place in the day's Slots, so the second Slot becomes 6:20 pm. Both people are emailed, and the calendar file updates the invite they already have.</span></Choice>
+</Quiz>
+
+<Quiz question="A student wants to cancel their review 12 hours before it starts. Booking closes 24 hours before the event. What happens?">
+  <Choice>It is cancelled, and the Reviewer is emailed<span slot="why">That is what happens before booking closes. After it closes, cic_rev_change_plan refuses a student's cancel with the rule closed.</span></Choice>
+  <Choice correct>The site refuses, and tells them to write to their Reviewer or Industry Relations<span slot="why">Yes. Once booking has closed, the Reviewer's schedule is final, so a student can't cancel on the site. The Reviewer or staff can still cancel until the session starts.</span></Choice>
+  <Choice>It is cancelled, and the time goes to the waitlist<span slot="why">The waitlist is told when a time opens, but only while booking is open. Here the cancel itself is refused, because booking has closed.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the portfolio reviews tour. To read any part in full, start with [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) and [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), then the [change files](/codebase/careers-industry-core/inc/reviews/change/). The Expo's own Review Event is covered in the [Expo tour](/learn/05-features/02-expo/).

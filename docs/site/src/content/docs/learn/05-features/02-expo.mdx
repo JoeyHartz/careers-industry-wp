@@ -1,0 +1,151 @@
+---
+title: The Illinois Design Expo, a guided tour
+description: Follow the Illinois Design Expo through the code, from staff making one and a partner registering a table to a student building their day, checking in and answering the survey, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The [Events tour](/learn/05-features/01-events/) followed an [Event](/domain-words/#event) from its page to a staff save. The [Expo](/domain-words/#expo) is different: it is not an Event at all. It is one year's career and networking fair in Chicago, which staff build on the site as its own thing. This tour follows the people it serves: staff making it, a partner registering a table, a student signing up and planning their day, and what happens on the day and after it. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+
+## What you'll learn
+
+- Say how the site decides which Expo its pages show, and why a draft is never one of them.
+- Follow a [Table Registration](/domain-words/#table-registration) and a student's sign-up through the <Term k="plugin">plugin</Term>, naming the function at each step.
+- Explain how a Workshop with a capacity hands out places and runs its waitlist.
+- Say who gets the day-before <Term k="email">email</Term>, who is checked in, and who is sent the [Expo Survey](/domain-words/#expo-survey).
+
+## Where the Expo lives
+
+The Expo's <Term k="code">code</Term> is in two places. The plugin's `careers-industry-core/inc/expo/` <Term k="folder">folder</Term> holds the rules and the stored facts, one <Term k="file">file</Term> per job; the [folder's overview](/codebase/careers-industry-core/inc/expo/) lists them. The <Term k="theme">theme</Term> draws the pages: [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) lays out the Expo's pages from blocks, [`expo.js`](/codebase/careers-industry/assets/js/sections/expo/) draws the fixed sections such as the banner and "How it runs", and [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) fills in the live parts: the date, the packages, the forms, the [Program](/domain-words/#program) and [My Expo](/domain-words/#my-expo).
+
+Expos are not posts. The plugin keeps them in <Term k="table">tables</Term> of its own in the <Term k="database">database</Term>, made by [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/), from Expos and [Sponsorship Packages](/domain-words/#sponsorship-package) to [Expo Attendees](/domain-words/#expo-attendee) and the Program. Staff work on all of it from the Illinois Design Expo tab under Events in the <Term k="dashboard">dashboard</Term>, drawn by the [admin files](/codebase/careers-industry-core/inc/expo/admin/).
+
+When staff make a new Expo, [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/) can copy an earlier Expo's Sponsorship Packages and its [Expo Schedule](/domain-words/#expo-schedule). If the new Expo has no [Schedule Entries](/domain-words/#schedule-entry) after that, it gets three [Fixed Entries](/domain-words/#fixed-entry) for everyone: Check-in, the career fair and, when it fits in the day's hours, Lunch from noon to 1 pm. A new Expo can be a [Draft](/domain-words/#draft), which isn't on the site until staff publish it.
+
+## Which Expo the pages show
+
+Over the years the table will hold many Expos: last year's, this year's, maybe a cancelled one. The pages show at most one. Whatever needs "the" Expo asks [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), or the kept copy described below. Both hand the whole list to one <Term k="pure-function">pure function</Term>, given the time now as a <Term k="timestamp">number of seconds</Term>. Choose each step in turn and watch which lines light up.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pick_current">
+  <Step lines="1">It is given every Expo as an <Term k="array">array</Term> of rows, and the time now. It hands back one row, or `null` when there is none to show.</Step>
+  <Step lines="2-9">Four empty answers to fill in: the next [Published](/domain-words/#published) Expo, the next cancelled one, the last one that ended, and the last cancelled one that ended.</Step>
+  <Step lines="10-14">For each Expo, read its status. A draft is skipped: it is never shown.</Step>
+  <Step lines="15-17">A cancelled Expo is skipped too, unless it was Published when staff cancelled it. One cancelled while still a draft was never on the pages.</Step>
+  <Step lines="18-23">A Published or cancelled Expo whose day hasn't ended yet is a candidate for "next". The one that starts soonest wins.</Step>
+  <Step lines="24-27">Every other one has ended, or staff marked it past. A cancelled one counts as cancelled. Any other, such as a Published Expo whose day is over, counts as past. In each group, the one that ended latest wins.</Step>
+  <Step lines="28-30">The answer, in order of preference: the next Published Expo, else the next cancelled one, else the latest past one, else the latest cancelled one.</Step>
+</Walkthrough>
+
+Notice the second choice. If this year's Expo is cancelled, the pages say so, rather than quietly showing last year's. `dev/checks.php` tests each case, including "a cancelled draft, before its day, loses to last year's".
+
+What a visitor sees of that Expo is built once by [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front): its date, place, packages with places left, the [Exhibitors](/domain-words/#exhibitor) and the Program. It holds no one's email and no times for the Program. It is kept in the <Term k="transient">transient</Term> `cic_expo_front` for at most 10 minutes, and never past the second an Expo ends. The code that changes what it shows calls [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), which throws the kept copy away. The 10 minutes cover anything that changes without that call. Anything about one person comes from the plugin's <Term k="rest-api">REST API</Term> instead, at `ci/v1/expo/me`, with a <Term k="header">header</Term> that says never to keep it.
+
+## A partner registers a table
+
+A [Partner Organization](/domain-words/#partner-organization) takes part by choosing a Sponsorship Package. Any approved [Member](/domain-words/#member) of the organization can do it. Choose Next to follow one registration.
+
+<Flow title="A partner registers a table">
+  <Stage label="Ask" who="browser">A signed-in Member opens the Expo page. `expo-live.js` asks `ci/v1/expo/me` what this person may do. [`cic_expo_can_register`](/codebase/careers-industry-core/inc/expo/rules/) says yes only for an approved employer or community partner, or an alum with employer status, linked to an organization, before registration closes. By default that is 11:59 pm, 21 days before the Expo.</Stage>
+  <Stage label="Fill in" who="browser">The <Term k="form">form</Term> asks for a package, what the organization is looking for, the programs it wants to meet, its website and up to six [Representatives](/domain-words/#representative). Submitting it sends everything to `ci/v1/expo/registration`.</Stage>
+  <Stage label="Lock" who="plugin">[`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) takes the Expo's <Term k="lock">lock</Term> through [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), and checks again who is asking. An organization may hold one registration per Expo. While the early window staff can set is open, only organizations sent a [Return Invitation](/domain-words/#return-invitation) may register.</Stage>
+  <Stage label="Check" who="plugin">Inside the lock, `cic_expo_taken` counts the places each package has given out. `cic_expo_reg_clean` checks every field against them, so a sold-out package says "That package is sold out."</Stage>
+  <Stage label="Save" who="database">The registration is saved as `pending`, with its Representatives. A pending registration already holds one of the package's places.</Stage>
+  <Stage label="Tell" who="plugin">The lock is let go. The Member who registered gets "we got your registration" at once, and staff get an alert.</Stage>
+</Flow>
+
+Two organizations that press Register for the last place at once take turns inside the lock, so only one gets it. If the Expo stays busy for 10 seconds, the person is asked to try again in a moment.
+
+### What happens next is a table of moves
+
+Staff confirm or decline the registration on the Expo screen. Every change of status goes through [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act), and it asks one small pure function where each move leads.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_next">
+  <Step lines="1">It is given the status now, the action asked for, and whether staff are asking. It hands back the next status as a <Term k="string">string</Term>, or `null` when the move isn't allowed.</Step>
+  <Step lines="2-5">Each key joins the three facts with `|`, and `1` means staff. Staff confirm or decline a pending registration. The partner can withdraw a pending one straight away.</Step>
+  <Step lines="6-8">A confirmed registration can't be withdrawn at once: the partner's withdraw becomes a request, `withdraw_req`, and staff approve or refuse it.</Step>
+  <Step lines="9-11">Staff can reopen a declined or withdrawn registration, which makes it pending again.</Step>
+  <Step lines="12-13">It builds the key and looks it up. A key that isn't in the list, such as a partner trying to confirm, gives `null`.</Step>
+</Walkthrough>
+
+Only a confirmed registration makes the organization an Exhibitor. Confirming emails every approved Member, and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) sends each Representative their own link, carrying a <Term k="token">token</Term>. The link shows them their table and their day without an account. It stops working 7 days after the Expo, once the Expo is cancelled, or once the registration is neither confirmed nor waiting on a withdrawal. Staff then mark payment as invoiced or paid, and the organization is emailed each time. [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors) lists the confirmed ones on the public page.
+
+## A student signs up and plans their day
+
+Students, faculty and alumni sign up as Expo Attendees, for free.
+
+1. **Sign up.** The sign-up box sends a <Term k="request">request</Term> to `ci/v1/expo/attend`. [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) takes the lock and checks the account is an approved student, faculty member or alum, that the Expo is Published and its day hasn't ended, and that sign-up hasn't closed (by default 11:59 pm the day before). After the lock, the person is emailed a confirmation with a <Term k="calendar-file">calendar file</Term> for the day.
+2. **Or book a review.** The Expo can have its own [Review Event](/domain-words/#review-event), which staff create from the Expo screen. When a student books a [Review Session](/domain-words/#review-session) there, the reviews code fires the <Term k="action">action</Term> `cic_rev_booked`, and [`cic_expo_review_booked`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_booked) signs them up to attend, even after the sign-up deadline.
+3. **See the Program.** Anyone can see the [Program Items](/domain-words/#program-item) and who presents. Their times and [Spaces](/domain-words/#space) aren't in the kept copy. The Program gets them from `ci/v1/expo/program-times`, which answers only people taking part in this Expo.
+4. **Build My Expo.** An Expo Attendee presses Add to My Expo on a Program Item. Only an Expo Attendee can: anyone else is told to sign up first. My Expo shows their Fixed Entries, what they chose, their Review Session and any notes about two things at the same time.
+5. **Cancel.** Cancelling releases their Workshop Places to the waitlists and cancels their Review Sessions at the Expo's Review Event. A review too close to cancel online stays booked, and the email says to write to Industry Relations.
+
+Who counts as taking part is worked out in one place, `cic_expo_who` in the [My Expo files](/codebase/careers-industry-core/inc/expo/myexpo/): an Expo Attendee who is attending, an approved Member of an organization whose registration is pending, confirmed or waiting on a withdrawal, a presenter or accepted [Panelist](/domain-words/#panelist), an approved [Reviewer](/domain-words/#reviewer) at the Expo's Review Event, or staff.
+
+## Workshop Places and the waitlist
+
+A Workshop may have a capacity. Then adding it to My Expo reserves a [Workshop Place](/domain-words/#workshop-place), or joins its waitlist. `cic_expo_choose`, in the My Expo files, takes the lock and asks `cic_expo_place_decide` in the [rules files](/codebase/careers-industry-core/inc/expo/rules/). That rule says `chosen` when there is no capacity, `place` when a place is free and nobody is waiting, and `waitlist` otherwise. `dev/checks.php` checks that a Workshop of 2 with 1 place taken gives `place`, but gives `waitlist` when someone is already waiting: they keep their turn.
+
+Two more rules sit around it:
+
+- **No two places at once.** A place at the same time as another place the person holds is refused, with the title of the one they have. They remove that one first.
+- **First come, first served.** When a place frees up, `cic_expo_promote_locked` gives it to the earliest person on the waitlist, skipping anyone who already holds a place at that time. They keep their turn for later. Each person promoted is emailed after the lock.
+
+## Partners and alumni pitch the Program
+
+A [Program Pitch](/domain-words/#program-pitch) is a request to give a Workshop or Talk. Members of an organization whose registration isn't declined or withdrawn can pitch, and so can approved alumni, until pitches close (by default 30 days before the Expo). A person may have five pitches waiting for a decision at once. Staff approve, decline or ask for changes. When staff approve, [`cic_expo_pitch_act`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_act) makes a draft Program Item from it, with the pitcher and their co-presenters as its presenters, and emails the pitcher. Staff publish the item when it is ready.
+
+Panels work the other way round: staff create them and invite Panelists from the confirmed Exhibitors' Representatives and the attending faculty and alumni. Each invitation email has Accept and Decline links carrying a <Term k="signature">signature</Term>, which only the site can make, so a link works only for the invitation and the answer it was made for. A person with an account can also answer from My Expo.
+
+## The Expo Schedule
+
+The Expo Schedule is the one place staff set when things happen. Each Schedule Entry is meant for one audience: everyone taking part, Exhibitors, presenters and Panelists, Reviewers, or staff. `cic_expo_entry_visible` in the rules files decides who sees an entry: staff see all of them, and anyone else must be taking part and in the entry's audience.
+
+When staff move the Expo to a new date, `cic_expo_schedule_follow` moves every entry that has a time to the same time of day on the new date. If the Expo is Published, its Expo Attendees get an updated calendar invite. The [Schedule files](/codebase/careers-industry-core/inc/expo/schedule/) hold the rest.
+
+## The day before, the day, and after
+
+Every hour, <Term k="wordpress">WordPress</Term>'s <Term k="cron">cron</Term> runs `cic_expo_hourly_tick`, in the [survey files](/codebase/careers-industry-core/inc/expo/survey/). For each Published or past Expo, it sends whichever of these is due. Each is claimed under the Expo's lock first, so two runs at once send it only once.
+
+**The day before.** From 9 am the day before until the start, [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send) emails each Expo Attendee, and each presenter or accepted Panelist with an account, a link to My Expo and a calendar file of their day. A Representative with no other part gets their own link instead. Members who are none of these, Reviewers and staff get nothing.
+
+**Check-in.** On the day, staff check people in on the Expo screen. [`cic_expo_checkin`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_checkin) works only from midnight on the Expo's date until the Expo Survey is sent. A walk-in who has an account is added as an Expo Attendee, emailed, and checked in at once. Tables are marked arrived in the same way.
+
+**The Expo Survey.** From 9 am the day after the Expo ends, the survey goes out, with one reminder three days later. Its links take answers for 30 days. Who is asked comes from `cic_expo_survey_groups`: an Expo Attendee only if they checked in, and a Representative only if their table arrived. Each person is asked only the questions meant for their groups.
+
+**Return Invitations.** For a new Published Expo that isn't over, staff can send Return Invitations once. [`cic_expo_return_send`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_send) invites the approved Members of the previous Expo's Exhibitors and its Expo Attendees, from a list staff tick. It skips anyone who opted out, and any organization or person already registered or signed up for the new one.
+
+**Cancelling.** If staff cancel a Published Expo, [`cic_expo_do_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel) cancels its Review Event too, and emails its Expo Attendees, the Members of registered organizations, the Representatives of confirmed ones, and its presenters and accepted Panelists. A [Cancelled](/domain-words/#cancelled) draft emails no one, since it was never announced.
+
+## Try it
+
+The live site from earlier lessons can't show this feature. Its made-up content is three Events, and it has no Expo, so the Expo page there has nothing live to draw. Follow the Flow and the walkthroughs above instead.
+
+## Check your understanding
+
+<Quiz question="A package has one place left. Two partners from different organizations press Register at the same moment. What happens?">
+  <Choice>Both are registered, and the package is oversold<span slot="why">That could happen if both checked the places before either saved. cic_expo_reg_create takes the Expo's lock first, so the second waits, then counts the places again.</span></Choice>
+  <Choice correct>One is registered, and the other is told the package is sold out<span slot="why">Yes. Inside the lock, the second request counts the places taken, and the first registration already holds one while pending. cic_expo_reg_clean then says the package is sold out.</span></Choice>
+  <Choice>Both wait until staff confirm one of them<span slot="why">A pending registration already holds a place. Staff confirm later, but the race is settled by the lock when each presses Register.</span></Choice>
+</Quiz>
+
+<Quiz question="A Workshop holds 20 people, all 20 places are taken, and three students are on its waitlist. A student with a place removes it from My Expo. What happens?">
+  <Choice>The place stays empty until someone new reserves it<span slot="why">A new chooser would join the back of the waitlist while anyone is waiting. Removing a place gives it to the waitlist straight away.</span></Choice>
+  <Choice correct>The earliest student on the waitlist gets it and is emailed, unless they already hold a place at that time<span slot="why">Yes. cic_expo_promote_locked gives the place first come, first served. Someone who holds a clashing place is skipped but keeps their turn.</span></Choice>
+  <Choice>All three waiting students are told, and the first to answer gets it<span slot="why">That is closer to how a Review Event's waitlist works, where everyone waiting is emailed. Here the plugin gives the place to one person itself.</span></Choice>
+</Quiz>
+
+<Quiz question="A student signed up for the Expo but didn't come, so nobody checked them in. What happens after the Expo?">
+  <Choice>They get the Expo Survey, like every Expo Attendee<span slot="why">Signing up isn't enough. cic_expo_survey_groups puts an Expo Attendee in a group only if they were checked in.</span></Choice>
+  <Choice correct>They aren't sent the Expo Survey<span slot="why">Yes. Only people who checked in, and Representatives whose table arrived, are asked. A student who had a Review Session may still get that session's own Session Survey.</span></Choice>
+  <Choice>Their sign-up is cancelled the next morning<span slot="why">Nothing cancels a sign-up after the day. The report counts them as signed up but not checked in.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the Expo tour. To read any part in full, start with the [rules files](/codebase/careers-industry-core/inc/expo/rules/) and [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/). The [portfolio reviews tour](/learn/05-features/03-reviews/) follows the Review Events the Expo's own one is built on.

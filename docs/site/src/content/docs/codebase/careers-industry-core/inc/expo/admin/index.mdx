@@ -1,0 +1,83 @@
+---
+title: admin.php
+description: The staff screens of the Illinois Design Expo. The list of Expos and each Expo's screen with its details, Expo Schedule, Program, pitches, packages, registrations and Expo Attendees; the staff actions behind them; check-in and the Report; the CSV downloads and the dashboard card.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: About admin.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is everything Administrators see when they look after the [Expo](/domain-words/#expo) in the <Term k="dashboard">dashboard</Term>, under **Events › Illinois Design Expo**:
+
+- **The list of Expos**, and a form for a New Expo.
+- **One Expo's screen**, a long page of sections: its details and deadlines, its [Expo Schedule](/domain-words/#expo-schedule) with its [Spaces](/domain-words/#space) and [Schedule Entries](/domain-words/#schedule-entry), its [Program](/domain-words/#program) and [Program Pitches](/domain-words/#program-pitch), its [Sponsorship Packages](/domain-words/#sponsorship-package), its [Table Registrations](/domain-words/#table-registration), which staff confirm or decline, mark invoiced or paid, and give a table, and its [Expo Attendees](/domain-words/#expo-attendee), whom staff can add.
+- **The staff actions** those screens send. Each is a <Term k="form">form</Term> with its own <Term k="nonce">nonce</Term>.
+- **The check-in screen** for the Expo's day, and the **Report** that appears on the Expo's screen once it starts.
+- **Two <Term k="csv">CSV</Term> downloads**, and what the dashboard's Illinois Design Expo card counts.
+
+What each action does to the Expo mostly lives in the other files of `careers-industry-core/inc/expo/`, and those files send most of the emails. This file checks who is asking, passes on what staff chose, and says what happened.
+
+## The parts of this file
+
+The file runs past 2,000 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Dates](/codebase/careers-industry-core/inc/expo/admin/dates/) | Turning the dates staff type into <Term k="timestamp">timestamps</Term>, working out each deadline, and checking them. |
+| [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/) | Labels, whether an Expo is over or closed, the screen's address, counts, and the start of every staff form. |
+| [Staff actions](/codebase/careers-industry-core/inc/expo/admin/actions/) | Reading the details form, each action's own <Term k="function">function</Term>, and [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), which receives every staff form. |
+| [The Expo screens](/codebase/careers-industry-core/inc/expo/admin/screens/) | The tab, the list of Expos, New Expo, one Expo's screen and its details, its Portfolio review, and its Expo Schedule. |
+| [The Program and the other sections](/codebase/careers-industry-core/inc/expo/admin/program/) | The Program and its Program Items with their people, the pitches, the packages, the registrations and the Expo Attendees. |
+| [Check-in and the report](/codebase/careers-industry-core/inc/expo/admin/check-in/) | The check-in screen for a phone, its buttons, and the Report. |
+| [CSV downloads and the dashboard](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/) | The two downloads, the <Term k="code">code</Term> that answers them, and the dashboard card. |
+
+## Where it fits
+
+Every staff action follows the same path. Choose Next to follow one: staff confirm a Table Registration.
+
+<Flow title="Staff confirm a Table Registration">
+  <Stage label="Press" who="browser">On an Expo's screen, staff press Confirm beside a Table Registration. The <Term k="browser">browser</Term> sends the form back to the same screen's address, with `cic_expo_do` set to `reg_act`, the registration's ID, and `act` set to `confirm`.</Stage>
+  <Stage label="Receive" who="wordpress">Before it draws any dashboard page, <Term k="wordpress">WordPress</Term> reaches the <Term k="action">action</Term> `admin_init`. This file added [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) there.</Stage>
+  <Stage label="Check" who="plugin">`cic_expo_admin_actions` checks that the person may manage the site and that the form's nonce is right for `reg_act`. It takes the Expo from the registration itself, whatever the form said, and hands the registration to [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act).</Stage>
+  <Stage label="Change" who="database">`cic_expo_do_act` refuses if the Expo is closed. Otherwise `cic_expo_reg_act`, in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), saves the new status in the <Term k="database">database</Term> and puts an <Term k="email">email</Term> to the organization's [Members](/domain-words/#member) in the queue to be sent.</Stage>
+  <Stage label="Report" who="plugin">`cic_flash`, in `careers-industry-core/inc/helpers.php`, keeps the message "Confirmed Acme Labs. Its members were emailed." for the next screen. A <Term k="redirect">redirect</Term> sends the browser back to the Expo's screen, on the same filter.</Stage>
+  <Stage label="Show" who="plugin">The browser asks for the screen again, and [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) draws it. Code in `helpers.php` prints the kept message at the top and then deletes it. Refreshing the page now can't send the form a second time.</Stage>
+</Flow>
+
+The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places:
+
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) on the Events page as its Illinois Design Expo tab, and its dashboard asks [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash) for the card's numbers.
+- [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url) gives `rest.php` a link for staff to the Expo's screen, and `survey.php` a link back to all Expos. `survey.php` also tells staff about a refused save with [`cic_expo_error_text`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_error_text). `survey.php` and `returns.php` draw their own staff sections with [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form), so their forms come here too.
+- [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/) prints the doors' hours with [`cic_expo_hours`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_hours).
+- `day.php` and [`program.php`](/codebase/careers-industry-core/inc/expo/program/) ask [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), and `day.php` uses `CIC_EXPO_OVER` as its refusal. `day.php` adds a walk-in through [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add) and labels groups in its report CSV with [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label).
+- `program.php` puts [`cic_expo_item_admin_url`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_admin_url) in staff's alert when a [Panelist](/domain-words/#panelist) declines.
+
+An Expo that is over (marked Past, or its day has ended) or [Cancelled](/domain-words/#cancelled) is **closed**: its screen shows what was, and the actions refuse with `CIC_EXPO_OVER` or `CIC_EXPO_CANCELLED`. A few things stay open after that, such as payment and table labels; [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/) and [Staff actions](/codebase/careers-industry-core/inc/expo/admin/actions/) say which.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) shows the dashboard and <Term k="hook">hooks</Term>. The staff screens of portfolio reviews, built the same way, are on the [`reviews/admin.php`](/codebase/careers-industry-core/inc/reviews/admin/) page.
+
+## What runs when the file loads
+
+The plugin loads this file last of the Expo's files, after the ones it uses. It first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>:
+
+- `CIC_EXPO_REG_STATUSES`, a Table Registration's statuses in the order staff deal with them: `pending`, `withdraw_req`, `confirmed`, `declined`, `withdrawn`. The filter links and the actions' checks use it.
+- `CIC_EXPO_OVER`, what staff are told when they try to change an Expo that's over.
+- `CIC_EXPO_CANCELLED`, what they are told for one that's cancelled.
+
+Three pieces of code wait at WordPress's hooks:
+
+- **At the action `admin_init`**, early on each dashboard page, [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) takes any staff form this file's screens sent.
+- **At the action `admin_post_cic_expo_csv`**, an <Term k="anonymous-function">anonymous function</Term> sends the Table Registrations CSV.
+- **At the action `admin_post_cic_expo_attend_csv`**, another sends the Expo Attendees CSV.
+
+[CSV downloads and the dashboard](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#where-it-fits) explains the last two.
+
+The comment at the top of the file says the one email started here is every Expo Attendee's "new date or time" when staff change the Expo's day or hours. Saving the details also starts the email to the people of Program Items whose times moved; see [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).

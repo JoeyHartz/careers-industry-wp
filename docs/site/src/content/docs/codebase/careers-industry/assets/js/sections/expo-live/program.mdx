@@ -1,0 +1,327 @@
+---
+title: The Program
+description: The sixth part of expo-live.js. Helpers for times, Program Formats, the person's day and calendar downloads, and the Program's cards with their Add to My Expo buttons.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: The Program
+  order: 6
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) holds two things:
+
+- **Helpers shared by the later features**: the Program, My Expo, Program Pitch and Panel invitations. They write a time, a [Program Format](/domain-words/#program-format), and text with its line breaks; say whether the person takes part; load the person's day from `GET /expo/my`; and download a <Term k="calendar-file">calendar file</Term>.
+- **The Program** (`expo.program`): a card for each [Program Item](/domain-words/#program-item), with buttons to filter by format. Anyone can see what is on and who presents. Times and [Spaces](/domain-words/#space) are shown only to signed-in people taking part, and [Expo Attendees](/domain-words/#expo-attendee) can add an item to [My Expo](/domain-words/#my-expo), reserve a [Workshop Place](/domain-words/#workshop-place), or join a waitlist.
+
+## Where it fits
+
+- The Program's items come with the page, in `CI.expo.program`, without times or Spaces. The times come from `GET /expo/program-times`, which the plugin answers only for people taking part. The comment above the helpers says so: nothing about a time or a Space is ever in the page's <Term k="html">HTML</Term>.
+- `GET /expo/my` gives the person's day, their waitlist positions and their open Panel invitations. [`loadMy`](#fn-loadMy) loads it for the Program, [My Expo](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/) and [Panel invitations](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/).
+- Add to My Expo and Remove are handled by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/), which sends `POST` or `DELETE` to `/expo/choose`. The calendar buttons call [`saveIcs`](#fn-saveIcs) from there too.
+- [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pg-box` again.
+
+## Before reading this
+
+Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) first. `GET /expo/me` says whether the person takes part (`taking_part`), whether they are signed up to attend (`attending`), and, in `program`, their state for each item they chose: `chosen`, `place` or `waitlist`.
+
+The Program keeps its own state in `PG`: the times, the format chosen in the filter, and for each item whether a request is on its way (`busy`), notes the server sent back, an error, and a waitlist position.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="hm" hash="3dd2f26cd8">
+<Summary>Writes a <Term k="timestamp">timestamp</Term> as a Chicago clock time, like "2:30 PM".</Summary>
+
+**When it runs.** Twice in [`slotText`](#fn-slotText).
+
+**What goes in / what comes out.** A timestamp in seconds. It hands back the time as text.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="hm">
+  <Step lines="1">Seconds to thousandths for `Date`, then `toLocaleTimeString` in the time zone `TZ`, Chicago.</Step>
+</Walkthrough>
+
+**If you changed this.** Every start and end time on the Program and My Expo would change.
+
+**Related.** Called by [`slotText`](#fn-slotText).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="slotText" hash="85fa3372bc">
+<Summary>Writes a stretch of time, like "2:30 PM – 3:15 PM".</Summary>
+
+**When it runs.** On the Program's cards and on each line of My Expo.
+
+**What goes in / what comes out.** A start and an end, as timestamps. It hands back the text.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="slotText">
+  <Step lines="1">Each through [`hm`](#fn-hm), with a dash between.</Step>
+</Walkthrough>
+
+**If you changed this.** Both features would show times differently.
+
+**Related.** Uses [`hm`](#fn-hm). Called by [`itemCard`](#fn-itemCard) and [`dayList`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-dayList).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="fmtLabel" hash="d1a6353b20">
+<Summary>Gives the words for a Program Format: Workshop, Talk or Panel.</Summary>
+
+**When it runs.** Wherever an item's format is shown: the Program, My Expo, pitches, Panel invitations and the Expo Survey.
+
+**What goes in / what comes out.** `workshop`, `talk` or `panel`. It hands back its words from `T`, or the value escaped.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="fmtLabel">
+  <Step lines="1-3">An <Term k="object">object</Term> of words, the one asked for, or the value escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** The format's name would change in five features at once.
+
+**Related.** Called by [`itemCard`](#fn-itemCard), [`dayList`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-dayList), [`pitchForm`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchForm), [`pitchList`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchList), [`panelLink`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelLink), [`svItem`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-svItem) and [`ratingsHtml`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-ratingsHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="textHtml" hash="75edd6fd0d">
+<Summary>Gets text ready to draw and keeps its line breaks, by <Term k="escape">escaping</Term> it and turning each new line into `<br>`.</Summary>
+
+**When it runs.** For a Program Item's description.
+
+**What goes in / what comes out.** Text. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="textHtml">
+  <Step lines="1">`esc` first, so nothing in the text can become HTML. Then the <Term k="regular-expression">regular expression</Term> `\r?\n` finds each line break (with or without the carriage return Windows adds) and puts `<br>` in its place.</Step>
+</Walkthrough>
+
+**If you changed this.** Doing the two in the other order would escape the `<br>`s too, and they would show as text.
+
+**Related.** Called by [`itemCard`](#fn-itemCard).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="takingPart" hash="8844cfedb5">
+<Summary>Says whether the person takes part in the Expo, as `/expo/me` says: signed up to attend, a Member of an organization whose registration is pending, confirmed or waiting to withdraw, presenting or an accepted Panelist, an approved Reviewer, or staff.</Summary>
+
+**When it runs.** Whenever a feature shows something only to people taking part: times, My Expo, its menu link and Panel invitations.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`; `false` until `/expo/me` answers.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="takingPart">
+  <Step lines="1">`X.me.taking_part`, made a true boolean with `!!`.</Step>
+</Walkthrough>
+
+**If you changed this.** The server decides who takes part (`cic_expo_who` in `careers-industry-core/inc/expo/myexpo.php`), and answers times and the day only for them, so a change here can only hide things or ask for answers that are refused.
+
+**Related.** Called by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll), [`menuHtml`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-menuHtml), [`loadMy`](#fn-loadMy), [`loadTimes`](#fn-loadTimes) and [`itemCard`](#fn-itemCard).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="canChoose" hash="a27c59f9f3">
+<Summary>Says whether the person may add items to My Expo now: signed up to attend, the Expo ahead, and not in the editor.</Summary>
+
+**When it runs.** For each item's button, in [`itemButton`](#fn-itemButton).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="canChoose">
+  <Step lines="1">Three checks joined by `&&`.</Step>
+</Walkthrough>
+
+**If you changed this.** People not signed up would see Add buttons the server refuses. The end-to-end test `29-expo-day`, "choosing a Talk adds it to My Expo; someone not signed up can't choose", checks it.
+
+**Related.** Called by [`itemButton`](#fn-itemButton).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadMy" hash="6c7043d822">
+<Summary>Loads the person's day from `GET /expo/my` into `MY.data`, once, or again when asked, then draws everything.</Summary>
+
+**When it runs.** From the Program, My Expo and Panel invitations as they are drawn, and from the click listener with `again` after an item is added or removed, or an invitation answered.
+
+**What goes in / what comes out.** `again`: `true` to ask afresh even with an answer. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadMy">
+  <Step lines="1-2">It stops while asking, when it has an answer or an error (unless `again`), for people not taking part, and in the editor.</Step>
+  <Step lines="3-4">`GET /expo/my`. An answer replaces `MY.data` and clears the error; a refusal keeps the message. While asking again, the old answer stays drawn.</Step>
+  <Step lines="5-6">Either way, it draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** My Expo, waitlist positions and Panel invitations would all change together.
+
+**Related.** Uses [`takingPart`](#fn-takingPart), [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`progInner`](#fn-progInner), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner), [`panelMine`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelMine) and the click listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="reMe" hash="e55be28d07">
+<Summary>Asks `GET /expo/me` again after a change, keeping the old answer drawn until the new one comes.</Summary>
+
+**When it runs.** After a pitch is sent (an alum who pitches is signed up to attend), after adding or removing an item fails, and after a Panel invitation is accepted.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="reMe">
+  <Step lines="1">The answer replaces `X.me`, a failure is ignored, and everything is drawn again. Unlike [`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh), it doesn't empty `X.me` first, so nothing shows "Loading…" meanwhile.</Step>
+</Walkthrough>
+
+**If you changed this.** Buttons that depend on `/expo/me` would stay as they were after these changes.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch) and the click listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="myEntry" hash="9f3428d312">
+<Summary>Finds the line of the person's day that belongs to one Program Item.</Summary>
+
+**When it runs.** For each Program card, to know whether the person presents it and their waitlist position.
+
+**What goes in / what comes out.** An item's ID. It hands back the entry from `MY.data.entries`, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="myEntry">
+  <Step lines="1">No day loaded: `null`. Otherwise the first entry whose `item_id` is the same number.</Step>
+</Walkthrough>
+
+**If you changed this.** A presenter would see Add to My Expo on their own item.
+
+**Related.** Called by [`itemState`](#fn-itemState) and [`itemButton`](#fn-itemButton).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="saveIcs" hash="c4bc02440c">
+<Summary>Downloads a calendar file from the plugin, sending the page's nonce, and saves it under the name the server gives.</Summary>
+
+**When it runs.** When Add to calendar is pressed on My Expo, by the click listener: `expo/my.ics` for a signed-in person, or `expo/rep?…&ics=1` on a Representative's link.
+
+**What goes in / what comes out.** The REST path and a name to use if the server gives none. It hands back a <Term k="promise">promise</Term> that ends when the file is saved, or fails with the server's message.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="saveIcs">
+  <Step lines="1-3">The <Term k="header">headers</Term>: it asks for `text/calendar`, and adds the <Term k="nonce">nonce</Term>. A plain link can't send a header, which is why the file is fetched here instead.</Step>
+  <Step lines="4">`fetch` sends the request, never from a saved copy, with the person's sign-in.</Step>
+  <Step lines="5">A refusal: the server's message, read from its <Term k="json">JSON</Term>, becomes the error.</Step>
+  <Step lines="6">The file's name from the `Content-Disposition` header, if it has one.</Step>
+  <Step lines="7-8">The answer as a `Blob`, the browser's way to hold a file in memory. `URL.createObjectURL` gives it an address, and a link is made.</Step>
+  <Step lines="9-10">The link points at the file, with `download` set to the name. It is put on the page, clicked, and taken away, which makes the browser save the file.</Step>
+  <Step lines="11">Ten seconds later the file's address is let go, freeing the memory.</Step>
+  <Step lines="12-14">The end of the inner functions and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The download on My Expo would change for both kinds of visitor. The end-to-end test `29-expo-day`, "My Expo downloads as one calendar file with a stable UID for each entry", checks it.
+
+**Related.** Uses `restUrl` from `site.js`. Called by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadTimes" hash="049efebf99">
+<Summary>Loads the Program's times and Spaces once, for a person taking part, then draws everything.</Summary>
+
+**When it runs.** From [`progInner`](#fn-progInner).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It fills `PG.times`, an object from item ID to `{ start, end, space }`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadTimes">
+  <Step lines="1-2">It stops when it has them, is asking, has failed, the person isn't taking part, or in the editor.</Step>
+  <Step lines="3-4">`GET /expo/program-times`. A failure sets `PG.failed`, so it doesn't ask again.</Step>
+  <Step lines="5-6">Either way, it draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** Only people taking part should ever ask: the server refuses everyone else. The end-to-end test `29-expo-day`, "only people taking part see the Program's times", checks the server's side.
+
+**Related.** Uses [`takingPart`](#fn-takingPart), [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`progInner`](#fn-progInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="itemState" hash="6f7c971a91">
+<Summary>Draws the chip that says where the person stands with one item: presenting, added, a place, or a waitlist position.</Summary>
+
+**When it runs.** For each Program card.
+
+**What goes in / what comes out.** The item. It hands back a chip, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="itemState">
+  <Step lines="1-2">The person's entry for it on their day, and their state for it from `/expo/me`.</Step>
+  <Step lines="3">Presenting: "You're a Panelist" for a Panel, "You're presenting" otherwise.</Step>
+  <Step lines="4-5">"Added" for an item they chose (`chosen`), "Your place" for a Workshop Place (`place`).</Step>
+  <Step lines="6-9">On the waitlist: "Waitlist", with "#3" when the position is known, from the day or from the last answer to Add.</Step>
+  <Step lines="10-11">Anything else: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** The chips on the Program would change; My Expo has its own in [`mineChip`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-mineChip).
+
+**Related.** Uses [`myEntry`](#fn-myEntry). Called by [`itemCard`](#fn-itemCard).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="itemButton" hash="be35977051">
+<Summary>Draws an item's button: a sign-in link, Add to My Expo, Reserve a place, Join the waitlist, Remove from My Expo, or nothing.</Summary>
+
+**When it runs.** For each Program card.
+
+**What goes in / what comes out.** The item. It hands back a button or link, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="itemButton">
+  <Step lines="1-2">Nothing when the Expo is past, or in the editor.</Step>
+  <Step lines="3">Signed out: "Sign in to add this to your day", when the site has a sign-in page.</Step>
+  <Step lines="4">Not able to choose ([`canChoose`](#fn-canChoose)): nothing.</Step>
+  <Step lines="5-6">A presenter: nothing for their own item.</Step>
+  <Step lines="7">Their state for it, and `disabled` while a request for it is on its way.</Step>
+  <Step lines="8">Already chosen: Remove from My Expo, with the state in `data-st` so the click listener can ask first before giving up a place.</Step>
+  <Step lines="9-10">Otherwise Add to My Expo; for a Workshop with a capacity, Reserve a place, or Join the waitlist when none are left.</Step>
+  <Step lines="11-12">The button, with the item's ID in `data-item`. Then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** What Expo Attendees can do from the Program would change. The end-to-end test `29-expo-day`, "a student signs up from the Program, sees the times, adds a Talk, reserves a place, joins a waitlist and downloads the day", presses each.
+
+**Related.** Uses [`canChoose`](#fn-canChoose), [`myEntry`](#fn-myEntry), [`signinHref`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-signinHref) and shared helpers. Called by [`itemCard`](#fn-itemCard).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="itemCard" hash="10395af0fb">
+<Summary>Draws one Program Item's card: its picture, format, title, time and Space for people taking part, description, audience, presenters, chip and button.</Summary>
+
+**When it runs.** For each item the Program shows, in [`progInner`](#fn-progInner).
+
+**What goes in / what comes out.** The item. It hands back an `article`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="itemCard">
+  <Step lines="1-2">The picture's address when it is a web address, the item's time if loaded, and its people.</Step>
+  <Step lines="3">Notes the server sent back after Add, like a clash with another item, each escaped.</Step>
+  <Step lines="4-6">The presenters, one per line: name, organization, and "(moderator)" for a Panel's moderator. Only accepted Panelists come from the server.</Step>
+  <Step lines="7">For people taking part, once times are loaded: the time, or "Time to be announced", and the Space.</Step>
+  <Step lines="8-11">The card, with the item's ID in `data-item`: the picture, with the title as its description for a <Term k="screen-reader">screen reader</Term>; the format chip; the title; the time.</Step>
+  <Step lines="12">The description, through [`textHtml`](#fn-textHtml).</Step>
+  <Step lines="13">"For:" and the audience, then the presenters.</Step>
+  <Step lines="14">The chip and button in a row, then the notes.</Step>
+  <Step lines="15-16">This item's error, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Program card would change. Times must stay behind [`takingPart`](#fn-takingPart): the end-to-end test `29-expo-day`, "signed out: the Program without times, a sign-in link on each item, and no time in the page", checks nothing leaks.
+
+**Related.** Uses [`itemState`](#fn-itemState), [`itemButton`](#fn-itemButton), [`slotText`](#fn-slotText), [`fmtLabel`](#fn-fmtLabel), [`textHtml`](#fn-textHtml) and shared helpers. Called by [`progInner`](#fn-progInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="progInner" hash="7421f1c586">
+<Summary>Draws the Program: a prompt to sign up first when that is the next step, the format filter, and the cards.</Summary>
+
+**When it runs.** When the feature is drawn ([`progBox`](#fn-progBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pg-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML, or `''` when there is no Program.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="progInner">
+  <Step lines="1-3">The items from `CI.expo.program`. None: nothing.</Step>
+  <Step lines="4-8">Signed in, outside the editor: it starts loading `/expo/me`, the times and the day. A person no longer taking part loses any times kept from before.</Step>
+  <Step lines="9-10">The formats the Program has, in the order Workshops, Talks, Panels. The filter chosen, kept only when it is one of them.</Step>
+  <Step lines="11-14">With more than one format, the filter: All and one button per format, `aria-pressed` on the chosen one.</Step>
+  <Step lines="15-16">A signed-in person who may sign up but hasn't, before the Expo: "Sign up for the Expo to add Workshops, Talks and Panels to My Expo." and [`attendButton`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-attendButton).</Step>
+  <Step lines="17-18">The prompt, the filter, and a card per item that passes the filter. Then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** The Program page would change. It calls [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe) each time it is drawn, so it is one of the features that ask again and again when `/expo/me` fails: `loadMe` does not stop after a failure.
+
+**Related.** Uses [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), [`loadTimes`](#fn-loadTimes), [`loadMy`](#fn-loadMy), [`itemCard`](#fn-itemCard) and shared helpers. Called by [`progBox`](#fn-progBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="progBox" hash="e4eef8dd73">
+<Summary>Draws the Program's box, or nothing when there is no Program.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.program` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-pg-box`, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="progBox">
+  <Step lines="1">[`progInner`](#fn-progInner)'s content in a box from [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box), or nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** With no box, the Program could not be drawn again once times arrive.
+
+**Related.** Uses [`progInner`](#fn-progInner) and [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box).
+</Function>

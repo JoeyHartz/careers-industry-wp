@@ -1,0 +1,151 @@
+---
+title: Check-in and the report
+description: The sixth part of the Expo's admin.php. The check-in screen staff use on a phone on the Expo's day, the action behind its buttons, and the Report section of an Expo's screen.
+source: careers-industry-core/inc/expo/admin.php
+sidebar:
+  label: Check-in and the report
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+On the [Expo](/domain-words/#expo)'s day, staff stand at the door with a phone. The check-in screen lists the [Expo Attendees](/domain-words/#expo-attendee) and the confirmed tables, with a box to find someone, a button to check each person in, a button to mark each table arrived, and a way to add and check in a walk-in. The file's heading and comments for this part label them R4 and R16.
+
+The Report is a section of the Expo's own screen. From the moment the Expo starts it shows who signed up and who checked in, which tables arrived, the interest in each [Program Item](/domain-words/#program-item) against how many of those people came, and the [Program Pitches](/domain-words/#program-pitch) by status.
+
+## Where it fits
+
+The Check-in button on the Expo's screen, drawn by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) for a [Published](/domain-words/#published) or [Past](/domain-words/#past) Expo, opens the check-in screen; [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) draws it when the address carries `checkin=1`. Its buttons go to [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), which hands them to [`cic_expo_do_checkin`](#fn-cic_expo_do_checkin) and sends staff back here with their search.
+
+The rules live in `day.php`: when check-in is open, how a check-in is saved, and what the Report counts.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) and [Small helpers](/codebase/careers-industry-core/inc/expo/admin/helpers/).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_checkin_url" hash="5f5c499376">
+<Summary>Makes the address of an Expo's check-in screen, with the search staff typed, so the list stays filtered after each button.</Summary>
+
+**When it runs.** For the Check-in button on the Expo's screen, and for the redirect after every check-in action.
+
+**What goes in / what comes out.** The Expo's ID and the search (`''`, the default, for none). It hands back the address.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_checkin_url">
+  <Step lines="1">The name, the two things it is given, and `: string`.</Step>
+  <Step lines="2">The Expo's screen from [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url) with `checkin=1`, and `q` when there is a search. `+` joins the two <Term k="array">arrays</Term>.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose their search after each Check in. The end-to-end test `30-expo-after`, "on the day, at phone width: find, Check in keeps the search, Undo clears it", checks it.
+
+**Related.** Uses [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url). Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_checkin" hash="3e7f4bb1bc">
+<Summary>Does what a check-in button asks: checks an Expo Attendee in or undoes it, marks a table arrived or undoes it, or adds a walk-in and checks them in. Doing something already done is a warning, not an error.</Summary>
+
+**When it runs.** When staff press Check in, Arrived, Undo or Add and check in. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `checkin`, `arrived` and `checkin_add`. For `arrived` it first takes the Expo from the registration itself, whatever the form said.
+
+**What goes in / what comes out.** The action, the Expo's ID, the ID (an account for `checkin`, a Table Registration for `arrived`), and the form's fields (`on`, 1 to do it and 0 to undo, and `email` for a walk-in). It hands back `[ ok, message ]`, where ok can also be `'warning'`.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_checkin">
+  <Step lines="1">The name, the four things it is given, and `: array`.</Step>
+  <Step lines="2-4">Add and check in goes to `cic_expo_checkin_add` in `day.php`, which signs the person up through [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add) and checks them in.</Step>
+  <Step lines="5">Whether to do it or undo it. `empty` treats a missing `on` as undo.</Step>
+  <Step lines="6-10">A table: the registration, its organization's name, and `cic_expo_arrived` in `day.php`, which marks it or clears it. Two sentences for each way, one for a change and one for no change.</Step>
+  <Step lines="11-16">A person: their account, their name, and `cic_expo_checkin` in `day.php`, which checks them in or clears it. The same two sentences each way.</Step>
+  <Step lines="17-19">A refusal, such as check-in not being open yet, comes back as its message.</Step>
+  <Step lines="20-21">True means something changed: the first sentence. False means it was already so: the second, as a warning.</Step>
+</Walkthrough>
+
+**If you changed this.** Two staff phones pressing Check in for the same person both end well, because the second gets the warning. The end-to-end tests in `30-expo-after` press each button.
+
+**Related.** Uses `cic_expo_checkin_add`, `cic_expo_reg_get`, `cic_expo_org_name`, `cic_expo_arrived` and `cic_expo_checkin`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_find_hit" hash="bf5ef760a6">
+<Summary>Says whether a row of the check-in screen matches the search, ignoring capitals. An empty search matches every row.</Summary>
+
+**When it runs.** For every row of the check-in screen, so a page reloaded with a search shows only the rows that match.
+
+**What goes in / what comes out.** The row's words, already in lower case, and the search. It hands back a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_find_hit">
+  <Step lines="1">The name, the two <Term k="string">strings</Term> it is given, and `: bool`.</Step>
+  <Step lines="2">True for an empty search, or when the search, in lower case, appears in the words. The `mb_` functions handle letters with accents.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The <Term k="browser">browser</Term> filters the same rows as staff type, in `careers-industry-core/assets/admin.js`, so the two should agree: a row shown before the reload should still be shown after it.
+
+**Related.** Called by [`cic_expo_admin_checkin`](#fn-cic_expo_admin_checkin).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_checkin" hash="d80866407c">
+<Summary>Draws the check-in screen: how many have checked in and how many tables arrived, a box to find someone, the Expo Attendees with Check in or Undo, the confirmed tables with Arrived or Undo, and Add and check in for walk-ins.</Summary>
+
+**When it runs.** From [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page), when the address names an Expo and carries `checkin`.
+
+**What goes in / what comes out.** The Expo's row. It prints the screen.
+
+Each button is its own small form that carries the search as `q`, so the search comes back after the page reloads. While staff type, `careers-industry-core/assets/admin.js` hides the rows whose `data-find` words don't hold the search, and copies it into each form's `q`. `careers-industry-core/assets/admin.css` makes the boxes 16px, so a phone doesn't zoom in on them.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_checkin">
+  <Step lines="1">The name, the row it is given, and `: void`: it hands back nothing.</Step>
+  <Step lines="2-7">The search from the address, cleaned; the time zone; the Expo Attendees from [`cic_expo_attendees_of`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attendees_of); the confirmed registrations from [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of); and how many of each are done.</Step>
+  <Step lines="8">A link back to the Expo's screen.</Step>
+  <Step lines="9-10">The heading: "12 of 40 checked in · 3 of 5 tables arrived".</Step>
+  <Step lines="11-13">Outside the hours check-in is open, `cic_expo_checkin_ok` in `day.php` says no, and a notice gives `CIC_EXPO_CHECKIN_CLOSED`: check-in opens on the Expo's day and closes when the [Expo Survey](/domain-words/#expo-survey) is sent. The buttons still show, and the action refuses.</Step>
+  <Step lines="14">The Find someone box, `#expo-find`, holding the search.</Step>
+  <Step lines="15">The Expo Attendees' table starts.</Step>
+  <Step lines="16-19">For each one: their name and email in lower case as the row's words, and the row, hidden when [`cic_expo_find_hit`](#fn-cic_expo_find_hit) says it doesn't match, with name, email and group.</Step>
+  <Step lines="20-29">Whether they are in, and the form for `checkin` with their account's ID, `on` (1 to check in, 0 to undo) and the search.</Step>
+  <Step lines="30-34">Checked in: a tick with the time and Undo. Otherwise: Check in.</Step>
+  <Step lines="35-36">The form and the row end.</Step>
+  <Step lines="37-40">With no Expo Attendees, one row says so. The table ends.</Step>
+  <Step lines="41">The tables' table starts.</Step>
+  <Step lines="42-46">For each confirmed registration: the organization, its [Representatives](/domain-words/#representative)' names, and as its words the organization and the Representatives' names and emails. The row shows the organization, its table label and the names.</Step>
+  <Step lines="47-56">Whether it arrived, and the form for `arrived` with the registration's ID, `on` and the search.</Step>
+  <Step lines="57-61">Arrived: a tick and Undo. Otherwise: Arrived.</Step>
+  <Step lines="62-63">The form and the row end.</Step>
+  <Step lines="64-67">With no confirmed tables, one row says so. The table ends.</Step>
+  <Step lines="68-71">Walk-ins: a form for `checkin_add` with an email box and Add and check in, and a sentence on what it does. The sign-up deadline doesn't apply.</Step>
+  <Step lines="72-73">The screen ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff use this on a phone at the door, so keep it narrow. The end-to-end tests in `30-expo-after` open it at phone width, find someone, check them in, undo it, mark a table and add a walk-in.
+
+**Related.** Uses [`cic_expo_attendees_of`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attendees_of), [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of), [`cic_expo_find_hit`](#fn-cic_expo_find_hit), [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label), [`cic_expo_form`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_form) and `cic_expo_checkin_ok`. Its buttons are answered by [`cic_expo_do_checkin`](#fn-cic_expo_do_checkin). Called by [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_report" hash="d02c7eaffc">
+<Summary>Draws the Report section: each group's sign-ups and check-ins, how many tables arrived, each published Program Item's interest against how many of those who chose it checked in, the tables that didn't arrive, the pitches by status, and the report <Term k="csv">CSV</Term>.</Summary>
+
+**When it runs.** From [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), once the Expo's start has come, above the details. It changes as the day goes on, and stays afterwards.
+
+**What goes in / what comes out.** The Expo's row. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_admin_report">
+  <Step lines="1">The name, the row it is given, and `: void`.</Step>
+  <Step lines="2">The numbers, from `cic_expo_report` in `day.php`.</Step>
+  <Step lines="3-12">The report CSV's address: `admin-post.php` with `action=cic_expo_report_csv` and a <Term k="nonce">nonce</Term>. `day.php` answers it.</Step>
+  <Step lines="13-14">The heading and a sentence: groups show as signed up / checked in.</Step>
+  <Step lines="15-19">One item per group, like "Students 30 / 22", and the tables: "4 of 5 tables arrived".</Step>
+  <Step lines="20-27">Interest: one row per published item with its format, how many chose it, and how many of them checked in. With none, one row says so.</Step>
+  <Step lines="28-37">The tables that didn't arrive, by organization. With none: "Every confirmed table arrived.", or "No confirmed tables."</Step>
+  <Step lines="38-42">The pitches, one count per status, labelled by `cic_expo_report_pitch_label` in `day.php`, and the Download report CSV button.</Step>
+  <Step lines="43">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff read this to judge the day. The end-to-end tests in `30-expo-after` ("before the Expo’s day, Check in is refused, and there is no report yet", "the report: groups, interest against check-ins, tables that didn’t arrive") check it.
+
+**Related.** Uses `cic_expo_report`, [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label), `cic_expo_format_label` and `cic_expo_report_pitch_label`. Called by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo).
+</Function>

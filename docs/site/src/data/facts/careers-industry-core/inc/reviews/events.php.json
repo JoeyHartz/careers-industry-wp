@@ -1,0 +1,276 @@
+{
+ "cic_rev_id": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "The ID is `md5( strtolower( trim( $uid ) ) . '|' . <local date Y-m-d in $tz> )`: the same UID on the same local day gives the same ID at any time of day."
+  ]
+ },
+ "cic_rev_next_id": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_rev_id",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id"
+  ],
+  "assumes": [
+   "`$row` has `uid` and `id`. A row whose uid is `event-<ID>` keeps its `id`; any other takes the ID of its UID on the new start's date."
+  ]
+ },
+ "cic_rev_is_expo_uid": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "Only `expo-<digits>` counts, in any case and with spaces around it."
+  ]
+ },
+ "cic_rev_slug": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "`$taken` holds every slug already used by another Review Event (the slug column is UNIQUE); the result is the first of `<title>-<date>`, `-2`, `-3`… not in it.",
+   "The title part is `sanitize_title` cut to 119 bytes with hyphens trimmed, so the date always fits; a title that cleans to nothing gives the date alone."
+  ]
+ },
+ "cic_rev_settings_defaults": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "Defaults: format `''` (from the location), len 20, gap 0, per_student 1, book_days 7, close_hours 24, approve_all false."
+  ]
+ },
+ "cic_rev_event": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)",
+    "note": "the public Review Event route, in `reviews/rest.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers",
+    "note": "the Reviewer sign-up route, in `reviews/reviewers.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "cic_rev_notify_wait",
+    "note": "the closure in `reviews/notify.php` that emails waiting students"
+   },
+   {
+    "kind": "admin",
+    "name": "Events › Portfolio reviews: Print run-of-show and Download CSV",
+    "note": "the `admin_init` and `admin_post_cic_rev_csv` closures in `reviews/admin.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_rev_settings_defaults"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "one row whose `id` or `slug` is the value given"
+   }
+  ],
+  "assumes": [
+   "It matches either column, so a caller that needs one (the ID, or the slug) compares the row's `id` or `slug` itself.",
+   "`settings` comes back decoded and merged over `cic_rev_settings_defaults()`; `zoom` comes back as stored, not decoded."
+  ]
+ },
+ "cic_rev_page": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "priority 20, the closure in this file that adds the rewrite rule for Review Event addresses and saves `cic_rev_rewrite`"
+   },
+   {
+    "kind": "filter",
+    "name": "request",
+    "note": "the closure in this file that serves a real page under the Reviews page instead of a Review Event address"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "its `reviews` entry"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the Portfolio Reviews page's status and path (`get_page_uri`)"
+   }
+  ],
+  "assumes": [
+   "Null when the page is not set, not Published, or has no path."
+  ]
+ },
+ "cic_rev_url": {
+  "calls": [
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id",
+   "careers-industry-core/inc/events/routes.php#cic_event_url",
+   "careers-industry/inc/pages.php#ci_page_url",
+   "cic_rev_page"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event named by a uid `event-<ID>`"
+   }
+  ],
+  "assumes": [
+   "An Event's Review Event's address is its Event's page; any other is `<Reviews page>/<slug>/`, or `/events/portfolio-reviews/<slug>/` under the home URL when the theme's `ci_page_url` or the Reviews page is missing.",
+   "It does not check that the row is live or not cancelled."
+  ]
+ },
+ "cic_rev_format": {
+  "assumes": [
+   "Staff's `settings['format']` wins when it is `in-person`, `virtual` or `hybrid`; otherwise a location matching `zoom.us`, `teams.microsoft` or exactly `online` (any case) is `virtual`, and anything else `in-person`."
+  ]
+ },
+ "cic_rev_page_row": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/events/routes.php",
+    "note": "the closure that decides whether a path under Portfolio Reviews is a Review Event's"
+   }
+  ],
+  "calls": [
+   "cic_rev_event",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id"
+  ],
+  "assumes": [
+   "Only a row whose `slug` is exactly `$slug` and that is not an Event's (uid not `event-<ID>`) is returned; it does not check the status or whether it is live."
+  ]
+ },
+ "cic_rev_requested": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "three closures in this file: the 404 for an unknown address (priority 1), the no-store for personal links (priority 1), and the page content swap (priority 2)"
+   },
+   {
+    "kind": "filter",
+    "name": "document_title_parts",
+    "note": "a closure in this file sets the title to the Review Event's"
+   }
+  ],
+  "calls": [
+   "cic_rev_page_row",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_live"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "ci_rev",
+    "note": "the query var the rewrite rule in this file sets"
+   }
+  ],
+  "assumes": [
+   "It is not cached: each call reads the row again."
+  ]
+ },
+ "cic_rev_upcoming_rows": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_listed",
+   "cic_rev_settings_defaults"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "rows not cancelled that end (or start, when `end_ts` is not after `start_ts`) no more than 2 hours ago, soonest first"
+   }
+  ],
+  "assumes": [
+   "`cic_rev_is_listed` decides which statuses show and drops an Event's row whose Event is not live."
+  ]
+ },
+ "cic_rev_time": {
+  "calls": [
+   "careers-industry-core/inc/events/rules.php#cic_event_times",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "`All day` when `allday` is set and not empty; a row without the key is treated as timed."
+  ]
+ },
+ "cic_rev_for_site": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_rev_upcoming_rows",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id",
+   "cic_rev_url",
+   "cic_rev_time",
+   "cic_rev_format"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "through `cic_rev_upcoming_rows`"
+   }
+  ],
+  "assumes": [
+   "Only Review Events that are not an Event's (the Expo's) are listed; an Event's is listed as its Event elsewhere."
+  ]
+ },
+ "cic_rev_front": {
+  "calls": [
+   "cic_rev_requested",
+   "careers-industry-core/inc/events/store.php#cic_event_password_shown",
+   "careers-industry-core/inc/events/store.php#cic_event_view",
+   "cic_rev_event",
+   "careers-industry-core/inc/reviews/rest.php#cic_rev_public",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_rev_time"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event page being shown, when it is not a Review Event address"
+   },
+   {
+    "kind": "global",
+    "name": "static $on_event",
+    "note": "the Review Event found for each Event page in this request"
+   }
+  ],
+  "assumes": [
+   "On an Event page whose password form shows, it returns null: nothing of the Review Event is given.",
+   "It returns only the public fields (`cic_rev_public`) plus `date` and `time`; never the Event Zoom Link."
+  ]
+ }
+}

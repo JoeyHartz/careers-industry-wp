@@ -1,0 +1,280 @@
+---
+title: The settings check and small helpers
+description: The first part of admin.php. The rules for a Review Event's settings form, and the small helpers every staff screen of Portfolio reviews uses.
+source: careers-industry-core/inc/reviews/admin.php
+sidebar:
+  label: Settings check and helpers
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/), the <Term k="file">file</Term> behind the staff screens of portfolio reviews. It holds two kinds of <Term k="function">function</Term>:
+
+- **The settings check.** [`cic_rev_settings_clean`](#fn-cic_rev_settings_clean) decides whether what staff typed into a [Review Event](/domain-words/#review-event)'s settings <Term k="form">form</Term> makes sense. It is a <Term k="pure-function">pure function</Term>, so `dev/checks.php` can <Term k="test">test</Term> it without a site.
+- **Small helpers** the rest of the file leans on: the screen's address, readable labels, counts read from the <Term k="database">database</Term>, and the start of every staff form.
+
+## Where it fits
+
+- The settings check runs inside [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings), on the [Staff actions](/codebase/careers-industry-core/inc/reviews/admin/actions/) page.
+- The helpers are called by the [screens](/codebase/careers-industry-core/inc/reviews/admin/screens/) and the [actions](/codebase/careers-industry-core/inc/reviews/admin/actions/). A few are also called from other files: the [Events](/domain-words/#event) screens in [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/) use [`cic_rev_admin_url`](#fn-cic_rev_admin_url) and [`cic_rev_stats`](#fn-cic_rev_stats), and `change.php` uses [`cic_rev_reviewers_of`](#fn-cic_rev_reviewers_of).
+- The counts read the <Term k="plugin">plugin</Term>'s own <Term k="table">tables</Term>, whose names come from `cic_rev_tables` in `careers-industry-core/inc/reviews/schema.php`: one for Review Events, one for [Reviewers](/domain-words/#reviewer), one for [Review Sessions](/domain-words/#review-session), and others.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_settings_clean" hash="b95a524f70">
+<Summary>Checks a Review Event's settings form. It keeps what makes sense, writes a message for each field that doesn't, and keeps every setting the form doesn't show.</Summary>
+
+**When it runs.** Only inside [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings), when staff press Save settings on a Review Event's screen. `dev/checks.php` also tests it.
+
+**What goes in / what comes out.** Two <Term k="array">arrays</Term>. `$in` is the form as sent: `format`, `len`, `gap`, `per_student`, `book_days`, `close_hours` and `approve_all`. `$cur` is the Review Event's settings now. Its <Term k="return-value">return value</Term> is a pair: the settings to save, and the errors, each under its field's name. No errors means the form was fine.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_settings_clean">
+  <Step lines="1">The function's name, the two arrays it is given, and `: array`, which says it hands back an array.</Step>
+  <Step lines="2-3">No errors yet. `$clean` starts as a copy of the settings now, so a setting the form doesn't show passes through unchanged.</Step>
+  <Step lines="4-9">The [Event Format](/domain-words/#event-format). `trim` cuts spaces off both ends. It must be one of four values: `''` (follow the location), `in-person`, `virtual` or `hybrid`. Anything else is an error.</Step>
+  <Step lines="10-16">A list of the five number fields. Each has a lowest value, a highest value and the message staff see when it is wrong. A [Slot](/domain-words/#slot) is 5 to 180 minutes long, for example.</Step>
+  <Step lines="17-24">A <Term k="loop">loop</Term> over that list. A value is kept only when it is one to four digits and nothing else, which the <Term k="regular-expression">regular expression</Term> `/^\d{1,4}$/` checks, and it lies between the lowest and highest. Then `(int)` turns it from text into a whole number. A minus sign, a decimal point or a letter fails the pattern, so `-3` and `x` are errors.</Step>
+  <Step lines="25-27">The Approval box. A box left unticked isn't sent at all, so `! empty()` makes it `true` only when it was ticked. Then it hands back both arrays.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save settings the rest of the plugin doesn't expect. A Slot length of 0, for example, would not stop the grid: `cic_rev_event_slots`, in `reviews/reviewers.php`, treats any length below 1 as 1, so the Review Event would offer a Slot every minute. `dev/checks.php` checks three cases: a good form is kept as numbers, a form with every field wrong reports each field by name in order, and an empty form turns Approval off and keeps a setting the form never shows. The end-to-end test `22-portfolio-reviews`, under "Staff", saves the form and has a Slot length of 1 refused.
+
+**Related.** Called by [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings). The form it checks is drawn by [`cic_rev_admin_settings`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_settings). The settings a Review Event starts with come from `cic_rev_settings_defaults` in `reviews/events.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_url" hash="b52041f394">
+<Summary>Makes the address of the Portfolio reviews screen: the list, or one Review Event's screen.</Summary>
+
+**When it runs.** Wherever a link or a form leads to these screens: in this file's screens, forms and actions, and from other files. The Details box and the All events list in [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/) link to a Review Event's screen with it, and so do the [Expo](/domain-words/#expo)'s screens in `careers-industry-core/inc/expo/`.
+
+**What goes in / what comes out.** The Review Event's ID, or nothing for the list, and any extra parts for the address, like `[ 'print' => 1 ]`. It hands back the address as a <Term k="string">string</Term>, like `…/wp-admin/admin.php?page=cic-events&tab=reviews&ev=…`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_url">
+  <Step lines="1-3">`cic_admin_url`, in `careers-industry-core/inc/admin-menu.php`, builds an address for a <Term k="dashboard">dashboard</Term> page and tab: here the Events page (`cic-events`) and its `reviews` tab. With an ID, `ev` is added. `+` joins the two arrays, and when both hold an `ev`, the one from the ID wins.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link and form on these screens, and the links from Events and the Expo, would lead somewhere new. The end-to-end test `22-portfolio-reviews` opens a Review Event from the list and checks that the address holds `ev=` and its ID.
+
+**Related.** [`cic_rev_get_ev`](#fn-cic_rev_get_ev) reads `ev` back out of the address. [`cic_rev_form`](#fn-cic_rev_form) uses it for every form's address.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_get_ev" hash="24c0591b43">
+<Summary>Reads which Review Event the address asks for, keeping only the characters a Review Event's ID can have.</Summary>
+
+**When it runs.** When [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page) decides whether to show the list or one Review Event, and in the <Term k="code">code</Term> that answers the run-of-show and the <Term k="csv">CSV</Term> download (see [Run-of-show and CSV](/codebase/careers-industry-core/inc/reviews/admin/run-of-show/)).
+
+**What goes in / what comes out.** Nothing is handed in: it reads `ev` from the address. It hands back the ID, or `''` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_get_ev">
+  <Step lines="1-3">Read it from the inside out. `$_GET['ev'] ?? ''` is the `ev` part of the address, or `''`. `wp_unslash` and `sanitize_text_field` are <Term k="wordpress">WordPress</Term>'s way to take text from an address safely. `strtolower` makes it lowercase. Then `preg_replace` deletes every character that isn't `a` to `f` or `0` to `9`, the characters a Review Event's ID is written in. The comment at the end tells the code checker that no <Term k="nonce">nonce</Term> is needed to read which screen to show.</Step>
+</Walkthrough>
+
+**If you changed this.** If it let more characters through, the screens would pass them to `cic_rev_event`, in `reviews/events.php`, which finds a Review Event by its ID or by its <Term k="slug">slug</Term>. The screens guard against that by comparing IDs too.
+
+**Related.** The reverse of [`cic_rev_admin_url`](#fn-cic_rev_admin_url). [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) cleans a form's `ev` the same way.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_refusal" hash="d93b5d750e">
+<Summary>Says why staff can't do something on a Review Event's screen, or `''` when they can. An Event's Review Event can't be shifted or cancelled here, because those belong to its Event.</Summary>
+
+**When it runs.** In [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), before every staff action whose form names a Review Event that exists (the two Settings pages' forms name none). And in [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event), to decide what the screen shows.
+
+**What goes in / what comes out.** The action's name, like `shift` or `settings`, and the Review Event's row from the database. It hands back the reason as text, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_refusal">
+  <Step lines="1">The function's name and the two things it is given.</Step>
+  <Step lines="2-4">Two actions are refused: `shift` and `cancel_event`. They are refused only for an Event's Review Event. Its `uid` is `event-` and the Event's ID, which [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id) reads; for any other Review Event that gives 0.</Step>
+  <Step lines="5-6">Anything else is allowed.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's Review Event could be shifted or cancelled from here, and then disagree with its Event. The check runs on the server, so it holds even against a form someone made up. `dev/checks.php` checks that an Event's Review Event refuses `shift` and `cancel_event`, that the Expo's still takes both, and that an Event's still takes `settings`, `move` and `cancel`.
+
+**Related.** Used by [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) and [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_event_link" hash="be8b349c01">
+<Summary>Makes the "Edit the Event" link for an Event's Review Event, or `''` for the Expo's, or when the Event is gone.</Summary>
+
+**When it runs.** In the list of Review Events, beside each Open button, in [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list). On a Review Event's screen, in [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event) and [`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert).
+
+**What goes in / what comes out.** The Review Event's row, and an optional <Term k="css">CSS</Term> class for the link, like `button`. It hands back the link as <Term k="html">HTML</Term>, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_event_link">
+  <Step lines="1-2">The Event's ID from the Review Event's `uid`, or 0.</Step>
+  <Step lines="3">The Event's editing address, from WordPress's `get_edit_post_link`, but only when the ID belongs to a <Term k="post">post</Term> that is still an Event (`ci_event`). `raw` asks for the plain address.</Step>
+  <Step lines="4-6">No address, no link.</Step>
+  <Step lines="7-8">The link, with the class when one was given. `esc_attr`, `esc_url` and `esc_html` <Term k="escape">escape</Term> each piece. Inside it, the Review Event's title is in a `screen-reader-text` span: hidden on screen, but read aloud by a <Term k="screen-reader">screen reader</Term>, so each "Edit the Event" says which Event.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would lose the quick way from a Review Event to the Event whose date, time and place it follows. The end-to-end test `35-review-events-on-events` checks that the list, the screen's note and its alert each link to the Event's editing screen.
+
+**Related.** Uses [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id). Called by the three screens named above.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_clock" hash="dddabb9f5a">
+<Summary>Writes a time of day in Chicago time, like "5:20 pm".</Summary>
+
+**When it runs.** Nothing calls it. No other code in the <Term k="repository">repository</Term> uses its name. The grid and the run-of-show write their times with `wp_date` themselves.
+
+**What goes in / what comes out.** A <Term k="timestamp">timestamp</Term>. It hands back the time as text.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_clock">
+  <Step lines="1-3">WordPress's `wp_date` writes the moment in the pattern `g:i a`: the hour without a leading zero, the minutes, then `am` or `pm`. [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz) gives the site's <Term k="time-zone">time zone</Term>, Chicago.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change, because nothing calls it.
+
+**Related.** [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid) and [`cic_rev_run_rows`](/codebase/careers-industry-core/inc/reviews/admin/run-of-show/#fn-cic_rev_run_rows) write times the same way.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_delta_text" hash="7b8a4fca37">
+<Summary>Says how far a time moved, in words: "30 minutes later", "1 day 2 hours earlier".</Summary>
+
+**When it runs.** When the Expo's Review Event has moved: in the alert on its screen ([`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert)), in the message after staff press Shift ([`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions)), and in the activity log line `cic_rev_shift` writes, in `reviews/lifecycle.php`.
+
+**What goes in / what comes out.** A number of seconds: above 0 for later, below 0 for earlier. It hands back the words.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_delta_text">
+  <Step lines="1-3">`abs` drops the minus sign, so the arithmetic works on the size of the move. `$bits` will hold the pieces of the answer.</Step>
+  <Step lines="4-8">Three pairs: the whole days (86,400 seconds each), the hours left over, and the minutes left over. `intdiv` divides and drops the remainder, and `%` gives the remainder.</Step>
+  <Step lines="9-12">Each amount above 0 becomes words, like `2 hours`. The `s` is left off when the amount is 1.</Step>
+  <Step lines="13-14">The pieces are joined with spaces, or `no time` when there are none, then ` earlier` or ` later` from the sign. So 90,000 seconds gives "1 day 1 hour later". Seconds below a whole minute are dropped: a move of 30 seconds gives "no time later".</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the alert, the Shift button and the message after a shift differently. No check tests it.
+
+**Related.** Called by [`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert), [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) and `cic_rev_shift`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_format_label" hash="2f943406d1">
+<Summary>Turns an Event Format into the words staff read: In person, Virtual or Hybrid.</Summary>
+
+**When it runs.** In the list of Review Events, on a Review Event's heading line, and beside the Event Format field of the settings form.
+
+**What goes in / what comes out.** The format, `in-person`, `virtual` or `hybrid`. It hands back the label. Anything else gives "In person".
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_format_label">
+  <Step lines="1-7">An array of the three formats and their labels, read straight away at `[ $format ]`. `??` gives "In person" when the format isn't in the array.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words staff see would change. What a format means is decided by `cic_rev_format` in `reviews/events.php`.
+
+**Related.** Called by [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event) and [`cic_rev_admin_settings`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_settings).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_status_label" hash="85173eed2b">
+<Summary>Turns a Reviewer's sign-up status into the words staff read, like "Waiting for approval".</Summary>
+
+**When it runs.** In the Reviewers table of a Review Event's screen, once for each Reviewer, in [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers).
+
+**What goes in / what comes out.** The status as the database keeps it: `pending`, `approved`, `declined` or `withdrawn`. It hands back the label.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_status_label">
+  <Step lines="1-8">The same pattern as [`cic_rev_format_label`](#fn-cic_rev_format_label): an array read at `[ $status ]`. A status that isn't in it is shown as it is, with its first letter made a capital by `ucfirst`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the status column differently. The end-to-end test `22-portfolio-reviews` looks for "Waiting", "Approved", "Declined" and "Withdrew" in the table, so run it after a change.
+
+**Related.** Called by [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_booked_count" hash="ec9766dbff">
+<Summary>Counts the booked Review Sessions at a Review Event: all of them, or only those still to come.</Summary>
+
+**When it runs.** In [`cic_rev_stats`](#fn-cic_rev_stats), for the list. In [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings), which won't change the Slot length or the gap while any are booked. And in [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), to say how many people a Shift or a Cancel emailed.
+
+**What goes in / what comes out.** The Review Event's ID, and `true` to count only the ones still to come. It hands back the count.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_booked_count">
+  <Step lines="1-3">`global $wpdb` brings in WordPress's link to the database. `$t` is the name of the Review Sessions table.</Step>
+  <Step lines="4">A comment telling the code checker that reading the plugin's own table directly is intended.</Step>
+  <Step lines="5-6">One <Term k="query">query</Term> in <Term k="sql">SQL</Term>: count the rows of this Review Event whose status is `booked`. The last part, `( %d = 0 OR slot_ts > %d )`, is true for every row when `$upcoming` is false, and only for rows that start after now when it is true. `$wpdb->prepare` puts the values in safely, and `(int)` makes the answer a whole number.</Step>
+</Walkthrough>
+
+**If you changed this.** The list's "booked" column, the rule on the Slot length and gap, and the numbers in the Shift and Cancel messages would all change together.
+
+**Related.** Used by [`cic_rev_stats`](#fn-cic_rev_stats), [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_reviewers_of" hash="d0951ddc62">
+<Summary>Reads every Reviewer of a Review Event, whatever their status, with the ones waiting for approval first.</Summary>
+
+**When it runs.** For the list's counts ([`cic_rev_stats`](#fn-cic_rev_stats)), the Reviewers table and the [Session Survey](/domain-words/#session-survey) answers on a Review Event's screen, the settings save and a Reviewer's save. Outside this file, `cic_rev_change_facts` in `reviews/change.php` uses it to gather the facts of a [Session Change](/domain-words/#session-change).
+
+**What goes in / what comes out.** The Review Event's ID. It hands back a list of rows, each an array of a Reviewer's columns: name, <Term k="email">email</Term>, status, mode, room and the rest.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_reviewers_of">
+  <Step lines="1-4">The database link, the Reviewers table, and the note for the code checker.</Step>
+  <Step lines="5-6">The query. `ORDER BY FIELD( status, 'pending', 'approved', 'declined', 'withdrawn' )` sorts by status in that order, so the ones waiting come first. Within a status, they are sorted by name. `ARRAY_A` asks for each row as an array with named keys.</Step>
+</Walkthrough>
+
+**If you changed this.** The order of the Reviewers table would change, and so would every count and check built on it, including the facts a Session Change reads. The end-to-end tests in `22-portfolio-reviews` read the table.
+
+**Related.** Called by [`cic_rev_stats`](#fn-cic_rev_stats), [`cic_rev_sync_modes`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_sync_modes), [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings), [`cic_rev_do_reviewer`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_reviewer), [`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey), [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers) and `cic_rev_change_facts`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sessions_of" hash="dc5b94ab9c">
+<Summary>Reads a Review Event's booked Review Sessions, soonest first.</Summary>
+
+**When it runs.** When the grid on a Review Event's screen is drawn ([`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid)), and for the run-of-show and the CSV.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back a list of rows: each Review Session's ID, its Reviewer, its student, its start (`slot_ts`), its note, when the student was checked in, and the rest.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sessions_of">
+  <Step lines="1-4">The database link, the Review Sessions table, and the note for the code checker.</Step>
+  <Step lines="5-6">Only rows whose status is `booked`: cancelled ones are left out. Sorted by start, then by ID, so two at the same moment keep the order they were booked in.</Step>
+</Walkthrough>
+
+**If you changed this.** The grid, the run-of-show and the CSV would all show the change.
+
+**Related.** Called by [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid), [`cic_rev_run_rows`](/codebase/careers-industry-core/inc/reviews/admin/run-of-show/#fn-cic_rev_run_rows) and the CSV download.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_stats" hash="3c54003057">
+<Summary>Counts what the lists show of one Review Event: Reviewers approved and waiting, Review Sessions booked, and Slots offered.</Summary>
+
+**When it runs.** Once for each upcoming Review Event in [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list). And on the All events list, in [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), for each Event with a Review Event, where [`cic_event_booking_cell`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_booking_cell) turns two of the numbers into "Booking: 3 Reviewers, 5 booked".
+
+**What goes in / what comes out.** The Review Event's row. It hands back four counts: `approved`, `pending`, `offered` and `booked`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_stats">
+  <Step lines="1-7">Three counts start at 0. `booked` comes at once from [`cic_rev_booked_count`](#fn-cic_rev_booked_count), counting every booked Review Session, past ones too.</Step>
+  <Step lines="8-15">A loop over the Reviewers. Each approved one adds 1 to `approved`, and adds the Slots they offer, their [Availability](/domain-words/#availability), to `offered`; `cic_rev_offered`, in `reviews/reviewers.php`, reads those. Each one waiting adds 1 to `pending`. Declined and withdrawn Reviewers count for nothing.</Step>
+  <Step lines="16-17">It hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** The Reviewers and Review Sessions columns of the list would change, and so would the Booking cell on All events. The end-to-end test `22-portfolio-reviews` checks the list shows "approved", and `35-review-events-on-events` reads the Booking cell.
+
+**Related.** Uses [`cic_rev_booked_count`](#fn-cic_rev_booked_count) and [`cic_rev_reviewers_of`](#fn-cic_rev_reviewers_of). Called by [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list) and [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_form" hash="f69314cd2b">
+<Summary>Prints the start of a form that sends one staff action: the form's opening tag and its hidden fields. The caller adds the button and closes the form.</Summary>
+
+**When it runs.** Each time a screen draws a staff button: Save settings, each Reviewer's Save, Approve, Decline and Reinstate, every grid button, Shift, and Cancel this Review Event.
+
+**What goes in / what comes out.** The action's name (`$do`, like `status`), the Review Event's ID, any more hidden fields, a question to confirm before sending (or `''`), and a CSS class (or `''`). It hands back nothing: it prints HTML.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_form">
+  <Step lines="1">The function's name and the five things it is given. The last three have defaults, so callers can leave them out.</Step>
+  <Step lines="2">The opening `<form>` tag. `method="post"` sends the fields hidden in the <Term k="request">request</Term>, not in the address. It sends them to the Review Event's own screen. With a question, `onsubmit` asks the <Term k="browser">browser</Term> to show it first, and sending stops if staff choose Cancel; `wp_json_encode` writes the question as text <Term k="javascript">JavaScript</Term> can read. `novalidate` tells the browser not to check the fields itself, so the server's checks and messages are the only ones.</Step>
+  <Step lines="3">A hidden nonce made for this action alone, named `cic_rev_` and the action, like `cic_rev_status`. A nonce made for one action won't pass as another's.</Step>
+  <Step lines="4">Two hidden fields: `cic_rev_do`, which action this is, and `ev`, which Review Event.</Step>
+  <Step lines="5-8">One hidden field for each extra value, like the Reviewer's `id`. Each is escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** Every staff button on these screens would change with it. A nonce named differently here than in [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) would make every action fail with "The link you followed has expired." The end-to-end tests in `22-portfolio-reviews`, under "Staff", press most of these buttons.
+
+**Related.** Uses [`cic_rev_admin_url`](#fn-cic_rev_admin_url). Its forms are received by [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions). The two Settings pages write their forms by hand instead, because they belong to no Review Event.
+</Function>

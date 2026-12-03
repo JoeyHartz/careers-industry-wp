@@ -1,0 +1,146 @@
+---
+title: "reviewers.php: a Reviewer's own sign-up"
+description: What a Reviewer sees of their own sign-up, how a sign-up made without an account becomes an account's, who may change a sign-up, and the Reviewer's own link.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: A Reviewer's own sign-up
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+After signing up, a [Reviewer](/domain-words/#reviewer) comes back to the [Review Event](/domain-words/#review-event)'s page to choose their times. They come back signed in, or by the link in their approval <Term k="email">email</Term>, which carries a <Term k="token">token</Term> when they have no account.
+
+This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) decides who may change a sign-up, builds what the Reviewer sees of it, makes their link, and gives the Review Event's name, time and place for the emails they get. It also hands a sign-up made without an account to an account with the same address, once that address is proven.
+
+## Where it fits
+
+- `careers-industry-core/inc/reviews/rest.php` has the <Term k="rest-api">REST API</Term> addresses for one sign-up, under `/wp-json/ci/v1/reviews/reviewer/<id>`: read it, change it, withdraw, copy it to other dates, and agree to the terms. Its permission check, `cic_rev_rest_can`, asks [`cic_rev_reviewer_can`](#fn-cic_rev_reviewer_can), and each answers with [`cic_rev_manage_view`](#fn-cic_rev_manage_view).
+- The emails in `notify.php` and `change.php` use [`cic_rev_manage_link`](#fn-cic_rev_manage_link) and [`cic_rev_event_mail`](#fn-cic_rev_event_mail).
+- `cic_rev_cancel` in `sessions.php` asks `cic_rev_reviewer_can` whether a Reviewer may cancel a [Review Session](/domain-words/#review-session).
+
+## Before reading this
+
+Read [who a Reviewer is](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/) first: this part uses its token checks. [Times and cards](/codebase/careers-industry-core/inc/reviews/reviewers/times/) explains [Slots](/domain-words/#slot) and [`cic_rev_card`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card).
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_mine" hash="c3d1508703">
+<Summary>Finds a signed-in person's own sign-up at a Review Event and gives what they see of it, or nothing when they haven't signed up there.</Summary>
+
+**When it runs.** When a signed-in person opens a Review Event's page: [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) puts it in the answer as `mine`. Also right after a signed-in person signs up, in the sign-up <Term k="form">form</Term>'s answer.
+
+**What goes in / what comes out.** The Review Event's ID and the person's account ID. It hands back the view from [`cic_rev_manage_view`](#fn-cic_rev_manage_view), or `null` (nothing).
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_mine">
+  <Step lines="1-5"><Term k="wordpress">WordPress</Term>'s `get_userdata` reads the account. No account means nothing to show.</Step>
+  <Step lines="6-9">[`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) looks for sign-ups at this Review Event with the account or its email address, and `[0] ?? null` takes the first or nothing. None means nothing to show.</Step>
+  <Step lines="10">[`cic_rev_claim`](#fn-cic_rev_claim) links a sign-up made with the same address to this account, if the address is proven to be theirs.</Step>
+  <Step lines="11-12">It hands back the view. The second <Term k="argument">argument</Term> says whether to add the times grid: only when the sign-up now belongs to this account. A sign-up found by an address that isn't proven yet shows as a card, without the controls to change it.</Step>
+</Walkthrough>
+
+**If you changed this.** What a signed-in Reviewer sees of their sign-up on the Review Event's page would change. Dropping the check on the second argument would show the controls to someone whose address isn't proven, and the addresses that change a sign-up would then refuse them.
+
+**Related.** Uses [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of), [`cic_rev_claim`](#fn-cic_rev_claim) and [`cic_rev_manage_view`](#fn-cic_rev_manage_view). Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and the sign-up form's address.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_claim" hash="ef8606dcd6">
+<Summary>Hands a sign-up made without an account to the account with the same email address, once that address is proven to be theirs. The private link stops working.</Summary>
+
+**When it runs.** Each time a signed-in person's sign-ups are looked at: in [`cic_rev_mine`](#fn-cic_rev_mine), [`cic_rev_reviewer_can`](#fn-cic_rev_reviewer_can) and [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing). There is no separate step for it: the sign-up becomes theirs the first time they come by.
+
+**What goes in / what comes out.** The sign-up's row, which the function changes in place (the `&` in `array &$r` means the caller's own copy is changed), and the account ID. It hands back true when it linked the sign-up, and false when not.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_claim">
+  <Step lines="1-3">It reads the account, if the ID is a real one.</Step>
+  <Step lines="4-6">Four reasons to do nothing: no account, the sign-up already belongs to one, the addresses differ (compared in lowercase), or `cic_email_verified` from `inc/accounts/manage.php` says the account's address isn't proven. An unproven address gains nothing, or anyone could make an account with a Reviewer's address and take over their sign-up.</Step>
+  <Step lines="7-19">It writes the account ID into the row and empties the token. The `WHERE` part names the row's ID and `user_id = 0`, so if two <Term k="request">requests</Term> try at once, only a row still without an account changes.</Step>
+  <Step lines="20-23">It changes the caller's copy of the row to match, and hands back true.</Step>
+</Walkthrough>
+
+From now on the account is the way in. An old approval email's link still opens the page, but its token no longer counts.
+
+**If you changed this.** Dropping the proof of the address would let a stranger take over a sign-up. Keeping the token would leave two ways into one sign-up, the account and a link sitting in an inbox. `dev/checks.php` checks that the token is emptied in the <Term k="database">database</Term> and in the caller's copy.
+
+**Related.** Uses `cic_email_verified` and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_mine`](#fn-cic_rev_mine), [`cic_rev_reviewer_can`](#fn-cic_rev_reviewer_can) and [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing). It is what makes [`cic_rev_token_live`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live) false.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_manage_view" hash="7da87093da">
+<Summary>Builds what a Reviewer sees of their own sign-up. With the times grid, it adds every Slot of the Review Event, which ones they offer and which are booked, their booked Review Sessions, and how many other dates they could copy to.</Summary>
+
+**When it runs.** Every answer about one sign-up from `rest.php` ends with it: reading the sign-up, saving it, withdrawing, copying to other dates and agreeing to the terms. [`cic_rev_mine`](#fn-cic_rev_mine) uses it on the Review Event's page.
+
+**What goes in / what comes out.** The sign-up's row, and whether to add the times grid (`$manage`, true when left out). It hands back an <Term k="array">array</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_manage_view">
+  <Step lines="1-6">It starts from the card everyone may see, from [`cic_rev_card`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card), and adds what only the Reviewer sees: their email address, their status and whether they are listed. In <Term k="php">PHP</Term>, `+` between two arrays adds the second's entries to the first.</Step>
+  <Step lines="7-10">It reads the Review Event. Without the grid, or without the Review Event, the view stops here.</Step>
+  <Step lines="11-14">It reads the Slots they offer with [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered), the booked ones with [`cic_rev_booked`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked), and the Chicago <Term k="time-zone">time zone</Term>.</Step>
+  <Step lines="15-21">The grid: one entry for each Slot of the Review Event, from [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots), with its <Term k="timestamp">timestamp</Term>, a label like `5:20 pm` written in Chicago time, and whether it is booked. The label is made here, on the <Term k="server">server</Term>, so a Reviewer in another time zone still sees the Review Event's own times.</Step>
+  <Step lines="22-27">More entries: the Slots they offer, the grid, how many other dates they could copy to ([`cic_rev_series_targets`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_series_targets)), the Review Event's ID, and their booked Review Sessions from `cic_rev_reviewer_sessions` in `sessions.php`.</Step>
+  <Step lines="28-31">For a sign-up without an account only, `terms`: whether they have agreed to the student information terms (`cic_rev_terms_ok`), and, until they have, the terms' text to show. A sign-up with an account gets `null` here, since an account's agreement is recorded with the account.</Step>
+  <Step lines="32-33">It hands back the whole view.</Step>
+</Walkthrough>
+
+**If you changed this.** The Reviewer's own panel on the Review Event's page reads this, so a change reaches it on the next load. It is sent only to the Reviewer, so it may hold their email address. Anything added here reaches anyone who holds the sign-up's link.
+
+**Related.** Uses [`cic_rev_card`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card), [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered), [`cic_rev_booked`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked), [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots), [`cic_rev_series_targets`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_series_targets), and `cic_rev_reviewer_sessions` and `cic_rev_terms_ok` from `sessions.php`. Called by [`cic_rev_mine`](#fn-cic_rev_mine) and `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_mail" hash="d8a17bc9fb">
+<Summary>Gives a Review Event's name, time, place and page address in the form the Reviewer emails show them.</Summary>
+
+**When it runs.** Whenever an email about a Review Event is queued: by [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) and the sign-up form's address in this file, by `cic_rev_change_mail` in `change.php`, and in `notify.php` by the alerts to staff, the Reviewer's schedule, and the email that tells students on the waitlist a time opened.
+
+**What goes in / what comes out.** The Review Event's row. It hands back four <Term k="string">strings</Term>: `event` (all of it on one line), `event_title`, `event_when` and `event_url`. Each fills the blank of the same name in an email's wording, like `{event_when}`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_mail">
+  <Step lines="1-2">The day, written like `Thu, Dec 3` in Chicago time, then a dot and the times from `cic_rev_time` in `events.php`, which gives `All day` for an all-day Review Event.</Step>
+  <Step lines="3-9">The four values. `event` adds the place after another dot only when there is one. `event_url` is the Review Event's page, from `cic_rev_url`: for an Event's Review Event, that is the Event's own page.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email to Reviewers and students that names the Review Event would read differently from the next one queued. Emails already sent stay as they were. Staff can change the wording around these values in Settings › Email, but not the values themselves.
+
+**Related.** Uses `cic_rev_time` and `cic_rev_url` from `events.php`, and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status), the sign-up form's address, `change.php` and `notify.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewer_can" hash="769a7515a5">
+<Summary>Says whether someone may see or change a sign-up: staff, the account it belongs to, or whoever holds its token while the token still works.</Summary>
+
+**When it runs.** Whenever someone asks to see or change a sign-up, staff included. `cic_rev_rest_can` in `rest.php` asks it for every request to `/wp-json/ci/v1/reviews/reviewer/<id>`. The terms address and the portfolio address in `rest.php` ask it with no account, so only the token counts. In this file, [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) and [`cic_rev_session_can`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_session_can) ask it, and `cic_rev_cancel` in `sessions.php` asks it when a Reviewer cancels a Review Session.
+
+**What goes in / what comes out.** The sign-up's ID, the signed-in account's ID (0 for none) and the token sent (empty for none). It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewer_can">
+  <Step lines="1-5">It reads the sign-up with [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer). No sign-up, no.</Step>
+  <Step lines="6-8">With an account, three ways to yes. The account is staff (`user_can( $uid, 'manage_options' )`, the right to change the site's settings). The sign-up belongs to it. Or [`cic_rev_claim`](#fn-cic_rev_claim) links it to the account now.</Step>
+  <Step lines="9-11">Otherwise only the token can say yes. The Review Event must exist, the token must be the sign-up's own ([`cic_rev_token_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ok)), and it must still work ([`cic_rev_token_live`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live), up to [`cic_rev_token_ends`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ends)).</Step>
+</Walkthrough>
+
+**If you changed this.** This is the guard on every Reviewer's sign-up. A looser rule lets someone else change a Reviewer's times, withdraw them, or open a student's portfolio. A stricter one locks Reviewers out of their own sign-up. `dev/checks.php` checks that the token path asks `cic_rev_token_live` with the Review Event's end, and the end-to-end <Term k="test">test</Term> `22-portfolio-reviews` checks that a declined Reviewer's link stops working.
+
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_claim`](#fn-cic_rev_claim), [`cic_rev_token_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ok), [`cic_rev_token_live`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live) and [`cic_rev_token_ends`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ends). Called by the functions above.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_manage_link" hash="37c9e77d9f">
+<Summary>Makes a Reviewer's own link to choose their times: the Review Event's page, with the sign-up's ID and token added for a Reviewer without an account.</Summary>
+
+**When it runs.** When an email to a Reviewer needs their link: the approval email from [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status), and in `notify.php` several emails to Reviewers: the booking email (as the portfolio link, when the student shared no web address of their own or the Reviewer may not see the student yet), the Reviewer's schedule, and the note that cancellation and [Session Survey](/domain-words/#session-survey) emails carry for a Reviewer who hasn't agreed to the terms yet.
+
+**What goes in / what comes out.** The sign-up's row and the Review Event's row. It hands back a <Term k="url">web address</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_manage_link">
+  <Step lines="1-2">The Review Event's page, from `cic_rev_url` in `events.php`.</Step>
+  <Step lines="3-10">A sign-up with no token (one with an account) gets the page as it is: they sign in to manage it. Otherwise WordPress's `add_query_arg` adds `?r=` and the sign-up's ID, and `&t=` and the token. The page's <Term k="javascript">JavaScript</Term>, in [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/), reads them and sends them with each request.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email with a Reviewer's link would carry the new form from the next one sent. Links already in inboxes keep the old form, so the page must still understand it. `dev/checks.php` checks that the booking email to a Reviewer who hasn't agreed to the terms carries this link. The end-to-end tests' helper, `tests/e2e/mu-plugins/ci-e2e.php`, makes a Reviewer's link with this function, as their emails carry it.
+
+**Related.** Uses `cic_rev_url` from `events.php`. Called by [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) and `notify.php`.
+</Function>

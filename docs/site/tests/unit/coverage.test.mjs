@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkCoverage, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
+import { checkCoverage, checkExtras, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
 import { stampText } from '../../scripts/stamp.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -123,6 +123,73 @@ describe('formatProblems order and the step summary', () => {
   });
 });
 
+describe('facts and code notes (warnings only)', () => {
+  // alpha is documented and has facts; beta is documented without; gamma is not documented at all
+  const pages = [page('codebase/one.mdx', 'a/one.php', [fn('a/one.php', 'alpha', 'aaaaaaaaaa'), fn('a/one.php', 'beta', 'bbbbbbbbbb')], ['a/*.png'])];
+  const extras = {
+    facts: new Map([['a/one.php#alpha', {}]]),
+    orphanFacts: ['a/one.php#gone'],
+    orphanNotes: [{ id: 'old-note', unit: 'a/two.php#removed' }],
+    staleNotes: [{ id: 'moved-note', unit: 'a/one.php#alpha', was: '0000000000', now: 'aaaaaaaaaa' }],
+  };
+  const base = checkCoverage(index, pages);
+  const r = { ...base, ...checkExtras(base, extras) };
+
+  it('a documented function with no facts entry is no-facts; an undocumented one is only missing', () => {
+    expect(r.noFacts).toEqual(['a/one.php#beta']);
+  });
+
+  it('prints stale notes and orphans before missing, and no-facts last, always as warnings', () => {
+    for (const strict of [false, true]) {
+      const lines = formatProblems(r, strict);
+      expect(lines.slice(0, 3)).toEqual([
+        '::warning::stale-note moved-note: a/one.php#alpha changed since the note was written (was 0000000000, now aaaaaaaaaa)',
+        '::warning::orphan-note old-note: a/two.php#removed no longer exists',
+        '::warning::orphan-facts a/one.php#gone no longer exists (src/data/facts/a/one.php.json)',
+      ]);
+      expect(lines.at(-1)).toBe('::warning::no-facts a/one.php#beta');
+    }
+  });
+
+  it('does not change the percentage', () => {
+    expect(r.percent).toBe(base.percent);
+  });
+
+  it('formatSummary counts them and lists the stale notes and orphans', () => {
+    const md = formatSummary(r, false);
+    expect(md).toContain('| No facts | 1 |');
+    expect(md).toContain('| Stale note | 1 |');
+    expect(md).toContain('| Orphan note | 1 |');
+    expect(md).toContain('| Orphan facts | 1 |');
+    expect(md).toContain('- stale-note moved-note: a/one.php#alpha changed since the note was written');
+    expect(md).toContain('- orphan-facts a/one.php#gone no longer exists');
+  });
+
+  it('the CLI reports them, writes their counts to coverage.json, and strict does not fail on them alone', () => {
+    const full = {
+      'one.mdx': '---\nsource: a/one.php\ncovers: ["a/*.png"]\n---\n<Function file="a/one.php" name="alpha" hash="aaaaaaaaaa">\n</Function>\n<Function file="a/one.php" name="beta" hash="bbbbbbbbbb">\n</Function>\n',
+      'two.mdx': '---\nsource: a/two.php\n---\n<Function file="a/two.php" name="gamma" hash="cccccccccc">\n</Function>\n',
+    };
+    const res = cliRun(true, [], full, undefined, {
+      'src/data/facts/a/one.php.json': JSON.stringify({ alpha: {}, gamma: {} }),
+      'src/data/code-notes.json': JSON.stringify([{ id: 'n1', unit: 'a/one.php#alpha', hash: '0000000000', kind: 'bug', status: 'open', summary: 'S.', found: 'test' }]),
+    });
+    expect(res.code).toBe(0);
+    expect(res.out).toContain('::warning::stale-note n1');
+    expect(res.out).toContain('::warning::orphan-facts a/one.php#gamma');
+    expect(res.out).toContain('::warning::no-facts a/one.php#beta');
+    const json = JSON.parse(readFileSync(resolve(res.dir, 'src/generated/coverage.json'), 'utf8'));
+    expect(json.percent).toBe(100);
+    expect(json.facts).toEqual({ noFacts: 2, staleNotes: 1, orphanNotes: 0, orphanFacts: 1 });
+  });
+
+  it('the CLI fails on a facts schema error, naming the file, function and field', () => {
+    const res = cliRun(false, [], {}, undefined, { 'src/data/facts/a/one.php.json': JSON.stringify({ alpha: { reads: [{ kind: 'db', name: 'x' }] } }) });
+    expect(res.code).toBe(1);
+    expect(res.err).toContain('src/data/facts/a/one.php.json: alpha: reads[0].kind');
+  });
+});
+
 describe('parsePage', () => {
   it('ignores fenced and inline code and MDX comments, and reads frontmatter', () => {
     const p = parsePage('codebase/page.mdx', fixture);
@@ -131,8 +198,12 @@ describe('parsePage', () => {
   });
 });
 
-const cliRun = (strict, extra = [], pages = {}, summary) => {
+const cliRun = (strict, extra = [], pages = {}, summary, files = {}) => {
     const dir = mkdtempSync(resolve(tmpdir(), 'cov-'));
+    for (const [n, t] of Object.entries(files)) {
+      mkdirSync(dirname(resolve(dir, n)), { recursive: true });
+      writeFileSync(resolve(dir, n), t);
+    }
     mkdirSync(resolve(dir, 'src/generated'), { recursive: true });
     mkdirSync(resolve(dir, 'src/content/docs/codebase'), { recursive: true });
     writeFileSync(resolve(dir, 'src/generated/source-index.json'), JSON.stringify(index));

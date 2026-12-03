@@ -44,3 +44,21 @@ Settled in conversation on 2026-12-03. Terms of the site itself: [`CONTEXT.md`](
 18. **Pilot** by hand: the site frame, deploy and Access instructions, excerpt-from-source, the coverage check, the glossary, all of Foundations, and **Events** end to end (its tour and the reference pages for `careers-industry-core/inc/events.php`, `careers-industry-core/inc/events/`, `careers-industry/inc/event-page.php`, `careers-industry/assets/js/sections/events.js` and `event-pages.js`).
 19. The owner reviews the pilot; template and voice are adjusted.
 20. The rest is produced in batches by a multi-agent workflow (one agent drafts each page, a second checks every claim against the code), with the owner's go-ahead before each batch.
+
+## Useful to agents (added after the pilot)
+
+Settled in conversation on 2026-12-03, after the pilot and batch 1 (Reviews).
+
+21. The agents meant are **coding agents working in this repository**. As a cheap extra, the site also serves `llms.txt` and plain Markdown copies for agents that get past Access.
+22. Every `<Function>` entry has a **facts block** that the build validates. It records:
+    - what triggers the function (hooks, filters, REST routes, cron, admin actions, page loads, JS events, direct callers);
+    - what it calls;
+    - what it reads and writes (database tables, options, user and post meta, transients, files, request data, the DOM);
+    - what it sends (emails, HTTP requests, redirects, responses);
+    - what it assumes is always true.
+
+    "Called by" is worked out from everyone's "calls" and is never written by hand. Readers see the block as a short "At a glance" box. A fact that names a function that doesn't exist fails the build.
+23. An **agent reference** is generated from the pages and the facts: one compact Markdown file per documented source file (summaries, facts and notes, with none of the teaching prose), plus indexes of callers, hooks, tables and options. It is committed under `docs/agents/`, and CI fails if it is out of date. A root `AGENTS.md`, which a `CLAUDE.md` imports, points agents to it, to `CONTEXT.md` and to `docs/developing.md`, and says that coverage is still partial.
+24. **Code notes.** Possible bugs, comments or text that disagree with the code, dead code and similar findings live in one list, `src/data/code-notes.json`. Each note is tied to a function and the hash of its code at the time, and has a status: open, intended or fixed. It shows as "Known quirk" on the function's page and is included in the agent reference. Coverage reports a note whose function has changed or no longer exists.
+25. Order: the infrastructure first, then the facts and notes are backfilled for Events and Reviews, then Expo. Every later batch writes facts and notes as it goes, and its checker verifies them.
+26. Feature tours (Learn part 5) may run to about 2,500 words. Other lessons keep 800–1,500.

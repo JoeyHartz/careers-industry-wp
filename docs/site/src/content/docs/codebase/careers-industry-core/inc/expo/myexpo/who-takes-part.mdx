@@ -1,0 +1,181 @@
+---
+title: Who takes part
+description: The first part of myexpo.php. Who takes part in an Expo, and in what roles, worked out once per person and Expo in a request.
+source: careers-industry-core/inc/expo/myexpo.php
+sidebar:
+  label: Who takes part
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/). Only people taking part in an [Expo](/domain-words/#expo) see the times and rooms of its [Program](/domain-words/#program) and have a [My Expo](/domain-words/#my-expo). These <Term k="function">functions</Term> decide who they are, and in which roles:
+
+- an [Expo Attendee](/domain-words/#expo-attendee) who is attending,
+- a [Member](/domain-words/#member) of an organization whose [Table Registration](/domain-words/#table-registration) is pending, confirmed or awaiting a withdrawal,
+- a presenter, or a [Panelist](/domain-words/#panelist) or moderator who accepted,
+- an approved [Reviewer](/domain-words/#reviewer) at the Expo's [Review Event](/domain-words/#review-event),
+- or staff.
+
+A [Representative](/domain-words/#representative) takes part through their own link instead, and [`cic_expo_rep_who`](#fn-cic_expo_rep_who) describes them the same way.
+
+## Where it fits
+
+- [`cic_expo_who`](#fn-cic_expo_who) puts the answers together, and keeps them for the rest of the <Term k="request">request</Term>. The day in [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for) is built from what it hands back.
+- `GET /ci/v1/expo/me` in `rest.php` reads it to tell the page whether the person takes part, presents or reviews. `cic_expo_rest_taking_part` in `rest.php` asks [`cic_expo_taking_part`](#fn-cic_expo_taking_part) before it answers My Expo, its <Term k="calendar-file">calendar file</Term> or the Program's times.
+- `cic_expo_entry_visible` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) decides which [Schedule Entries](/domain-words/#schedule-entry) a person sees from the `viewer` part of the answer.
+- The [Expo Survey](/domain-words/#expo-survey) in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) uses [`cic_expo_verified_email`](#fn-cic_expo_verified_email) and [`cic_expo_roles`](#fn-cic_expo_roles) to find what each person presented.
+
+## Before reading this
+
+Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_verified_email" hash="667d23683d">
+<Summary>Gives an account's email address in the form the Program's people are stored in, but only when the site trusts that the person owns it. Otherwise `''`.</Summary>
+
+**When it runs.** In [`cic_expo_who`](#fn-cic_expo_who) and [`cic_expo_my_invitations`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_invitations), before matching a person to rows that carry only an email. In `survey.php`, by [`cic_expo_survey_chosen`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_chosen) and [`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings).
+
+**What goes in / what comes out.** The account's ID. It hands back the email address as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_verified_email">
+  <Step lines="1-2">The account, or `null` for 0, which means "nothing" in <Term k="php">PHP</Term>.</Step>
+  <Step lines="3-4">Three things must hold: an account, a real email address (WordPress's `is_email`), and `cic_email_verified`, in `careers-industry-core/inc/accounts/manage.php`, says it is confirmed. A partner's or alum's account counts only once they used the link sent to it; any other account always counts. Then `cic_expo_person_email`, in `rules.php`, trims it, makes it lowercase and cuts it to 190 characters, as the Program's people <Term k="table">table</Term> stores it.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the check, anyone could sign up with a presenter's email, before confirming it, and see the presenter's day. The Panel invitations on My Expo and the Expo Survey's presenter questions use the same match.
+
+**Related.** Uses `cic_email_verified` and `cic_expo_person_email`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_member_reg" hash="d05279af91">
+<Summary>Finds the Table Registration that makes this person an Exhibitor member: they are an active partner of an organization whose registration is pending, confirmed or awaiting a withdrawal. `null` otherwise.</Summary>
+
+**When it runs.** Only in [`cic_expo_who`](#fn-cic_expo_who).
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back the registration, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_member_reg">
+  <Step lines="1-2">The person's organization, from `cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`, or 0 when signed out.</Step>
+  <Step lines="3-5">[`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) must say `''` or `closed`: an approved partner with an organization. Anyone else gets `null`.</Step>
+  <Step lines="6-8">The organization's registration, from [`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org). Its status must be in `CIC_EXPO_MEMBER_STATUSES`: `pending`, `confirmed` or `withdraw_req`.</Step>
+</Walkthrough>
+
+**If you changed this.** Members of an organization would gain or lose My Expo. Because `pending` counts, a Member whose registration staff haven't confirmed yet takes part and sees the entries meant for [Exhibitors](/domain-words/#exhibitor), though their table shows only once it is confirmed. [`cic_expo_is_exhibitor`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_is_exhibitor) is stricter: only `confirmed`. `cic_expo_people` in `day.php` counts Members with the same list of statuses.
+
+**Related.** Uses `cic_user_org`, [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) and [`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org). Called by [`cic_expo_who`](#fn-cic_expo_who).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_roles" hash="518484c906">
+<Summary>Lists a person's roles on an Expo's published Program Items: for each item, presenter, panelist or moderator. Panelists and moderators count only once they accepted.</Summary>
+
+**When it runs.** In [`cic_expo_who`](#fn-cic_expo_who) for a signed-in person, in [`cic_expo_rep_who`](#fn-cic_expo_rep_who) for a Representative, and in `survey.php`, by [`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings).
+
+**What goes in / what comes out.** The Expo's ID, the account's ID (0 for none) and an email (`''` for none). It hands back an <Term k="array">array</Term>: each item's ID with the role, like `[ 14 => 'presenter' ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_roles">
+  <Step lines="1-5">With neither an account nor an email, there is nothing to match.</Step>
+  <Step lines="6-9">One <Term k="sql">SQL</Term> <Term k="query">query</Term> joins the people table to the items table. It keeps rows of this Expo's `published` items where the role is `presenter`, or `panelist` or `moderator` with the status `accepted`. Of those, it keeps this person's: a row with their account, or a row with their email if that row has no account or has theirs.</Step>
+  <Step lines="10-18">`prepare` puts the six values into the `%d` and `%s` places safely, and the rows come back as arrays.</Step>
+  <Step lines="19-24">A <Term k="loop">loop</Term> keeps each item's first role, by the people rows' order.</Step>
+</Walkthrough>
+
+**If you changed this.** Presenters and accepted Panelists would see their items on My Expo, and take part, differently. A row tied to another account never matches by email, so a person can't claim someone else's place with a shared address. The callers pass only a verified email, or a Representative's own.
+
+**Related.** Called by [`cic_expo_who`](#fn-cic_expo_who), [`cic_expo_rep_who`](#fn-cic_expo_rep_who) and [`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings). The people are added and answer their invitations in [`program.php`](/codebase/careers-industry-core/inc/expo/program/people/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_is_reviewer" hash="9cb749cd7d">
+<Summary>Says whether this person is an approved Reviewer at the Expo's Review Event, by their account, or by a verified email on a row with no account.</Summary>
+
+**When it runs.** Only in [`cic_expo_who`](#fn-cic_expo_who).
+
+**What goes in / what comes out.** The Expo's ID, the account's ID and the verified email. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_is_reviewer">
+  <Step lines="1-6">The Expo's Review Event, from [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review), but only for a signed-in person. With no account, or no Review Event, the answer is `false`.</Step>
+  <Step lines="7-9">The Reviewers table's name, from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). One query looks for an `approved` row at this Review Event with this account, or with this email and no account. Any row found means `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Approved Reviewers take part, and see the Review Event's entry and the entries meant for Reviewers. It doesn't look at whether the Review Event was cancelled.
+
+**Related.** Uses [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review) and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_expo_who`](#fn-cic_expo_who).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_who" hash="c9ab4686c9">
+<Summary>Works out everything My Expo needs to know about one signed-in person at one Expo, and keeps the answer for the rest of the request.</Summary>
+
+**When it runs.** In `GET /ci/v1/expo/me` in `rest.php`, which tells the page whether the person takes part, presents or reviews. Through [`cic_expo_taking_part`](#fn-cic_expo_taking_part), before My Expo, its calendar file and the Program's times. Through [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my), which builds the day. `dev/checks.php` runs it with made-up answers.
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back an array: `uid`; `attending` (an Expo Attendee now); `reg` (their organization's registration, when they are an Exhibitor member); `roles` (from [`cic_expo_roles`](#fn-cic_expo_roles)); and `viewer`, five yes-or-no answers: `staff`, `taking_part`, `exhibitor_member`, `presenter` and `reviewer`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_who">
+  <Step lines="1-4">If this request already worked it out for this Expo and this person, the kept answer goes straight back. `$GLOBALS['cic_expo_memo']` is a <Term k="variable">variable</Term> every function can reach, used as a notebook for one request.</Step>
+  <Step lines="5-9">The verified email, the Expo Attendee row (from [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee)), the organization's registration and the roles. Signed out, most of these are skipped.</Step>
+  <Step lines="10-15">Four of the `viewer` answers. Staff are accounts that may manage the site (`manage_options`).</Step>
+  <Step lines="16">`$on`: they have an Expo Attendee row with the status `attending`. A cancelled sign-up doesn't count.</Step>
+  <Step lines="17-19">`taking_part`: any one of staff, attending, Exhibitor member, presenter or Reviewer. `||` means "or".</Step>
+  <Step lines="20-29">The answer is written in the notebook, keyed by Expo and person, and handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees the Program's times, who has a My Expo, and which Schedule Entries each person sees would all change together. The kept answer can go out of date within one request: `cic_expo_memo_reset`, in `expos.php`, wipes the notebook whenever anything calls `cic_expo_front_bust` and whenever the Expo's <Term k="lock">lock</Term> is taken, so an answer is worked out again after a change. `dev/checks.php` checks that a second ask for the same person and Expo is remembered, that another person or another Expo is worked out on its own, and that a change forgets it. The end-to-end test `29-expo-day` checks that a student not signed up has no My Expo, and that a presenter takes part.
+
+**Related.** Uses [`cic_expo_verified_email`](#fn-cic_expo_verified_email), [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_member_reg`](#fn-cic_expo_member_reg), [`cic_expo_roles`](#fn-cic_expo_roles) and [`cic_expo_is_reviewer`](#fn-cic_expo_is_reviewer). Called by [`cic_expo_viewer`](#fn-cic_expo_viewer), [`cic_expo_taking_part`](#fn-cic_expo_taking_part) and [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_viewer" hash="e9f39d277a">
+<Summary>Hands back the `viewer` part of [`cic_expo_who`](#fn-cic_expo_who): the five yes-or-no answers that decide which Schedule Entries a person sees.</Summary>
+
+**When it runs.** Nothing in the repository calls it. Its callers use [`cic_expo_who`](#fn-cic_expo_who) directly.
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back `staff`, `taking_part`, `exhibitor_member`, `presenter` and `reviewer`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_viewer">
+  <Step lines="1-3">It asks [`cic_expo_who`](#fn-cic_expo_who) and picks out `viewer`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change today, since nothing calls it.
+
+**Related.** Uses [`cic_expo_who`](#fn-cic_expo_who).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_taking_part" hash="d61b82cb32">
+<Summary>Says whether this person takes part in the Expo. Staff always do.</Summary>
+
+**When it runs.** In `cic_expo_rest_taking_part` in `rest.php`, before it answers `GET /ci/v1/expo/my`, `GET /ci/v1/expo/my.ics` and `GET /ci/v1/expo/program-times`. Anyone else gets the <Term k="status-code">status code</Term> 403: "My Expo is for people taking part in the Expo: sign up to attend, or register your organization’s table."
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_taking_part">
+  <Step lines="1-3">It asks [`cic_expo_who`](#fn-cic_expo_who) and picks out `taking_part`.</Step>
+</Walkthrough>
+
+**If you changed this.** Who may see the Program's times and their own day. The end-to-end test `29-expo-day` checks that only people taking part see the Program's times, and that someone not taking part can't download the day.
+
+**Related.** Uses [`cic_expo_who`](#fn-cic_expo_who).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_rep_who" hash="fb41650044">
+<Summary>Describes a Representative, seen through their link, the way [`cic_expo_who`](#fn-cic_expo_who) describes a signed-in person: an Exhibitor member taking part, with any Panels they accepted and anything they present.</Summary>
+
+**When it runs.** When a Representative opens their link: [`cic_expo_rep_front`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_front) in `reps.php` builds their read-only My Expo from it. And the day before the Expo, [`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for) in `day.php` builds their calendar file from it.
+
+**What goes in / what comes out.** The Representative's row, their Table Registration and the Expo. It hands back the same shape as `cic_expo_who`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_rep_who">
+  <Step lines="1-2">Their roles, matched by their account if they have one, and by their own email, made lowercase as the people table stores it.</Step>
+  <Step lines="3-7">No account ID (so no choices and no Review Session), not attending, and their organization's registration.</Step>
+  <Step lines="8-16">Not staff, taking part, an Exhibitor member, a presenter when they have roles, and not a Reviewer.</Step>
+</Walkthrough>
+
+**If you changed this.** A Representative's link would show a different day. Holding the link is enough to take part: the caller has already matched its <Term k="token">token</Term>. The end-to-end test `29-expo-day` checks that a Representative's link sees the Exhibitors' entries and the table, and shows their day read-only.
+
+**Related.** Uses [`cic_expo_roles`](#fn-cic_expo_roles). Its answer goes to [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for).
+</Function>

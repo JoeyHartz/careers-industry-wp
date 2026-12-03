@@ -1,0 +1,67 @@
+---
+title: "notify.php: the Event Zoom Link and the waitlist"
+description: The last part of notify.php. Saving a Review Event's Event Zoom Link, which emails everyone with a Zoom review the new link, and the email to students on a waitlist when a time opens.
+source: careers-industry-core/inc/reviews/notify.php
+sidebar:
+  label: Zoom link and waitlist
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A virtual or hybrid [Review Event](/domain-words/#review-event) has one Zoom meeting, its [Event Zoom Link](/domain-words/#event-zoom-link). Staff make the meeting in Zoom and paste its link into the Review Event's settings: the site has no connection to Zoom itself. When the link changes, everyone with a Zoom review still to come needs the new one. This part of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) saves the link and sets off those <Term k="email">emails</Term>.
+
+The <Term k="file">file</Term> ends with the email to students on a waitlist. When a full Review Event has a time free again, the students waiting for one hear about it.
+
+## Where it fits
+
+- [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) in `admin.php`, behind the Save button on a Review Event's settings, calls [`cic_rev_zoom_set`](#fn-cic_rev_zoom_set) after it saves the rest.
+- [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change), in `change.php`, carries out the change: it saves the link and plans one `rev_link_changed` email for each student's Zoom review still to come, and one for each [Reviewer](/domain-words/#reviewer) with any, each with updated invites.
+- [`cic_rev_slot_opened`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened) in `sessions.php` decides who on the waitlist to tell, and fires the <Term k="action">action</Term> this part listens for.
+
+## Before reading this
+
+Read [About this file](/codebase/careers-industry-core/inc/reviews/notify/) and [The emails](/codebase/careers-industry-core/inc/reviews/notify/emails/).
+
+## What runs at the waitlist hook
+
+The last <Term k="code">code</Term> in the file is not a named <Term k="function">function</Term>. It is an <Term k="anonymous-function">anonymous function</Term> that joins <Term k="wordpress">WordPress</Term> at the <Term k="plugin">plugin</Term>'s own action `cic_rev_notify_wait`, so it has no entry of its own below.
+
+[`cic_rev_slot_opened`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened) in `sessions.php` fires that action when a time may have opened: after a cancellation or a withdrawal, when a Reviewer adds times, or when staff approve a Reviewer. It checks first that booking is open and at least one time is free. It picks the students on the waitlist who haven't been told in the last hour and haven't booked as many reviews as they may, and marks them told. Then it fires the action with the Review Event's ID and those students' account IDs. The `10, 2` at the end of the `add_action` call are the usual priority, and the number of <Term k="argument">arguments</Term> the function takes: two.
+
+The function:
+
+- Reads the Review Event with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event). It stops if there is none, or if the emails part of the plugin isn't loaded.
+- Gets the Review Event's name and time as emails show them, from [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail).
+- For each student, reads their account with `get_userdata` and skips any that is gone.
+- Queues `rev_slot_open` to the student's address, with their first name, the Review Event's title and time, and a link to its page with `#book` on the end, which jumps to the times.
+
+Two things here differ from the rest of the file. The first name comes from `strtok( $u->display_name, ' ' )` directly rather than [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first), so an empty name gives the greeting `Hi ,` with no name, instead of `Hi there`. And it doesn't check the address with `is_email` first, as the reminders do.
+
+The end-to-end <Term k="test">test</Term> `22-portfolio-reviews` checks the waitlist emails.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_zoom_set" hash="4f615101af">
+<Summary>Saves a Review Event's Event Zoom Link. When it is a new link, everyone with a Zoom review still to come is emailed it, with an updated invite. Clearing the link tells nobody.</Summary>
+
+**When it runs.** Each time a save of a Review Event's settings goes through: [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) in `admin.php` calls it near the end, after it has saved the other settings and moved any Reviewers, whether or not the link changed. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, calls it too, to set a link in a test.
+
+**What goes in / what comes out.** The Review Event's ID and the link as staff typed it. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_zoom_set">
+  <Step lines="1-2">The two arguments. `trim` cuts spaces off both ends of the link.</Step>
+  <Step lines="3-6">An empty link stays empty: staff are taking it away. Any other link goes through WordPress's `esc_url_raw`, allowing only `https`. If that leaves nothing, the link was not a safe <Term k="url">web address</Term>, and the function stops without saving. `cic_rev_do_settings` refuses such a link with a message before it gets here, so staff see why.</Step>
+  <Step lines="7-14">It hands the link to [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) as the [Session Change](/domain-words/#session-change) `zoom_changed`. Inside the Review Event's <Term k="lock">lock</Term>, `change.php` compares it with the saved link. The same link changes nothing. A different one is saved. If it isn't empty, each Zoom review still to come gets its `seq` raised by one, and the student and the Reviewer get `rev_link_changed` with an updated invite. Each Reviewer gets one email covering all their reviews. The function doesn't look at what `cic_rev_change` hands back. If the Review Event is busy and the change can't run, the link isn't saved, and nothing here says so.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff save the link on the settings screen, so a change here decides what reaches students' and Reviewers' inboxes and calendars when they do. Letting `http` links through would put an unencrypted link in everyone's email. Calling `cic_rev_change` before the check would save links the check is meant to stop. Because the answer of `cic_rev_change` is ignored, staff see Saved even when a busy Review Event kept the old link; handing that answer back would let the settings screen say so.
+
+**Related.** Calls [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `change.php`, which uses [`cic_rev_where`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_where) and [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) for the new place and invites. Called by [`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings) in `admin.php`.
+</Function>

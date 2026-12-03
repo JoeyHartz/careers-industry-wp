@@ -1,0 +1,312 @@
+---
+title: Exhibitors, status and sign-up
+description: The fourth part of expo-live.js. The Exhibitors' cards with their filter, helpers shared by the later features, the one-line Expo status, and the sign-up for students, faculty and alumni.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Exhibitors, status and sign-up
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws three features and holds the helpers the later ones share:
+
+- **Exhibitors** (`expo.exhibitors`): a card for each [Exhibitor](/domain-words/#exhibitor), with its logo, website, what it is looking for and the programs it recruits from, and buttons to filter by program. An Exhibitor's own Members and staff also see each organization's table number.
+- **Helpers for the later features**: an empty box to fill later, a bold line, a row of buttons, a day in words, and the buttons Sign up to attend, Contact us and Book a portfolio review.
+- **Expo status** (`expo.status`): one line saying where the person stands, like "You're signed up" or "Your table is confirmed", and at most two buttons for their next step.
+- **Expo sign-up** (`expo.signup`): students, faculty and alumni sign up to attend, becoming [Expo Attendees](/domain-words/#expo-attendee), or cancel.
+
+## Where it fits
+
+- `site.js` draws each feature when the page opens. [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills their boxes again (`.expo-ex-box`, `.expo-st-box`, `.expo-su-box`) when an answer arrives or something changes.
+- The Exhibitors come with the page, in `CI.expo.exhibitors`, from the plugin's `cic_expo_exhibitors`: only Partner Organizations with a confirmed [Table Registration](/domain-words/#table-registration). Table numbers come only from `GET /expo/me`, and only for staff and Exhibitors (`tables_visible`).
+- Signing up and cancelling are handled by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/): it sends `POST` or `DELETE` to `/expo/attend`. Filter buttons and the status's Register button are handled there too.
+
+## Before reading this
+
+Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) first. `GET /expo/me` gives two separate answers used here: `attend`, whether the person may sign up to attend (`''`) and if not why (`closed`, `inactive`, `over`…), and `can`, whether they may register a table.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="exInner" hash="64513e9ebb">
+<Summary>Draws the Exhibitors: a filter by program, then a card for each organization, with its table number for those allowed to see it.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.exhibitors` section, and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-ex-box`, for example after a filter button is pressed.
+
+**What goes in / what comes out.** Nothing goes in. It reads the Exhibitors, `X.filter` (the program chosen), and the table numbers from `/expo/me`. It hands back the <Term k="html">HTML</Term>, or `''` when there are none or the Expo is past.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="exInner">
+  <Step lines="1-3">The list of Exhibitors. Nothing when it is empty or the Expo is past.</Step>
+  <Step lines="4">The table numbers, an <Term k="object">object</Term> from organization name to table, but only when `/expo/me` says this person may see them. Everyone else gets an empty one.</Step>
+  <Step lines="5">`have`: only the programs at least one Exhibitor recruits from. The Exhibitors carry each program's name, so it compares names (`x[1]`), not keys.</Step>
+  <Step lines="6-9">When there are any, a group of filter buttons: All, then one per program. `aria-pressed` tells a <Term k="screen-reader">screen reader</Term> which is chosen. Each button's `data-v` holds the program's name, escaped.</Step>
+  <Step lines="10">`shown`: every Exhibitor, or only those with the chosen program.</Step>
+  <Step lines="11-12">The cards' grid, one card each. The logo and website are kept only when they are web addresses ([`webUrl`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-webUrl)). `hasOwnProperty` looks up the organization's table, without being fooled by a name like `constructor` that every object already has.</Step>
+  <Step lines="13">The logo, or the organization's [`initials`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-initials) in a square.</Step>
+  <Step lines="14-15">The name, escaped, and "Table 12" when there is a number.</Step>
+  <Step lines="16">The website, opening in a new tab, shown by its [`host`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-host).</Step>
+  <Step lines="17-18">"Looking for:", and a tag per program from [`discLabel`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-discLabel).</Step>
+  <Step lines="19-20">The cards joined, the grid closed, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** What every visitor sees of the Exhibitors would change. The list is kept on the server in the <Term k="transient">transient</Term> `cic_expo_front` with the rest of `CI.expo`. The end-to-end test `25-expo-pages`, "a confirmed Exhibitor sees the table labels", checks the numbers, and "once the Expo is over… the page lists no Exhibitors" checks the empty list.
+
+**Related.** Uses the shared helpers named in the steps. Called by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="box" hash="1188adb6f2">
+<Summary>Wraps a feature's content in its box, hidden while there is nothing in it yet.</Summary>
+
+**When it runs.** In the drawing function of each feature from the status on: status, sign-up, attending students, the Representative's table, the Program, My Expo, pitches, Panel invitations, the survey and the opt-out.
+
+**What goes in / what comes out.** The box's class, like `expo-st-box`, and its HTML. It hands back the box.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="box">
+  <Step lines="1">A `div` with the class and `aria-live="polite"`, so a change inside is read out. Empty content adds `hidden`. The box is always drawn, so [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) can find it and fill it once an answer arrives.</Step>
+</Walkthrough>
+
+**If you changed this.** A feature waiting for an answer would have nowhere to be filled later, or would show an empty space.
+
+**Related.** Called by the `…Box` functions of the later features, such as [`statusBox`](#fn-statusBox) and [`signupBox`](#fn-signupBox).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="line" hash="b359fa27e5">
+<Summary>Writes one bold line, the shape every "where you stand" message takes.</Summary>
+
+**When it runs.** In the status, sign-up, My Expo, pitch and Panel features.
+
+**What goes in / what comes out.** The words, already safe to draw. It hands back a paragraph.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="line">
+  <Step lines="1">A paragraph with the class `expo-line`, its words in bold. It doesn't escape them: callers pass wording from `T`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every status line would look different.
+
+**Related.** Called by [`statusInner`](#fn-statusInner), [`signupInner`](#fn-signupInner), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner), [`pitchInner`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchInner) and [`answerLine`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-answerLine).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="acts" hash="cbdc56c7e6">
+<Summary>Puts buttons in a row, or draws nothing when there are none.</Summary>
+
+**When it runs.** Wherever a feature shows buttons under its line.
+
+**What goes in / what comes out.** The buttons' HTML. It hands back a `div` with the class `expo-acts`, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="acts">
+  <Step lines="1">Empty HTML gives empty text, so no empty row is left on the page.</Step>
+</Walkthrough>
+
+**If you changed this.** The spacing of every row of buttons from the status on would change.
+
+**Related.** Called by most drawing functions from [`statusInner`](#fn-statusInner) on.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="dayText" hash="daa481e20c">
+<Summary>Writes a day and its hours in words, like "Thursday, March 4, 2027, 10:00 AM – 4:00 PM".</Summary>
+
+**When it runs.** On a Representative's table ([`repInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-repInner)) and a Panel invitation ([`panelLink`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelLink)).
+
+**What goes in / what comes out.** The start and end as <Term k="timestamp">timestamps</Term>. It hands back the text.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="dayText">
+  <Step lines="1-2">The start and end as `Date` values.</Step>
+  <Step lines="3">`t` writes a clock time ([`dayText.t`](#fn-dayText-t)).</Step>
+  <Step lines="4">The day in words in Chicago, a comma, then start to end.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The day on Representatives' tables and Panel invitations would read differently.
+
+**Related.** Uses [`dayText.t`](#fn-dayText-t). Called by [`repInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-repInner) and [`panelLink`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelLink). The date feature writes its own day in [`whenHtml`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="dayText.t" hash="d2b199494e">
+<Summary>Writes one moment as a Chicago clock time, like "10:00 AM".</Summary>
+
+**When it runs.** Twice in [`dayText`](#fn-dayText).
+
+**What goes in / what comes out.** A `Date`. It hands back the time as text.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="dayText.t">
+  <Step lines="1">The same line as [`whenHtml.t`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml-t), written again inside `dayText`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only `dayText`'s times would change, not the date feature's.
+
+**Related.** Called by [`dayText`](#fn-dayText).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="isAttendeeKind" hash="7af3f5346c">
+<Summary>Says whether the person is a student, faculty member or alum, the kinds of account that sign up to attend.</Summary>
+
+**When it runs.** In the sign-up feature, to decide whether to show it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="isAttendeeKind">
+  <Step lines="1">It asks [`kind`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-kind) once and compares it with the three kinds.</Step>
+</Walkthrough>
+
+**If you changed this.** Other kinds of account would see the sign-up, which the server would refuse with "The Expo sign-up is for students, faculty and alumni."
+
+**Related.** Called by [`signupInner`](#fn-signupInner) and [`signupBox`](#fn-signupBox).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attendWhy" hash="ea78a8a46e">
+<Summary>Gives the words for why a person can't sign up to attend: the account isn't approved, sign-up has closed, or the Expo is over.</Summary>
+
+**When it runs.** In the status and sign-up features, for the codes `closed` and `inactive`.
+
+**What goes in / what comes out.** A code from `/expo/me`'s `attend`. It hands back its words, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="attendWhy">
+  <Step lines="1-2">An object of words, each from `T`.</Step>
+  <Step lines="3-5">`inactive`, `closed` and `over`. The comment says these are the server's words from `cic_expo_attend_message`. The `over` words here reuse the status's key and have no full stop, and no caller asks for `over`.</Step>
+  <Step lines="6-7">The one asked for, or empty text. Then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** The status and sign-up would explain a refusal differently. Staff can change each wording.
+
+**Related.** Called by [`statusInner`](#fn-statusInner) and [`signupInner`](#fn-signupInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="contactUs" hash="ee4511b605">
+<Summary>Draws a Contact us button to the Contact page, with "Career fair" chosen.</Summary>
+
+**When it runs.** Where staff can still help: sign-up has closed, registration is in its early window, or Program Pitches are closed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a link styled as a button.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="contactUs">
+  <Step lines="1">A link to [`contactHref`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-contactHref)'s address, escaped, with its label and the arrow.</Step>
+</Walkthrough>
+
+**If you changed this.** The button would change in all those places at once.
+
+**Related.** Called by [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner), [`statusInner`](#fn-statusInner), [`signupInner`](#fn-signupInner), [`pitchForm`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchForm) and [`pitchInner`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attendButton" hash="be64667b92">
+<Summary>Draws the Sign up to attend button, disabled while a sign-up is being sent.</Summary>
+
+**When it runs.** In the status, the sign-up, the Program and My Expo, for a person who may sign up.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a button.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="attendButton">
+  <Step lines="1">`data-action="expo-attend"` tells the click listener what it is. `X.attBusy` makes it `disabled` while one is on its way, so pressing twice sends once.</Step>
+</Walkthrough>
+
+**If you changed this.** All four places would change together. The click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/) sends it as `POST /expo/attend`.
+
+**Related.** Called by [`statusInner`](#fn-statusInner), [`signupInner`](#fn-signupInner), [`progInner`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-progInner) and [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="reviewButton" hash="386397cf05">
+<Summary>Draws "Book a portfolio review", to the Expo's [Review Event](/domain-words/#review-event), when it has one.</Summary>
+
+**When it runs.** In the status, for a person who is signed up to attend.
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.expo.review`, the Review Event's address and title while it is listed. It hands back a link, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="reviewButton">
+  <Step lines="1-2">The Review Event and its address, kept only when it is a web address.</Step>
+  <Step lines="3-4">The link, or nothing. Then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Signed-up students would lose their way to book a review, or be sent elsewhere.
+
+**Related.** Called by [`statusInner`](#fn-statusInner). [`reviewLinks`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-reviewLinks) points another button at the same address.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="statusInner" hash="77356edcae">
+<Summary>Decides the one line that says where this person stands at the Expo, and the buttons for their next step.</Summary>
+
+**When it runs.** When the feature is drawn ([`statusBox`](#fn-statusBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-st-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the line and buttons, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="statusInner">
+  <Step lines="1-3">No Expo: nothing.</Step>
+  <Step lines="4-5">[Cancelled](/domain-words/#cancelled): the cancelled notice. Past: "This Expo is over".</Step>
+  <Step lines="6">Signed out, or in the editor: "Sign in to sign up or register a table" and a Sign in button.</Step>
+  <Step lines="7-10">Staff: "You're viewing as staff." and, when `/expo/me` sent its address (`admin`), Manage the Expo.</Step>
+  <Step lines="11">Still waiting for `/expo/me`: nothing yet, or a message when it failed.</Step>
+  <Step lines="12">`r`: the organization's registration, unless it was withdrawn or declined.</Step>
+  <Step lines="13">Signed up to attend: "You're signed up" and [`reviewButton`](#fn-reviewButton).</Step>
+  <Step lines="14-16">A registration: waiting for confirmation, a withdrawal asked for, or confirmed with "Your table: 12" once it has one.</Step>
+  <Step lines="17">May sign up to attend: "Sign up to attend" and [`attendButton`](#fn-attendButton).</Step>
+  <Step lines="18-21">May register a table: "Register a table" and a Register button, but only when there is somewhere to go: the registration feature on this page (the mount `[data-ci-sec="expo.register"]`) or the Expo's page.</Step>
+  <Step lines="22">Registration closed with no registration: "Registration has closed." and Ask about a table.</Step>
+  <Step lines="23-25">Sign-up closed, an account not approved, or no organization, each with its words and, where staff can help, a button.</Step>
+  <Step lines="26-27">Anything else: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** The order matters: the first case that fits wins. Signed up to attend comes before a registration, so an alum who both attends and has a table sees "You're signed up". The end-to-end tests in `27-expo-site`, under "status, sign-up, attending students, menu and Representative features", follow students, Exhibitors, a pending registration and staff.
+
+**Related.** Uses the helpers named in the steps. Called by [`statusBox`](#fn-statusBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="statusBox" hash="db85321975">
+<Summary>Starts loading `/expo/me` and draws the status feature's box.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.status` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-st-box` with [`statusInner`](#fn-statusInner)'s content.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="statusBox">
+  <Step lines="1">[`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), then the box from [`box`](#fn-box).</Step>
+</Walkthrough>
+
+**If you changed this.** Without the box, the status could never be filled in once `/expo/me` answers.
+
+**Related.** Uses [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), [`box`](#fn-box) and [`statusInner`](#fn-statusInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="signupInner" hash="b446429240">
+<Summary>Draws the sign-up for students, faculty and alumni: a sign-in prompt, Sign up to attend, Cancel my sign-up, or why they can't.</Summary>
+
+**When it runs.** When the feature is drawn ([`signupBox`](#fn-signupBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-su-box`.
+
+**What goes in / what comes out.** Nothing goes in. It reads `/expo/me` and the messages `X.attErr` and `X.attNote`. It hands back HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="signupInner">
+  <Step lines="1-3">[Cancelled](/domain-words/#cancelled): the closed line.</Step>
+  <Step lines="4">No Expo, or it is over: nothing.</Step>
+  <Step lines="5">Signed out, or in the editor: "Students, faculty and alumni: sign in to sign up for the Expo." and a sign-in button.</Step>
+  <Step lines="6">Partners and staff never sign up. An account still waiting for approval (`pending`) goes on, so it can be told why.</Step>
+  <Step lines="7">Waiting for `/expo/me`: nothing yet, or a message when it failed.</Step>
+  <Step lines="8-9">The error from the last try, escaped. The note after signing up or cancelling, not escaped, because the listener builds it from wording and escaped text.</Step>
+  <Step lines="10-13">Signed up: "You're signed up for the Expo.", the note, and Cancel my sign-up, disabled while sending.</Step>
+  <Step lines="14">May sign up: the note, "Sign up so we know you're coming. We'll email you the details and a calendar file.", and [`attendButton`](#fn-attendButton).</Step>
+  <Step lines="15-16">Sign-up has closed (with Contact us), or the account isn't approved.</Step>
+  <Step lines="17-18">Anything else: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** What students, faculty and alumni see before the Expo would change. The end-to-end test `27-expo-site`, "a student signs up, cancels and signs up again; they never see attending students", follows it.
+
+**Related.** Uses the helpers named in the steps. Called by [`signupBox`](#fn-signupBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="signupBox" hash="66dd26c520">
+<Summary>Draws the sign-up feature's box, or nothing for partners and staff.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.signup` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-su-box`, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="signupBox">
+  <Step lines="1">A signed-in person who isn't a student, faculty member, alum or pending account gets nothing, without asking the server. Anyone else: [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), then the box. The full version of the section lays out its heading around what this hands back even when it is `''`, so a partner would see the heading "Sign up to attend" with nothing under it.</Step>
+</Walkthrough>
+
+**If you changed this.** Dropping the first check would make partners' and staff's pages ask `/expo/me` here and draw an empty, hidden box: [`signupInner`](#fn-signupInner) makes the same check and still shows them nothing.
+
+**Related.** Uses [`isAttendeeKind`](#fn-isAttendeeKind), [`kind`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-kind), [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), [`box`](#fn-box) and [`signupInner`](#fn-signupInner).
+</Function>

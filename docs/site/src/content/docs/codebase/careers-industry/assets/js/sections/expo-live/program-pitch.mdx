@@ -1,0 +1,238 @@
+---
+title: Program Pitch
+description: The eighth part of expo-live.js. The form partners and alumni use to pitch a Workshop or Talk, and the list of their pitches with staff's answers.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Program Pitch
+  order: 8
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws **Program Pitch** (`expo.pitch`). A partner or alum sends a [Program Pitch](/domain-words/#program-pitch): a request to give a Workshop or Talk at the [Expo](/domain-words/#expo). The feature shows a <Term k="form">form</Term> for a new pitch, with its format, title, description, audience, length, up to four co-presenters and room needs. Under it are the person's pitches, each with its status: waiting for staff, changes asked for, approved, declined, or withdrawn. A pitch staff asked to change can be changed and sent again, and one still waiting can be withdrawn.
+
+## Where it fits
+
+- Who may pitch is decided by the server and sent in `GET /expo/me` as `pitch`: `''` when the person may pitch now, `closed` after the pitch deadline, or another reason not to show the feature at all.
+- The list comes from `GET /expo/pitches`. The plugin keeps pitches in `careers-industry-core/inc/expo/pitches.php`.
+- Sending the form is handled by [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch), on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/), called by the `submit` listener. The form's buttons (Add a co-presenter, Remove, Change and send again, Cancel, Withdraw) are handled by the click listener there.
+- [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pi-box` again.
+
+## Before reading this
+
+Read [Table Registration](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/) first: the pitch form works the same way as the registration form, with its own copies of the helpers. Its state is kept in `PI`: the list, the draft, `edit` (the ID of the pitch being changed, or 0), the field errors, a message for the whole form, `closed` (the server said pitches are closed), and `saved`, the message after sending.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadPitches" hash="7dfbe82b29">
+<Summary>Loads the person's pitches once, then draws everything again.</Summary>
+
+**When it runs.** From [`pitchInner`](#fn-pitchInner), and again after a pitch is sent or withdrawn (which empty the list first).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It fills `PI.list`, or `PI.loadErr` with the server's message.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadPitches">
+  <Step lines="1-3">Only once: not while asking, nor with a list or an error.</Step>
+  <Step lines="4">`GET /expo/pitches` through [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest). The answer's `pitches` go into `PI.list`; a refusal keeps its message in `PI.loadErr`, or "Please try again." when it has none.</Step>
+  <Step lines="5-6">Either way, it draws everything again.</Step>
+</Walkthrough>
+
+**If you changed this.** The list would not follow the person's changes.
+
+**Related.** Uses [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll). Called by [`pitchInner`](#fn-pitchInner), [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch) and the click listener's Withdraw.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="blankPitch" hash="d446ac4928">
+<Summary>Makes an empty pitch for the form to start from.</Summary>
+
+**When it runs.** In [`pitchInner`](#fn-pitchInner), when the form has no draft.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="object">object</Term> with every field empty and no co-presenters.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="blankPitch">
+  <Step lines="1">A new object each time, so one draft never shares its list with another.</Step>
+</Walkthrough>
+
+**If you changed this.** The form would start with something filled in.
+
+**Related.** Called by [`pitchInner`](#fn-pitchInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="keepPitch" hash="0d6f5660d8">
+<Summary>Reads what is typed and chosen in the pitch form into `PI.draft`, so drawing the form again keeps it.</Summary>
+
+**When it runs.** At the start of [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll), unless its caller changed the draft itself; before Add a co-presenter and Remove; and before the form is sent.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It reads `#expo-pitch-form` and replaces `PI.draft`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="keepPitch">
+  <Step lines="1-3">The form on the page. Nothing to read when it isn't there, or there is no draft.</Step>
+  <Step lines="4">The format radio button that is ticked, and `v`, a small <Term k="function">function</Term> of its own ([`keepPitch.v`](#fn-keepPitch-v)) that reads one field by name. Its comment explains why: `f.elements.length` would be the number of fields in the form, not the field named `length`.</Step>
+  <Step lines="5-6">The draft: the format, title, description, audience, length and needs.</Step>
+  <Step lines="7">Each co-presenter row's name and email.</Step>
+  <Step lines="8-9">The end of the draft and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A field left out would be wiped each time anything on the page is drawn again.
+
+**Related.** Uses [`keepPitch.v`](#fn-keepPitch-v). Called by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll), [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch) and the click listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="keepPitch.v" hash="3ffb6d8e41">
+<Summary>Reads the value of one field of the pitch form, found by its name.</Summary>
+
+**When it runs.** Five times in [`keepPitch`](#fn-keepPitch): for the title, description, audience, length and needs.
+
+**What goes in / what comes out.** The field's name, like `title`. It hands back its value.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="keepPitch.v">
+  <Step lines="1">`querySelector('[name=title]')` finds the field by its <Term k="attribute">attribute</Term>, whatever its name.</Step>
+</Walkthrough>
+
+**If you changed this.** Using `f.elements[n]` instead would break the Length field, as the comment warns.
+
+**Related.** Called by [`keepPitch`](#fn-keepPitch).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pbad" hash="15fb6c9a63">
+<Summary>Writes the place for one pitch field's error message.</Summary>
+
+**When it runs.** For each field of the pitch form.
+
+**What goes in / what comes out.** The field's name. It hands back a `span`, with the message escaped or empty.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pbad">
+  <Step lines="1">The same as the registration form's [`bad`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-bad), reading `PI.fields`.</Step>
+</Walkthrough>
+
+**If you changed this.** Field errors on the pitch form would show differently.
+
+**Related.** Called by [`pfield`](#fn-pfield) and [`pitchForm`](#fn-pitchForm).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pfield" hash="19cae5a07f">
+<Summary>Draws one labelled field of the pitch form, with its hint and its error place.</Summary>
+
+**When it runs.** For the title, description, audience, length and needs, in [`pitchForm`](#fn-pitchForm).
+
+**What goes in / what comes out.** The field's name, its label, a hint (or `''`), and the input's <Term k="html">HTML</Term>. It hands back the field.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pfield">
+  <Step lines="1-3">A `div` marked `bad` when refused, with an `id` like `expo-pf-title`; the label pointing at `expo-p-title`; the hint; the input; and the error from [`pbad`](#fn-pbad).</Step>
+</Walkthrough>
+
+**If you changed this.** All five fields would change. The input passed in must have the matching `id`, `expo-p-` and the name, or its label won't point at it.
+
+**Related.** Uses [`pbad`](#fn-pbad). Called by [`pitchForm`](#fn-pitchForm).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pitchForm" hash="beecc1afd1">
+<Summary>Draws the pitch form from the draft: format, title, description, audience, length, co-presenters and needs, with Send or Send it again.</Summary>
+
+**When it runs.** In [`pitchInner`](#fn-pitchInner).
+
+**What goes in / what comes out.** Nothing goes in. It reads `PI`. It hands back the form.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pitchForm">
+  <Step lines="1-3">The draft, and a radio button for each format a pitch can be: Workshop or Talk.</Step>
+  <Step lines="4-5">The Length list: "Choose…", then 30, 45, 60 and 90 minutes (`LENGTHS`, above). `String(…)` on both sides lets a number and its text match.</Step>
+  <Step lines="6-10">A row per co-presenter: name and email, escaped, each with a Remove button.</Step>
+  <Step lines="11">An alum not yet signed up to attend, sending a new pitch, is told "Pitching signs you up to attend the Expo."</Step>
+  <Step lines="12-13">The form, `#expo-pitch-form`, with `novalidate`. When changing a pitch: "Change your pitch and send it again".</Step>
+  <Step lines="14">The format.</Step>
+  <Step lines="15-18">Title, description (at most 2,000 characters), audience and length, each through [`pfield`](#fn-pfield).</Step>
+  <Step lines="19-20">The co-presenters, and Add a co-presenter while there are fewer than four (`MAX_CP`).</Step>
+  <Step lines="21">AV or room needs.</Step>
+  <Step lines="22">The form's error, and Contact us when the server said pitches are closed.</Step>
+  <Step lines="23-24">Send our pitch, or Send it again when changing one, disabled while sending. Cancel when changing one.</Step>
+  <Step lines="25">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server checks every field again, in `careers-industry-core/inc/expo/pitches.php`. The end-to-end test `29-expo-day`, "employer2 pitches a Talk through the form; staff ask for changes; the pitch is sent again and withdrawn", fills it in.
+
+**Related.** Uses [`pfield`](#fn-pfield), [`pbad`](#fn-pbad), [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel), [`contactUs`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-contactUs) and shared helpers. Called by [`pitchInner`](#fn-pitchInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pitchStatus" hash="f6803c7480">
+<Summary>Gives the words for a pitch's status: Withdrawn by you, Waiting for staff, Changes asked for, Approved or Declined.</Summary>
+
+**When it runs.** For each pitch in the list.
+
+**What goes in / what comes out.** The pitch. It hands back its words, or the status escaped.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pitchStatus">
+  <Step lines="1-2">A withdrawn pitch says so. The server stores a withdrawal as `declined` and sends `withdrawn: true` with it.</Step>
+  <Step lines="3-4">Otherwise the words for `submitted`, `changes`, `approved` or `declined`.</Step>
+</Walkthrough>
+
+**If you changed this.** The status chips on the list would read differently.
+
+**Related.** Called by [`pitchList`](#fn-pitchList).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pitchList" hash="ae37ba5a3b">
+<Summary>Draws the person's pitches: each with its status, format, length, title, staff's note, and the buttons that apply.</Summary>
+
+**When it runs.** In [`pitchInner`](#fn-pitchInner).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list, or `''` with no pitches.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pitchList">
+  <Step lines="1-2">No pitches: nothing.</Step>
+  <Step lines="3-4">A list item per pitch. `open`: still waiting, or changes asked for.</Step>
+  <Step lines="5">The chips: status (its class follows the status, or `withdrawn`), format, and length in minutes.</Step>
+  <Step lines="6-7">The title, and "From Industry Relations:" with staff's note, both escaped.</Step>
+  <Step lines="8">Change and send again, when changes were asked for and it isn't already open in the form.</Step>
+  <Step lines="9">Withdraw, while open. The pitch's ID goes in `data-id`.</Step>
+  <Step lines="10-11">The items joined, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** What pitchers see of their pitches would change. The server sends `note` only for a pitch with changes asked for or declined, and never the note a withdrawal leaves (`careers-industry-core/inc/expo/pitches.php`).
+
+**Related.** Uses [`pitchStatus`](#fn-pitchStatus), [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel) and shared helpers. Called by [`pitchInner`](#fn-pitchInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pitchInner" hash="ac7e8b49bc">
+<Summary>Decides what Program Pitch shows: nothing, the closed line, or the person's pitches and the form.</Summary>
+
+**When it runs.** When the feature is drawn ([`pitchBox`](#fn-pitchBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-pi-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pitchInner">
+  <Step lines="1-3">Nothing without an Expo, in the editor, for visitors, or once the Expo is over (a [Cancelled](/domain-words/#cancelled) one goes on).</Step>
+  <Step lines="4-5">It starts loading `/expo/me`, and reads `pitch`, or `null` until it answers.</Step>
+  <Step lines="6">Cancelled: the closed line, only to people who may pitch or could until the deadline.</Step>
+  <Step lines="7">Anyone else: nothing.</Step>
+  <Step lines="8-10">It loads the pitches. An error shows the message; until the list arrives, nothing.</Step>
+  <Step lines="11">The message after sending or withdrawing, escaped.</Step>
+  <Step lines="12-14">After the deadline: "Program Pitches are closed.", Contact us, the message, the list, and the form only while a pitch staff asked to change is open in it.</Step>
+  <Step lines="15-17">Otherwise a blank draft when there is none, then the message, the list and the form.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end tests `29-expo-day`, "people who may not pitch see no pitch form" and "signed in: the Program page offers a pitch to a partner, not to faculty…", check who sees it.
+
+**Related.** Uses [`loadPitches`](#fn-loadPitches), [`blankPitch`](#fn-blankPitch), [`pitchList`](#fn-pitchList), [`pitchForm`](#fn-pitchForm) and shared helpers. Called by [`pitchBox`](#fn-pitchBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="pitchBox" hash="dc103a1948">
+<Summary>Draws Program Pitch's box, for signed-in people outside the editor.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.pitch` section, in full or as a feature.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-pi-box`, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="pitchBox">
+  <Step lines="1">Signed in and outside the editor: [`pitchInner`](#fn-pitchInner)'s content in a box. Anyone else: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Visitors would get an empty box.
+
+**Related.** Uses [`box`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-box) and [`pitchInner`](#fn-pitchInner).
+</Function>

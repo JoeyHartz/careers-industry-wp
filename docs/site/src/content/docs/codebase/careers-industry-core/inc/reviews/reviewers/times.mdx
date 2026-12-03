@@ -1,0 +1,200 @@
+---
+title: "reviewers.php: times and cards"
+description: Which Slots a Reviewer offers and which are booked, how many times are open at a Review Event, the Expertise Areas it offers, and the card a student sees of each Reviewer.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: Times and cards
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A [Review Event](/domain-words/#review-event)'s time is cut into [Slots](/domain-words/#slot) of a fixed length. Each [Reviewer](/domain-words/#reviewer) ticks the Slots they can do, their [Availability](/domain-words/#availability), and students book them. This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) answers the questions every page about a Review Event asks: which Slots exist, which ones a Reviewer offers, which are booked, how many are still open, and what a student sees of each Reviewer.
+
+Every Slot is named by its start, written as a <Term k="timestamp">timestamp</Term>. A Reviewer's offered Slots are a list of starts, kept as <Term k="json">JSON</Term> in the `slots` column of the Reviewers <Term k="table">table</Term>. A Slot is booked when a [Review Session](/domain-words/#review-session) with that Reviewer and that start has the status `booked`.
+
+## Where it fits
+
+- [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) builds each Reviewer's card for the Review Event's page with [`cic_rev_card`](#fn-cic_rev_card) and [`cic_rev_open`](#fn-cic_rev_open).
+- `cic_rev_public` in `careers-industry-core/inc/reviews/rest.php`, the facts anyone may see about a Review Event, uses [`cic_rev_event_areas`](#fn-cic_rev_event_areas) and [`cic_rev_event_open`](#fn-cic_rev_event_open).
+- The waitlist in `sessions.php` asks [`cic_rev_event_open`](#fn-cic_rev_event_open) whether any time is open.
+- The staff screens in `admin.php` and the [Session Changes](/domain-words/#session-change) in `change.php` read offered Slots with [`cic_rev_offered`](#fn-cic_rev_offered).
+
+## Before reading this
+
+Read [signing up](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/) first, for [`cic_rev_approved`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved), which several functions here start from.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_areas" hash="6f3cb66348">
+<Summary>Lists the [Expertise Areas](/domain-words/#expertise-area) a Review Event offers: every area any of its approved Reviewers picked, once each.</Summary>
+
+**When it runs.** `cic_rev_public` in `rest.php` puts the list in the facts it sends for a Review Event's page, so the page offers only areas some Reviewer there covers.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back an <Term k="array">array</Term> of area names.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_areas">
+  <Step lines="1-7">For each approved Reviewer, it reads their areas from JSON with `json_decode` and marks each one in `$all`. Using the area as the key of an array keeps each one once, however many Reviewers picked it.</Step>
+  <Step lines="8">`array_intersect` keeps the areas that are on the site's list from [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas), in that list's order.</Step>
+  <Step lines="9-10">Then it adds the rest at the end: areas a Reviewer picked that staff have since taken off the list. `array_diff` finds them, in the order they were first met.</Step>
+</Walkthrough>
+
+**If you changed this.** The choice of areas on the Review Event's page would offer different choices. Leaving out the last step would hide areas staff removed from the list, even though some Reviewers still have them.
+
+**Related.** Uses [`cic_rev_approved`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved) and [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas). Called by `cic_rev_public` in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_card" hash="ea644db5db">
+<Summary>Picks what a signed-in visitor is shown of one Reviewer: their name, job, organization, bio, areas, how they take part, and how many times are open.</Summary>
+
+**When it runs.** [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) makes one card for each Reviewer a visitor may see. [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) starts a Reviewer's view of their own sign-up from it.
+
+**What goes in / what comes out.** The Reviewer's row and, if the caller has already read them, the Reviewer's booked Slot starts (`$booked`). It hands back an array with nine entries.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_card">
+  <Step lines="1">The two <Term k="argument">arguments</Term>. `?array $booked = null` means the second is a list or `null`, meaning "not read yet", and `null` when left out.</Step>
+  <Step lines="2-10">The Reviewer's ID, name, job title, organization, bio, areas (read from JSON), [Reviewer Mode](/domain-words/#reviewer-mode) and [Reviewer Room](/domain-words/#reviewer-room) number. `(int)` turns a number stored as text into a whole number.</Step>
+  <Step lines="11-13">`open` is how many of their Slots are offered and not booked, from [`cic_rev_open`](#fn-cic_rev_open).</Step>
+</Walkthrough>
+
+What the card leaves out matters as much: no email address, no account ID, no <Term k="token">token</Term>. A Reviewer's email address never reaches a student's page.
+
+**If you changed this.** Every card on every Review Event's page would change, and so would a Reviewer's own view. Adding the email here would show every Reviewer's address to every signed-in visitor who may see them. `dev/checks.php` checks that `cic_rev_viewer_data` hands this function the booked Slots it already read.
+
+**Related.** Uses [`cic_rev_open`](#fn-cic_rev_open). Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_open" hash="9efe9d9da5">
+<Summary>Lists a Reviewer's open times: the Slots they offer that no student has booked.</Summary>
+
+**When it runs.** [`cic_rev_card`](#fn-cic_rev_card) counts them. [`cic_rev_event_open`](#fn-cic_rev_event_open) adds up every Reviewer's. [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) counts them and, for a student, lists them as the times they could book.
+
+**What goes in / what comes out.** The Reviewer's row and, if already read, their booked Slot starts. It hands back the open Slot starts, earliest first.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_open">
+  <Step lines="1-2">It reads the offered Slots with [`cic_rev_offered`](#fn-cic_rev_offered).</Step>
+  <Step lines="3-4">`array_diff` keeps the offered starts that aren't booked. The booked starts are the ones handed in, or, when none were (`??` means "if this is `null`, use that"), they are read with [`cic_rev_booked`](#fn-cic_rev_booked). `array_values` numbers the list from 0 again.</Step>
+</Walkthrough>
+
+The second argument is there for speed. A page with twenty Reviewers would otherwise ask the <Term k="database">database</Term> twenty times. Its callers read every booking once with [`cic_rev_booked_at`](#fn-cic_rev_booked_at) and hand each Reviewer their share.
+
+**If you changed this.** Students would be offered different times, and the counts of open times would follow. `dev/checks.php` checks that it falls back to `cic_rev_booked` only when no booked starts were handed in.
+
+**Related.** Uses [`cic_rev_offered`](#fn-cic_rev_offered) and [`cic_rev_booked`](#fn-cic_rev_booked). Called by [`cic_rev_card`](#fn-cic_rev_card), [`cic_rev_event_open`](#fn-cic_rev_event_open) and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_offered" hash="c9ab77f8cb">
+<Summary>Reads a Reviewer's Availability: the Slot starts they offer, each once, earliest first.</Summary>
+
+**When it runs.** Wherever a Reviewer's times matter. In this file: [`cic_rev_open`](#fn-cic_rev_open), [`cic_rev_event_offered`](#fn-cic_rev_event_offered), [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view), [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots), [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data). Elsewhere: the staff screens in `admin.php`, and the Session Changes in `change.php`, which check a booking against the Reviewer's times and move those times when the Review Event moves.
+
+**What goes in / what comes out.** The Reviewer's row. It hands back a list of timestamps.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_offered">
+  <Step lines="1-2">It reads the `slots` column from JSON, turns each entry into a whole number with `intval`, and drops repeats with `array_unique`.</Step>
+  <Step lines="3-5">`sort` puts the starts in order, earliest first, and the list is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every view of a Reviewer's times reads through here, so a change would show at once on the Reviewer's grid, the student's list and the staff screens.
+
+**Related.** Called by the functions above.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_open" hash="6103d3d220">
+<Summary>Counts the open times at a Review Event: every approved Reviewer's offered Slots that aren't booked.</Summary>
+
+**When it runs.** `cic_rev_public` in `rest.php` sends the count with a Review Event's facts, to anyone, signed in or not. In `sessions.php`, the waitlist asks it twice: a student may join the waitlist only when nothing is open, and `cic_rev_slot_opened` tells the waiting students only when something is.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back a whole <Term k="number">number</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_open">
+  <Step lines="1-3">A count that starts at 0, and every booking at the Review Event, read once with [`cic_rev_booked_at`](#fn-cic_rev_booked_at).</Step>
+  <Step lines="4-6">For each approved Reviewer, it adds the number of their open times. Each Reviewer gets their own booked starts from `$by`, or an empty list when they have none.</Step>
+  <Step lines="7-8">It hands back the total.</Step>
+</Walkthrough>
+
+That makes two <Term k="query">queries</Term> in all, one for the Reviewers and one for the bookings, however many Reviewers there are.
+
+**If you changed this.** The open count on the Review Event's page would change, and so would the waitlist: when students may join it, and when they are told a time opened. `dev/checks.php` checks it hands each Reviewer their share of the bookings rather than asking again.
+
+**Related.** Uses [`cic_rev_booked_at`](#fn-cic_rev_booked_at), [`cic_rev_approved`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved) and [`cic_rev_open`](#fn-cic_rev_open). Called by `cic_rev_public` in `rest.php`, and by the waitlist and `cic_rev_slot_opened` in `sessions.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_offered" hash="dc4e6db35e">
+<Summary>Counts every time the approved Reviewers offer at a Review Event, booked or not. 0 means nobody has offered a time yet.</Summary>
+
+**When it runs.** Nothing in the <Term k="plugin">plugin</Term> calls it today. [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) works out the same count itself, from rows it has already read, and `dev/checks.php` checks that it doesn't call this function.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back a whole number.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_offered">
+  <Step lines="1-2">A count that starts at 0.</Step>
+  <Step lines="3-5">For each approved Reviewer, it adds how many Slots [`cic_rev_offered`](#fn-cic_rev_offered) lists.</Step>
+  <Step lines="6-7">It hands back the total.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing a visitor sees would change, since nothing calls it. If you need this count, look at how `cic_rev_viewer_data` gets it first.
+
+**Related.** Uses [`cic_rev_approved`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved) and [`cic_rev_offered`](#fn-cic_rev_offered).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_booked_at" hash="fbdb1b611d">
+<Summary>Reads every booked Slot at a Review Event in one query, grouped by Reviewer.</Summary>
+
+**When it runs.** [`cic_rev_event_open`](#fn-cic_rev_event_open) and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data), before they go through the Reviewers one by one.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back an array keyed by Reviewer ID, each holding that Reviewer's booked Slot starts. A Reviewer with nothing booked has no entry.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_booked_at">
+  <Step lines="1-4">The function's name, the database helper, the Review Sessions table's name, and an empty result.</Step>
+  <Step lines="5-8">One query reads the Reviewer and the Slot of each Review Session at this Review Event that is `booked`. A cancelled one doesn't count. Each Slot start is added to its Reviewer's list: `$out[ … ][] = …` adds to the end of a list, and makes the list if it isn't there yet.</Step>
+  <Step lines="9-10">It hands back the lists.</Step>
+</Walkthrough>
+
+**If you changed this.** The counts and lists of open times would follow. Counting a cancelled Review Session as booked would hide a time that is free again.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_event_open`](#fn-cic_rev_event_open) and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data). [`cic_rev_booked`](#fn-cic_rev_booked) does the same for one Reviewer.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_booked" hash="476b689683">
+<Summary>Reads the booked Slot starts of one Reviewer, straight from the Review Sessions.</Summary>
+
+**When it runs.** [`cic_rev_open`](#fn-cic_rev_open) when it wasn't handed the bookings, [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) to mark the booked times on the Reviewer's grid, and [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) to refuse unticking a booked time.
+
+**What goes in / what comes out.** The Reviewer's ID. It hands back a list of timestamps.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_booked">
+  <Step lines="1-3">The function's name, the database helper and the Review Sessions table's name.</Step>
+  <Step lines="4-6">One query for the Slot of every Review Session with this Reviewer whose status is `booked`, at any time, past or to come. `get_col` reads one column, and `intval` turns each value into a whole number.</Step>
+</Walkthrough>
+
+The name `cic_rev_booked` is also used for two other things that are not this function: the error code that refuses a change because of a booking, and an <Term k="action">action</Term> that `sessions.php` fires after a booking. Search for `cic_rev_booked(` with the bracket to find calls of this function.
+
+**If you changed this.** A Reviewer's grid, their open times and the check that protects booked times all read through here. Leaving a booked time out would let a Reviewer untick a time a student holds.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_open`](#fn-cic_rev_open), [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) and [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_slots" hash="2d6f6b4e47">
+<Summary>Lists every Slot start of a Review Event, from its times and its Slot length and gap.</Summary>
+
+**When it runs.** Wherever the plugin needs the grid of times. In this file: [`cic_rev_token_ends`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ends), [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view), [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots). In `admin.php`: the save of a Review Event's settings and the staff grid of times.
+
+**What goes in / what comes out.** The Review Event's row, with its settings already read from JSON. It hands back a list of timestamps.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_event_slots">
+  <Step lines="1-3">It hands the row's start, end and all-day flag to `cic_rev_slots` in `sessions.php`, with the Slot length in minutes (at least 1), the gap between Slots in minutes (at least 0) and the Chicago <Term k="time-zone">time zone</Term> from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). `cic_rev_slots` starts a Slot at the start, then one every length-plus-gap, while a whole Slot still fits before the end. An all-day Review Event's Slots run from 9 am to 5 pm, and one with no end gets two hours.</Step>
+</Walkthrough>
+
+With the usual settings, a 20-minute Slot and no gap, a Review Event from 5 pm to 7 pm has six Slots: 5:00, 5:20, 5:40, 6:00, 6:20 and 6:40.
+
+**If you changed this.** Every grid of times would change. Reviewers' saved times that no longer match a Slot would stop showing, and [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) would drop them at the next save.
+
+**Related.** Uses `cic_rev_slots` from `sessions.php` and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by the functions above.
+</Function>

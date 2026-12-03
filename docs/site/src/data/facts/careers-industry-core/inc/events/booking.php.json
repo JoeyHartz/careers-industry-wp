@@ -1,0 +1,326 @@
+{
+ "cic_event_rev_uid": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev_event_id": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-rev` helper route of the end-to-end tests"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-rev-seed` helper route of the end-to-end tests"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-rev-hold` helper route of the end-to-end tests"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-rev-stuck` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "cic_event_rev_uid"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the row whose id is the Event's key, through `cic_rev_event`; kept only when its uid is `event-<ID>`"
+   }
+  ]
+ },
+ "cic_event_rev_copy": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev_ensure": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "transition_post_status",
+    "note": "priority 20, a scheduled Event becoming Published"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "cic_event_rev",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "cic_event_rev_uid",
+   "careers-industry-core/inc/events/series.php#cic_event_duplicate_rev_settings",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "cic_event_rev_copy",
+   "careers-industry-core/inc/events/routes.php#cic_event_url",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_rev_settings",
+    "note": "a duplicate's carried booking settings"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "one new row, with database errors hidden so a second insert of the same id fails quietly"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_rev_settings",
+    "note": "deleted after the insert, whether or not it worked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "rev_event",
+    "note": "only when the row was made"
+   }
+  ]
+ },
+ "cic_event_rev_place_told": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev_follow": {
+  "calls": [
+   "cic_event_rev",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "cic_event_rev_copy",
+   "careers-industry-core/inc/events/routes.php#cic_event_url",
+   "cic_event_rev_move_kind",
+   "cic_event_rev_place_told",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
+   "cic_event_rev_counts",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the copied words; on `set`, the new start, end and all day under the Review Event's lock (the update's result is not checked); on `none`, a stale `moved` mark cleared under the lock; on `move`, the `moved` mark (status, new_start, new_end), put back if the Session Change fails"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "a Session Change",
+    "note": "`cic_rev_change( 'event_moved' )` for a new time, or `'event_place_changed'` for a new place alone: the reviews code moves Review Sessions and sends the people booked updated invites"
+   },
+   {
+    "kind": "log",
+    "name": "rev_event",
+    "note": "when the Session Change failed"
+   },
+   {
+    "kind": "log",
+    "name": "rev_shift",
+    "note": "when it went through"
+   }
+  ],
+  "assumes": [
+   "The `$old_facts` argument is not read: the row's own start, end and all day are compared with the Event's as saved now."
+  ]
+ },
+ "cic_event_rev_counts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-rev` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist"
+   }
+  ]
+ },
+ "cic_event_booking_refusal": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev_move_kind": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev_drop": {
+  "calls": [
+   "cic_event_rev",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
+   "cic_event_booking_refusal",
+   "cic_event_rev_counts",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "rows of the Review Event deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the row deleted"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "rev_event",
+    "note": "when the row was deleted"
+   }
+  ]
+ },
+ "cic_event_rev_live_for": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_rev_live": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "a row that is not an Event's only"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-rev` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "cic_event_rev_event_id",
+   "cic_event_rev_live_for"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "status and password"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled"
+   }
+  ]
+ },
+ "cic_event_rev_delete": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "before_delete_post",
+    "note": "an Event deleted permanently (from a hook in `lifecycle.php`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events"
+   }
+  ],
+  "assumes": [
+   "Its callers have already decided the delete is allowed: it waits for the Review Event's lock and then deletes even if it never got it (`force`)."
+  ]
+ }
+}

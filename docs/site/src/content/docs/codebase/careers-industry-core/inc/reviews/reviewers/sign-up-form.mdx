@@ -1,0 +1,126 @@
+---
+title: "reviewers.php: the sign-up form"
+description: The list of Expertise Areas, how the Reviewer sign-up form is cleaned and checked, and which accounts may review.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: The sign-up form
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/). Its <Term k="function">functions</Term> deal with what a person types into the [Reviewer](/domain-words/#reviewer) sign-up <Term k="form">form</Term>: the list of [Expertise Areas](/domain-words/#expertise-area) they pick from, the cleaning of each field, and whether their account is one that may review.
+
+None of them saves anything. They hand back clean values and a list of problems, and the functions that save come later in the file.
+
+## Where it fits
+
+- The sign-up address that [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) adds, [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) all clean a profile with [`cic_rev_reviewer_clean`](#fn-cic_rev_reviewer_clean).
+- The staff screens in `careers-industry-core/inc/reviews/admin.php` save the Expertise Areas list and use [`cic_rev_line`](#fn-cic_rev_line) to clean what staff type.
+- What a student shares when they book (`cic_rev_share_clean` in `sessions.php`) and the public facts of a [Review Event](/domain-words/#review-event) (`cic_rev_public` in `rest.php`) use [`cic_rev_areas`](#fn-cic_rev_areas).
+
+## Before reading this
+
+[The file's overview](/codebase/careers-industry-core/inc/reviews/reviewers/) shows how the parts fit together. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas" hash="fa45b23f99">
+<Summary>Gives the list of Expertise Areas a Reviewer can pick: the one staff saved, or the starting list when they haven't saved one.</Summary>
+
+**When it runs.** Whenever a list of areas is shown or checked. The sign-up form's address and [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) check a Reviewer's choices against it. [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas) sorts by it. `cic_rev_public` in `rest.php` sends it to the page as the choices, and `cic_rev_share_clean` in `sessions.php` checks a student's choices against it. In `admin.php`, the Settings › Expertise Areas screen shows it in its text box, and its save counts it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of <Term k="string">strings</Term>, one per area, in the order staff wrote them.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas">
+  <Step lines="1">The function's name. It takes no <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Read it from the inside out. `get_option` reads the <Term k="option">option</Term> `cic_rev_areas`, or an empty list when it isn't saved. `(array)` makes sure it is a list. `array_map( 'strval', … )` turns each entry into text. `array_filter` keeps only entries that aren't blank once `trim` cuts the spaces off their ends, and `array_values` numbers what is left from 0 again.</Step>
+  <Step lines="3-4"><Term k="php">PHP</Term>'s `?:` hands back the left side when it holds something, and the right side when it is empty. So an empty saved list means the starting list from [`cic_rev_areas_default`](#fn-cic_rev_areas_default).</Step>
+</Walkthrough>
+
+**If you changed this.** Every form and list of choices that offers Expertise Areas would offer the new list. Sign-ups already saved keep the areas they had, but a Reviewer who next saves their profile loses any area no longer on the list, because the cleaning keeps only areas on it.
+
+**Related.** Uses [`cic_rev_areas_default`](#fn-cic_rev_areas_default). Saved by `cic_rev_do_areas` in `admin.php`. Used by the sign-up form's address, [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas), [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile), [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots), `cic_rev_share_clean` and `cic_rev_public`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas_default" hash="c777efb957">
+<Summary>The twelve Expertise Areas a new site starts with, from Industrial Design to Grad school.</Summary>
+
+**When it runs.** When [`cic_rev_areas`](#fn-cic_rev_areas) finds no saved list. Also when staff save the Settings › Expertise Areas screen: `cic_rev_do_areas` in `admin.php` compares what they saved with this list, and if it is the same list, or empty, it deletes the option, so the site goes back to following this one.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of twelve strings.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas_default">
+  <Step lines="1-3">It hands back the list as written: two majors (Industrial Design, Graphic Design), seven kinds of work (UI/UX, Branding, Packaging, Illustration, Motion, Service Design, Marketing) and three goals (Internship-ready, Job-ready, Grad school).</Step>
+</Walkthrough>
+
+**If you changed this.** Every site that has never saved its own list would offer the new areas at once. A site with its own saved list would see no change. Reviewers who picked an area you removed keep it until they next save their profile.
+
+**Related.** Called by [`cic_rev_areas`](#fn-cic_rev_areas) and by `cic_rev_do_areas` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_line" hash="7db7a30573">
+<Summary>Cleans a piece of text down to one plain line: no markup, no line breaks, no hidden control characters, and no longer than a given length.</Summary>
+
+**When it runs.** [`cic_rev_reviewer_clean`](#fn-cic_rev_reviewer_clean) uses it for a Reviewer's name, organization and job title. In `admin.php`, `cic_rev_do_areas` cleans each line of the Expertise Areas box with it, and `cic_rev_do_reviewer` cleans the label staff can type for where a Reviewer sits in the room.
+
+**What goes in / what comes out.** The text, and the most characters to keep. It hands back the cleaned string.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_line">
+  <Step lines="1-2"><Term k="wordpress">WordPress</Term>'s `sanitize_text_field` strips <Term k="html">HTML</Term> tags, line breaks, tabs and extra spaces.</Step>
+  <Step lines="3">A <Term k="regular-expression">regular expression</Term> makes sure. It finds every run of control characters (codes 0 to 31 and 127, which include line breaks) or spaces, and puts one space in its place. Then `trim` cuts spaces off both ends.</Step>
+  <Step lines="4-5">`mb_substr` keeps at most `$max` characters. It counts letters like `é` as one, where a plain count of bytes would cut them in half.</Step>
+</Walkthrough>
+
+The comment above it gives the reason for the care: a name can end up in the <Term k="header">header</Term> lines of an <Term k="email">email</Term>. A line break in it could start a new header line, such as a hidden copy to someone else, so this function makes one impossible.
+
+**If you changed this.** Loosening it could let a line break from a public form reach an email header. `dev/checks.php` checks that the name `Jo\r\nBcc: x@y` comes out with no line break, that `<b>Jo</b>` comes out as `Jo`, and that an organization of 200 letters is cut to 120.
+
+**Related.** Called by [`cic_rev_reviewer_clean`](#fn-cic_rev_reviewer_clean), and in `admin.php` by `cic_rev_do_areas` and `cic_rev_do_reviewer`, the save of a Reviewer's details by staff.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewer_clean" hash="7c12515c91">
+<Summary>Cleans and checks a Reviewer sign-up. It hands back the cleaned profile and a list of problems, one for each field that needs fixing.</Summary>
+
+**When it runs.** In four places. The sign-up form's address cleans every new sign-up with it. [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) cleans a change to a profile. [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) cleans the profile again for each date it copies to, since another date can have a different [Event Format](/domain-words/#event-format). And `dev/checks.php` runs it with real inputs.
+
+**What goes in / what comes out.** Three arguments. `$in` is the form's fields: `name`, `email`, `org`, `title`, `bio`, `areas`, `public` and `mode`. `$areas` is the list of Expertise Areas allowed, from [`cic_rev_areas`](#fn-cic_rev_areas). `$format` is the Review Event's Event Format: `in-person` (when left out), `virtual` or `hybrid`.
+
+It hands back two things in one array. The first is the cleaned profile. The second is the problems, each a sentence under the field's name, like `'email' => 'Add an email address like name@company.com.'`. No problems means an empty array.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewer_clean">
+  <Step lines="1">The function's name and its three arguments. `$format = 'in-person'` means the last may be left out.</Step>
+  <Step lines="2-4">An empty list of problems to fill. The name is cleaned by [`cic_rev_line`](#fn-cic_rev_line) and cut to 120 characters. WordPress's `sanitize_email` removes characters an email address can't hold, and `strtolower` makes it lowercase, so `Pat@X.edu` and `pat@x.edu` count as one address. `?? ''` uses empty text when a field wasn't sent.</Step>
+  <Step lines="5">The bio may have line breaks, so it gets WordPress's `sanitize_textarea_field`, which strips tags but keeps them. The `\r` part of each Windows line break is removed, then the ends are trimmed and the bio is cut to 600 characters.</Step>
+  <Step lines="6">PHP's `array_intersect` keeps only the areas that are in both lists, in the allowed list's order. A made-up area, or one staff have since removed, is dropped.</Step>
+  <Step lines="7-17">The [Reviewer Mode](/domain-words/#reviewer-mode). It starts as `room`. At a virtual Review Event it is always `zoom`, whatever was sent. At a hybrid one the person must choose `room` or `zoom`, and anything else is a problem: "Choose whether you'll be in the room or on Zoom." At an in-person one it stays `room`.</Step>
+  <Step lines="18-26">Three more problems: an empty name, an email address that is empty or that WordPress's `is_email` doesn't accept, and no Expertise Area chosen.</Step>
+  <Step lines="27-38">The cleaned profile. The organization and job title go through `cic_rev_line` too, 120 characters each. `public` says whether signed-in visitors other than staff and approved students may see this Reviewer's card. It is true unless the form sent something that means no (`false`, `'false'`, `0`, `'0'` or empty text), so a person is listed unless they opted out. Last, it hands back the profile and the problems together.</Step>
+</Walkthrough>
+
+**If you changed this.** A stricter rule would refuse sign-ups people make today, on the form and in the profile editor. A looser one would let more through to the Reviewers <Term k="table">table</Term> and to the emails sent to Reviewers and students. Sign-ups already saved don't change. `dev/checks.php` tests this function: unknown areas dropped, the bio cut to 600, the three required fields reported, a hybrid Review Event needing a mode, and a virtual one always using Zoom. Run `php dev/checks.php` after a change.
+
+**Related.** Uses [`cic_rev_line`](#fn-cic_rev_line). Called by the sign-up form's address, [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile) and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots). What it hands back is saved by [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_account_ok" hash="1f71bd9535">
+<Summary>Says whether an account is one that may review: an approved faculty, employer, community or alumni account.</Summary>
+
+**When it runs.** [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) asks it whether a new sign-up is approved at once. `careers-industry-core/inc/accounts/rest.php` asks it before it shows a person the Portfolio reviews tab of their account page and the sign-ups listed there. `cic_rev_can_view_portfolio` in `sessions.php` asks it before a signed-in Reviewer may open a student's portfolio.
+
+**What goes in / what comes out.** An account's ID. It hands back true or false, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_account_ok">
+  <Step lines="1-3">All three must hold (`&&` means "and"): the ID is a real one (above 0); `cic_user_kind` says the account is faculty, employer, community or alumni (employer and community are the [Members](/domain-words/#member) of [Partner Organizations](/domain-words/#partner-organization)); and `cic_user_status` says staff have approved it. A student's account is never one, since students are the ones who book.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding a kind would let those accounts be approved as Reviewers the moment they sign up, see the Portfolio reviews tab, and open the portfolios of students booked with them. Removing one would send its sign-ups to staff to approve, and hide the tab from it.
+
+**Related.** Uses `cic_user_kind` and `cic_user_status` from `careers-industry-core/inc/accounts/core.php`. Called by [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup), `cic_rev_can_view_portfolio` in `sessions.php`, and the account page's data in `inc/accounts/rest.php`.
+</Function>

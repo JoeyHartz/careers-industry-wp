@@ -1,0 +1,109 @@
+---
+title: What people do
+description: The last part of expo-live.js. The four listeners that answer clicks, a chosen logo, typing and sending a form, and the two functions they call.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: What people do
+  order: 12
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The other parts of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draw the [Expo](/domain-words/#expo)'s features. This part answers what people do with them. It adds four listeners to the whole page, once, when the file starts. Since the features are drawn again and again, a listener on the page keeps working for every button, whichever drawing it came from.
+
+## Where it fits
+
+Each button says what it does in a `data-action` <Term k="attribute">attribute</Term> starting with `expo-`, and sometimes which thing it is for, in `data-id`, `data-pkg`, `data-i`, `data-v`, `data-item`, `data-do` or `data-st`. In the editor, the listeners do nothing.
+
+### Clicks
+
+| `data-action` | What it does |
+|---|---|
+| `expo-filter` | Shows only the Exhibitors with the chosen discipline. |
+| `expo-pick` | Chooses a [Sponsorship Package](/domain-words/#sponsorship-package) in the registration form, opening the form again for a withdrawn registration, and scrolls to it. With no form on the page, goes to the Expo page. |
+| `expo-rep-add`, `expo-rep-rm` | Adds a [Representative](/domain-words/#representative) row (up to the limit) or removes one. |
+| `expo-again`, `expo-edit` | Opens a fresh registration form: to register again, or to change the registration. |
+| `expo-logo-clear` | Forgets the chosen logo. |
+| `expo-cancel` | Closes the registration form, forgetting what was typed. |
+| `expo-goreg` | Scrolls to Table Registration, or goes to the Expo page. |
+| `expo-attend`, `expo-unattend` | Signs up to attend, or cancels after asking: `POST` or `DELETE /expo/attend`. Then loads `/expo/me` again. |
+| `expo-pfilter` | Shows only the Program Items of the chosen format. |
+| `expo-choose`, `expo-unchoose` | Chooses a Program Item, or gives it up (asking first for a [Workshop Place](/domain-words/#workshop-place)): `POST` or `DELETE /expo/choose`. Then loads My Expo again. On an error, loads `/expo/me` again too. |
+| `expo-ics`, `expo-rep-ics` | Downloads the day as a calendar file: from `expo/my.ics`, or for a Representative's link from `expo/rep?…&ics=1`. |
+| `expo-cp-add`, `expo-cp-rm` | Adds a co-presenter row (up to four) or removes one. |
+| `expo-pitch-edit`, `expo-pitch-cancel` | Opens a pitch staff asked to change in the form, or closes it. |
+| `expo-pitch-withdraw` | Withdraws a pitch, after asking: `POST /expo/pitches/<id>/withdraw`. Then loads the pitches again. |
+| `expo-panel-answer` | Answers a Panel invitation from its link: `POST /expo/panel`. An error that carries the answer already given shows that answer. |
+| `expo-inv` | Answers a signed-in invitee's invitation (asking first to decline): `POST /expo/panel/mine`. Accepting loads `/expo/me` again. |
+| `expo-optout`, `expo-optout-undo` | Stops Return Invitations, or turns them back on: `POST /expo/optout?…`. |
+| `expo-withdraw` | Withdraws a [Table Registration](/domain-words/#table-registration), after asking (with other words when it is confirmed): `POST /expo/registration/withdraw`. Then loads everything again. |
+
+### The other three
+
+- **`change` on `#expo-logo`.** Keeps the chosen file in `X.logo`, so it survives the form being drawn again, and puts <Term k="focus">focus</Term> back on the file field.
+- **`input` on `#expo-looking`.** Updates the count of characters under "We're looking for", out of 400, without drawing anything again.
+- **`submit`.** `#expo-pitch-form` goes to [`sendPitch`](#fn-sendPitch) and `#expo-sv-form` to [`sendSurvey`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-sendSurvey). For `#expo-reg-form`, the listener itself:
+  1. checks the logo is a PNG, JPEG or WebP image of at most 2 MB;
+  2. sends the registration, `POST /expo/registration` for a new one or `PATCH` to change one, with the Representative rows that have anything in them;
+  3. then, with a logo, sends it to `POST /expo/registration/logo`. The logo is stored only once the registration is saved;
+  4. when the logo fails, keeps the form open on the saved registration with the logo's error, and loads `/expo` again into `CI.expo` before drawing;
+  5. otherwise closes the form, says "Saved." or "Thanks: we got your registration…", and loads everything again with [`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh);
+  6. on an error, shows the field errors with [`showErrors`](#fn-showErrors) and moves focus to the first refused field.
+
+## Before reading this
+
+Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) first: most listeners end by calling [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) or a function that does. The end-to-end tests `25-expo-pages` send the registration form, `29-expo-day` the pitch form, and `30-expo-after` the survey.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="showErrors" hash="ae1a9018f2">
+<Summary>Keeps the registration form's errors from the server: one per field, and a message for the form.</Summary>
+
+**When it runs.** When sending the registration form fails.
+
+**What goes in / what comes out.** The error from [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest). Nothing comes back. It sets `X.fields` and `X.err`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="showErrors">
+  <Step lines="1-2">The field errors, from the server's `data.fields`, or none.</Step>
+  <Step lines="3-4">The message, or "Please try again."</Step>
+</Walkthrough>
+
+**If you changed this.** The form's fields read `X.fields` by name, through [`bad`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-bad).
+
+**Related.** Called by the `submit` listener, for `#expo-reg-form`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="sendPitch" hash="3fa334760f">
+<Summary>Sends a new pitch, or a changed one again, then shows thanks and loads the list again, or shows the server's errors.</Summary>
+
+**When it runs.** On `submit` of `#expo-pitch-form`.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It sends `POST /expo/pitches` for a new pitch, or `PATCH /expo/pitches/<id>` for a changed one.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="sendPitch">
+  <Step lines="1-3">Not while sending. It reads the form into the draft.</Step>
+  <Step lines="4">The draft, and the ID of the pitch being changed, or 0.</Step>
+  <Step lines="5-6">The fields, with only the co-presenter rows that have anything in them.</Step>
+  <Step lines="7">It clears the messages and draws the button disabled.</Step>
+  <Step lines="8">It sends them.</Step>
+  <Step lines="9">Sent: the form closes and the list is emptied.</Step>
+  <Step lines="10">"Thanks: your changed pitch is with staff again.", or for a new one "Thanks: we got your pitch and emailed you a copy. …".</Step>
+  <Step lines="11">It loads the list again.</Step>
+  <Step lines="12">And `/expo/me`, since an alum who pitched is signed up to attend now.</Step>
+  <Step lines="13">It draws everything again.</Step>
+  <Step lines="14-18">Refused: the field errors and the message.</Step>
+  <Step lines="19">`cic_expo_closed` means pitches have closed, so the form adds Contact us.</Step>
+  <Step lines="20-21">It draws everything again and moves focus to the first refused field.</Step>
+  <Step lines="22-23">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** It draws with `drawAll('pitch')`, which tells [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) not to read the form again, since this function has changed the draft itself. The end-to-end test `29-expo-day`, "employer2 pitches a Talk through the form; staff ask for changes; the pitch is sent again and withdrawn", sends it.
+
+**Related.** Uses [`keepPitch`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-keepPitch), [`loadPitches`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-loadPitches), [`reMe`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-reMe), [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>

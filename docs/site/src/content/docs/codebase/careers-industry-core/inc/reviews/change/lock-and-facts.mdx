@@ -1,0 +1,153 @@
+---
+title: "change.php: the lock and the facts"
+description: How a Session Change starts. Holding a Review Event's lock, the one function every caller asks, finding the Review Event a change touches, and reading the facts it needs.
+source: careers-industry-core/inc/reviews/change.php
+sidebar:
+  label: The lock and the facts
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Two students can press Book on the same time within the same second. If both <Term k="request">requests</Term> checked "is it free?" before either wrote "it's mine", both would get it. This part of the <Term k="file">file</Term> [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) stops that. Before a [Session Change](/domain-words/#session-change) looks at anything, it takes the [Review Event](/domain-words/#review-event)'s <Term k="lock">lock</Term>. Only one piece of work holds it at a time. While it holds the lock, it reads every fact again from the <Term k="database">database</Term>, so it decides on what is true now, not on what the page showed a minute ago.
+
+## Where it fits
+
+- Every Session Change starts at [`cic_rev_change`](#fn-cic_rev_change). The table on [the file's page](/codebase/careers-industry-core/inc/reviews/change/) lists who calls it for each cause.
+- `cic_rev_change` uses the other four <Term k="function">functions</Term> here, then hands the facts to [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) and the plan to [`cic_rev_change_write`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_write) and [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell).
+- The lock itself is also used outside Session Changes, by code that changes a Review Event or its [Reviewers](/domain-words/#reviewer)' times in other ways. [`cic_rev_with_event`](#fn-cic_rev_with_event) lists them.
+
+## Before reading this
+
+Read [the file's page](/codebase/careers-industry-core/inc/reviews/change/) first, for the causes and the <Term k="constant">constant</Term> `CIC_REV_CAUSES`. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function.
+
+Some <Term k="php">PHP</Term> you will meet here:
+
+- `function () use ( $a, $b ) { … }` is an <Term k="anonymous-function">anonymous function</Term> that keeps its own copies of `$a` and `$b`, so it can use them later when it runs.
+- `$wpdb` is <Term k="wordpress">WordPress</Term>'s helper for the database. `$wpdb->prepare` fills values into a piece of <Term k="sql">SQL</Term> safely, and `get_results` runs it and hands back the rows.
+- A `WP_Error` is WordPress's way of saying "something went wrong", with a code, a message and some data. Here the data always holds a <Term k="status-code">status code</Term>, which the <Term k="rest-api">REST API</Term> sends back to the browser.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_with_event" hash="812f0d6366">
+<Summary>Runs a piece of code while holding one Review Event's lock, so no other change to that Review Event can happen in between. If the lock stays busy, it runs nothing and says so.</Summary>
+
+**When it runs.** [`cic_rev_change`](#fn-cic_rev_change) uses it for every Session Change. Other code that changes a Review Event uses the same lock through it: a Reviewer signing up ([`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup)), saving their times ([`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots)), staff's decision on a sign-up ([`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status)), staff saving a Review Event's settings ([`cic_rev_do_settings`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings)), a student joining the waitlist (`cic_rev_wait_join` in `sessions.php`), and the [Event](/domain-words/#event) code in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) and [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore).
+
+**What goes in / what comes out.** The Review Event's ID; `$fn`, the code to run, handed over as a <Term k="callback">callback</Term>; and `$opts`, an <Term k="array">array</Term> of options: `wait` (how many seconds to wait for the lock), `force` (go ahead after the wait even without the lock) and `busy` (the message when it gives up). It hands back whatever `$fn` hands back, or a `WP_Error` with the code `cic_rev_busy` and status 503 ("try again shortly").
+
+<Walkthrough file="careers-industry-core/inc/reviews/change.php" name="cic_rev_with_event">
+  <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>. `callable` says `$fn` must be something PHP can run. `= []` means the options may be left out.</Step>
+  <Step lines="2-6">`+=` fills in any option the caller left out: wait 10 seconds, don't force, and the message "Someone else is changing this event right now. Please try again in a moment."</Step>
+  <Step lines="7">The lock's name: `rev_book_` and the Review Event's ID. Every lock on this Review Event has this one name.</Step>
+  <Step lines="8">`cic_lock`, in `careers-industry-core/inc/helpers.php`, asks the database for the lock and waits up to `wait` seconds. It hands back whether it got it.</Step>
+  <Step lines="9-11">No lock and no `force`: it hands back the busy error, having run nothing.</Step>
+  <Step lines="12-18">It runs `$fn` and hands back its result. `try … finally` makes sure the lines under `finally` run whatever happens inside `$fn`, even if it stops with an error. There it lets go of the lock with `cic_unlock`, but only if it got it.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every change to a Review Event depends on this. If the lock were let go too early, or not taken, two students could book the same time, or a booking could land on a time a Reviewer was unticking. If it were never let go, other changes to that Review Event would have to wait for the request holding it to end, and many would give up as busy. `dev/checks.php` checks that the lock's name appears in only this one place in the whole <Term k="plugin">plugin</Term> and <Term k="theme">theme</Term>, and that `change.php` uses `finally`.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`. Called by [`cic_rev_change`](#fn-cic_rev_change) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change" hash="437f960122">
+<Summary>Carries out one Session Change from start to end: finds the Review Event, takes its lock, reads the facts, plans, writes, lets go, then <Term k="email">emails</Term> and tells.</Summary>
+
+**When it runs.** Whenever a [Review Session](/domain-words/#review-session) is booked, cancelled or moved, a Reviewer withdraws or changes room, a Review Event moves, changes place or Zoom link, or is cancelled, and when someone's data is erased. The table on [the file's page](/codebase/careers-industry-core/inc/reviews/change/) lists every caller.
+
+**What goes in / what comes out.** `$cause` is one of the causes in `CIC_REV_CAUSES`, like `student_cancelled`. `$what` is an array of what the cause touches: `session` (an ID), `reviewer` (a sign-up's ID) or `event` (a Review Event's ID), plus anything else that cause needs (a `slot`, a `student`, a new `zoom` link, a new place `loc`). `'force' => true` is for erasing someone's data, which can't be tried again. It hands back an array with `sessions` (the IDs of the Review Sessions it changed, which can be none) and `event` (the Review Event's ID, which is new if a move gave it one). Or it hands back a `WP_Error` and nothing changed: `cic_rev_busy` (503), `cic_rev_none` (404, it names nothing that exists), `cic_rev_rule` (400, a rule said no), `cic_rev_cause` (500, an unknown cause) or `cic_rev_save` (500, a write failed and was undone).
+
+<Walkthrough file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-4">A cause that isn't in `CIC_REV_CAUSES` is a mistake in the calling code: it hands back `cic_rev_cause`.</Step>
+  <Step lines="5-8">[`cic_rev_change_event_id`](#fn-cic_rev_change_event_id) finds which Review Event the change touches. If what it names doesn't exist, [`cic_rev_change_none`](#fn-cic_rev_change_none) gives the message, like "No such review.", with 404.</Step>
+  <Step lines="9-10">`$erase` is true for the two erasing causes, and `$force` is whether the caller asked to force.</Step>
+  <Step lines="11-13">It asks [`cic_rev_with_event`](#fn-cic_rev_with_event) to run an anonymous function under the Review Event's lock. Everything from here to the closing `},` happens while the lock is held.</Step>
+  <Step lines="14-15">[`cic_rev_change_facts`](#fn-cic_rev_change_facts) reads the facts again, now that nothing else can change them. [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) decides what to do with them, given the time now (`time()`).</Step>
+  <Step lines="16-27">If the plan says no, its error becomes a `WP_Error` with the plan's code, message and status, the rule that said no, and `fields`: which box of a form was wrong, in the shape the site's pages read form errors from.</Step>
+  <Step lines="28-30">Otherwise [`cic_rev_change_write`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_write) saves the plan. If that fails, its error goes back. If not, the plan and the facts go back together, as a pair.</Step>
+  <Step lines="31-36">The options for the lock. Erasing without `force` waits 3 seconds; everything else waits 10. `force` goes through as given. A booking that finds the lock busy says "A lot of people are booking right now. Please try again in a moment."; anything else says "Someone else is changing this event right now…".</Step>
+  <Step lines="37-40">The lock has been let go. An error goes back to the caller as it is. Otherwise the pair is unpacked into `$plan` and `$facts`.</Step>
+  <Step lines="41-43">If the plan changed the Review Event's own row, the row is read again (under its new ID if a move gave it one), so the emails show it as it is now. `?:` keeps the old copy if the read finds nothing.</Step>
+  <Step lines="44">[`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) sends the emails, alerts staff, updates the waitlist and writes the log. This happens after the lock is let go, so slow email work never keeps others waiting.</Step>
+  <Step lines="45-49">It hands back the changed sessions and the Review Event's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Every booking, cancellation and move on the site goes through here. Doing the telling inside the lock would make other people wait while emails are prepared. Planning before taking the lock would bring back double bookings. `dev/checks.php` checks that the facts are read inside the function run under the lock, and its many "change:" checks cover the plan. The end-to-end <Term k="test">test</Term> "two students can't take the same time" in `tests/e2e/specs/22-portfolio-reviews.spec.js` checks the lock does its job.
+
+**Related.** Uses [`cic_rev_change_event_id`](#fn-cic_rev_change_event_id), [`cic_rev_change_none`](#fn-cic_rev_change_none), [`cic_rev_with_event`](#fn-cic_rev_with_event), [`cic_rev_change_facts`](#fn-cic_rev_change_facts), [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan), [`cic_rev_change_write`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_write) and [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell). Called by the functions in the table on [the file's page](/codebase/careers-industry-core/inc/reviews/change/).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_event_id" hash="6ac455bedb">
+<Summary>Finds which Review Event a change touches, from the session, sign-up or Review Event it names, before the lock is taken.</Summary>
+
+**When it runs.** Once at the start of every [`cic_rev_change`](#fn-cic_rev_change), to know which Review Event's lock to take.
+
+**What goes in / what comes out.** The cause and `$what`. It hands back the Review Event's ID as a <Term k="string">string</Term>, or an empty string when what it names doesn't exist.
+
+<Walkthrough file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_event_id">
+  <Step lines="1">The function's name, its two arguments, and `: string`.</Step>
+  <Step lines="2-5">`switch` picks one `case` by the value it is given: here, what the cause touches, from `CIC_REV_CAUSES`. For a session, `cic_rev_session` in `sessions.php` reads it, and its `event_id` is the answer.</Step>
+  <Step lines="6-8">For a Reviewer's sign-up, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer) reads it, and its `event_id` is the answer.</Step>
+  <Step lines="9-13">Anything else names a Review Event. `cic_rev_event` in `reviews/events.php` reads it, and its own `id` is the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** A wrong answer would take the wrong lock, and two changes to the same Review Event could run at once. [`cic_rev_change_facts`](#fn-cic_rev_change_facts) reads everything again under the lock and only from this Review Event, so a session or sign-up that doesn't belong to the Review Event it locked is refused as not found rather than changed by mistake.
+
+**Related.** Uses `cic_rev_session`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer) and `cic_rev_event`. Called by [`cic_rev_change`](#fn-cic_rev_change).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_none" hash="c8578daad0">
+<Summary>Picks the message for a change that names something that doesn't exist: "No such review.", "No such sign-up." or "No such review event."</Summary>
+
+**When it runs.** In [`cic_rev_change`](#fn-cic_rev_change), when [`cic_rev_change_event_id`](#fn-cic_rev_change_event_id) finds nothing.
+
+**What goes in / what comes out.** The cause. It hands back the message as a string.
+
+<Walkthrough file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_none">
+  <Step lines="1">The function's name, the cause, and `: string`.</Step>
+  <Step lines="2-7">An array of three messages, one for each thing a cause can touch. The `[ … ]` at the end picks the one for this cause's kind, from `CIC_REV_CAUSES`, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** People would read different words when they act on a booking or sign-up that is gone, for example in an old email link. Nothing else would change.
+
+**Related.** Called by [`cic_rev_change`](#fn-cic_rev_change).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_facts" hash="bb64a0d3a3">
+<Summary>Reads, under the lock, everything the plan needs to decide a change: the Review Event, the sessions involved, their Reviewers, the waitlist and the student's own bookings.</Summary>
+
+**When it runs.** Once per Session Change, inside the lock, in [`cic_rev_change`](#fn-cic_rev_change).
+
+**What goes in / what comes out.** The cause, `$what` and the Review Event's ID. It hands back the facts, an array with these keys: `event` (the Review Event's row), `sessions` (the sessions involved, by ID, each with its student's name added), `reviewers` (the Reviewers involved, by ID), `waiting` (the user IDs on the waitlist), `mine` (the start times the student already has booked here) and `tz` (the Chicago <Term k="time-zone">time zone</Term>). Some causes add `next_room` or `clash`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_facts">
+  <Step lines="1">The function's name, its three arguments, and `: array`.</Step>
+  <Step lines="2-3">`global $wpdb` brings in WordPress's database helper. [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) gives the tables' names.</Step>
+  <Step lines="4-11">The facts start with the Review Event's row from `cic_rev_event`, empty lists, and the time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).</Step>
+  <Step lines="12-13">`$kind` is what this cause touches. The comment that follows tells the code checker, PHP_CodeSniffer, that the direct database reads below are on purpose.</Step>
+  <Step lines="14-19">Staff moving a session: the session itself, and every booked session of the Reviewer it moves to, because the plan must know which of their times are taken. The Reviewer it moves to is added to the Reviewers.</Step>
+  <Step lines="20-21">Any other change to one session: that session, if it belongs to this Review Event.</Step>
+  <Step lines="22-23">A change to a Reviewer: every booked session of that Reviewer here.</Step>
+  <Step lines="24-25">Erasing a student: every booked session of that student here.</Step>
+  <Step lines="26-30">A change to the whole Review Event: every booked session, every Reviewer whatever their status (from [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of)), and every user ID on its waitlist. `array_column( …, null, 'id' )` turns the list of Reviewers into one keyed by their IDs.</Step>
+  <Step lines="31-36">The comment turns the code checker back on. Then, for each session read, WordPress's `get_userdata` reads its student, whose name is added as `student_name` ("A student" if the account is gone). Its Reviewer is read too, unless already there: `??=` assigns only when the key is missing.</Step>
+  <Step lines="37-42">For a change to a Reviewer, the Reviewer is added even when they have no booked sessions, but only if they belong to this Review Event.</Step>
+  <Step lines="43-45">For a change of room, the next free [Reviewer Room](/domain-words/#reviewer-room) is read now, inside the lock, so two Reviewers moving to Zoom at once can't take the same room. `cic_rev_next_room` is in `reviewers.php`.</Step>
+  <Step lines="46-49">For a move with a new start waiting, `clash` says whether the ID the Review Event would have on its new date already belongs to another Review Event. `cic_rev_next_id` is in `reviews/events.php`.</Step>
+  <Step lines="50">`array_filter` drops any Reviewer that came back empty because they no longer exist.</Step>
+  <Step lines="51-54">The student involved: the one booking, or the student of the session named. If there is one, `cic_rev_student_slots` in `sessions.php` reads the start times they already have booked here, as `mine`.</Step>
+  <Step lines="55-56">It hands back the facts.</Step>
+</Walkthrough>
+
+**If you changed this.** The plan decides only from these facts, so a missing fact means a wrong decision. Leave out the destination Reviewer's booked sessions, and staff could move a session onto a taken time. Read the room outside the lock, and two Reviewers could share a Reviewer Room. Read the facts before the lock, and two bookings could both see a free time. `dev/checks.php` checks that the next room is read here.
+
+**Related.** Uses `cic_rev_event`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of), [`cic_rev_next_room`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_next_room), `cic_rev_next_id`, `cic_rev_student_slots`, [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_rev_change`](#fn-cic_rev_change). Its result goes to [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan).
+</Function>

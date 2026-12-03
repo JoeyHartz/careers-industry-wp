@@ -1,0 +1,298 @@
+{
+ "cic_rev_public": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)",
+    "note": "from the route callback: the whole answer for a signed-out visitor, the start of it for a signed-in one"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_areas",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_open"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the approved Reviewers' areas and times, through `cic_rev_event_areas` and `cic_rev_event_open`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "booked sessions, through `cic_rev_event_open`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_rev_areas",
+    "note": "through `cic_rev_areas`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the row may be shown (not cancelled, its Event live): it returns the same facts for any row.",
+   "`signup_close` and `book_close` are the same moment (`close`)."
+  ]
+ },
+ "cic_rev_token": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/reviewer/(?P<rid>\\d+)",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/reviewer/(?P<rid>\\d+)/terms",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/session/(?P<sid>\\d+)/portfolio",
+    "note": "from its permission callback"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "token",
+    "note": "else `t`, from the body or the query"
+   }
+  ]
+ },
+ "cic_rev_rest_can": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/reviewer/(?P<rid>\\d+)",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/reviewer/(?P<rid>\\d+)",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/reviewer/(?P<rid>\\d+)",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/reviewer/(?P<rid>\\d+)/copy",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/reviewer/(?P<rid>\\d+)/terms",
+    "note": "the permission callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
+   "cic_rev_token"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "rid"
+   },
+   {
+    "kind": "request",
+    "name": "token",
+    "note": "or `t`, through `cic_rev_token`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "through `cic_rev_reviewer_can` → `cic_rev_claim`, even on a GET"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "cic_rev_forbidden",
+    "note": "`This link doesn’t work.`, 401 signed out or 403 signed in, the same for a sign-up that doesn't exist"
+   }
+  ],
+  "assumes": [
+   "For cookie sign-in, WordPress has already checked the REST nonce: without it the request counts as signed out."
+  ]
+ },
+ "cic_rev_rest_live": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/reviewer/(?P<rid>\\d+)",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/reviewer/(?P<rid>\\d+)/copy",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_live"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "an Event's Review Event: its Event's status, password and `cic_ev_cancelled`, through `cic_event_rev_live`"
+   }
+  ],
+  "assumes": [
+   "`$event_id` is a Review Event ID, not a slug: a row found by slug does not count."
+  ]
+ },
+ "cic_rev_private": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET, PATCH, DELETE /ci/v1/reviews/reviewer/(?P<rid>\\d+)",
+    "note": "the callbacks' answers"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/reviewer/(?P<rid>\\d+)/copy",
+    "note": "its answer"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/reviewer/(?P<rid>\\d+)/terms",
+    "note": "its answer"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book",
+    "note": "its answer"
+   },
+   {
+    "kind": "rest",
+    "name": "POST, DELETE /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist",
+    "note": "the callbacks' answers"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH, DELETE /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "the callbacks' answers"
+   },
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/reviews/survey/(?P<sid>\\d+)",
+    "note": "the Session Survey's answer (`survey.php`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_REST_Response",
+    "note": "`$data` with `$status` (default 200)"
+   },
+   {
+    "kind": "header",
+    "name": "Cache-Control: no-store, private"
+   }
+  ]
+ },
+ "cic_rev_rest_student": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist",
+    "note": "the permission callback"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "the permission callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "cic_rev_forbidden",
+    "note": "`Sign in with an approved student account to book a review.`, 401 signed out or 403 signed in"
+   }
+  ],
+  "assumes": [
+   "For cookie sign-in, WordPress has already checked the REST nonce. It does not check that the student owns the session or that the Review Event is live: the callbacks do."
+  ]
+ },
+ "cic_rev_rest_session_can": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "the permission callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_session_can",
+   "cic_rev_token"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "sid"
+   },
+   {
+    "kind": "request",
+    "name": "token",
+    "note": "or `t`, through `cic_rev_token`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "through `cic_rev_session_can` → `cic_rev_reviewer_can` → `cic_rev_claim`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "cic_rev_forbidden",
+    "note": "`This link doesn’t work.`, 401 signed out or 403 signed in, the same for a session that doesn't exist"
+   }
+  ]
+ }
+}

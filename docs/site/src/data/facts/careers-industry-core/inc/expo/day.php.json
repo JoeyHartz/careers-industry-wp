@@ -1,0 +1,303 @@
+{
+ "cic_expo_people_blank": {
+  "assumes": [
+   "PURE. Every row of `cic_expo_people()` has these 14 keys."
+  ]
+ },
+ "cic_expo_people": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_people_blank",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_can",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reps",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, through `cic_expo_get`" },
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "rows with status `attending`: id, user_id, kind, checked_in" },
+   { "kind": "table", "name": "wp_cic_expo_regs", "note": "every registration of the Expo: id, org_id, status, arrived" },
+   { "kind": "table", "name": "wp_cic_expo_reps", "note": "the Representatives of each confirmed registration, through `cic_expo_reps`" },
+   { "kind": "table", "name": "wp_cic_expo_people", "note": "presenters, and accepted Panelists and moderators, of the Expo's published items (joined with `wp_cic_expo_items`)" },
+   { "kind": "table", "name": "wp_cic_expo_items", "note": "only items with status `published`, in the join" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "the Expo's Review Event, through `cic_expo_review`" },
+   { "kind": "table", "name": "wp_cic_rev_reviewers", "note": "its Reviewers with status `approved`: user_id, email, name" },
+   { "kind": "other", "name": "users", "note": "each account's `user_email`, `display_name` and `manage_options`; the organization's accounts through `cic_org_members` (up to 500)" },
+   { "kind": "user-meta", "name": "first_name" },
+   { "kind": "user-meta", "name": "cic_org", "note": "through `cic_user_org` and `cic_org_members`" }
+  ],
+  "assumes": [
+   "Keyed by the lowercased address: an account's own address when the row has one, else the address on the row. Rows without a working address are left out.",
+   "Members are the accounts of an organization whose registration is `pending`, `confirmed` or `withdraw_req` that still belong to it and for whom `cic_expo_can` gives `''` or `closed`.",
+   "A Representative's account is used only when its address is the one on the Representative's row; otherwise they are a row of their own at that address.",
+   "Later facts are merged over earlier ones (`array_merge`), so a person on two registrations keeps the last `rep_id`."
+  ]
+ },
+ "cic_expo_cancel_recipients": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the `cancel` check" }
+  ],
+  "assumes": [
+   "PURE. Keeps rows that are not staff and are an Expo Attendee, a Member, a Representative or a presenter; a row that is only a Reviewer is left out."
+  ]
+ },
+ "cic_expo_cancel": {
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_is_over",
+   "cic_expo_cancel_recipients",
+   "cic_expo_people",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_save"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, read inside the lock" },
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "and the other tables `cic_expo_people` reads" }
+  ],
+  "writes": [
+   { "kind": "other", "name": "expo_<id>", "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)" },
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "status `cancelled`, and `settings.cancelled_at` (now) and `settings.cancelled_from` (the old status), through `cic_expo_save`" },
+   { "kind": "transient", "name": "cic_expo_front", "note": "deleted by `cic_expo_save`" }
+  ],
+  "assumes": [
+   "Refuses 404 `cic_expo_none`, 409 `cic_expo_cancelled`, 409 `cic_expo_over`; 503 `cic_expo_busy` from the lock. Returns `[ $before, $after, $recipients ]`.",
+   "It sends nothing: the caller does, after the lock."
+  ]
+ },
+ "cic_expo_do_cancel": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "staff cancel the Expo; pressing Cancel again; a cancelled draft emails no one" }
+  ],
+  "calls": [
+   "cic_expo_cancel",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_follow",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_cancel_mail",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "the Expo's Review Event, through `cic_expo_review_follow`" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "through `cic_expo_cancel`" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "the Review Event cancelled through `cic_rev_cancel_event` (the `event_cancelled` Session Change), inside `cic_expo_review_follow`" },
+   { "kind": "table", "name": "wp_cic_mailq", "note": "one `expo_cancelled` per recipient, through `cic_expo_cancel_mail`" },
+   { "kind": "table", "name": "wp_cic_log", "note": "`expo_cancelled`, through `cic_log`" },
+   { "kind": "transient", "name": "cic_ev_site", "note": "deleted with `cic_ev_cal` and `cic_ev_old_miss`, through `cic_ev_site_bust`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Expo cancelled (to everyone taking part)", "note": "`expo_cancelled`, queued, unless the Expo was a draft (`cancelled_from`)" },
+   { "kind": "email", "name": "event_cancelled", "note": "the Review Event's own cancellation emails to its students and Reviewers, through `cic_expo_review_follow` (`cic_rev_cancel_event`)" },
+   { "kind": "response", "name": "[ ok, message ] for cic_flash", "note": "`true`, `'warning'` (with `cic_expo_review_follow`'s sentence) or `false` with the error's message" }
+  ]
+ },
+ "cic_expo_checkin_ok": {
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_checkin_open",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "Only `published` or `past`; open from 00:00 America/Chicago on the start's date until `settings.survey_sent` (0 = not sent). Uses `time()`."
+  ]
+ },
+ "cic_expo_checkin_closed": {
+  "assumes": [
+   "PURE. `WP_Error( 'cic_expo_checkin_closed', CIC_EXPO_CHECKIN_CLOSED, [ 'status' => 409 ] )`."
+  ]
+ },
+ "cic_expo_checkin": {
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_checkin_ok",
+   "cic_expo_checkin_closed",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, inside the lock" }
+  ],
+  "writes": [
+   { "kind": "other", "name": "expo_<id>", "note": "the Expo's lock" },
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "`checked_in` set to now (UTC) only where it is NULL, or back to NULL only where it is set, on the `attending` row of this Expo and account" }
+  ],
+  "assumes": [
+   "Returns whether a row changed; false also for no attending row. The caller has checked staff's rights and nonce."
+  ]
+ },
+ "cic_expo_arrived": {
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_checkin_ok",
+   "cic_expo_checkin_closed",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_regs", "note": "the registration, for its Expo" },
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, inside the lock" }
+  ],
+  "writes": [
+   { "kind": "other", "name": "expo_<id>", "note": "the registration's Expo's lock" },
+   { "kind": "table", "name": "wp_cic_expo_regs", "note": "`arrived` set to now (UTC) only where it is NULL, or back to NULL only where it is set, only while the registration is `confirmed`" }
+  ],
+  "assumes": [
+   "404 `cic_expo_none` when the registration is missing; returns whether a row changed."
+  ]
+ },
+ "cic_expo_checkin_add": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "Add and check in: a walk-in is added and checked in" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_checkin_ok",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_do_attend_add",
+   "cic_expo_checkin"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, for the check-in window (and again inside `cic_expo_checkin`'s lock)" },
+   { "kind": "other", "name": "users", "note": "the account with that address, through `get_user_by( 'email' )`" },
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "the account's row for this Expo, through `cic_expo_attendee`" }
+  ],
+  "writes": [
+   { "kind": "other", "name": "expo_<id>", "note": "the Expo's lock, through `cic_expo_checkin` (and the add's own write through `cic_expo_do_attend_add`)" },
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "a new or renewed `attending` row through `cic_expo_do_attend_add`, then `checked_in` through `cic_expo_checkin`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Expo Attendee signed up", "note": "`expo_attend_confirmed`, through `cic_expo_do_attend_add`, only when it adds them" },
+   { "kind": "response", "name": "[ ok, message ] for cic_flash" }
+  ],
+  "assumes": [
+   "The first check of the window is outside the lock; `cic_expo_checkin` checks it again inside it."
+  ]
+ },
+ "cic_expo_report": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "the report: groups, interest against check-ins, tables that didn’t arrive" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/program.php#cic_expo_items",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "`attending` rows counted by kind, with how many have `checked_in`; joined to the choices for check-ins" },
+   { "kind": "table", "name": "wp_cic_expo_choices", "note": "choices with status `chosen` or `place`, counted per item" },
+   { "kind": "table", "name": "wp_cic_expo_regs", "note": "`confirmed` registrations: org_id, arrived" },
+   { "kind": "table", "name": "wp_cic_expo_pitches", "note": "every pitch's status and note" },
+   { "kind": "table", "name": "wp_cic_expo_items", "note": "the published items, through `cic_expo_items`" },
+   { "kind": "post", "name": "ci_org", "note": "names of organizations whose table didn't arrive, through `cic_expo_org_name`" }
+  ],
+  "assumes": [
+   "`chose` counts every `chosen` or `place` choice, even one whose chooser is no longer attending; `chose_checked_in` counts only attending, checked-in choosers.",
+   "A pitch `declined` with the note `CIC_EXPO_PITCH_WITHDRAWN` counts as `withdrawn`; statuses outside the five keys are not counted."
+  ]
+ },
+ "cic_expo_report_pitch_label": {
+  "calls": [
+   "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_status_label"
+  ],
+  "assumes": [
+   "PURE. `withdrawn` is `Withdrawn`; any other key goes to `cic_expo_pitch_status_label`."
+  ]
+ },
+ "cic_expo_report_csv": {
+  "triggers": [
+   { "kind": "admin", "name": "admin_post_cic_expo_report_csv", "note": "the anonymous function in this file, after `manage_options`, `check_admin_referer( 'cic_expo_report_csv' )` and the Expo in `expo`; it calls `exit` after" },
+   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "the report CSV: four columns, and formulas are defused" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_report",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_attend_group_label",
+   "cic_expo_report_pitch_label",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/helpers.php#cic_csv_safe"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, for the file name's date" },
+   { "kind": "request", "name": "expo", "note": "read by the `admin_post` code (`absint( $_GET['expo'] )`), which passes it in" }
+  ],
+  "sends": [
+   { "kind": "header", "name": "Cache-Control: no-cache, must-revalidate, max-age=0", "note": "and the rest of `nocache_headers()`" },
+   { "kind": "header", "name": "Content-Type: text/csv; charset=utf-8" },
+   { "kind": "header", "name": "Content-Disposition: attachment; filename=\"illinois-design-expo-report-<Y-m-d>.csv\"", "note": "the Expo's start date in America/Chicago" },
+   { "kind": "output", "name": "the CSV", "note": "a UTF-8 BOM, then `Section,Label,Count,Checked in` and the Attendees, Tables, Interest, Not arrived and Pitches rows, every cell through `cic_csv_safe`" }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce. Nothing is sent for a missing Expo."
+  ]
+ },
+ "cic_expo_rep_row": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_reps", "note": "one row by id: id, reg_id, user_id, name, email, token" }
+  ]
+ },
+ "cic_expo_day_before_for": {
+  "calls": [
+   "cic_expo_rep_row",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_get",
+   "careers-industry-core/inc/expo/reps.php#cic_expo_rep_link",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_day_ics",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_my_ics",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_rep_who"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_reps", "note": "the Representative's row and token, through `cic_expo_rep_row`" },
+   { "kind": "table", "name": "wp_cic_expo_regs", "note": "their registration, through `cic_expo_reg_get`" },
+   { "kind": "table", "name": "wp_cic_expo_entries", "note": "the Expo Schedule, for the person's day, through `cic_expo_day_ics` or `cic_expo_my_for`" },
+   { "kind": "table", "name": "wp_cic_expo_items", "note": "the published Program Items, through the same" },
+   { "kind": "table", "name": "wp_cic_expo_choices", "note": "the person's choices, through the same" },
+   { "kind": "table", "name": "wp_cic_expo_spaces", "note": "Space names, through the same" },
+   { "kind": "option", "name": "ci_pages", "note": "the My Expo and Expo pages, through `cic_expo_my_page_url` and `cic_expo_rep_link`" }
+  ],
+  "assumes": [
+   "An account that attends or presents gets `[ My Expo page, Representative link or '', their My Expo's calendar file ]`; a Representative who is nothing else gets `[ their link, '', their link's day ]`; anyone else, and a Representative with no link (no registration or no Expo page), gets null."
+  ]
+ },
+ "cic_expo_day_before_send": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/30-expo-after.spec.js", "note": "the day before: nothing at 8:59; two runs at 9:05 send one email each; a later tick sends nothing" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_day_before_due",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_expo_people",
+   "cic_expo_day_before_for",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_attend_vars",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, again inside the claim's lock" },
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "and the other tables `cic_expo_people` reads" },
+   { "kind": "option", "name": "ci_pages", "note": "the Expo page for `{expo_url}`, through `cic_expo_page_url`, and the links `cic_expo_day_before_for` reads" }
+  ],
+  "writes": [
+   { "kind": "other", "name": "expo_<id>", "note": "the Expo's lock, taken by `cic_expo_milestone_claim`" },
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "`settings.day_before_sent` set to `$now`, in a transaction, by `cic_expo_milestone_claim`, before any email" },
+   { "kind": "transient", "name": "cic_expo_front", "note": "deleted by the claim's `cic_expo_save` and `cic_expo_front_bust`" },
+   { "kind": "table", "name": "wp_cic_mailq", "note": "one `expo_day_before` per person who gets one" },
+   { "kind": "table", "name": "wp_cic_log", "note": "`expo_day_before` and the count" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "The day before the Expo (to everyone taking part)", "note": "`expo_day_before`, queued, with that person's calendar file (`ical_method` PUBLISH)" }
+  ],
+  "assumes": [
+   "Returns 0 when the claim fails (another run claimed it, it is no longer due, or the Expo is not published or past).",
+   "Once claimed, nothing is retried: a run that stops halfway, or a queue insert that fails, leaves those people without the email. The return value of `cic_email_queue` is not looked at, so `$n` counts them anyway."
+  ]
+ }
+}

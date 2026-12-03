@@ -1,0 +1,237 @@
+---
+title: rest.php
+description: The Expo's addresses in the site's REST API, under ci/v1/expo, that the theme's scripts call. Small helpers that keep private answers out of caches, ask for a signed-in person, limit how often they write, and find their own registration, pitch or My Expo.
+source: careers-industry-core/inc/expo/rest.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo)'s pages are drawn by scripts in the <Term k="browser">browser</Term>. Each time one needs data, or a person signs up, registers or answers something, the script sends a <Term k="request">request</Term> to an address of the site's <Term k="rest-api">REST API</Term>, and this <Term k="file">file</Term> sets those addresses up under `/wp-json/ci/v1/`. Each address passes the work to a <Term k="function">function</Term> in another Expo file, and sends back its answer as <Term k="json">JSON</Term>.
+
+The file's own functions are the small parts every address shares:
+
+- [`cic_expo_private`](#fn-cic_expo_private) and [`cic_expo_private_any`](#fn-cic_expo_private_any) mark an answer about one person as never to be kept in a <Term k="cache">cache</Term>.
+- [`cic_expo_rest_signed_in`](#fn-cic_expo_rest_signed_in) and [`cic_expo_rest_rate`](#fn-cic_expo_rest_rate) ask that the person is signed in, and that they haven't made too many changes this hour.
+- [`cic_expo_rest_my_reg`](#fn-cic_expo_rest_my_reg), [`cic_expo_rest_my_pitch`](#fn-cic_expo_rest_my_pitch) and [`cic_expo_rest_taking_part`](#fn-cic_expo_rest_taking_part) find the caller's own [Table Registration](/domain-words/#table-registration), [Program Pitch](/domain-words/#program-pitch), or Expo to show [My Expo](/domain-words/#my-expo) for. No address takes an organization's or a person's ID from the request for these, so nobody can ask about someone else's.
+- [`cic_expo_rest_attending`](#fn-cic_expo_rest_attending) and [`cic_expo_rest_body`](#fn-cic_expo_rest_body) shape what goes out and read what comes in.
+
+## Where it fits
+
+Who may do what is not decided here. `registrations.php`, `attendees.php`, `pitches.php`, `myexpo.php`, `program.php`, `survey.php` and `returns.php` decide, and their functions say no with a `WP_Error`, which WordPress sends as an error with its <Term k="status-code">status code</Term>. This file asks only what every address needs first: is someone signed in, have they made too many changes, is there an Expo now.
+
+The scripts that call these addresses are in the <Term k="theme">theme</Term>: [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the Expo's pages, and `careers-industry/assets/js/account.js` reads `/expo/me` and sends `/me/expo-invites` from the account page.
+
+## Before reading this
+
+A route is one address of the REST API and the methods it answers: GET to read, and POST, PATCH or DELETE to change something. WordPress runs a route's permission <Term k="callback">callback</Term> first, and only if that says yes, its callback. [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) explains who may register, and [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) explains the current Expo and its public data.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then it adds one <Term k="anonymous-function">anonymous function</Term> to the <Term k="hook">hook</Term> `rest_api_init`, which WordPress runs when it sets up the REST API. That function registers these routes, all under `ci/v1`.
+
+Every route below answers with [`cic_expo_private`](#fn-cic_expo_private) or [`cic_expo_private_any`](#fn-cic_expo_private_any), except `GET /expo`, and except where a route sends back an error from another file as it is. Routes marked "limited" call [`cic_expo_rest_rate`](#fn-cic_expo_rest_rate) first.
+
+**Open to anyone.**
+
+- `GET /expo`: the current Expo's public data ([`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front)), or 404 "There’s no Expo right now." Its answer isn't marked private. It holds no one's email and no table labels, but it does name people: the Program's shown presenters and Panelists, with their organizations. The file's opening comment says "The public one carries no people", which isn't so.
+
+**Signed in** ([`cic_expo_rest_signed_in`](#fn-cic_expo_rest_signed_in)).
+
+- `GET /expo/me`: what the caller can do at the current Expo. The parts:
+  - `can`: [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can), `''` when they may register. When it is `''`, the organization hasn't registered, and the early window keeps it out ([`cic_expo_early_on`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_early_on)), `can` becomes `early`, with `early_to`, when the window ends.
+  - `org`, `reg`: their own organization (name, website and logo, from [`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name) and `cic_org_logo`) and its registration ([`cic_expo_reg_front`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_front)), only when `can` is `''` or `closed`.
+  - `exhibitor` and `tables_visible`: whether they are an [Exhibitor](/domain-words/#exhibitor) ([`cic_expo_is_exhibitor`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_is_exhibitor)), and whether they may see table labels (an Exhibitor, or staff). When they may, `tables` gives each Exhibitor's label ([`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors)).
+  - `attend`, `attending`, `attending_since`: why they may or may not sign up to attend ([`cic_expo_attend_why`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_why)), and whether they are attending.
+  - `pitch` ([`cic_expo_pitch_can`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_can)), `students` ([`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer)), `taking_part`, `presenter` and `reviewer` ([`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who)), and `program`, what they chose ([`cic_expo_program_status`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_program_status)).
+  - `admin`, for staff: the Expo's screen ([`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url)).
+- `GET /expo/attendees`: the student list for people allowed to see it ([`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students)), else 403 with the reason, and the account page's address (`cic_account_url`) when they must first agree to its terms.
+- `POST /expo/registration` (limited): a new Table Registration ([`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create)), 201. `PATCH` (limited): a change to their own ([`cic_expo_reg_update`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_update)).
+- `POST /expo/registration/withdraw` (limited): asks to withdraw their own ([`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act) with `withdraw`).
+- `POST /expo/attend` (limited): sign up to attend ([`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend)), 201. `DELETE` (limited): cancel ([`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel)), with `review_kept`.
+- `POST /expo/registration/logo` (limited): stores their organization's logo from the uploaded file `logo` (`cic_org_logo_store`), for the same people who may see the registration.
+- `GET /expo/pitches`: their own pitches ([`cic_expo_pitches`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitches)). `POST` (limited): a new one ([`cic_expo_pitch_create`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create)), 201.
+- `PATCH /expo/pitches/{id}` (limited): change their own ([`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update)). `POST /expo/pitches/{id}/withdraw` (limited): withdraw it ([`cic_expo_pitch_act`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_act)).
+- `GET /expo/my`: My Expo ([`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my)) with their unanswered Panel invitations ([`cic_expo_my_invitations`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_invitations)). `GET /expo/my.ics`: the same day as a <Term k="calendar-file">calendar file</Term> ([`cic_expo_day_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_day_ics), sent by [`cic_expo_ics_response`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_ics_response)). `GET /expo/program-times`: each [Program Item](/domain-words/#program-item)'s times and [Space](/domain-words/#space) ([`cic_expo_program_times`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_program_times)). All three only for people taking part.
+- `POST` or `DELETE /expo/choose`: add a Program Item of the current Expo to My Expo, or take it off ([`cic_expo_choose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choose), [`cic_expo_unchoose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_unchoose)). It has its own limit, `expo_c`, 60 an hour, rather than the shared one. Another Expo's item, or none, is 404.
+- `POST /me/expo-invites`: the account page's choice about [Return Invitations](/domain-words/#return-invitation). `{ out: true }` opts out ([`cic_expo_set_invites`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_set_invites)), and the answer is `{ out }`. It has no limit.
+- `GET /expo/survey/ratings`: a presenter's average ratings for their own Program Items ([`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings)).
+- `POST /expo/panel/mine` (limited): a signed-in [Panelist](/domain-words/#panelist) answers an invitation that is theirs ([`cic_expo_invite_mine`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_mine), [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply)), else 404.
+
+**Open to anyone with a signed link.** The permission callback is `__return_true`: the link's <Term k="signature">signature</Term> is the key, checked in the callback.
+
+- `GET /expo/panel` shows a Panel invitation ([`cic_expo_invite_check`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_check), [`cic_expo_invite_front`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_front), or [`cic_expo_invite_bad`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_bad)), and `POST` answers it ([`cic_expo_invite_answer`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_answer)).
+- `GET /expo/survey` shows an [Expo Survey](/domain-words/#expo-survey) ([`cic_expo_survey_find`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_find), [`cic_expo_survey_view`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_view)), and `POST` saves the answers and ratings ([`cic_expo_survey_save`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_save)) and shows it again ([`cic_expo_survey_row_get`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_row_get)).
+- `GET /expo/optout` shows a Return Invitation opt-out ([`cic_expo_optout_find`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_find), [`cic_expo_optout_view`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_view)). `POST` opts out, or back in with `on=1` ([`cic_expo_set_invites`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_set_invites)). A mail app's one-click unsubscribe sends a POST without `on`, so it opts out.
+
+The survey and opt-out routes read the signature through [`cic_rev_str`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_str), and the panel routes through `sanitize_text_field`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_private" hash="8c1471d53e">
+<Summary>Wraps an answer about one person or organization in a <Term k="response">response</Term> that says never to keep it in a cache.</Summary>
+
+**When it runs.** At the end of nearly every route in this file, and in the Representative's route in `careers-industry-core/inc/expo/reps.php`.
+
+**What goes in / what comes out.** The data, and a status code (200 when left out). It hands back a `WP_REST_Response` with the <Term k="header">header</Term> `Cache-Control: no-store, private`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_private">
+  <Step lines="1">The name, the data, the status, and `: WP_REST_Response`.</Step>
+  <Step lines="2-3">The response, and the header: `no-store` tells browsers and the caches in between not to keep a copy, and `private` that it is for this one person.</Step>
+  <Step lines="4-5">The response goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** A cache in between, or the browser's own, could show one person's registration or My Expo to someone else, or show an old one after a change.
+
+**Related.** Called by [`cic_expo_private_any`](#fn-cic_expo_private_any), the routes in this file and the route in `reps.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_private_any" hash="ef796e6403">
+<Summary>Does the same as [`cic_expo_private`](#fn-cic_expo_private) for an answer or an error alike, so a refusal is not cached either.</Summary>
+
+**When it runs.** In the signed-link routes `/expo/survey` and `/expo/optout`.
+
+**What goes in / what comes out.** An answer or a `WP_Error`. It hands back a `WP_REST_Response` with `Cache-Control: no-store, private`, holding the answer or the error with its status.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_private_any">
+  <Step lines="1">The name, the data, and `: WP_REST_Response`.</Step>
+  <Step lines="2-4">Not an error: [`cic_expo_private`](#fn-cic_expo_private).</Step>
+  <Step lines="5-6">An error: WordPress's `rest_convert_error_to_response` makes it into the response WordPress would have sent, with its code, message and status, and the header is added.</Step>
+  <Step lines="7-8">The response goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, the answer to a bad signed link would be WordPress's usual error response, without this header. The other routes send their errors back as they are.
+
+**Related.** Uses [`cic_expo_private`](#fn-cic_expo_private). Called by the `/expo/survey` and `/expo/optout` routes.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_signed_in" hash="abb12ce0e1">
+<Summary>The permission callback for the routes that need someone signed in: yes, or 401 "Sign in first."</Summary>
+
+**When it runs.** Before every route in this file except `GET /expo` and the six signed-link ones (GET and POST of `/expo/panel`, `/expo/survey` and `/expo/optout`).
+
+**What goes in / what comes out.** Nothing. It hands back `true`, or a `WP_Error` with status 401.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_signed_in">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">WordPress's `is_user_logged_in` decides.</Step>
+</Walkthrough>
+
+**If you changed this.** WordPress runs it before the route's own callback, so with a no the callback never runs. Its comment says it is for "every route but GET /expo", but the signed-link routes don't use it, and the file's opening comment says "these routes only ask that someone is signed in", which those routes don't either.
+
+**Related.** Named as the `permission_callback` of the routes in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_rate" hash="e397815e93">
+<Summary>Counts one change by this person against a shared limit of 30 an hour, or refuses with 429.</Summary>
+
+**When it runs.** First in the routes that change something: `/expo/registration` (POST and PATCH), `/expo/registration/withdraw`, `/expo/attend` (POST and DELETE), `/expo/registration/logo`, `/expo/pitches` (POST), `/expo/pitches/{id}` and its `withdraw`, and `/expo/panel/mine`.
+
+**What goes in / what comes out.** The person's account ID. It hands back `true`, or a `WP_Error`: 429 "Too many changes in a short time. Try again later."
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_rate">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-3">`cic_rate_ok` in `careers-industry-core/inc/helpers.php`, with the bucket `expo_w`, 30, an hour, and the ID, counts in a <Term k="transient">transient</Term> per account. Each call counts one, whether or not the change then works.</Step>
+</Walkthrough>
+
+**If you changed this.** All these routes share one count, so 30 sign-ups and cancellations leave none for a registration in the same hour. `/expo/choose` has its own limit, and `/me/expo-invites` and the signed-link routes have none from here.
+
+**Related.** Uses `cic_rate_ok`. Called by the routes named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_my_reg" hash="be50162488">
+<Summary>Finds the caller's own organization's Table Registration for the current Expo, or says why not.</Summary>
+
+**When it runs.** In `PATCH /expo/registration` and `POST /expo/registration/withdraw`, after the limit.
+
+**What goes in / what comes out.** The caller's account ID. It hands back the registration's row, or a `WP_Error`: 404 when there's no Expo or no registration, or 403 with [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can)'s code and message when the account may not see it.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_my_reg">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-5">The current Expo ([`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current)), or 404 "There’s no Expo right now."</Step>
+  <Step lines="6-7">Their organization (`cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`), and whether they may see its registration.</Step>
+  <Step lines="8-10">Anything but `''` or `closed` is 403, with the code made into `cic_expo_` and the code, like `cic_expo_not_partner`, and the message from [`cic_expo_can_message`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can_message). These are the same people `GET /expo/me` shows the registration to.</Step>
+  <Step lines="11-13">The organization's registration ([`cic_expo_reg_for_org`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_for_org)), or 404 "Your organization hasn’t registered for this Expo."</Step>
+</Walkthrough>
+
+**If you changed this.** The organization comes from the caller's account, never from the request, so nobody can change another organization's registration. `closed` is let through here, and [`cic_expo_reg_update`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_update) and [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act) decide what may happen after registration closes.
+
+**Related.** Uses `cic_expo_current`, `cic_user_org`, `cic_expo_can`, `cic_expo_can_message` and `cic_expo_reg_for_org`. Called by the two routes.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_attending" hash="49dfcd7eb7">
+<Summary>Turns a sign-up's row into what the attend routes answer: whether the person is attending, and since when.</Summary>
+
+**When it runs.** In `GET /expo/me` and both methods of `/expo/attend`.
+
+**What goes in / what comes out.** An [Expo Attendee](/domain-words/#expo-attendee) row (`status`, and `updated` when attending). It hands back `attending`, `true` or `false`, and `attending_since`, a date and time like `2026-12-03T15:04:05+00:00`, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_attending">
+  <Step lines="1">The name, the row, and `: array`.</Step>
+  <Step lines="2">Attending when the status is `attending`.</Step>
+  <Step lines="3-7">The two values. ` UTC` is added to `updated` before `strtotime` reads it, so it is read as UTC whatever the server's time zone, and `gmdate( 'c' )` writes it in the ISO 8601 form.</Step>
+</Walkthrough>
+
+**If you changed this.** The theme's script reads `attending` to show that the person is signed up. `GET /expo/me` passes a row with only an empty `status` when the person never signed up, so `updated` must be read only when attending, as it is.
+
+**Related.** Called by `GET /expo/me` and `/expo/attend`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_my_pitch" hash="a19dc0a733">
+<Summary>Finds a pitch by its ID only if it is the caller's own and for the current Expo, or gives 404 "No such pitch."</Summary>
+
+**When it runs.** In `PATCH /expo/pitches/{id}` and `POST /expo/pitches/{id}/withdraw`, after the limit.
+
+**What goes in / what comes out.** The caller's account ID and the pitch's ID from the address. It hands back the pitch's row or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_my_pitch">
+  <Step lines="1">The name and the two IDs.</Step>
+  <Step lines="2-3">The current Expo, and the pitch ([`cic_expo_pitch_get`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_get)) only when there is one.</Step>
+  <Step lines="4-5">It must exist, be by the caller, and be for the current Expo. `===` compares whole numbers, which `cic_expo_pitch_get` gives. Anything else is the same 404.</Step>
+</Walkthrough>
+
+**If you changed this.** The answer is the same 404 for someone else's pitch as for none, so nobody learns another person's pitch exists.
+
+**Related.** Uses `cic_expo_current` and `cic_expo_pitch_get`. Called by the two routes.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_taking_part" hash="0b34691286">
+<Summary>Gives the current Expo when the caller takes part in it, for the My Expo routes, or says why not.</Summary>
+
+**When it runs.** In `GET /expo/my`, `GET /expo/my.ics` and `GET /expo/program-times`.
+
+**What goes in / what comes out.** The caller's account ID. It hands back the Expo's row, or a `WP_Error`: 404 when there's no Expo, or 403 "My Expo is for people taking part in the Expo: sign up to attend, or register your organization’s table."
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_taking_part">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-5">The current Expo, or 404.</Step>
+  <Step lines="6-7">[`cic_expo_taking_part`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_taking_part) decides, or 403 `cic_expo_not_taking_part`.</Step>
+</Walkthrough>
+
+**If you changed this.** All three routes would let in, or keep out, other people. The times and Spaces of the Program are only for people taking part, so they reach nobody else.
+
+**Related.** Uses `cic_expo_current` and `cic_expo_taking_part`. Called by the three routes.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_body" hash="203a73eeb6">
+<Summary>Reads the request's fields, whether they came as JSON or as a form.</Summary>
+
+**When it runs.** In each route that reads fields from the request's body.
+
+**What goes in / what comes out.** The `WP_REST_Request`. It hands back the fields as an <Term k="array">array</Term>, empty when there are none.
+
+<Walkthrough file="careers-industry-core/inc/expo/rest.php" name="cic_expo_rest_body">
+  <Step lines="1">The name, the request, and `: array`.</Step>
+  <Step lines="2">The fields from a JSON body, or `null` when the body isn't JSON.</Step>
+  <Step lines="3-4">An array from JSON is the answer. Otherwise the <Term k="form">form</Term>'s fields.</Step>
+</Walkthrough>
+
+**If you changed this.** The theme's scripts send JSON. The form's fields are read when a request isn't JSON. A JSON body that is a single value rather than an object falls back to the form's fields.
+
+**Related.** Called by the routes in this file.
+</Function>

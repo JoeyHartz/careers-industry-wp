@@ -1,0 +1,235 @@
+---
+title: Results and the hourly job
+description: The fifth part of survey.php. Each question's summary, an Expo's results, the status line, the results tables and the answers CSV for staff, and the hourly job that sends the day-before email, the survey and its reminder.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: Results and the hourly job
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Once the [Expo Survey](/domain-words/#expo-survey) has gone out, staff read what people said on the [Expo](/domain-words/#expo)'s screen in the <Term k="dashboard">dashboard</Term>: how many were sent and answered, a summary of each question, the ratings of each [Program Item](/domain-words/#program-item), and every answer. They can download the answers as a <Term k="csv">CSV</Term>. This part of [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) gathers those results and draws them.
+
+It ends with the hourly job: the <Term k="cron">cron</Term> job that decides, once an hour, which Expo's emails are due.
+
+## Where it fits
+
+- [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), on the editor page, reads [`cic_expo_survey_results`](#fn-cic_expo_survey_results) once the survey was sent, and passes it to [`cic_expo_survey_status`](#fn-cic_expo_survey_status) and [`cic_expo_admin_survey_results`](#fn-cic_expo_admin_survey_results).
+- The "Download answers CSV" button goes to an <Term k="anonymous-function">anonymous function</Term> at `admin_post_cic_expo_survey_csv`, described on [About survey.php](/codebase/careers-industry-core/inc/expo/survey/), which calls [`cic_expo_survey_csv`](#fn-cic_expo_survey_csv).
+- The hourly job calls `cic_expo_day_before_send` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send), and [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_remind) on the Sending page.
+- Averages come from `cic_expo_rating_summary` in `rules.php`. Staff see an average from one rating, while presenters see one only from three ([`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings)).
+
+## Before reading this
+
+Read [Answering](/codebase/careers-industry-core/inc/expo/survey/answering/) first: it writes the answers this part reads. The answers <Term k="table">table</Term>'s columns are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_summary" hash="05d1b78b9e">
+<Summary>One question's summary for staff: the average for a rating question, a count per answer for yes/no and choice questions, and nothing for text.</Summary>
+
+**When it runs.** In [`cic_expo_survey_results`](#fn-cic_expo_survey_results), once per question.
+
+**What goes in / what comes out.** The question and every answer it got. It returns the average (or `null` with no ratings), a list of counts by answer, or `null` for a `short` or `long` question.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_summary">
+  <Step lines="1">The name and the two arrays. No return type, because it gives back a number, a list or `null`.</Step>
+  <Step lines="2">`switch` picks a branch by the question's type.</Step>
+  <Step lines="3-4">A rating: the average from `cic_expo_rating_summary` in `rules.php`, from even one rating.</Step>
+  <Step lines="5-7">Yes/no: the answers counted are `yes` and `no`.</Step>
+  <Step lines="8-10">A choice: its own choices.</Step>
+  <Step lines="11-13">Anything else, the text questions: `null`.</Step>
+  <Step lines="14">Each counted answer starts at 0, so a choice nobody picked still shows.</Step>
+  <Step lines="15-19">Counts each answer. One that isn't among the choices, like a choice removed since, isn't counted.</Step>
+  <Step lines="20-21">The counts.</Step>
+</Walkthrough>
+
+**If you changed this.** The summary column of staff's results table would change. [`cic_expo_survey_summary_text`](#fn-cic_expo_survey_summary_text) turns it into words.
+
+**Related.** Uses `cic_expo_rating_summary` in `rules.php`. Called by [`cic_expo_survey_results`](#fn-cic_expo_survey_results).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_results" hash="b6e46214cb">
+<Summary>Gathers an Expo's survey results: how many were sent and answered, when the reminder went, each question's count and summary, each rated item's count and average, and every answer with who gave it.</Summary>
+
+**When it runs.** On the Expo's screen, in [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), once the survey was sent; in [`cic_expo_survey_status`](#fn-cic_expo_survey_status) when it isn't handed the results; and in [`cic_expo_survey_csv`](#fn-cic_expo_survey_csv). A test-only route in `tests/e2e/mu-plugins/ci-e2e.php` reads whose answers staff still see.
+
+**What goes in / what comes out.** The Expo's ID. It returns `sent`, `answered`, `reminded_at` (a time, or `null`), `questions`, `items` and `rows`.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_results">
+  <Step lines="1">The name, the ID and `: array`.</Step>
+  <Step lines="2-4">The <Term k="database">database</Term>, the Expo, and its table names.</Step>
+  <Step lines="5">A note for the code checker, PHPCS.</Step>
+  <Step lines="6">The first <Term k="query">query</Term>: each survey row's number, the items it rates, and when it was answered.</Step>
+  <Step lines="7">The second: every answer of the Expo, joined to its row's name, email and groups. Sorted by name, then by row, then in the order they were given.</Step>
+  <Step lines="8">The end of the note.</Step>
+  <Step lines="9-10">`$by_q` will hold each question's answers, and `$by_item` each item's title and ratings.</Step>
+  <Step lines="11-15">Every item any row was sent to rate starts in `$by_item`, so an item nobody rated still shows, with 0 ratings.</Step>
+  <Step lines="16">`$rows` will hold every answer.</Step>
+  <Step lines="17-25">For each answer: a rating of an item goes to that item, with the title it had when it was rated. Any other answer goes to its question.</Step>
+  <Step lines="26-35">Each answer as a row for the table and the CSV. For a rating, the question reads "Program Item rating" and the item's title goes in `item`. The time it was given becomes a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="36-46">One entry per question of the Expo's list, in its order, from [`cic_expo_survey_questions`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_questions): its ID, wording, type, how many answered it, and [`cic_expo_survey_summary`](#fn-cic_expo_survey_summary).</Step>
+  <Step lines="47-54">One entry per item: its title now, through [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item); or the title it was rated under, when the item is gone; or "(removed item)". Then its count and average, from one rating.</Step>
+  <Step lines="55">The items sorted by title, ignoring capitals.</Step>
+  <Step lines="56">When the reminder went, from the Expo's settings.</Step>
+  <Step lines="57-65">The results. `answered` counts the rows that have an answer time.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's screen, the status line and the CSV all read this. A question's answers are found by its ID, so an answer to a question no longer in the list is in `rows` but not in `questions`. The end-to-end test "staff see the counts, each question's summary, the item ratings and every answer; the CSV has a row per answer", in `30-expo-after`, checks it.
+
+**Related.** Uses [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), `cic_expo_tables`, [`cic_expo_survey_questions`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_questions), [`cic_expo_survey_summary`](#fn-cic_expo_survey_summary), [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) and `cic_expo_rating_summary`. Called by [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), [`cic_expo_survey_status`](#fn-cic_expo_survey_status) and [`cic_expo_survey_csv`](#fn-cic_expo_survey_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_summary_text" hash="9232567e58">
+<Summary>A question's summary in words, as staff read it: "Average 4.3", "Yes 3 · No 1", "Lunch 2 · Coffee 0", or nothing for text.</Summary>
+
+**When it runs.** In [`cic_expo_admin_survey_results`](#fn-cic_expo_admin_survey_results), once per row of the questions table.
+
+**What goes in / what comes out.** One entry of the results' `questions`. It returns a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_summary_text">
+  <Step lines="1">The name, the question and `: string`.</Step>
+  <Step lines="2">Its summary.</Step>
+  <Step lines="3-5">A rating: "Average" and the number to one decimal place, written the site's way by `number_format_i18n`. With no ratings, nothing.</Step>
+  <Step lines="6-8">No counts, as for a text question: nothing.</Step>
+  <Step lines="9-12">Each answer and its count. For yes/no, `ucfirst` gives "Yes" and "No" a capital.</Step>
+  <Step lines="13-14">Joined with " · ".</Step>
+</Walkthrough>
+
+**If you changed this.** Only the Summary column of staff's questions table would change.
+
+**Related.** Called by [`cic_expo_admin_survey_results`](#fn-cic_expo_admin_survey_results).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_groups_text" hash="dfc2a8683e">
+<Summary>A person's or a question's groups in words, as staff read them: "Alumni, Exhibitors, Presenters".</Summary>
+
+**When it runs.** In the answers table and the CSV, for each answer's person, and on the Expo's screen after sending, for each question's groups.
+
+**What goes in / what comes out.** A list of group names. It returns them as words, joined with commas.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_groups_text">
+  <Step lines="1">The name, the list and `: string`.</Step>
+  <Step lines="2-3">Each name through [`cic_expo_survey_group_label`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_survey_group_label), joined with ", ".</Step>
+</Walkthrough>
+
+**If you changed this.** The Groups column of staff's answers table and of the CSV, and the frozen question list, would change together.
+
+**Related.** Uses [`cic_expo_survey_group_label`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_survey_group_label). Called by [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), [`cic_expo_admin_survey_results`](#fn-cic_expo_admin_survey_results) and [`cic_expo_survey_csv`](#fn-cic_expo_survey_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_status" hash="3a3535b34b">
+<Summary>The survey's status line on the Expo's screen: when it goes out, or that its week has passed; then, once sent, when and to how many, how many answered, and the reminder's date.</Summary>
+
+**When it runs.** In [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), at the top of the survey section, for any Expo that isn't [Cancelled](/domain-words/#cancelled).
+
+**What goes in / what comes out.** The Expo, and its results when the caller has them. It returns a line like "Goes out Sat, May 22 9:00 am" or "Sent Sat, May 22 to 40 · 12 answered · reminder Tue, May 25".
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_status">
+  <Step lines="1">The name, the Expo, the results (`null` when left out) and `: string`.</Step>
+  <Step lines="2-3">Chicago's time zone, from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), and when it was sent.</Step>
+  <Step lines="4-7">Not sent: `cic_expo_local_at` in `rules.php` gives 9:00 on the day after the Expo ends. Within the 7 days after that, "Goes out" and that date. After them, "Not sent: the week after the Expo when it could go out has passed." The line does not look at whether the Expo is [Published](/domain-words/#published), so a draft shows a date too.</Step>
+  <Step lines="8">The results, read here when they weren't handed in.</Step>
+  <Step lines="9-10">The reminder's date: when it went, or 3 days after sending, when it is due.</Step>
+  <Step lines="11-12">"Sent", the date, the count sent, the count answered, and the reminder's date.</Step>
+</Walkthrough>
+
+**If you changed this.** Only staff's line would change. The dates themselves are decided in `rules.php`, by `cic_expo_survey_due` and `cic_expo_survey_remind_due`, and this line repeats them: change one and the line could say the wrong day.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), `cic_expo_local_at` in `rules.php` and [`cic_expo_survey_results`](#fn-cic_expo_survey_results). Called by [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_admin_survey_results" hash="b578effbf1">
+<Summary>Draws the results under a sent survey: a table of answers by question, a table of Program Item ratings, a table of every answer, and the "Download answers CSV" button.</Summary>
+
+**When it runs.** On the Expo's screen, in [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey), once the survey was sent.
+
+**What goes in / what comes out.** The Expo and its results. It prints <Term k="html">HTML</Term> and returns nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_admin_survey_results">
+  <Step lines="1">The name, the two arrays and `: void`.</Step>
+  <Step lines="2">Chicago's time zone.</Step>
+  <Step lines="3-12">The CSV's address: `admin-post.php` with `action=cic_expo_survey_csv` and the Expo's ID, and a <Term k="nonce">nonce</Term> added by `wp_nonce_url`.</Step>
+  <Step lines="13-17">"Answers by question": each question's wording, its count ("1 answer", "2 answers") and its summary in words, from [`cic_expo_survey_summary_text`](#fn-cic_expo_survey_summary_text). Each table sits in a box that scrolls sideways on a narrow screen.</Step>
+  <Step lines="18-25">"Program Item ratings": each item's title, its count and its average, or "—" with no ratings. With no items: "No Program Items to rate."</Step>
+  <Step lines="26-33">"Every answer": name, email, groups, question, item, answer and when, in Chicago time. The answer keeps its line breaks. With none: "No answers yet."</Step>
+  <Step lines="34-35">The button to the CSV.</Step>
+</Walkthrough>
+
+**If you changed this.** Every value goes through `esc_html` or `esc_url` first, to <Term k="escape">escape</Term> it: answers are typed by anyone with a link, so leaving one out would let them put HTML on staff's screen. The end-to-end tests look for the tables by their IDs: `expo-survey-questions`, `expo-survey-items`, `expo-survey-answers` and `expo-survey-csv`.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_expo_survey_summary_text`](#fn-cic_expo_survey_summary_text) and [`cic_expo_survey_groups_text`](#fn-cic_expo_survey_groups_text). Called by [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_csv" hash="8949c42e41">
+<Summary>Sends the answers CSV: one row per answer, item ratings included, so a spreadsheet opens it with every character right and no cell able to run as a formula.</Summary>
+
+**When it runs.** When staff press "Download answers CSV". The anonymous function at `admin_post_cic_expo_survey_csv` checks that they may manage the site, the nonce and the Expo, then calls this and stops.
+
+**What goes in / what comes out.** The Expo's ID. It sends <Term k="header">headers</Term> and the file, and returns nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_csv">
+  <Step lines="1">The name, the ID and `: void`.</Step>
+  <Step lines="2-5">No such Expo: nothing.</Step>
+  <Step lines="6">Chicago's time zone.</Step>
+  <Step lines="7-9">`nocache_headers` tells the browser not to keep a copy. The file is CSV, and its name is `illinois-design-expo-survey-` and the Expo's start date, like `illinois-design-expo-survey-2026-05-21.csv`.</Step>
+  <Step lines="10">`php://output` writes straight to the <Term k="response">response</Term>.</Step>
+  <Step lines="11">Three bytes, a byte order mark, so a spreadsheet reads the file as UTF-8.</Step>
+  <Step lines="12">The header row: Name, Email, Groups, Question, Program Item, Answer, Answered at.</Step>
+  <Step lines="13-15">A row per answer, from [`cic_expo_survey_results`](#fn-cic_expo_survey_results). Every cell goes through `cic_csv_safe` in `helpers.php`, which puts a `'` before text that starts with `=`, `+`, `-`, `@`, a tab or a return, so a spreadsheet shows it rather than running it.</Step>
+  <Step lines="16-17">Closes the output.</Step>
+</Walkthrough>
+
+**If you changed this.** Answers are typed by anyone with a link. Without `cic_csv_safe`, an answer like `=HYPERLINK(...)` would run as a formula on staff's computer. The end-to-end test that checks staff's results also checks the CSV has a row per answer.
+
+**Related.** Uses [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_expo_survey_results`](#fn-cic_expo_survey_results), [`cic_expo_survey_groups_text`](#fn-cic_expo_survey_groups_text) and `cic_csv_safe` in `helpers.php`. Called by the anonymous function at `admin_post_cic_expo_survey_csv`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_hourly_tick" hash="2215714a35">
+<Summary>The hourly job's work: for each Published or Past Expo, sends the day-before email, the survey and its reminder, each when its rule says it is due and it hasn't gone yet.</Summary>
+
+**When it runs.** From [`cic_expo_hourly`](#fn-cic_expo_hourly), every hour. A test-only route in `tests/e2e/mu-plugins/ci-e2e.php` runs it at a chosen time.
+
+**What goes in / what comes out.** The time to act as now. It returns how many Expos each email went out for: `day_before`, `survey` and `reminder`.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_hourly_tick">
+  <Step lines="1">The name, the time and `: array`.</Step>
+  <Step lines="2-6">The three counts start at 0.</Step>
+  <Step lines="7">Chicago's time zone.</Step>
+  <Step lines="8">A <Term k="loop">loop</Term> over every Expo, from `cic_expo_all` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/).</Step>
+  <Step lines="9-11">Only [Published](/domain-words/#published) and [Past](/domain-words/#past) ones. A draft or a [Cancelled](/domain-words/#cancelled) Expo sends none of the three.</Step>
+  <Step lines="12">Its settings, where the milestones are.</Step>
+  <Step lines="13-15">The day before: not sent, `cic_expo_day_before_due` in `rules.php` says yes, and `cic_expo_day_before_send` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send) queued at least one.</Step>
+  <Step lines="16-18">The survey: not sent, `cic_expo_survey_due` says yes, and [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send) queued at least one.</Step>
+  <Step lines="19-21">The reminder: the survey sent, the reminder not, `cic_expo_survey_remind_due` says yes, and [`cic_expo_survey_remind`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_remind) queued at least one.</Step>
+  <Step lines="22-24">The counts.</Step>
+</Walkthrough>
+
+**If you changed this.** These checks are a first look, without the lock. Each sender checks again under the Expo's lock, so two runs at once still send once. The settings here were read before the survey was sent, so the reminder can't go out in the same run as the survey. The end-to-end tests in `30-expo-after` drive the whole survey through this, including two runs at once and a cancelled Expo.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), `cic_expo_all`, the rules in `rules.php`, `cic_expo_day_before_send`, [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_remind). Called by [`cic_expo_hourly`](#fn-cic_expo_hourly).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_hourly" hash="cb7a64fc4d">
+<Summary>The hourly job itself: runs cic_expo_hourly_tick with the time now.</Summary>
+
+**When it runs.** At the plugin's own <Term k="action">action</Term> `cic_expo_hourly`, which cron runs every hour. The file puts it on cron's list at `init`, first 10 minutes after, when it isn't there.
+
+**What goes in / what comes out.** Nothing, and it returns nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_hourly">
+  <Step lines="1">The name and `: void`.</Step>
+  <Step lines="2-3">Calls [`cic_expo_hourly_tick`](#fn-cic_expo_hourly_tick) with `time()`, and leaves its counts unused.</Step>
+</Walkthrough>
+
+**If you changed this.** Without a server cron job, WordPress's cron runs when someone visits the site, so "hourly" means at the first visit after each hour. `careers-industry-core/README.md` explains when a server cron job is needed.
+
+**Related.** Uses [`cic_expo_hourly_tick`](#fn-cic_expo_hourly_tick). Runs at the `cic_expo_hourly` action.
+</Function>

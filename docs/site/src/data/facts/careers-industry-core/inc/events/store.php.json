@@ -1,0 +1,224 @@
+{
+ "cic_event_view": {
+  "calls": [
+   "cic_event_facts",
+   "cic_event_key",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events.php#cic_ev_pages",
+   "careers-industry-core/inc/events/rules.php#cic_event_when",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/rules.php#cic_event_signup_open",
+   "careers-industry-core/inc/events/routes.php#cic_event_bases",
+   "careers-industry-core/inc/events/routes.php#cic_event_url",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_live",
+   "careers-industry-core/inc/events/series.php#cic_event_series_members"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "the Event's title, status and password, and the other Published members of its Series (at most 12 listed)" },
+   { "kind": "post-meta", "name": "_thumbnail_id", "note": "its photo, at size `large`" },
+   { "kind": "post-meta", "name": "_wp_attachment_image_alt", "note": "the photo's alt text" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "through `cic_event_rev`, when booking is on" }
+  ],
+  "sends": [
+   { "kind": "event", "name": "cic_event_default_img", "note": "a WordPress filter, when the Event has no photo" }
+  ],
+  "assumes": [
+   "`$id` is an Event: a missing post gives empty title and the state worked out as for a Draft.",
+   "The caller decides whether the visitor may see the facts (`cic_event_password_shown`): for an Event with a password every fact is still returned, only `signup` is null and `ics` is `''`."
+  ]
+ },
+ "cic_event_password_shown": {
+  "reads": [
+   { "kind": "cookie", "name": "wp-postpass_", "note": "WordPress's password cookie, through `post_password_required`" }
+  ],
+  "assumes": [
+   "Staff previewing the Event (`is_preview()` and `edit_post` on it) never get the password form."
+  ]
+ },
+ "cic_event_key": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" },
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes" },
+   { "kind": "call", "name": "careers-industry-core/inc/events/lifecycle.php", "note": "the `before_delete_post` code, to delete the Event's sign-ups" }
+  ],
+  "assumes": [
+   "The key is `md5( 'ci_event:' . $id )` and never changes; `cic_event_apply` stores the same value as `cic_ev_key`."
+  ]
+ },
+ "cic_event_by_key": {
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "in status publish, future, draft, pending or private (not trash)" },
+   { "kind": "post-meta", "name": "cic_ev_key" }
+  ],
+  "assumes": [
+   "The Event has its key stored as `cic_ev_key` (written by `cic_event_apply` and by a Series copy); one never saved through those is not found."
+  ]
+ },
+ "cic_event_facts": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes" },
+   { "kind": "call", "name": "careers-industry-core/inc/events/calendar.php", "note": "the `template_redirect` code for an Event's `?ics=1` download" },
+   { "kind": "call", "name": "careers-industry-core/inc/events/admin.php", "note": "the `admin_post_cic_event_cancel` code, after a refused cancel" }
+  ],
+  "reads": [
+   { "kind": "post-meta", "name": "cic_ev_*", "note": "every key in `CIC_EVENT_META`, with a default when the meta does not exist (sign-up on, audience `SP`, link label `More information`)" }
+  ],
+  "assumes": [
+   "`$id` is an Event; it does not check the post type."
+  ]
+ },
+ "cic_event_people": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": [
+   "cic_event_key",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_live",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_counts"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_signups", "note": "live sign-ups, through `cic_signup_live`" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "the Event's Review Event, through `cic_event_rev`" },
+   { "kind": "table", "name": "wp_cic_rev_reviewers", "note": "Reviewers not declined or withdrawn, through `cic_event_rev_counts`" },
+   { "kind": "table", "name": "wp_cic_rev_sessions", "note": "booked Review Sessions still to come, through `cic_event_rev_counts`" },
+   { "kind": "table", "name": "wp_cic_rev_waitlist", "note": "the waitlist, through `cic_event_rev_counts`" }
+  ]
+ },
+ "cic_event_save_facts": {
+  "writes": [
+   { "kind": "post-meta", "name": "cic_ev_start" },
+   { "kind": "post-meta", "name": "cic_ev_end" },
+   { "kind": "post-meta", "name": "cic_ev_allday", "note": "1, or deleted when off" },
+   { "kind": "post-meta", "name": "cic_ev_loc" },
+   { "kind": "post-meta", "name": "cic_ev_desc" },
+   { "kind": "post-meta", "name": "cic_ev_type" },
+   { "kind": "post-meta", "name": "cic_ev_aud" },
+   { "kind": "post-meta", "name": "cic_ev_link" },
+   { "kind": "post-meta", "name": "cic_ev_link_label" },
+   { "kind": "post-meta", "name": "cic_ev_signup", "note": "0 or 1" },
+   { "kind": "post-meta", "name": "cic_ev_cap" },
+   { "kind": "post-meta", "name": "cic_ev_booking", "note": "1, or deleted when off" }
+  ],
+  "assumes": [
+   "`$clean` is `cic_event_clean`'s output (or the same with start and end 0 for a Draft with no date); it is not checked again.",
+   "It does not write the key, the Series, the old addresses or the cancellation meta."
+  ]
+ },
+ "cic_event_upkeep_slug": {
+  "triggers": [
+   { "kind": "hook", "name": "transition_post_status", "note": "when a `ci_event` becomes Published from any other status" }
+  ],
+  "calls": [
+   "cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_slug",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/routes.php#cic_event_next_slugs"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "the Event's status, title and current address (`post_name`)" },
+   { "kind": "post-meta", "name": "cic_ev_old_slugs", "note": "whether the Event has been addressed before" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_posts", "note": "`post_name`, written directly with `$wpdb->update` so `save_post` is not entered again" },
+   { "kind": "post-meta", "name": "cic_ev_old_slugs", "note": "the addresses it had, so old links keep arriving" }
+  ],
+  "assumes": [
+   "`$id` is an Event: it checks only that the post exists, is Published and has a start time."
+  ]
+ },
+ "cic_events_query": {
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "by state: upcoming (default), past, cancelled, draft (draft and pending) or all; `public` leaves out any with a password" },
+   { "kind": "post-meta", "name": "cic_ev_start", "note": "the order (by start, then ID; past: latest first)" },
+   { "kind": "post-meta", "name": "cic_ev_end", "note": "upcoming: end after now; past: end at or before now" },
+   { "kind": "post-meta", "name": "cic_ev_cancelled", "note": "upcoming and past: must not exist; cancelled: must exist" },
+   { "kind": "post-meta", "name": "cic_ev_type", "note": "with `type`" },
+   { "kind": "post-meta", "name": "cic_ev_series", "note": "with `series`" }
+  ],
+  "assumes": [
+   "Every saved Event has `cic_ev_start` (0 for a Draft with no date): ordering on it as `meta_key` leaves out any Event without it."
+  ]
+ },
+ "cic_events_v2_stale_keys": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ]
+ },
+ "cic_events_v2_keeps_rev": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "Every Review Event made from an Event has as its uid that Event's key or `event-<ID>`; one keyed any other way would be deleted by the one-time clear."
+  ]
+ },
+ "cic_events_v2_clear": {
+  "triggers": [
+   { "kind": "hook", "name": "plugins_loaded", "note": "priority 6; does nothing once the option `cic_events_v` is 2 or more" }
+  ],
+  "calls": [
+   "cic_event_key",
+   "cic_events_v2_stale_keys",
+   "cic_events_v2_keeps_rev",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/accounts/signups.php#cic_test_event_key"
+  ],
+  "reads": [
+   { "kind": "option", "name": "cic_events_v" },
+   { "kind": "table", "name": "wp_posts", "note": "the ID of every `ci_event`, in any status" },
+   { "kind": "table", "name": "wp_postmeta", "note": "every `cic_ev_key` value" },
+   { "kind": "table", "name": "wp_cic_signups", "note": "every distinct `event_key`" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "every row's `id` and `uid`" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_signups", "note": "deletes sign-ups whose event key is no Event's and not the test event's" },
+   { "kind": "table", "name": "wp_cic_rev_answers", "note": "deleted for the removed Review Events' sessions" },
+   { "kind": "table", "name": "wp_cic_rev_sessions", "note": "deleted for the removed Review Events" },
+   { "kind": "table", "name": "wp_cic_rev_reviewers", "note": "deleted for the removed Review Events" },
+   { "kind": "table", "name": "wp_cic_rev_waitlist", "note": "deleted for the removed Review Events" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "deletes the Review Events that are neither the Expo's nor tied to an Event" },
+   { "kind": "option", "name": "cic_events", "note": "deleted, with `cic_ev_over`, `cic_ev_photos`, `cic_ev_map`, `cic_ev_stale`, `cic_ev_log` and `cic_rev_rewrite`" },
+   { "kind": "table", "name": "wp_options", "note": "deletes every `_transient_cic_ev_*` and `_transient_cic_evimg_*` row and their timeouts" },
+   { "kind": "transient", "name": "cic_ev_site", "note": "deleted too, for a site with an object cache" },
+   { "kind": "option", "name": "cron", "note": "every scheduled `cic_ev_refresh` event removed (`wp_clear_scheduled_hook`): the old calendar's refresh schedule" },
+   { "kind": "option", "name": "cic_events_v", "note": "set to 2 (autoloaded) at the end, whatever the deletes returned" }
+  ],
+  "assumes": [
+   "The table names are the plugin's own (`cic_acct_tables`, `cic_rev_tables`), so they are put into the SQL unprepared; the lists of keys and ids are prepared, 200 at a time."
+  ]
+ },
+ "cic_events_v3_slugs": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_slug"
+  ],
+  "assumes": [
+   "`$rows` are in the order addresses should be handed out (the caller sorts by `start_ts`, then `id`); rows of an Event's Review Event (`event-<ID>`) keep their address but still count as taken."
+  ]
+ },
+ "cic_events_v3_reslug": {
+  "triggers": [
+   { "kind": "hook", "name": "plugins_loaded", "note": "priority 7; runs only while the option `cic_events_v` is 2" }
+  ],
+  "calls": [
+   "cic_events_v3_slugs",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   { "kind": "option", "name": "cic_events_v" },
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "id, uid, slug, title and start_ts of every row" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_rev_events", "note": "`slug` of each row whose address changes" },
+   { "kind": "option", "name": "cic_events_v", "note": "set to 3 (autoloaded) only when no update failed; otherwise it is tried again on the next load" }
+  ]
+ }
+}

@@ -1,0 +1,130 @@
+---
+title: "reviewers.php: changing a sign-up"
+description: Staff's decision on a Reviewer, a Reviewer withdrawing, saving the times a Reviewer offers, and changing their profile, each made safe against a booking landing at the same moment.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: Changing a sign-up
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A sign-up changes after it is made. Staff approve or decline it. The [Reviewer](/domain-words/#reviewer) ticks the times they can do, edits their profile, or withdraws. This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) holds those four changes.
+
+Each of them can meet a student booking at the same moment. A Reviewer could untick a time in the very second a student books it, or staff could decline a Reviewer as a booking lands. So each change takes the [Review Event](/domain-words/#review-event)'s <Term k="lock">lock</Term>, through `cic_rev_with_event` in `change.php`, or goes through a [Session Change](/domain-words/#session-change), which takes the same lock. Bookings take it too, so the two wait for each other. What is read inside the lock is read again there, because it may have changed while the change waited. One write takes no lock: the profile's name, organization, job title, bio, areas and listing, which no booking depends on.
+
+The <Term k="email">emails</Term> go out after the lock is let go, so a slow email never holds up a booking.
+
+## Where it fits
+
+- In `careers-industry-core/inc/reviews/admin.php`, `cic_rev_do_status` calls [`cic_rev_set_status`](#fn-cic_rev_set_status) from the Approve, Reinstate and Decline buttons on a Review Event's staff screen.
+- In `rest.php`, the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/reviews/reviewer/<id>` saves times and the profile on a PATCH, through [`cic_rev_set_slots`](#fn-cic_rev_set_slots) and [`cic_rev_set_profile`](#fn-cic_rev_set_profile), and withdraws on a DELETE, through [`cic_rev_withdraw`](#fn-cic_rev_withdraw).
+- [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) uses `cic_rev_set_slots` and `cic_rev_set_status` for each date it copies to.
+- `cic_rev_change` in `change.php` carries out the withdrawal and the change of [Reviewer Mode](/domain-words/#reviewer-mode).
+- `sessions.php` listens for the <Term k="action">actions</Term> these functions fire, and tells students on the waitlist that a time opened.
+
+## Before reading this
+
+Read [a Reviewer's own sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/) first, for who may change a sign-up, and [times and cards](/codebase/careers-industry-core/inc/reviews/reviewers/times/) for [Slots](/domain-words/#slot).
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_status" hash="14fd4331eb">
+<Summary>Carries out staff's decision on a sign-up: approved, declined or pending. It refuses to decline a Reviewer who still has reviews booked, and emails the Reviewer when they are approved or declined.</Summary>
+
+**When it runs.** When staff press Approve, Reinstate or Decline on a Reviewer, through `cic_rev_do_status` in `admin.php`. [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) calls it to approve a copy of a Reviewer staff already approved. The end-to-end <Term k="test">tests</Term> call it through their helper, `tests/e2e/mu-plugins/ci-e2e.php`.
+
+**What goes in / what comes out.** The sign-up's ID and the new status. It hands back true, or a `WP_Error` (<Term k="wordpress">WordPress</Term>'s way of saying "something went wrong", with a code and a message): `cic_rev_none` when there is no such sign-up or the status isn't one of the three, `cic_rev_booked` when declining a Reviewer with reviews booked, or `cic_rev_busy` when the Review Event stayed busy.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_status">
+  <Step lines="1-6">It reads the sign-up with [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer). No sign-up, or a status that isn't `approved`, `declined` or `pending`, gets "No such sign-up." It notes the Review Event's ID, to know which lock to take.</Step>
+  <Step lines="7-14">Under the Review Event's lock, it reads the sign-up again, and checks it still belongs to the same Review Event.</Step>
+  <Step lines="15-17">If the status is already the one asked for, there is nothing to change and nobody to tell. It hands back `null` from inside the lock.</Step>
+  <Step lines="18-20">A decline is refused while `cic_rev_reviewer_upcoming` in `admin.php` counts any booked [Review Session](/domain-words/#review-session) still to come: "… has reviews booked. Cancel them first, then decline." The code 409 means "this clashes with what is there". The check is inside the lock, so a booking can't land between the count and the write.</Step>
+  <Step lines="21-31">It writes the new status and the time of the change, hands back the row it read, and the lock is let go.</Step>
+  <Step lines="32-37">Nothing to change is a success. An error goes back to the caller.</Step>
+  <Step lines="38-48">For approved or declined, it queues an email to the Reviewer with `cic_email_queue` (if the emails part of the <Term k="plugin">plugin</Term> is loaded): `rev_reviewer_approved` or `rev_reviewer_declined`. It fills in the Reviewer's first name (`strtok` takes the name up to the first space), their link from [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link), and the Review Event's details from [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail). The approval email is the one that holds the Reviewer's link to choose their times. Back to pending emails nobody.</Step>
+  <Step lines="49-51">It fires the action `cic_rev_reviewer_status` with the sign-up's ID and the new status, and hands back true. `sessions.php` listens: when a Reviewer is approved, their times become bookable, so students on the waitlist may be told a time opened.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on the Review Event's screen at once, and Reviewers in their inbox. Taking the decline check out of the lock would let a student book a Reviewer in the moment they are declined. `dev/checks.php` checks that the check and the write are inside the lock and the email after it. The end-to-end test `22-portfolio-reviews` checks that declining a Reviewer with a booked review is refused with `cic_rev_booked`.
+
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), `cic_rev_with_event`, `cic_rev_reviewer_upcoming`, `cic_rev_event`, `cic_email_queue`, [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link) and [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail). Called by `cic_rev_do_status` in `admin.php` and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_withdraw" hash="c1365dc441">
+<Summary>A Reviewer withdraws from a Review Event: they can no longer be booked, their upcoming Review Sessions are cancelled, each student is told and can book again, and staff are told once.</Summary>
+
+**When it runs.** When a Reviewer presses Withdraw on the Review Event's page. The page sends a DELETE to `/wp-json/ci/v1/reviews/reviewer/<id>`, and the code for it in `rest.php` calls this function.
+
+**What goes in / what comes out.** The sign-up's ID, the signed-in account's ID (0 for none) and the <Term k="token">token</Term> sent (empty for none). It hands back true, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_withdraw">
+  <Step lines="1-5">It reads the sign-up and checks the person may act on it with [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can). If not, the answer is "This link doesn't work.", with 403 (not allowed) for someone signed in and 401 (who are you?) for someone not.</Step>
+  <Step lines="6-8">It hands the rest to `cic_rev_change` with the cause `reviewer_withdrew`, and hands back true or that function's error.</Step>
+</Walkthrough>
+
+The Session Change does the work, under the Review Event's lock. It marks the sign-up `withdrawn` first, so nobody can book them meanwhile. It cancels each of their booked Review Sessions still to come and emails each student. It tells staff once, with a sentence saying how many reviews were cancelled. It refuses a declined sign-up and a Review Event that has already happened. For a sign-up that is already withdrawn it does nothing, and nobody is told.
+
+The row stays in the Reviewers <Term k="table">table</Term>, so the same address can't sign up again for that Review Event: only staff can bring them back.
+
+**If you changed this.** Students booked with a Reviewer who withdraws depend on the Session Change to be told. Writing the status here, outside it, would leave their sessions booked with someone who won't come.
+
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) and `cic_rev_change`. Called by the DELETE address in `rest.php`. Erasing a person's data in `inc/privacy.php` uses the same Session Change with the cause `reviewer_erased`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_slots" hash="26ba379747">
+<Summary>Saves the times a Reviewer offers. It keeps only real Slots of the Review Event, refuses to drop a time a student has booked, and tells the waitlist when a new time appears.</Summary>
+
+**When it runs.** When a Reviewer saves their times grid: the page sends a PATCH with `slots` to `/wp-json/ci/v1/reviews/reviewer/<id>`, and `rest.php` calls this function. [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) calls it for each date it copies to.
+
+**What goes in / what comes out.** The sign-up's ID and the Slot starts ticked, as a list of <Term k="timestamp">timestamps</Term>. It hands back true, or a `WP_Error`: `cic_rev_none` when the sign-up or its Review Event is gone, `cic_rev_booked` when a booked time was unticked, or `cic_rev_busy`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_slots">
+  <Step lines="1-7">It reads the sign-up and its Review Event. If either is missing, the answer is "No such sign-up." It notes the Review Event's ID for the lock.</Step>
+  <Step lines="8-15">Under the lock, it reads both again. Either may have gone while it waited. The Review Event must be the sign-up's.</Step>
+  <Step lines="16">`$keep` is the ticked starts that are real Slots of the Review Event, from [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots). A made-up time is dropped.</Step>
+  <Step lines="17">`$removed` is the times being taken away that a student holds: booked ([`cic_rev_booked`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked)), offered until now ([`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered)), and not kept.</Step>
+  <Step lines="18-27">Any such time refuses the whole save, with 409: "A student has already booked one of those times. Keep it ticked, or ask Industry Relations to move the session." The sentence says "some of those times" and "them" when there are several, and the error also carries the times, so the page can mark them.</Step>
+  <Step lines="28-35">It writes the kept times as <Term k="json">JSON</Term>, with the time of the change.</Step>
+  <Step lines="36-38">From inside the lock it hands back whether a time was added: one kept now that wasn't offered before.</Step>
+  <Step lines="39-41">An error goes back to the caller.</Step>
+  <Step lines="42-44">After the lock is let go, a new time fires the action `cic_rev_slots_added`. `sessions.php` listens, and `cic_rev_slot_opened` tells students on the waitlist, if booking is open.</Step>
+  <Step lines="45-46">It hands back true.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers' grids and students' open times follow straight away. Letting a booked time be dropped would leave a student booked with a Reviewer who no longer offers that time. Telling the waitlist inside the lock would hold up every booking while the emails are queued. `dev/checks.php` checks the second read under the lock and that the waitlist is told after it.
+
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), `cic_rev_event`, `cic_rev_with_event`, [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots), [`cic_rev_booked`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked) and [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered). Called by the PATCH address in `rest.php` and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_profile" hash="d5d66fd8b6">
+<Summary>Saves a change to a Reviewer's profile: name, organization, job title, bio, areas, whether they are listed, and their Reviewer Mode. The email address can't change.</Summary>
+
+**When it runs.** When a Reviewer saves their profile on the Review Event's page. The page sends a PATCH to `/wp-json/ci/v1/reviews/reviewer/<id>`, and `rest.php` passes on only the fields `name`, `org`, `title`, `bio`, `areas`, `public` and `mode`.
+
+**What goes in / what comes out.** The sign-up's ID and the fields that changed. It hands back true, or a `WP_Error`. A field that fails the cleaning gives "Check the highlighted fields." with a message for each field.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_set_profile">
+  <Step lines="1-7">It reads the sign-up and its Review Event. If either is missing, the answer is "No such sign-up."</Step>
+  <Step lines="8-17">`$now` is the profile as saved, with the areas read from JSON.</Step>
+  <Step lines="18-21">`array_intersect_key( $in, $now )` keeps only the fields the profile has, and `+ $now` fills in every field that wasn't sent with its saved value. The whole profile is then cleaned again by [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean), against today's list of [Expertise Areas](/domain-words/#expertise-area) and the Review Event's [Event Format](/domain-words/#event-format). Any problem stops it here.</Step>
+  <Step lines="22-36">It writes the profile, but not the email, the mode or the room. This happens first, so the calendar invites a change of mode sends carry the new name.</Step>
+  <Step lines="37">A Session Change is needed when the mode changed, or when the room doesn't match the mode: a Reviewer on Zoom with no room, or one in the room who still has a room number.</Step>
+  <Step lines="38-47">It asks `cic_rev_change` for the Session Change `reviewer_room_changed`. To Zoom, it sends only the mode, so the room is chosen inside the lock: the next free one, from [`cic_rev_next_room`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_next_room). To the room, it sends the mode and room 0. Each of their students booked in the future gets an updated invite when the place changes.</Step>
+  <Step lines="48-51">If the Session Change fails, the profile is already saved. So the error says so: "Your details were saved, but whether you'll be in the room or on Zoom wasn't changed.", then the reason.</Step>
+  <Step lines="52-53">It hands back true.</Step>
+</Walkthrough>
+
+Two things follow from cleaning the whole profile again. An Expertise Area staff have since removed from the list is dropped at the next save, and if all of a Reviewer's areas were removed, the save asks them to choose one. And at an in-person or virtual Review Event the mode is fixed by the Event Format, so a mode sent from the page that doesn't fit is replaced rather than refused.
+
+**If you changed this.** A Reviewer's card on the Review Event's page shows the new profile at once. Writing the mode and room here, outside the Session Change, would skip the students' updated invites and could give two Reviewers one room. `dev/checks.php` checks that the profile is written before the Session Change, that neither mode nor room is written here, and the wording of the partial failure.
+
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), `cic_rev_event`, [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean), [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas), `cic_rev_format`, `cic_bad` and `cic_rev_change`. Called by the PATCH address in `rest.php`.
+</Function>

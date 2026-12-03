@@ -1,0 +1,2 @@
+# The agent reference is generated and compared byte for byte by `npm run agents -- --check` (docs/site).
+docs/agents/** text eol=lf

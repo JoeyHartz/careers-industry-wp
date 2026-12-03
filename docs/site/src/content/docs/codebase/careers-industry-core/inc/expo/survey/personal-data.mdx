@@ -1,0 +1,64 @@
+---
+title: Personal data
+description: The last part of survey.php. Erasing one person's Expo Survey rows and answers, and their Return Invitation rows, each Expo under its own lock.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: Personal data
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A person can ask the site to erase what it keeps about them, and staff can delete an account. Either way, what happened after an [Expo](/domain-words/#expo) has to go too: their [Expo Survey](/domain-words/#expo-survey) rows with every answer, and their [Return Invitation](/domain-words/#return-invitation) rows. This last part of [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) does that.
+
+## Where it fits
+
+- WordPress's Tools › Erase Personal Data runs the plugin's erasers in `careers-industry-core/inc/privacy.php`. The Illinois Design Expo one calls this with its own `$must`, and `$busy` to learn whether an Expo was skipped. A skipped Expo is reported as "An Illinois Design Expo was busy, so its part is left for the next run."
+- When an account is deleted, `cic_acct_delete_user_data` in `careers-industry-core/inc/accounts/core.php` calls this with `$must` set, so nothing is left behind.
+- Each Expo is changed under its <Term k="lock">lock</Term>, through `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), so an erase can't cross a survey send or a Return Invitation send.
+
+## Before reading this
+
+Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) first. The surveys, answers and returns <Term k="table">tables</Term> are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page, and Return Invitations on the [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/) page.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_erase_after" hash="be9bf04b0f">
+<Summary>Erases one person's Expo Survey rows, answers first, found by account and by email address, and their Return Invitation rows, found by account. Each Expo is changed under its own lock, one at a time.</Summary>
+
+**When it runs.** From the Illinois Design Expo eraser in `privacy.php`, and from `cic_acct_delete_user_data` in `accounts/core.php` when an account is deleted.
+
+**What goes in / what comes out.** The email address, the account ID (0 for none), `$must`, and `$busy`. With `$must`, a busy Expo is changed without its lock. Without it, a busy Expo is left as it was and `$busy` is set to true. It returns how many survey rows and Return Invitation rows were removed. Answers are removed with their rows, but not counted.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_erase_after">
+  <Step lines="1">The name and the four <Term k="argument">arguments</Term>. The `&` before `$busy` lets the function set the caller's <Term k="variable">variable</Term>.</Step>
+  <Step lines="2-3">The <Term k="database">database</Term> and the Expo's table names.</Step>
+  <Step lines="4">`$busy` starts false.</Step>
+  <Step lines="5">The account, when there is one.</Step>
+  <Step lines="6">The addresses to look for: the one given, and the account's own, each lowercased by `cic_expo_person_email` in `rules.php`. Duplicates and empty ones are dropped.</Step>
+  <Step lines="7-8">One `%s` per address for the <Term k="sql">SQL</Term>, at least one, and the values that go in them. With no address, an empty one stands in.</Step>
+  <Step lines="9">The condition: the account matches, when there is one, or the email is one of the addresses. `email <> ''` stops the empty stand-in from matching rows with no address.</Step>
+  <Step lines="10">A note for the code checker, PHPCS.</Step>
+  <Step lines="11-19">The Expos to change: every Expo with a survey row that matches, and, for an account, every Expo with a Return Invitation row for it. Each once.</Step>
+  <Step lines="20">`$n` counts the rows removed.</Step>
+  <Step lines="21">One Expo at a time.</Step>
+  <Step lines="22">`$work` is the change, as a <Term k="function">function</Term>, so it can run under the lock or, when needed, without it.</Step>
+  <Step lines="23-26">Each of the person's survey rows in this Expo: its answers deleted, then the row.</Step>
+  <Step lines="27-35">For an account, its Return Invitation rows in this Expo.</Step>
+  <Step lines="36-37">`true`, and the end of `$work`.</Step>
+  <Step lines="38">`cic_expo_locked` runs `$work` holding the Expo's lock, waiting up to 10 seconds for it.</Step>
+  <Step lines="39-45">Busy: with `$must`, `$work` runs anyway. Otherwise the Expo is left as it was and `$busy` is set, so the eraser runs again.</Step>
+  <Step lines="46">The end of the loop.</Step>
+  <Step lines="47-49">The count.</Step>
+</Walkthrough>
+
+**If you changed this.** A person's answers could stay after they asked to be erased, or an erase could run in the middle of a send. The wish not to get Return Invitations, `cic_expo_no_invites`, kept with the account, is not touched here. `privacy.php` lists it in `CIC_PRIV_KEEP_META`, so it outlives the erase. Neither `dev/checks.php` nor an end-to-end test erases an Expo Survey row, so check a change by hand. The Return Invitation rows have no email column, which is why they are found by account only.
+
+**Related.** Uses `cic_expo_tables`, `cic_expo_person_email` in `rules.php` and `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked). Called by the eraser in `privacy.php` and by `cic_acct_delete_user_data` in `accounts/core.php`.
+</Function>

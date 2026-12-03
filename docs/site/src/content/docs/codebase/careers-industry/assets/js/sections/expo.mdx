@@ -1,0 +1,57 @@
+---
+title: expo.js
+description: The Illinois Design Expo landing page's own sections, drawn in the browser. The page heading, the banner, how the day runs, the parts for students and employers, and "Stay posted".
+source: careers-industry/assets/js/sections/expo.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo)'s landing page is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>. This <Term k="file">file</Term> holds the page's six own sections: its heading, a banner with the Expo's facts at a glance, how the day runs, a part for students, a part for employers, and "Stay posted".
+
+These are the words and pictures of the page. The live parts, like the date with its countdown, the sign-up and the [Exhibitors](/domain-words/#exhibitor), are features drawn by `expo-live.js` ([its page](/codebase/careers-industry/assets/js/sections/expo-live/)), which loads beside this file.
+
+Every piece of wording here is a default. Staff can change each one, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in `careers-industry/inc/sections.php` picks them from the list `CI_SECTION_FILES`, where `expo` is this file. It loads on the Expo's page, and on any page whose <Term k="block">blocks</Term> hold an `expo.*` section. `careers-industry/inc/setup.php` loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- Staff can turn the landing page into ordinary blocks on Appearance › Convert pages. Each of these sections then becomes blocks written by the theme's PHP (`inc/convert-sections.php` and `inc/convert-drawn.php`), and [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing) in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) puts them in the landing order. Its list `CI_EXPO_LANDING_SECTIONS` names the same six sections as this file.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. Part 2, JavaScript, will cover the language in depth.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it first keeps six helpers from `A` under short names:
+
+- `SECTION( id, title, draw )`, which registers a section. When `site.js` draws the page, it calls the section's `draw` function and puts the <Term k="html">HTML</Term> it hands back on the page.
+- `T( key, default )`, which gives a piece of wording: staff's version if they changed it, or the default written here. `TD` does the same for wording that is a table, like the list of facts. It uses staff's version only when it is the same kind of value as the default (a list for a list), and falls back to the default otherwise.
+- `pageHead`, `rows` and `split`, which lay out a page heading, a list of labels and details, and a section with its heading pinned beside its body.
+
+Then it registers six sections with `SECTION`. Each function inside is anonymous, so none of them has a name of its own to explain here:
+
+- **`expo.head`, Page heading.** The breadcrumbs, the eyebrow "Events — Students & employers", the title "Illinois Design Expo" and the intro. `pageHead` uses the page's own title instead of the default when the page has one, and its own lede (the page's excerpt) when the page isn't built from blocks.
+- **`expo.banner`, Banner.** A navy card with the eyebrow "Spring 2027 · Chicago", the headline `One day in Chicago. <i>Every door.</i>`, and four facts at a glance: When, Where, Employers and Students. Each fact is a label, a big text and a detail, from the table `Illinois Design Expo|At a glance`. The two decorative shapes have `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> skips them.
+- **`expo.day`, How it runs.** A numbered list of the three parts of the day: the employer fair, portfolio reviews, and the reception. Each number is written with two digits (`01`, `02`) by `padStart`, and each part gets the note " · Times [TBA]".
+- **`expo.students`, Students.** "Come ready": a paragraph, three rows of advice with links to the Portfolio and Portfolio Reviews pages, and two buttons to the same pages.
+- **`expo.employers`, Employers.** "Meet Illinois designers": a paragraph, three rows of reasons to come, a Request a table button and a link to the partnership levels.
+- **`expo.posted`, Stay posted.** "Save the season": a paragraph and an Ask about the Expo button.
+
+A few things to notice in the HTML these sections write:
+
+- Links like `href="#portfolio"` are short names for the site's pages. `site.js` swaps each one for the page's real address once the page is drawn (`rewriteLinks`), so the default wording doesn't need to know the site's addresses.
+- Request a table and Ask about the Expo are buttons with `data-action="inquire"` and `data-interest="Career fair"`. `site.js` answers a click on any such button by opening the Contact page's <Term k="form">form</Term> with Career fair already chosen as the interest.
+- `data-reveal` and the class `magnetic` ask `site.js` for its motion: the section rises into view as the reader scrolls, and the button leans toward the pointer (with a mouse, and not for people who ask their device for less motion).
+- Several defaults still say `[TBA]`, "to be announced", like "Date [TBA]" and "Pricing and registration [TBA]". Staff replace them once the Expo's details are set.
+
+## If you changed this
+
+The Expo's landing page would show your change, for any piece of wording staff haven't changed. The defaults are also copied into `careers-industry/inc/site-text.json` by `node tools/site-text.js`, which reads the bare `T(…)` and `TD(…)` calls in this file. The converter on Appearance › Convert pages and the theme's block patterns read their defaults from that copy, so after changing a default you run the tool again. The release workflow fails while the copy is out of date. A changed default reaches a converted page only if it is converted after your change, because converting copies the wording into blocks. The end-to-end test `27-expo-site` converts the Expo page and checks its sections arrive in the landing order.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

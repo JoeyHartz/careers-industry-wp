@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { loadFactsAndNotes } from '../src/lib/facts.mjs';
 import { findFunctionTags } from './page-scan.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -77,20 +78,43 @@ export function checkCoverage(index, pages) {
   return { missingFiles, missingUnits, orphans, stale, percent, total, covered: done, fileCovered, documented };
 }
 
+/**
+ * The facts and code-notes problems (warnings only: they never count toward the percentage or fail strict mode).
+ * noFacts: a documented function with no facts entry. The rest come from loadFactsAndNotes (src/lib/facts.mjs).
+ */
+export function checkExtras(r, { facts, orphanFacts, orphanNotes, staleNotes }) {
+  const noFacts = [...r.documented].filter((id) => !facts.has(id)).sort();
+  return { noFacts, orphanFacts, orphanNotes, staleNotes };
+}
+
 const orphanLine = (o) => `orphan ${o.page}: ${o.id} no longer exists`;
 const staleLine = (s) => `stale ${s.page}: ${s.id} changed (was ${s.was}, now ${s.now})`;
+const staleNoteLine = (n) => `stale-note ${n.id}: ${n.unit} changed since the note was written (was ${n.was}, now ${n.now})`;
+const orphanNoteLine = (n) => `orphan-note ${n.id}: ${n.unit} no longer exists`;
+const orphanFactsLine = (id) => `orphan-facts ${id} no longer exists (src/data/facts/${id.split('#')[0]}.json)`;
+const extraLines = (r) => [
+  ...(r.staleNotes ?? []).map(staleNoteLine),
+  ...(r.orphanNotes ?? []).map(orphanNoteLine),
+  ...(r.orphanFacts ?? []).map(orphanFactsLine),
+];
 
 // Orphan and stale first: they are few and need action, while missing runs to thousands of lines, and GitHub shows
-// only the first few annotations of a step.
+// only the first few annotations of a step. Then stale notes and orphan facts or notes, which are warnings even when
+// strict, and no-facts last.
 export function formatProblems(r, strict) {
   const tag = strict ? '::error::' : '::warning::';
   return [
     ...r.orphans.map((o) => tag + orphanLine(o)),
     ...r.stale.map((s) => tag + staleLine(s)),
+    ...extraLines(r).map((l) => `::warning::${l}`),
     ...r.missingFiles.map((p) => `${tag}missing file ${p}`),
     ...r.missingUnits.map((id) => `${tag}missing ${id}`),
+    ...(r.noFacts ?? []).map((id) => `::warning::no-facts ${id}`),
   ];
 }
+
+// The problems that fail the check when strict: not the facts and notes ones.
+const strictProblems = (r) => r.orphans.length + r.stale.length + r.missingFiles.length + r.missingUnits.length;
 
 // A short Markdown summary for the GitHub run's summary page: the counts, and every orphan and stale entry.
 export function formatSummary(r, strict) {
@@ -105,8 +129,12 @@ export function formatSummary(r, strict) {
     `| Missing functions | ${r.missingUnits.length} |`,
     `| Orphan | ${r.orphans.length} |`,
     `| Stale | ${r.stale.length} |`,
+    `| No facts | ${(r.noFacts ?? []).length} |`,
+    `| Stale note | ${(r.staleNotes ?? []).length} |`,
+    `| Orphan note | ${(r.orphanNotes ?? []).length} |`,
+    `| Orphan facts | ${(r.orphanFacts ?? []).length} |`,
   ];
-  const listed = [...r.orphans.map(orphanLine), ...r.stale.map(staleLine)];
+  const listed = [...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...extraLines(r)];
   if (listed.length) lines.push('', ...listed.map((l) => `- ${l}`));
   return `${lines.join('\n')}\n`;
 }
@@ -141,7 +169,8 @@ function walk(dir) {
   });
 }
 
-export function loadPages(siteDir) {
+/** Every page under src/content/docs/codebase/, sorted, as { path (from src/content/docs), text }. */
+export function readCodebasePages(siteDir) {
   const docs = resolve(siteDir, 'src/content/docs');
   let files = [];
   try {
@@ -149,7 +178,11 @@ export function loadPages(siteDir) {
   } catch (e) {
     if (e.code !== 'ENOENT') throw e; // no codebase folder yet is fine
   }
-  return files.sort().map((f) => parsePage(relative(docs, f).split('\\').join('/'), readFileSync(f, 'utf8')));
+  return files.sort().map((f) => ({ path: relative(docs, f).split('\\').join('/'), text: readFileSync(f, 'utf8') }));
+}
+
+export function loadPages(siteDir) {
+  return readCodebasePages(siteDir).map((p) => parsePage(p.path, p.text));
 }
 
 function main() {
@@ -162,7 +195,8 @@ function main() {
   if (typeof strict !== 'boolean') {
     throw new Error('coverage.config.json: "strict" must be true or false');
   }
-  const r = checkCoverage(index, loadPages(siteDir));
+  const base = checkCoverage(index, loadPages(siteDir));
+  const r = { ...base, ...checkExtras(base, loadFactsAndNotes(siteDir, index)) };
   const problems = formatProblems(r, strict);
   if (!report) for (const line of problems) console.log(line);
   console.log(`coverage: ${r.percent}% of ${r.total} files and functions`);
@@ -170,10 +204,17 @@ function main() {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(
     out,
-    `${JSON.stringify({ percent: r.percent, total: r.total, covered: r.covered, strict, folders: byFolder(index, r) }, null, 1)}\n`,
+    `${JSON.stringify({
+      percent: r.percent,
+      total: r.total,
+      covered: r.covered,
+      strict,
+      facts: { noFacts: r.noFacts.length, staleNotes: r.staleNotes.length, orphanNotes: r.orphanNotes.length, orphanFacts: r.orphanFacts.length },
+      folders: byFolder(index, r),
+    }, null, 1)}\n`,
   );
   if (!report && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatSummary(r, strict));
-  if (!report && strict && problems.length > 0) process.exit(1);
+  if (!report && strict && strictProblems(r) > 0) process.exit(1);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

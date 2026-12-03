@@ -1,0 +1,79 @@
+{
+ "ci_event_html": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run with made-up views"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "section.ev-head + div.ev-body",
+    "note": "returned, not printed: the heading and facts, the photo, description paragraphs, the sign-up or booking place, link and Add to calendar buttons, then the free area and Other dates when present"
+   }
+  ],
+  "assumes": [
+   "`$v` is `cic_event_view()`'s answer: `crumbs` is a list of `[ label, url ]`, `link` is null or `[ url, label ]`, `others` is a list of `{ when, url }`, `signup` is null or `{ key, ts }`; a missing key reads as empty.",
+   "`img`, `link[0]`, `ics` and each crumb's and other date's `url` go through `esc_url`; every text value through `esc_html` or `esc_attr`; `desc` is split into paragraphs at blank lines.",
+   "`$content` is the Event's `post_content` already run through `the_content`; it is added as it is, unescaped, and only when it is not blank.",
+   "Only one sign-up or booking place is printed: a non-empty `rev` (the booking area, Past too), else `booking` on (an empty hidden booking place), else a `signup` while the state is neither `cancelled` nor `past`. `site.js` fills them; this function prints them empty.",
+   "`aud` `S` or `P` adds \"For students\" or \"For partners\" to the facts line; `SP` (or a missing `aud`) adds nothing.",
+   "It reads no WordPress state and prints nothing: the caller prints the string it returns."
+  ]
+ },
+ "ci_render_event": {
+  "calls": [
+   "ci_event_html",
+   "careers-industry-core/inc/events/store.php#cic_event_view",
+   "careers-industry-core/inc/events/store.php#cic_event_password_shown",
+   "careers-industry/inc/blocks.php#ci_phead",
+   "careers-industry/inc/setup.php#ci_plain"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event's title (only when the Core plugin is off or the password form shows) and `post_content`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "the_content",
+    "note": "a WordPress filter, on the Event's `post_content`, only once the password check has passed"
+   },
+   {
+    "kind": "output",
+    "name": "<main id=\"view\">",
+    "note": "returned, not printed: `ci-native ci-event` with the page, or `ci-generic` with the title alone or the title and `get_the_password_form()`"
+   }
+  ],
+  "assumes": [
+   "`$post` is a `ci_event` post; `ci_render_page_area` checks the post type before handing it here.",
+   "Without the Core plugin (`cic_event_view` missing) the page is the title alone; with `cic_event_view` but no `cic_event_password_shown`, the facts are shown with no password check.",
+   "The password check runs before `cic_event_view` and `the_content`, so neither the facts nor the free area are read behind the password form."
+  ]
+ },
+ "ci_event_default_img": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_event_default_img",
+    "note": "an anonymous function in this file, priority 10, 2 arguments; it ignores the value it is given and returns this function's answer for the type"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_THEME_URI",
+    "note": "the theme's address, ending in `/` (functions.php)"
+   }
+  ],
+  "assumes": [
+   "`$type` is an Event Type slug (`workshops`, `speakers`, `exhibitions`, `reviews`, `field-trips`); any other value, or `''`, gives `default.svg`.",
+   "The six pictures exist as `careers-industry/assets/img/events/<type>.svg` and `default.svg`; nothing checks the file is there."
+  ]
+ }
+}

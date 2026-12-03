@@ -1,0 +1,352 @@
+{
+ "cic_expo_mail_vars": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the `expo mail` checks" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "PURE but for `wp_date`. The callers read the registration (with its `package`), the Expo and the organization's name and pass them in.",
+   "`expo` is the title, ` · ` and the start date in America/Chicago (`D, M j`); `price` is `$` and `number_format` for a price above 0, else `No charge`; `invoice` is empty for a free package."
+  ]
+ },
+ "cic_expo_mail_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for the Table Registration emails and staff's two registration alerts" }
+  ],
+  "assumes": [
+   "PURE. `$more['vars']` and `$more['sample']` are added with `+`, so they can't replace a shared gap's help or sample."
+  ]
+ },
+ "cic_expo_attend_vars": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "PURE but for `wp_date`. `expo_when` writes the start's date once and both times, so it takes the Expo to end on the day it starts.",
+   "`review_note` is always `''`; only `expo_attend_cancelled`'s sender passes one over it."
+  ]
+ },
+ "cic_expo_attend_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for `expo_attend_confirmed`, `expo_attend_cancelled` and `expo_attend_moved`" }
+  ],
+  "assumes": [
+   "PURE. Its `to` is always \"The student, faculty member or alum\"; a caller that wants another puts its own `to` first with `+`."
+  ]
+ },
+ "cic_expo_ics": {
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_notify_to",
+   "cic_expo_page_url",
+   "careers-industry-core/inc/advising.php#cic_ics_escape",
+   "careers-industry-core/inc/advising.php#cic_ics_param",
+   "careers-industry-core/inc/advising.php#cic_ics_fold"
+  ],
+  "reads": [
+   { "kind": "option", "name": "home", "note": "the site's address, through `home_url`, for the host in UID and the fallback ORGANIZER" },
+   { "kind": "option", "name": "cic_notify", "note": "the `expo` address, through `cic_notify_to`, as the ORGANIZER; when it is not an email, `noreply@<site host>`" },
+   { "kind": "option", "name": "cic_adv", "note": "`notify`, through `cic_notify_to`, when the `expo` address is not set or not an email" },
+   { "kind": "option", "name": "ci_pages", "note": "the Expo page, through `cic_expo_page_url`, for DESCRIPTION and URL" }
+  ],
+  "assumes": [
+   "UID is `expo-<id>@<host>`; SEQUENCE is `settings.seq` (raised by `cic_expo_save` when the day or hours change), plus 1 for the cancelling file.",
+   "METHOD and STATUS are REQUEST/CONFIRMED, or CANCEL/CANCELLED when `$cancel`. The ATTENDEE's address is `$u->user_email` as it is; the callers have checked it.",
+   "The URL line is added only when there is an Expo page, before STATUS."
+  ]
+ },
+ "cic_expo_attend_mail": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_ics",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_expo_attend_vars",
+   "cic_expo_page_url"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the Expo, through `cic_expo_get`" },
+   { "kind": "other", "name": "users", "note": "the account's `user_email` and `display_name`, through `get_userdata`" },
+   { "kind": "user-meta", "name": "first_name" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_mailq", "note": "the queued email, through `cic_email_queue`, when `$queue`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Expo Attendee signed up", "note": "`expo_attend_confirmed`, with the calendar file (`ical_method` REQUEST)" },
+   { "kind": "email", "name": "Expo Attendee sign-up cancelled", "note": "`expo_attend_cancelled`, with no calendar file; `review_note` from `$extra`" },
+   { "kind": "email", "name": "Expo moved (to every Expo Attendee)", "note": "`expo_attend_moved`, with the calendar file, queued by its caller" }
+  ],
+  "assumes": [
+   "Nothing is sent when the Expo or the account is missing, or the account's address is not an email.",
+   "`$extra` wins over the usual gaps (`+`)."
+  ]
+ },
+ "cic_expo_cancel_mail": {
+  "calls": [
+   "cic_expo_attend_vars",
+   "cic_expo_page_url",
+   "cic_expo_ics",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   { "kind": "other", "name": "users", "note": "the Expo Attendee's account, through `get_userdata`, only when the row has `attendee_id` and `user_id`" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_mailq", "note": "the queued email, through `cic_email_queue`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Expo cancelled (to everyone taking part)", "note": "`expo_cancelled`, queued; with the cancelling calendar file (`ical_method` CANCEL) for an Expo Attendee with an account" }
+  ],
+  "assumes": [
+   "`$p` is a `cic_expo_people()` row. `first` falls back to `there`; `payment_note` is set for a Member or a Representative, whatever their registration's status or price.",
+   "The return value of `cic_email_queue` is not looked at."
+  ]
+ },
+ "cic_expo_attend_moved_mail": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "its source is read by a P12 check (`cache_users` before the loop)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_attendee_ids",
+   "cic_expo_attend_mail"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_attendees", "note": "the attending accounts, through `cic_expo_attendee_ids`" },
+   { "kind": "other", "name": "users", "note": "every attending account and its meta, primed by `cache_users`" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_mailq", "note": "one queued email each, through `cic_expo_attend_mail`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Expo moved (to every Expo Attendee)", "note": "`expo_attend_moved`, queued, with the updated calendar file" }
+  ]
+ },
+ "cic_expo_page": {
+  "triggers": [
+   { "kind": "call", "name": "careers-industry-core/inc/expo/reps.php", "note": "the `template_redirect` code that marks the Expo page `no-store` when it carries a token or signature" }
+  ],
+  "reads": [
+   { "kind": "option", "name": "ci_pages", "note": "the theme's page list: the `expo` ID" },
+   { "kind": "post", "name": "page", "note": "that page when its status is `publish`; else the page at `events/illinois-design-expo`, through `get_page_by_path`, whose status is not checked" }
+  ]
+ },
+ "cic_expo_page_url": {
+  "calls": [
+   "cic_expo_page"
+  ],
+  "reads": [
+   { "kind": "option", "name": "ci_pages", "note": "through `cic_expo_page`" },
+   { "kind": "post", "name": "page", "note": "the Expo page, through `cic_expo_page`" }
+  ],
+  "assumes": [
+   "`''` when there is no Expo page; several callers treat that as \"don't send\" (the Panel invitations) or \"not published\"."
+  ]
+ },
+ "cic_expo_my_page_url": {
+  "calls": [
+   "cic_expo_page_url"
+  ],
+  "reads": [
+   { "kind": "option", "name": "ci_pages", "note": "the `expo-my` ID" },
+   { "kind": "post", "name": "page", "note": "that page when published; else the page at `events/illinois-design-expo/my-expo` when published; else the Expo page" }
+  ]
+ },
+ "cic_expo_mail_context": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the registration's Expo, through `cic_expo_get`" },
+   { "kind": "post", "name": "ci_org", "note": "the organization's title, through `cic_org_get`" }
+  ],
+  "assumes": [
+   "Null only when the Expo is missing; a missing organization gives an empty name."
+  ]
+ },
+ "cic_expo_mail": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "its source is read by a P12 check (Members through the queue)" }
+  ],
+  "calls": [
+   "cic_expo_mail_context",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+   "cic_expo_page_url",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "cic_expo_mail_vars"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "through `cic_expo_mail_context`" },
+   { "kind": "post", "name": "ci_org", "note": "the organization's name, through `cic_expo_mail_context`" },
+   { "kind": "other", "name": "users", "note": "the account in `created_by` for `expo_reg_received`; otherwise up to 500 accounts whose `cic_org` is the organization, through `cic_org_members`" },
+   { "kind": "user-meta", "name": "cic_status", "note": "through `cic_user_status`: only `approved` accounts are emailed" },
+   { "kind": "user-meta", "name": "first_name" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_mailq", "note": "one queued email per approved Member, for every email but `expo_reg_received`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Table Registration received (to the member of the organization who registered)", "note": "`expo_reg_received`, at once, only to `created_by`" },
+   { "kind": "email", "name": "Table Registration confirmed", "note": "`expo_reg_confirmed`, queued, to every approved Member; likewise `expo_reg_declined`, `expo_reg_withdrawn`, `expo_reg_withdraw_refused`, `expo_reg_invoiced` and `expo_reg_paid`" }
+  ],
+  "assumes": [
+   "`$extra` (staff's `note`) wins over the usual gaps.",
+   "Members past the first 500 that `cic_org_members` returns are not emailed."
+  ]
+ },
+ "cic_expo_alert": {
+  "calls": [
+   "cic_expo_mail_context",
+   "cic_expo_mail_vars",
+   "cic_expo_page_url",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "through `cic_expo_mail_context`" },
+   { "kind": "post", "name": "ci_org", "note": "through `cic_expo_mail_context`" },
+   { "kind": "option", "name": "cic_notify", "note": "the `expo` address, through `cic_notify_to` (falling back to `cic_adv` `notify`, then `admin_email`)" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "New Table Registration (to staff)", "note": "`expo_alert_new`, at once; likewise `expo_alert_withdraw` and `expo_alert_no_reps`, each with `admin_url` to the Expo's screen" }
+  ]
+ },
+ "cic_expo_program_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for `expo_program_changed` and `expo_program_cancelled`" }
+  ],
+  "assumes": [
+   "PURE. Extra gaps are added with `+`, so they can't replace a shared one."
+  ]
+ },
+ "cic_expo_place_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for the three Workshop Place emails" }
+  ],
+  "calls": [
+   "cic_expo_program_def"
+  ],
+  "assumes": [
+   "PURE. Its own `to` comes first in the `+`, so it wins over `cic_expo_program_def`'s."
+  ]
+ },
+ "cic_expo_panel_empty_alert": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the item's Expo, for its title" },
+   { "kind": "option", "name": "cic_notify", "note": "the `expo` address, through `cic_notify_to`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Panel has no Panelists (to staff)", "note": "`expo_alert_panel_empty`, at once, with `admin_url` to the Expo's Program (`#expo-program-h`)" }
+  ],
+  "assumes": [
+   "The caller has found the Panel published with no accepted Panelist left, after releasing the Expo's lock."
+  ]
+ },
+ "cic_expo_item_no_presenter_alert": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the item's Expo, for its title" },
+   { "kind": "option", "name": "cic_notify", "note": "the `expo` address, through `cic_notify_to`" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Program Item has no presenters (to staff)", "note": "`expo_alert_item_no_presenter`, at once, with `admin_url` to the Expo's Program" }
+  ],
+  "assumes": [
+   "The caller has found the Workshop or Talk published with no presenter left, after releasing the Expo's lock."
+  ]
+ },
+ "cic_expo_panel_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for `expo_panel_invite` and `expo_panel_reminder`" }
+  ],
+  "calls": [
+   "cic_expo_attend_def"
+  ],
+  "assumes": [
+   "PURE. The callers put their own `to` in front with `+`."
+  ]
+ },
+ "cic_expo_pitch_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for the five Program Pitch emails" }
+  ],
+  "assumes": [
+   "PURE. Extra gaps are added with `+`."
+  ]
+ },
+ "cic_expo_pitch_vars": {
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_format_label",
+   "cic_expo_page_url"
+  ],
+  "reads": [
+   { "kind": "option", "name": "ci_pages", "note": "the Expo page, through `cic_expo_page_url`" }
+  ],
+  "assumes": [
+   "`$p` is a `cic_expo_pitch_row()` row: `copresenters` is a list of `{ name, … }`. The co-presenter sentence always says \"co-presenters\", even for one."
+  ]
+ },
+ "cic_expo_pitch_mail": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_expo_pitch_vars"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the pitch's Expo" },
+   { "kind": "other", "name": "users", "note": "the account that pitched (`user_id`)" },
+   { "kind": "user-meta", "name": "first_name" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "Program Pitch received (to the person who pitched)", "note": "`expo_pitch_received`, at once; likewise `expo_pitch_approved`, `expo_pitch_declined` and `expo_pitch_changes`, with staff's `note` from `$extra`" }
+  ],
+  "assumes": [
+   "Nothing is sent when the Expo or account is missing, or its address is not an email."
+  ]
+ },
+ "cic_expo_pitch_alert": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "its source is read by a P12 check (queued, never `cic_email`)" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
+   "cic_expo_pitch_vars",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   { "kind": "table", "name": "wp_cic_expo_expos", "note": "the pitch's Expo" },
+   { "kind": "other", "name": "users", "note": "the account that pitched, for `who`" },
+   { "kind": "post", "name": "ci_org", "note": "the organization's name, through `cic_expo_org_name`, when the pitch has `org_id`" },
+   { "kind": "option", "name": "cic_notify", "note": "the `expo` address, through `cic_notify_to`" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_cic_mailq", "note": "the queued alert" }
+  ],
+  "sends": [
+   { "kind": "email", "name": "New Program Pitch (to staff)", "note": "`expo_alert_pitch`, queued, with `admin_url` to the Expo's pitches (`#expo-pitches-h`)" }
+  ]
+ },
+ "cic_expo_survey_def": {
+  "triggers": [
+   { "kind": "file-load", "name": "careers-industry-core/inc/expo/notify.php", "note": "the top-level `cic_email_def` calls for `expo_survey` and `expo_survey_reminder`" }
+  ],
+  "assumes": [
+   "PURE. `required` is `[ 'survey_url' ]`, which `cic_email_check` enforces on staff's edits."
+  ]
+ }
+}

@@ -1,0 +1,849 @@
+{
+  "cic_expo_audience_label": {
+    "assumes": [
+      "PURE. An audience not in `CIC_EXPO_AUDIENCES` comes back with its first letter in capitals."
+    ]
+  },
+  "cic_expo_entry_kind_label": {
+    "assumes": [
+      "PURE. A kind not in `CIC_EXPO_ENTRY_KINDS` comes back with its first letter in capitals."
+    ]
+  },
+  "cic_expo_day_bounds": {
+    "calls": [
+      "careers-industry-core/inc/events.php#cic_ev_tz"
+    ],
+    "assumes": [
+      "The day is the Expo's start date in Chicago, from 00:00 to the next 00:00, so a day with a clock change is 23 or 25 hours."
+    ]
+  },
+  "cic_expo_schedule_note": {
+    "reads": [
+      {
+        "kind": "global",
+        "name": "static $note",
+        "note": "the note left by the last save or move in this request"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "global",
+        "name": "static $note",
+        "note": "set when given a note; emptied once it is read"
+      }
+    ],
+    "assumes": [
+      "It lasts only for this request, and is read once."
+    ]
+  },
+  "cic_expo_space_row": {
+    "assumes": [
+      "PURE. The row has `id`, `expo_id`, `capacity` and `sort`."
+    ]
+  },
+  "cic_expo_spaces": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the test site's helper routes"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_space_row"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the Expo's Spaces, by `sort` then `id`"
+      }
+    ]
+  },
+  "cic_expo_space_get": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_space_row"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the one Space by ID"
+      }
+    ]
+  },
+  "cic_expo_space_save": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "its source is read by the checks (`Q24: saving a Space checks its update`)"
+      },
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the test site's helper routes"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_space_get",
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the Space as it is, when changing one"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "that the Expo exists, through `cic_expo_get`"
+      },
+      {
+        "kind": "request",
+        "name": "$in",
+        "note": "name, capacity and sort, from the caller"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the row updated, or a new row inserted"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404, cic_expo_invalid 400 with fields, or cic_expo_db 500",
+        "note": "or the Space's ID"
+      }
+    ],
+    "assumes": [
+      "It takes no lock.",
+      "A name is cut to 120 characters; an empty capacity is stored as 0, meaning none given."
+    ]
+  },
+  "cic_expo_space_uses": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "entries in the Space, counted"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_regs",
+        "note": "registrations whose table is in the Space, counted"
+      }
+    ]
+  },
+  "cic_expo_space_delete": {
+    "calls": [
+      "cic_expo_space_get",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "cic_expo_space_uses",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the Space, for its Expo"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "under the lock, through `cic_expo_space_uses`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_regs",
+        "note": "under the lock, through `cic_expo_space_uses`"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the row deleted, only when nothing uses it"
+      }
+    ],
+    "assumes": [
+      "`false` means not found, in use, the Expo busy, or the delete refused, without saying which."
+    ]
+  },
+  "cic_expo_entry_row": {
+    "assumes": [
+      "PURE. The row has `id`, `expo_id`, `item_id`, `start_ts`, `end_ts`, `space_id`, `fixed` and `seq`."
+    ]
+  },
+  "cic_expo_timed": {
+    "assumes": [
+      "PURE. An entry with `start_ts` 0 or less, a Program Item with no time yet, is left out; the rest are re-numbered from 0."
+    ]
+  },
+  "cic_expo_entries": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the test site's helper routes"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the Expo's entries, by `start_ts`, `end_ts` then `id`"
+      }
+    ]
+  },
+  "cic_expo_entry_get": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_entry_row"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the one entry by ID"
+      }
+    ]
+  },
+  "cic_expo_entry_of_kind": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_entry_row"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the Expo's first entry of that kind, by ID"
+      }
+    ]
+  },
+  "cic_expo_entry_put": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "writes": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "a new row with `created` and `updated`"
+      }
+    ],
+    "assumes": [
+      "It checks nothing: its docblock says the caller has checked the row and holds the Expo's lock.",
+      "A title is cut to 190 characters."
+    ]
+  },
+  "cic_expo_entry_save": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "its source is read by the checks (`Q24: saving a Schedule Entry checks its update before it promotes anyone`)"
+      },
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the test site's helper routes"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "cic_expo_entry_get",
+      "cic_expo_day_bounds",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "cic_expo_spaces",
+      "cic_expo_entry_of_kind",
+      "cic_expo_entry_kind_label",
+      "cic_expo_entry_put",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked",
+      "careers-industry-core/inc/expo/program.php#cic_expo_item",
+      "careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail",
+      "careers-industry-core/inc/expo/program.php#cic_expo_item_changed_mail",
+      "cic_expo_schedule_note",
+      "careers-industry-core/inc/expo/review.php#cic_expo_review_follow_entry"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the Expo, through `cic_expo_get`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the entry before and again under the lock, the Expo's fair or review entry, and the entry as saved"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "under the lock, that the Space is this Expo's"
+      },
+      {
+        "kind": "request",
+        "name": "$in",
+        "note": "kind (a new entry only), title, start_ts, end_ts, space_id, audience, fixed and item_id, from the caller"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_items",
+        "note": "the Program Item, through `cic_expo_promote_locked`, `cic_expo_item` and `cic_expo_item_changed_mail`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_choices",
+        "note": "its waitlist and places, through `cic_expo_promote_locked`, and who chose it, through `cic_expo_item_changed_mail`"
+      },
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "the email address and `first_name` of each person emailed, through `cic_expo_place_mail` and `cic_expo_item_changed_mail`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_events",
+        "note": "the Expo's Review Event, through `cic_expo_review_follow_entry`"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "a new row through `cic_expo_entry_put`, or the row updated with `updated`, and `seq` up by one when its time or Space changed"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_choices",
+        "note": "people waiting for a Workshop given a place when its time changed, through `cic_expo_promote_locked`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_mailq",
+        "note": "the emails below, after the lock"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_events",
+        "note": "the Review Event marked `moved` with `new_start` and `new_end` when its entry moved, through `cic_expo_review_follow_entry`, which then asks `cic_rev_change` for the `event_moved` Session Change"
+      },
+      {
+        "kind": "global",
+        "name": "static $note",
+        "note": "what staff need to know of the Review Event following, through `cic_expo_schedule_note`"
+      },
+      {
+        "kind": "transient",
+        "name": "cic_expo_front",
+        "note": "deleted when a place is given, through `cic_expo_promote_locked`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "email",
+        "name": "expo_place_promoted",
+        "note": "to each person given a place, through `cic_expo_place_mail`"
+      },
+      {
+        "kind": "email",
+        "name": "expo_program_changed",
+        "note": "to its people when its entry moved, through `cic_expo_item_changed_mail`"
+      },
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404, cic_expo_invalid 400 with fields, cic_expo_entry_exists 409, cic_expo_db 500, or cic_expo_busy 503",
+        "note": "or the entry's ID"
+      }
+    ],
+    "assumes": [
+      "An entry's kind and Program Item never change after it is made.",
+      "A `review` entry is always for `reviewers` and fixed; an `item` entry is always for `everyone`.",
+      "An Expo has at most one `fair` and one `review` entry.",
+      "The entry must lie within the Expo's date in Chicago, with an end after its start."
+    ]
+  },
+  "cic_expo_entry_delete": {
+    "calls": [
+      "cic_expo_entry_get",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the entry, for its kind and Expo"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the row deleted"
+      }
+    ],
+    "assumes": [
+      "The `fair` and `review` entries are never deleted.",
+      "`false` means not found, one of those two, the Expo busy, or the delete refused, without saying which."
+    ]
+  },
+  "cic_expo_schedule_default_rows": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the checks (`schedule defaults: …`)"
+      }
+    ],
+    "assumes": [
+      "PURE. Check-in runs from doors open for 30 minutes, or to close if sooner; the career fair from open to close; Lunch from 12:00 to 13:00 local only when that hour is within them."
+    ]
+  },
+  "cic_expo_schedule_defaults": {
+    "triggers": [
+      {
+        "kind": "call",
+        "name": "tests/e2e/mu-plugins/ci-e2e.php",
+        "note": "the test site's helper routes"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "cic_expo_entries",
+      "cic_expo_schedule_default_rows",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_entry_put"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the Expo's times, through `cic_expo_get`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "under the lock, whether it has any entries"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the default entries, through `cic_expo_entry_put`"
+      }
+    ],
+    "assumes": [
+      "Only an Expo with no entries gets them; a busy Expo gets nothing, without saying so."
+    ]
+  },
+  "cic_expo_schedule_heal": {
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "cic_expo_entry_of_kind",
+      "cic_expo_entries",
+      "cic_expo_schedule_default_rows",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_entry_put",
+      "careers-industry-core/inc/expo/review.php#cic_expo_review"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the Expo, through `cic_expo_get`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "under the lock, its `fair` and `review` entries and whether it has any"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_events",
+        "note": "the Expo's Review Event, through `cic_expo_review`"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the default entries (or only the career fair's) and the Review Event's entry, through `cic_expo_entry_put`"
+      }
+    ],
+    "assumes": [
+      "Idempotent. A `past` or ended Expo is left alone, and a busy one adds nothing until the next load.",
+      "It takes the Expo's lock, so it is never called holding one; it takes no reviews lock."
+    ]
+  },
+  "cic_expo_copy_schedule": {
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "cic_expo_spaces",
+      "cic_expo_space_save",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_entry_of_kind",
+      "cic_expo_entries",
+      "cic_expo_entry_put",
+      "careers-industry-core/inc/expo/rules.php#cic_expo_shift_ts"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "both Expos, through `cic_expo_get`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "the first Expo's Spaces"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the first Expo's entries, and whether the second has a career fair's"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "a copy of each Space for the second Expo, through `cic_expo_space_save`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "a copy of each `other` entry and the career fair's (unless it has one), moved to the new date, through `cic_expo_entry_put`"
+      }
+    ],
+    "assumes": [
+      "It takes no lock, though `cic_expo_entry_put` says its caller holds one; its caller in `admin.php` runs it on a just-made Expo.",
+      "Program Items' and the Review Event's entries are not copied."
+    ]
+  },
+  "cic_expo_same_date": {
+    "calls": [
+      "careers-industry-core/inc/events.php#cic_ev_tz"
+    ]
+  },
+  "cic_expo_schedule_follow": {
+    "calls": [
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_entries",
+      "cic_expo_same_date",
+      "careers-industry-core/inc/expo/rules.php#cic_expo_shift_ts",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_schedule_note"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "under the lock, the Expo's entries"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "each entry not on the new date moved to it, with `seq` up by one and `updated`"
+      },
+      {
+        "kind": "global",
+        "name": "static $note",
+        "note": "when the Expo was busy, through `cic_expo_schedule_note`"
+      }
+    ],
+    "assumes": [
+      "New hours on the same date move nothing.",
+      "Each update counts as moved whether or not the database took it."
+    ]
+  },
+  "cic_expo_schedule_outside": {
+    "calls": [
+      "cic_expo_entries"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the Expo's entries"
+      }
+    ],
+    "assumes": [
+      "An entry with no time yet is never outside."
+    ]
+  },
+  "cic_expo_person_key": {
+    "assumes": [
+      "PURE. `u:<id>` for an account, else `e:<email>` in lowercase, else an empty string."
+    ]
+  },
+  "cic_expo_schedule_people": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_person_key",
+      "careers-industry-core/inc/expo/review.php#cic_expo_review",
+      "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_people",
+        "note": "the presenters, and the accepted Panelists and moderators, of the entries' Program Items"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_events",
+        "note": "the Expo's Review Event, through `cic_expo_review`, when a `review` entry is given"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_reviewers",
+        "note": "its `approved` Reviewers"
+      }
+    ],
+    "assumes": [
+      "A person is known by account, else by email; one with neither is left out.",
+      "A name falls back to the email."
+    ]
+  },
+  "cic_expo_schedule_clashes": {
+    "calls": [
+      "cic_expo_timed",
+      "cic_expo_entries",
+      "cic_expo_spaces",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "cic_expo_schedule_people",
+      "careers-industry-core/inc/expo/rules.php#cic_expo_clashes"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "the Expo's entries with a time"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "names and capacities"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_items",
+        "note": "each Workshop's capacity"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_people",
+        "note": "through `cic_expo_schedule_people`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_reviewers",
+        "note": "through `cic_expo_schedule_people`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_events",
+        "note": "the Expo's Review Event, through `cic_expo_schedule_people`, when a `review` entry has a time"
+      }
+    ],
+    "assumes": [
+      "The rules are in `cic_expo_clashes`; this adds the words staff read."
+    ]
+  },
+  "cic_expo_schedule_presenters": {
+    "calls": [
+      "cic_expo_schedule_people"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_people",
+        "note": "through `cic_expo_schedule_people`"
+      }
+    ],
+    "assumes": [
+      "Only `item` entries are passed on, so Reviewers are never listed here."
+    ]
+  },
+  "cic_expo_runofshow_grid": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the checks (`run of show: …`)"
+      }
+    ],
+    "assumes": [
+      "PURE. Rows are 15 minutes; an entry in a Space not given goes in the `0` (No Space) column; each entry takes the first lane in its Space that is free by its start."
+    ]
+  },
+  "cic_expo_runofshow": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "admin_post_cic_expo_runofshow",
+        "note": "the file's own closure, for staff with a good nonce and an Expo that exists"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_timed",
+      "cic_expo_entries",
+      "cic_expo_spaces",
+      "cic_expo_schedule_presenters",
+      "cic_expo_runofshow_grid",
+      "careers-industry-core/inc/expo/review.php#cic_expo_review",
+      "careers-industry-core/inc/expo/admin.php#cic_expo_hours",
+      "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url",
+      "cic_expo_entry_kind_label",
+      "cic_expo_audience_label"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the Expo"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "its entries with a time"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "its Spaces"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_people",
+        "note": "the presenters, through `cic_expo_schedule_presenters`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_rev_events",
+        "note": "the Review Event, for the link to its own run-of-show"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "header",
+        "name": "Cache-Control (nocache_headers), Content-Type: text/html; charset=utf-8",
+        "note": "before the page"
+      },
+      {
+        "kind": "output",
+        "name": "the run of show",
+        "note": "a whole printable page: a table `expo-runofshow` of Spaces against 15-minute rows, each entry with its time, presenters, audience and Fixed; or a line saying there are no entries"
+      }
+    ]
+  },
+  "cic_expo_schedule_csv": {
+    "triggers": [
+      {
+        "kind": "hook",
+        "name": "admin_post_cic_expo_schedule_csv",
+        "note": "the file's own closure, for staff with a good nonce and an Expo that exists"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_entries",
+      "cic_expo_spaces",
+      "cic_expo_schedule_presenters",
+      "careers-industry-core/inc/helpers.php#cic_csv_safe",
+      "cic_expo_entry_kind_label",
+      "cic_expo_audience_label"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the Expo"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_entries",
+        "note": "every entry, with or without a time"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_spaces",
+        "note": "Space names"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_people",
+        "note": "the presenters, through `cic_expo_schedule_presenters`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "header",
+        "name": "Cache-Control (nocache_headers), Content-Type: text/csv; charset=utf-8, Content-Disposition: attachment",
+        "note": "`illinois-design-expo-schedule-<date>.csv`"
+      },
+      {
+        "kind": "output",
+        "name": "the CSV",
+        "note": "a byte-order mark, the header row Start, End, Space, Title, Kind, Audience, Fixed, Presenters, and one row per entry, every cell through `cic_csv_safe`"
+      }
+    ]
+  }
+}

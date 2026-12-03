@@ -1,0 +1,109 @@
+---
+title: Labels, the day and the note
+description: The first part of schedule.php. Who a Schedule Entry can be for and what kind it can be, the words staff read for each, the Expo's date as a span of time, and the note staff see after a save.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: Labels, day and note
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/), the <Term k="file">file</Term> behind the [Expo Schedule](/domain-words/#expo-schedule). Before any <Term k="function">function</Term>, it sets two <Term k="constant">constants</Term>, lists that never change while the site runs:
+
+- `CIC_EXPO_AUDIENCES` lists who a [Schedule Entry](/domain-words/#schedule-entry) can be for, as the code stores it: `everyone`, `exhibitors`, `presenters`, `reviewers` and `staff`. [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) refuses any other, and the staff screen in `admin.php` offers these five in each entry's menu. Who sees an entry with each audience is decided by [`cic_expo_entry_visible`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_entry_visible) in `rules.php`.
+- `CIC_EXPO_ENTRY_KINDS` lists the four kinds of entry: `other` (one staff add, such as check-in or lunch), `fair` (the career fair), `review` (the [Expo](/domain-words/#expo)'s [Review Event](/domain-words/#review-event)) and `item` (a [Program Item](/domain-words/#program-item)). Only `cic_expo_entry_save` reads it.
+
+Then come four small functions: two turn the stored words into the words staff read, one works out the Expo's date as a span of time, and one keeps a note for staff.
+
+## Where it fits
+
+- The two labels are used on the run of show and in the <Term k="csv">CSV</Term> ([Run of show and CSV](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/)), in an error message of `cic_expo_entry_save`, and on the staff screen in `admin.php` ([`cic_expo_entry_row_html`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_entry_row_html) and [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete)).
+- [`cic_expo_day_bounds`](#fn-cic_expo_day_bounds) is asked only by `cic_expo_entry_save`, to keep every entry on the Expo's date.
+- [`cic_expo_schedule_note`](#fn-cic_expo_schedule_note) is filled by `cic_expo_entry_save` and [`cic_expo_schedule_follow`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_follow), and read by [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) and [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line. Every time here is a <Term k="timestamp">timestamp</Term>, a count of seconds, and every date is a date in Chicago's <Term k="time-zone">time zone</Term>, which `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/) gives.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_audience_label" hash="5a7a55c0cc">
+<Summary>Turns a stored audience, like `presenters`, into the words staff read, like "Presenters and Panelists".</Summary>
+
+**When it runs.** On the staff screen, once for each choice in an entry's audience menu ([`cic_expo_entry_row_html`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_entry_row_html) in `admin.php`), and for each entry on the run of show ([`cic_expo_runofshow`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_runofshow)) and in the CSV ([`cic_expo_schedule_csv`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_schedule_csv)).
+
+**What goes in / what comes out.** One audience as a <Term k="string">string</Term>. It hands back its label as a string.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_audience_label">
+  <Step lines="1">The name, the audience it is given, and `: string`: it hands back text.</Step>
+  <Step lines="2-7">An <Term k="array">array</Term> with a label for each of the five audiences. `everyone` reads "Everyone taking part".</Step>
+  <Step lines="8-9">`[ $a ]` picks the label for the audience given. When there is none, `??` falls back to the word itself with a capital first letter (PHP's `ucfirst`).</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the new words in the audience menu, on the run of show and in the CSV. Nothing stores the labels, and the stored word stays the same, so nobody's [My Expo](/domain-words/#my-expo) changes. The end-to-end <Term k="test">test</Term> "the CSV holds a row for each entry" in `tests/e2e/specs/28-expo-program.spec.js` expects "Everyone taking part", and "the run of show lists the entries under their Spaces" expects "Reviewers".
+
+**Related.** Called by `cic_expo_runofshow`, `cic_expo_schedule_csv` and `cic_expo_entry_row_html` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_kind_label" hash="82e0123c87">
+<Summary>Turns a stored kind of entry, like `fair`, into the words staff read, like "Career fair".</Summary>
+
+**When it runs.** Wherever staff read what an entry is: on each row of the Schedule ([`cic_expo_entry_row_html`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_entry_row_html)), in the message [`cic_expo_do_entry_delete`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry_delete) shows when staff try to delete the career fair's or the Review Event's entry, in the error [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) gives for a second one, on the run of show for an entry with no title, and in the CSV.
+
+**What goes in / what comes out.** One kind as a string. It hands back its label.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_entry_kind_label">
+  <Step lines="1">The name and the kind it is given.</Step>
+  <Step lines="2-6">The four labels: Other, Career fair, Portfolio review and Program Item.</Step>
+  <Step lines="7-8">The label for the kind given, or the word itself with a capital first letter.</Step>
+</Walkthrough>
+
+**If you changed this.** The words would change on the staff screen, the run of show and the CSV. Two messages put the label in lowercase in the middle of a sentence ("The Expo already has its career fair entry.", "The portfolio review entry can’t be deleted"), so a new label has to read well that way too. The end-to-end test "staff add a Space and an entry" expects "Other" on the new row.
+
+**Related.** Called by [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save), [`cic_expo_runofshow`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_runofshow), [`cic_expo_schedule_csv`](/codebase/careers-industry-core/inc/expo/schedule/run-of-show/#fn-cic_expo_schedule_csv), and two functions in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_day_bounds" hash="5550177425">
+<Summary>Works out the Expo's date as a span of time: from midnight at the start of its day in Chicago to midnight at the end.</Summary>
+
+**When it runs.** Each time [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) checks an entry, to refuse one that isn't on the Expo's date.
+
+**What goes in / what comes out.** The Expo's row, an array read from the <Term k="database">database</Term>. It uses only `start_ts`. It hands back an array of two timestamps: the start of the day, and the start of the next day. An entry may start at the first and must end no later than the second.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_day_bounds">
+  <Step lines="1">The name, the Expo's row, and `: array`.</Step>
+  <Step lines="2-4">Chicago's time zone, then PHP's `DateTime` for the Expo's start. `'@'` in front of the number tells `DateTime` the number is a timestamp. `setTimezone` makes it read that moment as a Chicago date and time.</Step>
+  <Step lines="5-6">`format( 'Y-m-d' )` writes the Chicago date, like `2027-04-16`, and a new `DateTime` is made for 00:00 on it. `clone` copies it, and `modify( '+1 day' )` moves the copy to midnight a day later.</Step>
+  <Step lines="7-8">Both as timestamps. Using the calendar, not a count of 86400 seconds, keeps a day right when the clocks change.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save entries on other days, or would be refused times on the Expo's own day. The error message in `cic_expo_entry_save` names the day from the first timestamp, so it would name another day too. Nothing stores the result.
+
+**Related.** Uses `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_note" hash="ab3534dcfd">
+<Summary>Keeps one note for staff until it is read: what an entry save or an Expo move couldn't finish, like a Review Event that couldn't move yet.</Summary>
+
+**When it runs.** It is written in two places. [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) writes what [`cic_expo_review_follow_entry`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow_entry) answers after the Review Event's entry moves. [`cic_expo_schedule_follow`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_follow) writes a note when the entries couldn't move with the Expo. It is read by [`cic_expo_do_entry`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_entry) and [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`, which add it to the message staff see.
+
+**What goes in / what comes out.** Called with text, it keeps that text and hands it back. Called with nothing, it hands back the note kept so far and forgets it, so the same note is never shown twice. An empty string means there is nothing to say.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_note">
+  <Step lines="1">The name. `?string $set = null` means the <Term k="argument">argument</Term> may be left out, and is then `null`.</Step>
+  <Step lines="2">A `static` <Term k="variable">variable</Term> keeps its value between calls, for as long as this one <Term k="request">request</Term> lasts. It starts empty.</Step>
+  <Step lines="3-6">Given text: keep it, replacing any note before, and hand it back.</Step>
+  <Step lines="7-10">Given nothing: copy the note, empty it, and hand back the copy.</Step>
+</Walkthrough>
+
+**If you changed this.** The note lasts only for the request it was written in. Staff's form is sent, the note is written and read in that same request, and the screen they are sent back to shows the message `admin.php` built from it. If the note were not emptied on reading, a second action in the same request could repeat it. A note set twice keeps only the second text.
+
+**Related.** Written by [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) and [`cic_expo_schedule_follow`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_follow), read by two functions in `admin.php`.
+</Function>

@@ -1,0 +1,289 @@
+---
+title: Expo Attendees, the Expo page and sending
+description: The second part of notify.php. The emails to an Expo Attendee and the cancelled email, the calendar file of the Expo's day, where the Expo and My Expo pages are, and the functions that send the Table Registration emails and staff's alerts.
+source: careers-industry-core/inc/expo/notify.php
+sidebar:
+  label: Expo Attendees and sending
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+An [Expo Attendee](/domain-words/#expo-attendee) is a student, faculty member or alum signed up to attend the [Expo](/domain-words/#expo). This part of [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) holds the <Term k="email">emails</Term> they get: signed up, sign-up cancelled, and the Expo moved. It also holds the email everyone taking part gets when the Expo is [Cancelled](/domain-words/#cancelled), and the <Term k="calendar-file">calendar file</Term> that rides along with these emails.
+
+Then come two kinds of helper the whole Expo uses:
+
+- **Where the pages are.** [`cic_expo_page_url`](#fn-cic_expo_page_url) and [`cic_expo_my_page_url`](#fn-cic_expo_my_page_url) give the addresses of the Expo page and the [My Expo](/domain-words/#my-expo) page.
+- **Sending.** [`cic_expo_mail`](#fn-cic_expo_mail) and [`cic_expo_alert`](#fn-cic_expo_alert) send the [Table Registration](/domain-words/#table-registration) emails of the [previous part](/codebase/careers-industry-core/inc/expo/notify/table-registrations/).
+
+## Before reading this
+
+Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [Table Registration emails](/codebase/careers-industry-core/inc/expo/notify/table-registrations/). [`day.php`](/codebase/careers-industry-core/inc/expo/day/) explains the list of people taking part, which the cancelled email uses.
+
+## The emails, and what sends them
+
+| Email | Who gets it, and when | Sent by |
+|---|---|---|
+| `expo_attend_confirmed` | The Expo Attendee, at once, when they sign up or staff add them. With the calendar file. | `cic_expo_attend` in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend), through [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail) |
+| `expo_attend_cancelled` | The Expo Attendee, at once, when their sign-up is cancelled. `{review_note}` says what to do when their portfolio review stays booked. | `cic_expo_attend_cancel` in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), through `cic_expo_attend_mail` |
+| `expo_alert_review_kept` | Staff, when a sign-up is cancelled but its portfolio review stays booked. | `cic_expo_review_kept_alert` in [`review.php`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_kept_alert) |
+| `expo_attend_moved` | Every Expo Attendee, through the mail queue, when staff save a new day or new hours for a [Published](/domain-words/#published) Expo. With the updated calendar file. | [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), through [`cic_expo_attend_moved_mail`](#fn-cic_expo_attend_moved_mail) |
+| `expo_cancelled` | Each person taking part, once, through the mail queue, when staff cancel the Expo. Expo Attendees get the calendar file that takes the day out of their calendar. | [`cic_expo_do_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel), through [`cic_expo_cancel_mail`](#fn-cic_expo_cancel_mail) |
+
+`expo_alert_review_kept` and `expo_cancelled` are defined in full. The other three are made with [`cic_expo_attend_def`](#fn-cic_expo_attend_def).
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_vars" hash="b4897427ea">
+<Summary>Fills in the gaps of an email to an Expo Attendee: their first name, the Expo's name, its day and hours, where it is, and the Expo page.</Summary>
+
+**When it runs.** For every email that tells someone about the Expo's day: [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail), [`cic_expo_cancel_mail`](#fn-cic_expo_cancel_mail), [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send) in `day.php`, the Panel invitation's `cic_expo_invite_vars` in [`program.php`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_vars), and the Return Invitation's `cic_expo_return_vars` in [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_vars).
+
+**What goes in / what comes out.** The Expo (title, start, end, venue, address), the reader's first name and the Expo page's address. It hands back an <Term k="array">array</Term> with `first`, `expo`, `expo_when`, `venue`, `expo_url` and `review_note`. It looks nothing up itself.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_vars">
+  <Step lines="1">The name, the three things it is given, and `: array`.</Step>
+  <Step lines="2">The Chicago <Term k="time-zone">time zone</Term>, from `cic_ev_tz`.</Step>
+  <Step lines="3-5">The first name, and the Expo's title with spaces trimmed from its ends.</Step>
+  <Step lines="6">`expo_when`: the day, like `Thursday, April 22`, then the start and end times, like `10:00 am – 4:00 pm`. It writes the date only once, so it takes the Expo to end on the day it starts.</Step>
+  <Step lines="7">`venue`: the venue's name, a comma, and the address. The outer `trim( …, ', ' )` takes off a comma and space left at either end when one of the two is empty.</Step>
+  <Step lines="8-9">The Expo page, and `review_note` set to empty. Only the cancelled email fills it, by passing its own value over this one.</Step>
+  <Step lines="10-11">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo's day, hours and place would read differently in the sign-up, moved, cancelled, day-before, Panel invitation and Return Invitation emails. A queued email keeps what it was written with.
+
+**Related.** Uses `cic_ev_tz` in `careers-industry-core/inc/events.php`. Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_def" hash="044b559e61">
+<Summary>Writes most of the definition of an email to an Expo Attendee: its group, who it goes to, the help line for each shared gap, and the sample values for the preview.</Summary>
+
+**When it runs.** While the file loads, from the `cic_email_def` calls for `expo_attend_confirmed`, `expo_attend_cancelled` and `expo_attend_moved`, and inside [`cic_expo_panel_def`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_panel_def) for the two Panel invitation emails.
+
+**What goes in / what comes out.** The email's label, subject and body, and `$more`: extra gaps as `vars` and `sample`. It hands back the definition. Its `to` is always "The student, faculty member or alum"; the Panel emails put their own `to` in front of it.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_def">
+  <Step lines="1">The name, the three pieces of text, the optional extras, and `: array`.</Step>
+  <Step lines="2-7">The group, the label, who it goes to, the subject and the body.</Step>
+  <Step lines="8-14">The help for the five shared gaps, with the extra gaps added by `+`, which adds only keys not already there.</Step>
+  <Step lines="15-21">The sample values, like `Illinois Design Expo 2027` and `Krannert Center, 500 S Goodwin Ave, Urbana`, with the extras' samples added.</Step>
+  <Step lines="22-23">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different help and samples in Settings › Email for these five emails. Because `+` keeps the first key it meets, a Panel email's own `to` wins over the one here, and an extra gap can't replace a shared gap's help.
+
+**Related.** Called by the top-level code of this file and by [`cic_expo_panel_def`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_panel_def).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_ics" hash="a88184e5b7">
+<Summary>Writes the calendar file for the Expo's day, for one Expo Attendee: an invitation to add it, or, for a cancelled Expo, the file that takes it out of their calendar.</Summary>
+
+**When it runs.** When [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail) sends the signed-up or moved email, and when [`cic_expo_cancel_mail`](#fn-cic_expo_cancel_mail) tells an Expo Attendee the Expo is cancelled.
+
+**What goes in / what comes out.** The Expo, the Expo Attendee's account (a `WP_User`, WordPress's record of an account) and `$cancel`, true for a cancelled Expo. It hands back the file as one <Term k="string">string</Term> in the iCalendar format that calendar apps read.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_ics">
+  <Step lines="1">The name, the three things it is given, and `: string`.</Step>
+  <Step lines="2">The site's host name, like `example.com`, from its home address, or `careers.local` if it can't be read.</Step>
+  <Step lines="3-4">The organizer's address: staff's Expo address from `cic_notify_to( 'expo' )`, or `noreply@` and the host when that isn't an email.</Step>
+  <Step lines="5-7">Where it is (venue and address), the Expo page's address, and `$u8`, a short function that writes a time the way the format wants it: in UTC, the clock the world's computers share, like `20270422T150000Z`.</Step>
+  <Step lines="8-13">The file's opening lines. `METHOD` is `REQUEST`, which asks a calendar app to add the event, or `CANCEL` for a cancelled Expo.</Step>
+  <Step lines="14-15">The one event begins. Its `UID`, `expo-` and the Expo's ID and host, is how a calendar app knows a later file is about the same event.</Step>
+  <Step lines="16">`SEQUENCE` is the Expo's `seq` setting, which `cic_expo_save` raises each time its day or hours change. A calendar keeps the file with the highest number, so the newest time wins. A cancellation adds one more, so it wins over the last invitation.</Step>
+  <Step lines="17-19">When the file was made, and the Expo's start and end.</Step>
+  <Step lines="20-22">The title, the place, and the Expo's introduction followed by the Expo page's address. `cic_ics_escape` makes each safe: it removes control characters, puts a backslash before each backslash, comma and semicolon, and writes a line break as `\n`, so none of them can end the field early.</Step>
+  <Step lines="23-24">The organizer, Industry Relations, and the Expo Attendee as someone who already said yes (`PARTSTAT=ACCEPTED`) and needn't answer (`RSVP=FALSE`). `cic_ics_param` puts names in quotes.</Step>
+  <Step lines="25-29">The event's status, `CONFIRMED` or `CANCELLED`, that it fills time in a calendar (`TRANSP:OPAQUE`), and the closing lines.</Step>
+  <Step lines="30-32">When the Expo page exists, a `URL` line goes in before the last four lines, so it stays inside the event.</Step>
+  <Step lines="33-34">`cic_ics_fold` breaks lines longer than the format allows, and the lines are joined with the carriage return and line feed the format asks for.</Step>
+</Walkthrough>
+
+**If you changed this.** Calendar apps would show the Expo differently. Changing the `UID` would make a moved Expo's file look like a second event, so people would have it twice. The end-to-end <Term k="test">test</Term> `26-expo-attendees` checks the file sent on sign-up, and that a sign-up after the Expo got a new date carries `SEQUENCE:1`. `30-expo-after` checks that a cancelled Expo's email to a student carries a calendar file.
+
+**Related.** Uses `cic_notify_to` in `careers-industry-core/inc/emails.php`, [`cic_expo_page_url`](#fn-cic_expo_page_url), and `cic_ics_escape`, `cic_ics_param` and `cic_ics_fold` in `careers-industry-core/inc/advising.php`. Called by [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail) and [`cic_expo_cancel_mail`](#fn-cic_expo_cancel_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_mail" hash="6206533878">
+<Summary>Emails one Expo Attendee about their sign-up: signed up, moved (each with the calendar file) or cancelled. It sends at once, or through the mail queue when asked.</Summary>
+
+**When it runs.** When someone signs up or staff add them (`cic_expo_attend` in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend)), when a sign-up is cancelled (`cic_expo_attend_cancel`), and for each Expo Attendee when the Expo moves ([`cic_expo_attend_moved_mail`](#fn-cic_expo_attend_moved_mail)).
+
+**What goes in / what comes out.** The email's ID, the Expo's ID, the account's ID, `$queue` (true to use the mail queue) and `$extra`, gaps to fill over the usual ones, like `review_note`. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_mail">
+  <Step lines="1">The name, the five things it is given, and `: void`: nothing comes back.</Step>
+  <Step lines="2-6">The Expo and the account. If either is missing, or the account has no working address, nothing is sent.</Step>
+  <Step lines="7">The first name from the account's `first_name`, or its display name when that is empty. `?:` picks the right side when the left is empty.</Step>
+  <Step lines="8-11">The signed-up and moved emails carry [`cic_expo_ics`](#fn-cic_expo_ics)'s file, as an invitation (`REQUEST`). The cancelled email carries none.</Step>
+  <Step lines="12">`$send` holds a function's name, `cic_email_queue` or `cic_email`. PHP can call a function through a variable that holds its name.</Step>
+  <Step lines="13-14">The email goes out with the extra gaps over [`cic_expo_attend_vars`](#fn-cic_expo_attend_vars)'s. `+` keeps the extra gaps' values where both have one.</Step>
+</Walkthrough>
+
+**If you changed this.** All three emails would change for every Expo Attendee. The signed-up and cancelled emails go at once, each to one person, while the moved email goes through the queue, to everyone. The test `26-expo-attendees` checks the signed-up email and its calendar file.
+
+**Related.** Uses `cic_expo_get` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_ics`](#fn-cic_expo_ics), [`cic_expo_attend_vars`](#fn-cic_expo_attend_vars), [`cic_expo_page_url`](#fn-cic_expo_page_url), and `cic_email` and `cic_email_queue` in `careers-industry-core/inc/emails.php`. Called by [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend), [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) and [`cic_expo_attend_moved_mail`](#fn-cic_expo_attend_moved_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_cancel_mail" hash="2a2021c77d">
+<Summary>Tells one person taking part that the Expo is cancelled, through the mail queue. Members and Representatives also hear that staff will be in touch about payment, and an Expo Attendee gets the file that takes the day out of their calendar.</Summary>
+
+**When it runs.** In [`cic_expo_do_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel), once for each person [`cic_expo_cancel_recipients`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_cancel_recipients) chose, after the Expo's <Term k="lock">lock</Term> is released.
+
+**What goes in / what comes out.** The cancelled Expo and one row from [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people). It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_cancel_mail">
+  <Step lines="1">The name, the Expo and the person, and `: void`.</Step>
+  <Step lines="2-4">No working address: nothing is sent.</Step>
+  <Step lines="5">For an Expo Attendee with an account, the account, which the calendar file needs. For anyone else, `null`, which means no value.</Step>
+  <Step lines="6-9">The gaps: their first name, or "there" when none is known, so the email says "Hi there". `payment_note` is "We’ll be in touch about any payment." for a [Member](/domain-words/#member) or a [Representative](/domain-words/#representative), and empty for everyone else. The rest come from [`cic_expo_attend_vars`](#fn-cic_expo_attend_vars).</Step>
+  <Step lines="10-13">With an account, [`cic_expo_ics`](#fn-cic_expo_ics)'s cancelling file (`CANCEL`). Otherwise no file.</Step>
+  <Step lines="14-15">`cic_email_queue` puts `expo_cancelled` in the queue for this person.</Step>
+</Walkthrough>
+
+**If you changed this.** Everyone taking part would read the change when the next Expo is cancelled. A person whose rows were merged into one (say a Member who is also a Representative) still gets one email. The test `30-expo-after` checks one email each, the calendar file for a student, and none for a Reviewer.
+
+**Related.** Uses [`cic_expo_ics`](#fn-cic_expo_ics), [`cic_expo_attend_vars`](#fn-cic_expo_attend_vars), [`cic_expo_page_url`](#fn-cic_expo_page_url) and `cic_email_queue`. Called by [`cic_expo_do_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_moved_mail" hash="c6b7bb0ffb">
+<Summary>Tells every Expo Attendee that the Expo has a new day or new hours, with an updated calendar file, through the mail queue.</Summary>
+
+**When it runs.** When staff save a Published Expo with a different start or end, in [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).
+
+**What goes in / what comes out.** The Expo's ID. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_attend_moved_mail">
+  <Step lines="1">The name, the Expo's ID, and `: void`.</Step>
+  <Step lines="2">The account IDs of everyone attending, from `cic_expo_attendee_ids` in `attendees.php`, as whole numbers.</Step>
+  <Step lines="3-5">WordPress's `cache_users` reads all their accounts and their details in two <Term k="query">queries</Term> and keeps them in memory, rather than two queries for each person in the loop below. Staff's Save is quicker for it.</Step>
+  <Step lines="6-9">Each gets `expo_attend_moved` from [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail), queued.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending at once instead of through the queue would make staff's Save wait for every email. `dev/checks.php` checks that `cache_users` comes before the loop.
+
+**Related.** Uses [`cic_expo_attendee_ids`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee_ids) and [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail). Called by [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_page" hash="4c0061b8af">
+<Summary>Finds the Expo page: the page the theme's list of pages names for the Expo, when it is published, or else the page at its usual address.</Summary>
+
+**When it runs.** Through [`cic_expo_page_url`](#fn-cic_expo_page_url), very often. The code in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) that waits at `template_redirect` also asks it, to tell whether the page being shown is the Expo page.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the page as a `WP_Post`, WordPress's record of a post or page, or `null` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_page">
+  <Step lines="1">The name, and `: ?WP_Post`: a page or `null`.</Step>
+  <Step lines="2-3">The <Term k="option">option</Term> `ci_pages`, where the theme keeps which page is which, and the ID it gives for `expo`.</Step>
+  <Step lines="4-9">If that page is published, it is the one.</Step>
+  <Step lines="10-12">Otherwise, WordPress's `get_page_by_path` looks for the page at `events/illinois-design-expo`, and the function ends. Unlike the first try, this one doesn't check that the page is published: `get_page_by_path` finds a page whatever its status.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to the Expo page would follow: in every Expo email, the Representatives' links, the Panel invitations and the Events lists. Several places treat "no page" as a reason to send nothing: the Panel invitation won't go out, and staff are told the Expo page isn't published.
+
+**Related.** Called by [`cic_expo_page_url`](#fn-cic_expo_page_url) and by the `template_redirect` code in `reps.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_page_url" hash="df8b6bbdad">
+<Summary>Gives the Expo page's address, or an empty string when there is no Expo page.</Summary>
+
+**When it runs.** Almost everywhere the Expo links to its page. In this file, every email's `{expo_url}` and the calendar file. Elsewhere: a Representative's link (`cic_expo_rep_link`), the Panel invitations and their checks in [`program.php`](/codebase/careers-industry-core/inc/expo/program/panels/), the Workshop Place emails and the calendar files in `myexpo.php`, the Review Event's text in `review.php`, the Return Invitations, the staff screens in `admin.php`, the Events lists in `careers-industry-core/inc/events.php` and the Site calendar in `inc/events/calendar.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the page's address, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_page_url">
+  <Step lines="1">The name, and `: string`.</Step>
+  <Step lines="2-4">The page from [`cic_expo_page`](#fn-cic_expo_page), and WordPress's `get_permalink` for its address. No page gives `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** See [`cic_expo_page`](#fn-cic_expo_page): every Expo link would change. The address isn't stored anywhere, but emails in the queue and emails already sent keep the old one.
+
+**Related.** Uses [`cic_expo_page`](#fn-cic_expo_page). Called by the functions named under "When it runs", among them [`cic_expo_my_page_url`](#fn-cic_expo_my_page_url) and [`cic_expo_rep_link`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_link).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_my_page_url" hash="e159f0844a">
+<Summary>Gives the My Expo page's address: the page the theme's list names for it, or the page at its usual address, or, when neither is published, the Expo page.</Summary>
+
+**When it runs.** For links that open My Expo: the Panel invitation links (`cic_expo_invite_link` in [`program.php`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_link)), the Expo Survey links (`cic_expo_survey_link` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/)), the Return Invitation opt-out links (`cic_expo_optout_link` in [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_link)), and the day-before email ([`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an address, or `''` when there is no Expo page either.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_my_page_url">
+  <Step lines="1">The name, and `: string`.</Step>
+  <Step lines="2-6">The ID `ci_pages` gives for `expo-my`. If that page is published, its address.</Step>
+  <Step lines="7-10">Otherwise the page at `events/illinois-design-expo/my-expo`, but only if it is published.</Step>
+  <Step lines="11-12">Otherwise the Expo page's address from [`cic_expo_page_url`](#fn-cic_expo_page_url).</Step>
+</Walkthrough>
+
+**If you changed this.** Every link that opens My Expo would follow: invitations, surveys, opt-outs and the day-before email. Links in emails already sent keep the address they were written with.
+
+**Related.** Uses [`cic_expo_page_url`](#fn-cic_expo_page_url). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_context" hash="f2bfc26b1e">
+<Summary>Reads the two things a Table Registration email needs besides the registration: its Expo, and its organization's name.</Summary>
+
+**When it runs.** At the start of [`cic_expo_mail`](#fn-cic_expo_mail), [`cic_expo_alert`](#fn-cic_expo_alert) and `cic_expo_reps_mail` in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
+
+**What goes in / what comes out.** The registration. It hands back `[ expo, organization name ]`, or `null` when the Expo can't be found. A missing organization gives an empty name.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail_context">
+  <Step lines="1">The name, the registration, and `: ?array`.</Step>
+  <Step lines="2-5">The Expo, read with `cic_expo_get`. `function_exists` checks that function is loaded first. No Expo: `null`.</Step>
+  <Step lines="6-7">The organization, read with `cic_org_get`, and its name, or `''`.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Table Registration email and staff alert starts here, so a change would reach all of them.
+
+**Related.** Uses `cic_expo_get` and `cic_org_get` in `careers-industry-core/inc/accounts/orgs.php`. Called by [`cic_expo_mail`](#fn-cic_expo_mail), [`cic_expo_alert`](#fn-cic_expo_alert) and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail" hash="a9098e564d">
+<Summary>Sends an email about one Table Registration: to every approved Member of its organization through the mail queue, or, for "we got your registration", only to the Member who made it, at once.</Summary>
+
+**When it runs.** At each step of a registration, from [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/): `cic_expo_reg_create` sends `expo_reg_received`, `cic_expo_reg_act` sends the confirmed, declined, withdrawn and refused emails, and `cic_expo_reg_set_pay` sends invoiced and paid.
+
+**What goes in / what comes out.** The email's ID, the registration, and `$extra`, gaps to fill over the usual ones (staff's `note`). It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail">
+  <Step lines="1">The name, the three things it is given, and `: void`.</Step>
+  <Step lines="2-6">The Expo and organization from [`cic_expo_mail_context`](#fn-cic_expo_mail_context). No Expo: nothing is sent.</Step>
+  <Step lines="7-9">"We got your registration" goes to the account that made it (`created_by`) and no one else.</Step>
+  <Step lines="10-12">Every other email goes to the organization's accounts, from `cic_org_members`. That reads at most 500 accounts.</Step>
+  <Step lines="13-14">The Expo page's address, read once. `$send` holds `cic_email` for the received email, which the person is waiting for, and `cic_email_queue` for the rest, so the request doesn't send one email per Member while it runs.</Step>
+  <Step lines="15-18">An account that isn't approved (`cic_user_status`), or has no working address, is skipped.</Step>
+  <Step lines="19-21">Each gets their own email, with their first name and the gaps from [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars).</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners would get more emails, or fewer. `dev/checks.php` checks that the Members are emailed through the queue and only the received email goes at once, by reading this function's code.
+
+**Related.** Uses [`cic_expo_mail_context`](#fn-cic_expo_mail_context), `cic_org_members` in `careers-industry-core/inc/accounts/orgs.php`, [`cic_expo_page_url`](#fn-cic_expo_page_url), `cic_user_status` in `careers-industry-core/inc/accounts/core.php`, [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars), `cic_email` and `cic_email_queue`. Called by `cic_expo_reg_create`, `cic_expo_reg_act` and `cic_expo_reg_set_pay` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_alert" hash="8b3089bedf">
+<Summary>Sends staff an alert about one Table Registration, with a link to the Expo's screen in the dashboard.</Summary>
+
+**When it runs.** When a registration is made (`expo_alert_new`, from `cic_expo_reg_create`), when a confirmed registration asks to withdraw (`expo_alert_withdraw`, from `cic_expo_reg_act`), and when a person's data is erased and a registration is left with no Representatives (`expo_alert_no_reps`, from `cic_priv_groups` in `careers-industry-core/inc/privacy.php`).
+
+**What goes in / what comes out.** The email's ID and the registration. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_alert">
+  <Step lines="1">The name, the ID and the registration, and `: void`.</Step>
+  <Step lines="2-6">The Expo and organization. No Expo: no alert.</Step>
+  <Step lines="7">The usual gaps from [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars), with no first name.</Step>
+  <Step lines="8">`admin_url` is the Expo's screen: Events › Illinois Design Expo with this Expo open.</Step>
+  <Step lines="9-10">Sent at once to the address from `cic_notify_to( 'expo' )`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would hear about registrations differently. Changing `admin_url` would send staff somewhere else when they press Review it.
+
+**Related.** Uses [`cic_expo_mail_context`](#fn-cic_expo_mail_context), [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars), [`cic_expo_page_url`](#fn-cic_expo_page_url), `cic_notify_to` and `cic_email`. Called by `cic_expo_reg_create` and `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), and `cic_priv_groups`.
+</Function>

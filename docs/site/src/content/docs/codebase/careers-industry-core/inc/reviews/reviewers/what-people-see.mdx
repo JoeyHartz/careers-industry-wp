@@ -1,0 +1,81 @@
+---
+title: "reviewers.php: what people see"
+description: The list of a person's Reviewer sign-ups on their account page, and what a signed-in visitor gets on a Review Event's page, from the Reviewers' cards to a student's booking choices.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: What people see
+  order: 8
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The last part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) gathers what a person is shown. One <Term k="function">function</Term> lists a person's sign-ups as a [Reviewer](/domain-words/#reviewer) for their account page. The other builds everything personal on a [Review Event](/domain-words/#review-event)'s page for someone signed in: which Reviewers they may see, their own sign-up, and, for a student, their own [Review Sessions](/domain-words/#review-session) and the times they could book.
+
+Neither result may be kept in a <Term k="cache">cache</Term>, because each is about one person. The <Term k="rest-api">REST API</Term> answer that carries the Review Event's page data says so in a <Term k="header">header</Term>, `Cache-Control: no-store, private`.
+
+## Where it fits
+
+- `careers-industry-core/inc/accounts/rest.php` builds a person's account page. It shows the Portfolio reviews tab when [`cic_rev_reviewing`](#fn-cic_rev_reviewing) finds any sign-up, and sends the list with the page's data.
+- `careers-industry-core/inc/reviews/rest.php` answers a GET to `/wp-json/ci/v1/reviews/<slug>`, the facts of one Review Event. For someone signed in, it adds [`cic_rev_viewer_data`](#fn-cic_rev_viewer_data) to the facts everyone gets.
+- The <Term k="theme">theme</Term>'s [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) draws the page from that answer.
+
+## Before reading this
+
+Read [times and cards](/codebase/careers-industry-core/inc/reviews/reviewers/times/) and [a Reviewer's own sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/) first: this part puts their pieces together.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewing" hash="7398ee8e9c">
+<Summary>Lists every sign-up a person has made as a Reviewer, with their account or its email address, soonest Review Event first, as the account's Portfolio reviews tab shows them.</Summary>
+
+**When it runs.** When a person's account page loads its data. `inc/accounts/rest.php` calls it twice: once to decide whether to show the Portfolio reviews tab, and once for the tab's list. Both times it first checks with [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok) that the account may review.
+
+**What goes in / what comes out.** The account's ID. It hands back an <Term k="array">array</Term> with one entry per sign-up. Each entry has the sign-up's ID, its booked Review Sessions, the Review Event's title, when it is, its page's address, the sign-up's status, how many times it offers, whether the Review Event is over, and the Review Event's own status.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewing">
+  <Step lines="1-5">It reads the account. No account, no list.</Step>
+  <Step lines="6-12">[`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) finds the sign-ups made with the account or its email address. For each, it reads the Review Event's start (0 when the Review Event is gone), and `usort` puts the sign-ups in order of start, soonest first.</Step>
+  <Step lines="13-18">For each sign-up, it reads the Review Event again, and skips a sign-up whose Review Event is gone.</Step>
+  <Step lines="19-23">It reads the sign-up's full row and asks [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim) to make a sign-up made with the account's proven address the account's own. Then it reads the row again, to see the result.</Step>
+  <Step lines="24-35">The entry. The booked Review Sessions, from `cic_rev_reviewer_sessions` in `sessions.php`, are given only when the sign-up now belongs to this account. One found by an address that isn't proven shows its Review Event and status, but no students. `when` is the day in Chicago time and the times from `cic_rev_time`. `times` counts the [Slots](/domain-words/#slot) offered, and `past` comes from `cic_rev_timing`.</Step>
+  <Step lines="36-37">It hands back the list.</Step>
+</Walkthrough>
+
+The account page is the first place many Reviewers come back to, so the claim here is often the moment a sign-up made without an account becomes theirs.
+
+**If you changed this.** The Portfolio reviews tab of every faculty, partner and alumni account page would change. An empty list hides the tab. Giving the Review Sessions without the ownership check would show students' names to someone whose email address isn't proven.
+
+**Related.** Uses [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of), `cic_rev_event`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim), `cic_rev_reviewer_sessions`, `cic_rev_time`, `cic_rev_url` and `cic_rev_timing`. Called by `inc/accounts/rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_viewer_data" hash="a13f505add">
+<Summary>Builds what only a signed-in person gets on a Review Event's page: the Reviewers they may see, best match first, and their own sign-up. A student also gets their Review Sessions, the times they could book with each Reviewer, and whether booking is open.</Summary>
+
+**When it runs.** When a signed-in person opens a Review Event's page. The page asks `/wp-json/ci/v1/reviews/<slug>` for the Review Event's facts, and the code for that address in `rest.php` adds this function's answer for anyone signed in. When a student narrows the list by [Expertise Areas](/domain-words/#expertise-area), the page sends them along as `areas[]`.
+
+**What goes in / what comes out.** Three <Term k="argument">arguments</Term>: the Review Event's row, the account's ID, and the Expertise Areas the student chose to narrow the list by (none when left out). It hands back an array with `reviewers` (the cards) and `mine` (their own sign-up or `null`). A student's also has `sessions` and `book`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_viewer_data">
+  <Step lines="1-4">Who is looking. `cic_rev_is_student` in `sessions.php` says whether the account is an approved student, the only people who book. Staff and approved students see every Reviewer (`$sees_all`). `cic_rev_is_bookable` in `lifecycle.php` says whether students can book now.</Step>
+  <Step lines="5-8">An empty list of cards. Every booking at the Review Event, read once with [`cic_rev_booked_at`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked_at). And two counts, of open times and of offered times, starting at 0.</Step>
+  <Step lines="9-12">For each approved Reviewer, from [`cic_rev_approved`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved), it takes their bookings from the ones already read and adds their open and offered times to the counts. Every approved Reviewer counts, listed or not.</Step>
+  <Step lines="13-16">Someone who doesn't see everyone, such as a faculty member or a partner, skips a Reviewer who chose not to be listed. Each other Reviewer gets a card from [`cic_rev_card`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card).</Step>
+  <Step lines="17-27">A student's card also gets `times`: each open time, with a label like `5:20 pm` written in Chicago time, but only while booking is open. Otherwise the list is empty. The card joins the list.</Step>
+  <Step lines="28-31">The answer so far. `cic_rev_rank` in `sessions.php` orders the cards: a Reviewer with no open time goes last, then most matching areas first, then most open times, then name. `mine` comes from [`cic_rev_mine`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine).</Step>
+  <Step lines="32-33">A student also gets their own Review Sessions at this Review Event, from `cic_rev_student_sessions` in `sessions.php`.</Step>
+  <Step lines="34-42">And `book`, what the booking <Term k="form">form</Term> needs: whether booking is open, whether they have uploaded a portfolio file, how many Review Sessions one student may book here (at least 1), and three states. `full`: booking is open, times were offered, and every one is taken. `none`: booking is open but no Reviewer has offered a time yet. `waiting`: they are on the waitlist.</Step>
+  <Step lines="43-44">It hands back the answer.</Step>
+</Walkthrough>
+
+The comment above the function warns never to put its answer in a page that could be cached. A cached copy would show one person's sign-up and Review Sessions to the next visitor.
+
+**If you changed this.** Every signed-in visitor's view of the Review Event's page would change. Showing unlisted Reviewers to everyone would go against the sign-up form's "List my name publicly" box, which a Reviewer can untick. Counting `full` and `none` from only the listed Reviewers would tell a student nothing is free when an unlisted Reviewer has times. `dev/checks.php` checks that the bookings and the approved Reviewers are each read once, and that it doesn't call [`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open) or [`cic_rev_event_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_offered), which would read them again.
+
+**Related.** Uses `cic_rev_is_student`, `cic_rev_is_bookable`, [`cic_rev_booked_at`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked_at), [`cic_rev_approved`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved), [`cic_rev_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_open), [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered), [`cic_rev_card`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card), `cic_rev_rank`, [`cic_rev_mine`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine), `cic_rev_student_sessions`, `cic_rev_has_portfolio_file` and `cic_rev_wait_has`. Called by the GET address for a Review Event in `rest.php`.
+</Function>

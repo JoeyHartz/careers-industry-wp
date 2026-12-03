@@ -1,0 +1,212 @@
+{
+ "cic_rev_timing": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers",
+    "note": "from the route callback, to refuse a sign-up after `signup_open`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_rev_takes_changes"
+  ],
+  "assumes": [
+   "PURE. `$row['settings']` has `book_days` and `close_hours` (as `cic_rev_event` decodes them); days and hours are counted as 86400 and 3600 seconds, not calendar days.",
+   "`bookable` and `signup_open` are false unless the row is active; `closed`, `past`, `remind` and `schedule` do not look at the status."
+  ]
+ },
+ "cic_rev_session_end": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The Slot length is `settings.len` minutes, at least 1."
+  ]
+ },
+ "cic_rev_same_day": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The day is the calendar day in `$tz`; its callers pass `cic_ev_tz()` (America/Chicago), not WordPress's time zone setting."
+  ]
+ },
+ "cic_rev_takes_changes": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Only status `active` takes changes: `moved` and `cancelled` do not."
+  ]
+ },
+ "cic_rev_is_bookable": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_rev_timing",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_live"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "an Event's Review Event: its Event's status, password and `cic_ev_cancelled`, through `cic_event_rev_live`"
+   }
+  ]
+ },
+ "cic_rev_is_listed": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers",
+    "note": "from the route callback (B7)"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_live"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "through `cic_event_rev_live`, for an Event's Review Event"
+   }
+  ]
+ },
+ "cic_rev_is_cancelled": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/(?P<slug>[a-z0-9-]+)",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. It compares the row's `status` with `cancelled` and nothing else."
+  ]
+ },
+ "cic_rev_shift_blocked": {
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_next_id",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "whether a row already has the new date's ID"
+   }
+  ],
+  "assumes": [
+   "It reads outside the event's lock: the Session Change `event_moved` checks the same two things again inside it."
+  ]
+ },
+ "cic_rev_shift": {
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "through the Session Change `event_moved` (and the Reviewers, sessions and waitlist with it)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "a `rev_shift` line, after a move"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "rev_booked_student, rev_booked_reviewer",
+    "note": "updated invites, through the Session Change"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff.",
+   "Any `WP_Error` from the Session Change (busy, a rule such as a clash, a failed save) becomes `false`: the reason is dropped."
+  ]
+ },
+ "cic_rev_cancel_event": {
+  "calls": [
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "status `cancelled`, through the Session Change `event_cancelled` (and every session still to come)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "every booked session still to come set `cancelled` (`cancelled_by` `staff`, `seq` + 1), through the Session Change"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "a `rev_event_cancelled` line, through the Session Change"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "rev_event_cancelled",
+    "note": "through the Session Change: once to each student with a session still to come, each pending or approved Reviewer and each Reviewer with a session still to come, and each student on the waitlist (queued, with calendar cancellations for the sessions)"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff (or is the Expo's own follow-up code).",
+   "Any `WP_Error` becomes `false`, not only a busy event."
+  ]
+ }
+}

@@ -1,0 +1,410 @@
+---
+title: Choices and Workshop Places
+description: The second part of myexpo.php. Choosing Program Items, Workshop Places and their waitlist, promotion when a place opens, releasing a person's places, the emails, and the counts staff see.
+source: careers-industry-core/inc/expo/myexpo.php
+sidebar:
+  label: Choices and Workshop Places
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/). An [Expo Attendee](/domain-words/#expo-attendee) adds [Program Items](/domain-words/#program-item) to their [My Expo](/domain-words/#my-expo). Each choice is one row in the choices <Term k="table">table</Term>, with one of three statuses:
+
+- `chosen`: a Talk, a Panel, or a Workshop with no capacity (see [Program Format](/domain-words/#program-format)).
+- `place`: a [Workshop Place](/domain-words/#workshop-place) in a Workshop with a capacity.
+- `waitlist`: the Workshop was full, so they wait in line.
+
+Two rules hold everywhere in this part. A person never holds two Workshop Places at the same time. And a free place goes to the first person in line who can take it: someone whose other place clashes keeps their turn, and gets the place once the clash is gone.
+
+Every change here holds the Expo's <Term k="lock">lock</Term>, taken with [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), so two people can't both take the last place. The emails go after the lock is let go, since sending can be slow.
+
+## Where it fits
+
+- `POST` and `DELETE /ci/v1/expo/choose` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) call [`cic_expo_choose`](#fn-cic_expo_choose) and [`cic_expo_unchoose`](#fn-cic_expo_unchoose).
+- When a person cancels their sign-up, [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) calls [`cic_expo_release_places`](#fn-cic_expo_release_places).
+- In [`program.php`](/codebase/careers-industry-core/inc/expo/program/):
+  - [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) calls [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) when staff give a Workshop more places, and [`cic_expo_places_from_choices`](#fn-cic_expo_places_from_choices) when an open Workshop gets a capacity.
+  - [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) calls [`cic_expo_release_try`](#fn-cic_expo_release_try) when a person's data is erased.
+  - The daily task [`cic_expo_daily`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_daily) calls [`cic_expo_release_stale`](#fn-cic_expo_release_stale).
+- `cic_expo_entry_save` in `schedule.php` calls `cic_expo_promote_locked` when a Workshop's time changes, since someone waiting may no longer clash.
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) show [`cic_expo_interest`](#fn-cic_expo_interest) for each item, and [`cic_expo_do_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item) reads [`cic_expo_places_taken`](#fn-cic_expo_places_taken).
+- The person's data export in `privacy.php` reads [`cic_expo_waitlist`](#fn-cic_expo_waitlist) to give each waitlist row its number in line.
+
+## Before reading this
+
+Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first. The small rules this part leans on are in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/): `cic_expo_place_decide` (place, waitlist or chosen), `cic_expo_promote_next` (who goes first), `cic_expo_wait_position` (a number in line) and `cic_expo_overlaps` (whether two times overlap). [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choices_of" hash="e22ba519ea">
+<Summary>Reads one person's choices at one Expo, keyed by the Program Item's ID.</Summary>
+
+**When it runs.** Whenever this file needs a person's choices: before choosing and removing, when looking for a clash, when releasing places, and when building the day. Outside this file, [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) uses it to see whether a person has any choices to release.
+
+**What goes in / what comes out.** The Expo's ID and the account's ID. It hands back an <Term k="array">array</Term> of rows, each with `id`, `item_id`, `status` and `created`, keyed by item ID. Empty for account 0.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choices_of">
+  <Step lines="1-5">With no account, there are no choices.</Step>
+  <Step lines="6-8">The choices table's name, from [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). One <Term k="query">query</Term> reads this person's rows at this Expo, oldest first.</Step>
+  <Step lines="9-15">Each row is stored under its item's ID, with its numbers made whole numbers and its text made <Term k="string">strings</Term>.</Step>
+  <Step lines="16-17">The rows go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly everything in this part reads it. A person has at most one row per item, since [`cic_expo_choose`](#fn-cic_expo_choose) changes nothing when they already have one. If a second row ever existed, the later one would hide the first here.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_waitlist" hash="a890612aa2">
+<Summary>Reads a Program Item's waitlist, first come first.</Summary>
+
+**When it runs.** In [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_choose`](#fn-cic_expo_choose), and to work out a person's number in line: in [`cic_expo_choose`](#fn-cic_expo_choose), in [`cic_expo_my_for`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my_for), in [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) and in the data export in `privacy.php`.
+
+**What goes in / what comes out.** The item's ID. It hands back the rows with the status `waitlist`, each with `id`, `user_id` and `created`, ordered by when they were made, then by ID.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_waitlist">
+  <Step lines="1-3">The choices table's name.</Step>
+  <Step lines="4-5">One query reads the waitlist rows in order and hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** The rows come back in the order of the line. `cic_expo_promote_next` and `cic_expo_wait_position` in `rules.php` don't rely on that order: each sorts by `created`, then ID, itself. What they rely on is which rows come back: a row left out here would never be promoted, and would make everyone behind it a number lower.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_taken" hash="89b0c4cc2b">
+<Summary>Counts how many Workshop Places a Program Item has given out.</Summary>
+
+**When it runs.** In [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked), [`cic_expo_places_from_choices`](#fn-cic_expo_places_from_choices) and [`cic_expo_choose`](#fn-cic_expo_choose). On the staff screen, [`cic_expo_do_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item) passes it to `cic_expo_capacity_note` for the message staff see after saving an item.
+
+**What goes in / what comes out.** The item's ID. It hands back a whole number.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_taken">
+  <Step lines="1-3">The choices table's name.</Step>
+  <Step lines="4-5">One query counts the item's rows with the status `place`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every decision about a free place starts from this count.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_place_clash" hash="bc44a24489">
+<Summary>Finds a Workshop Place this person already holds at the same time as a given Schedule Entry. `null` when there is none.</Summary>
+
+**When it runs.** Only in [`cic_expo_choose`](#fn-cic_expo_choose), when a person is about to get a place.
+
+**What goes in / what comes out.** The Expo's ID, the account's ID, the item being chosen, and its [Schedule Entry](/domain-words/#schedule-entry) (or `null`). It hands back the clashing item's `item_id` and `title`, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_place_clash">
+  <Step lines="1-4">An item with no entry, or no time yet (`start_ts` 0), never clashes.</Step>
+  <Step lines="5-8">A <Term k="loop">loop</Term> over the person's choices skips this item itself and anything that isn't a `place`.</Step>
+  <Step lines="9-10">The other item's entry, from [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry). If it has a time, `cic_expo_overlaps` in `rules.php` says whether the two times overlap. Two times that only touch don't.</Step>
+  <Step lines="11-16">On the first overlap, the other item's title comes from [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), and its ID and title go back.</Step>
+  <Step lines="17-19">No overlap: `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** A person could hold two places at once, or be refused one they should get. It reads the database for each place, which is fine for one person. For many people at once, [`cic_expo_places_held`](#fn-cic_expo_places_held) and [`cic_expo_held_clash`](#fn-cic_expo_held_clash) do the same check from two queries. The end-to-end test `29-expo-day` checks that a place at the same time as another is refused.
+
+**Related.** Uses [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), `cic_expo_overlaps` and [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_held_clash" hash="fbec36bfb3">
+<Summary>Says whether a place in this item would be at the same time as one of the person's other places, from places already read. It reads nothing itself.</Summary>
+
+**When it runs.** In [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_places_from_choices`](#fn-cic_expo_places_from_choices), once for each person in line. `dev/checks.php` runs it.
+
+**What goes in / what comes out.** One person's places from [`cic_expo_places_held`](#fn-cic_expo_places_held) (item ID with start and end), the item's ID, and its Schedule Entry. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_held_clash">
+  <Step lines="1-4">An item with no entry or no time never clashes.</Step>
+  <Step lines="5-9">For each place: not this item's own, with a time, and overlapping by `cic_expo_overlaps`. The first such place means `true`.</Step>
+  <Step lines="10-11">None: `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** It is a <Term k="pure-function">pure function</Term>: the same input always gives the same answer, and it changes nothing. `dev/checks.php` checks that a place at the same time clashes, that one that only touches doesn't, and that the item's own place, or an item with no time, never clashes.
+
+**Related.** Uses `cic_expo_overlaps`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_held" hash="0bcc5ec985">
+<Summary>Reads the Workshop Places that a group of people hold at an Expo, with the time of each item's entry, in two queries for everyone.</Summary>
+
+**When it runs.** In [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) for the people in line, and in [`cic_expo_places_from_choices`](#fn-cic_expo_places_from_choices) for the people who chose. `dev/checks.php` runs it against a stand-in database.
+
+**What goes in / what comes out.** The Expo's ID and a list of account IDs. It hands back, for each person, each place's item ID with `[ start, end ]`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_held">
+  <Step lines="1-6">The IDs are made whole numbers, with 0 and repeats removed. An empty list asks nothing.</Step>
+  <Step lines="7-11">The first query: the `place` rows of these people at this Expo. The IDs are whole numbers, so they can be written into the <Term k="sql">SQL</Term> directly. No places, nothing more to ask.</Step>
+  <Step lines="12-16">The second query: the Schedule Entries of kind `item` for those items, oldest first. Each item keeps its first entry's start and end, as [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry) would pick it.</Step>
+  <Step lines="17-24">Each place goes under its person, with its item's time. A place whose item has no entry is left out. One whose entry has no time is kept, with `[ 0, 0 ]`.</Step>
+</Walkthrough>
+
+**If you changed this.** Promotion would ask the database once per person in line. `dev/checks.php` checks that it asks exactly two queries, for the right Expo, places and people, and that each person gets their places with the first entry's time.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_promote_locked" hash="be0331120a">
+<Summary>Gives a Workshop's free places to its waitlist, first come first, skipping anyone who already holds a place at the same time. The caller holds the Expo's lock and emails the people it hands back.</Summary>
+
+**When it runs.** Always under the lock:
+
+- In [`cic_expo_choose`](#fn-cic_expo_choose), before deciding a new choice, and again after adding someone to the waitlist.
+- In [`cic_expo_unchoose`](#fn-cic_expo_unchoose) and [`cic_expo_release_try`](#fn-cic_expo_release_try), after a place is let go.
+- In [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), when staff give a Workshop more places.
+- In `cic_expo_entry_save` in `schedule.php`, when a Workshop's time changes.
+
+**What goes in / what comes out.** The item's ID. It hands back the account IDs of the people promoted.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_promote_locked">
+  <Step lines="1-6">Only a `published` item with a capacity has places to give.</Step>
+  <Step lines="7-10">Everything is read once, before the loop: the item's entry, the places taken, the waitlist, and, if there is a free place and the item has a time, the places the people in line already hold. Under the lock, only this loop changes them.</Step>
+  <Step lines="11-12">`$out` collects who was promoted, and `$skip` who was already asked.</Step>
+  <Step lines="13-18">While a place is free: `cic_expo_promote_next` in `rules.php` picks the first in line among those not yet asked. No one left: stop.</Step>
+  <Step lines="19-23">That row is marked as asked, and a small loop finds whose row it is.</Step>
+  <Step lines="24-26">If they already hold a place at the same time, they are passed over for now. Their row stays, so they keep their turn for when that changes.</Step>
+  <Step lines="27-31">Otherwise their row becomes a `place`. `cic_expo_front_bust`, in `expos.php`, clears the public data, which shows the places left. They are added to `$out`, and one more place is taken.</Step>
+  <Step lines="32-33">The people promoted go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Who gets a free place, and in what order. It doesn't check the result of the database update, and it doesn't look at the Expo's status or date: a caller that runs it for an Expo that is over or cancelled still promotes, and then emails. `dev/checks.php` checks that it reads the waitlist and the places once, before its loop, and that it clears the public data. The end-to-end test `29-expo-day` checks that someone waiting with a clash is skipped, keeps their place in line, and is promoted once the clash is gone.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_places_taken`](#fn-cic_expo_places_taken), [`cic_expo_waitlist`](#fn-cic_expo_waitlist), [`cic_expo_places_held`](#fn-cic_expo_places_held), `cic_expo_promote_next`, [`cic_expo_held_clash`](#fn-cic_expo_held_clash) and `cic_expo_front_bust`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_from_choices" hash="65eec10caf">
+<Summary>An open Workshop was given a capacity: its plain choices become Workshop Places in the order they were made, as many as are free, and the rest join its waitlist. The caller holds the lock and emails the people it hands back.</Summary>
+
+**When it runs.** Only in [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), under the lock, when staff save a Workshop whose capacity was 0 with a capacity above 0.
+
+**What goes in / what comes out.** The item's ID. It hands back one entry for each choice changed: the account ID, `place` or `waitlist`, and the choice's ID.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_from_choices">
+  <Step lines="1-6">Only a Workshop with a capacity is changed.</Step>
+  <Step lines="7-8">Its `chosen` rows, in the order they were made.</Step>
+  <Step lines="9-11">Its entry, the free places (never below 0), and, if any are free and it has a time, the choosers' other places, read once.</Step>
+  <Step lines="12-15">For each chooser: a `place` while one is free and it doesn't clash with another of theirs, else `waitlist`.</Step>
+  <Step lines="16-17">The row gets its new status, and the public data is cleared.</Step>
+  <Step lines="18-21">A place given means one fewer free. The change is added to `$out`.</Step>
+  <Step lines="22-24">The changes go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The people who chose an open Workshop first would no longer get its places first. Someone with a clash joins the waitlist even while places are free, and the next person can take one. `dev/checks.php` checks that it reads the choosers' places once and clears the public data. The end-to-end test `29-expo-day` checks that making a Workshop open turns places and waiting into choices, and that a capacity again gives places first come first.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_places_taken`](#fn-cic_expo_places_taken), [`cic_expo_places_held`](#fn-cic_expo_places_held), [`cic_expo_held_clash`](#fn-cic_expo_held_clash) and `cic_expo_front_bust`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choose_error" hash="add1a30c35">
+<Summary>Makes the error a refused choice hands back, with its code and status code.</Summary>
+
+**When it runs.** In [`cic_expo_choose`](#fn-cic_expo_choose) and [`cic_expo_unchoose`](#fn-cic_expo_unchoose), for each refusal.
+
+**What goes in / what comes out.** A short code, a <Term k="status-code">status code</Term> and a message. It hands back a `WP_Error`, WordPress's way of saying "this failed, and here is why", with the code `cic_expo_` followed by the short code.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choose_error">
+  <Step lines="1-3">It builds the `WP_Error`. The <Term k="rest-api">REST API</Term> answers with the status code it carries.</Step>
+</Walkthrough>
+
+**If you changed this.** The page reads these codes, like `cic_expo_place_clash`, to know what went wrong.
+
+**Related.** Called by [`cic_expo_choose`](#fn-cic_expo_choose) and [`cic_expo_unchoose`](#fn-cic_expo_unchoose).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choose" hash="10a44c2d51">
+<Summary>Adds a published Program Item to an Expo Attendee's My Expo: a Workshop Place while one is free, else a place on its waitlist, and anything else as `chosen`. Choosing again changes nothing.</Summary>
+
+**When it runs.** When a signed-in person presses Add to My Expo: `POST /ci/v1/expo/choose` in `rest.php` checks they haven't made 60 changes this hour and that the item belongs to the current Expo, then calls it. The end-to-end tests' own route in `tests/e2e/mu-plugins/ci-e2e.php` calls it, one after the other, to set up choices for two people.
+
+**What goes in / what comes out.** The account's ID and the item's ID. It hands back the `status` (`chosen`, `place` or `waitlist`), the `position` in line (or `null`), and `notes` about overlaps with the new item. Or a `WP_Error`:
+
+| Code | Status | When |
+|---|---|---|
+| `cic_expo_none` | 404 | No such published item. |
+| `cic_expo_over` | 409 | The Expo isn't published, or its day has ended. |
+| `cic_expo_not_attending` | 403 | The person isn't attending. |
+| `cic_expo_place_clash` | 409 | They already have a Workshop Place at that time. |
+| `cic_expo_save` | 500 | The row couldn't be saved. |
+| `cic_expo_busy` | 503 | The lock couldn't be taken (from `cic_expo_locked`). |
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_choose">
+  <Step lines="1-5">The item must exist and be `published`.</Step>
+  <Step lines="6-9">Its Expo, from `cic_expo_get` in `expos.php`, must be `published` and not over. The message comes from [`cic_expo_attend_message`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_message). This is checked before the lock only.</Step>
+  <Step lines="10-13">`$promoted` will collect anyone promoted along the way. The rest runs under the Expo's lock, inside an <Term k="anonymous-function">anonymous function</Term>. `&$promoted` lets that function fill the <Term k="variable">variable</Term> out here.</Step>
+  <Step lines="14-18">The item is read again under the lock: it may have been cancelled meanwhile.</Step>
+  <Step lines="19-22">The person must have an Expo Attendee row with the status `attending`, from [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee).</Step>
+  <Step lines="23-26">A Workshop with a capacity is `$limited`. For one, the waitlist's turn comes first: any free place goes to those already waiting.</Step>
+  <Step lines="27-30">If the person already chose it, that row goes back as it is, marked as not new.</Step>
+  <Step lines="31-32">`cic_expo_place_decide` in `rules.php` picks the status. With anyone waiting, a new chooser joins the back of the waitlist even if a place is free.</Step>
+  <Step lines="33-38">Before giving a place, [`cic_expo_place_clash`](#fn-cic_expo_place_clash) looks for another place at the same time. One found refuses the choice.</Step>
+  <Step lines="39-52">The new row goes into the choices table, with the time now in UTC. A failed save is refused.</Step>
+  <Step lines="53-54">The new row's ID is kept, and the public data is cleared.</Step>
+  <Step lines="55-60">A new waitlist row tries promotion again: a free place the first in line can't take, because of a clash, goes to the next who can, and that may be the chooser. If it is, their status becomes `place`. Anyone else promoted joins `$promoted`.</Step>
+  <Step lines="61-69">The new row goes back, marked as new, and the lock is let go.</Step>
+  <Step lines="70-72">After the lock, each person promoted along the way is sent `expo_place_promoted` through the mail queue, by [`cic_expo_place_mail`](#fn-cic_expo_place_mail).</Step>
+  <Step lines="73-75">An error goes back as it is.</Step>
+  <Step lines="76">On the waitlist, `cic_expo_wait_position` works out their number in line.</Step>
+  <Step lines="77-79">A new place or waitlist row emails the chooser at once: `expo_place_reserved` or `expo_place_waitlisted`, with their number.</Step>
+  <Step lines="80-90">The person's day is built with [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my). The new item's entry key is found, and only the overlap notes that name it are kept.</Step>
+  <Step lines="91-96">The status, the number in line (or `null`), and the notes go back.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the heart of choosing. The lock is what keeps two people from both taking the last place. The end-to-end test `29-expo-day` checks that two students choosing a one-place Workshop at once get one place and one waitlist row, that the waiting one is promoted later, that a Talk is added, that someone not signed up can't choose, and that a clashing place is refused while an overlapping Talk gets a note. `dev/checks.php` checks that it clears the public data once.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_choose_error`](#fn-cic_expo_choose_error), `cic_expo_get`, [`cic_expo_attend_message`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_message), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), `cic_expo_place_decide`, [`cic_expo_places_taken`](#fn-cic_expo_places_taken), [`cic_expo_waitlist`](#fn-cic_expo_waitlist), [`cic_expo_place_clash`](#fn-cic_expo_place_clash), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_place_mail`](#fn-cic_expo_place_mail), `cic_expo_wait_position` and [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_unchoose" hash="2a2af843ca">
+<Summary>Takes a Program Item off this person's My Expo. A Workshop Place they held goes to the waitlist, and every waitlist they are on is tried again, since the place that clashed may have been this one.</Summary>
+
+**When it runs.** When a signed-in person removes an item: `DELETE /ci/v1/expo/choose` in `rest.php`, after the same checks as choosing.
+
+**What goes in / what comes out.** The account's ID and the item's ID. It hands back `removed`: `true`, or `false` when the item wasn't on their My Expo. Or a `WP_Error` for no such item, or a busy lock.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_unchoose">
+  <Step lines="1-5">The item must exist. Its status doesn't matter: a cancelled item can still be removed.</Step>
+  <Step lines="6-9">The rest runs under the Expo's lock.</Step>
+  <Step lines="10-13">Their row for this item. None: nothing removed, no one promoted.</Step>
+  <Step lines="14-15">The row is deleted, and the public data is cleared.</Step>
+  <Step lines="16-18">If it wasn't a `place`, nothing opens up.</Step>
+  <Step lines="19-22">A place opened: [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) gives it to the first in line who can take it. Each person promoted is noted with the item.</Step>
+  <Step lines="23-29">The place they let go may have been the clash that held them back elsewhere, so each waitlist they are still on is tried again.</Step>
+  <Step lines="30-32">The lock is let go, with the result and everyone promoted.</Step>
+  <Step lines="33-35">An error goes back as it is.</Step>
+  <Step lines="36-41">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
+  <Step lines="42-43">Whether anything was removed goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Who gets a place when someone leaves. It doesn't check the Expo's status or date. The route uses the current Expo, which can be one that is over or cancelled, so a place let go there still promotes the next in line and emails them that a place opened up. [`cic_expo_release_stale`](#fn-cic_expo_release_stale) checks the status for that reason. `dev/checks.php` checks that it clears the public data once. The end-to-end test `29-expo-day` checks that the holder removing their place promotes the one waiting, and that the holder gets no such email.
+
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_choose_error`](#fn-cic_expo_choose_error), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_place_mail`](#fn-cic_expo_place_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_places" hash="e2ac882f5a">
+<Summary>Takes everything off a person's My Expo at one Expo and gives their places to the waitlists. If the Expo stays busy, staff are told.</Summary>
+
+**When it runs.** In [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel), after a person cancels their sign-up.
+
+**What goes in / what comes out.** The Expo's ID, the account's ID, and `$force` (whether to release even if they are attending again). It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_places">
+  <Step lines="1-5">It tries with [`cic_expo_release_try`](#fn-cic_expo_release_try). If that found the Expo busy twice, [`cic_expo_places_busy_alert`](#fn-cic_expo_places_busy_alert) emails staff.</Step>
+</Walkthrough>
+
+**If you changed this.** A cancelled sign-up could leave places held by someone who no longer comes. When the Expo stays busy, the daily task [`cic_expo_release_stale`](#fn-cic_expo_release_stale) releases them later. The end-to-end test `29-expo-day` checks that cancelling a sign-up gives the place to the waitlist.
+
+**Related.** Uses [`cic_expo_release_try`](#fn-cic_expo_release_try) and [`cic_expo_places_busy_alert`](#fn-cic_expo_places_busy_alert).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_try" hash="de85bd96ee">
+<Summary>Does the work of [`cic_expo_release_places`](#fn-cic_expo_release_places) without the alert: deletes the person's choices under the lock, promotes into the places they held, and emails those promoted. `false` when the Expo stayed busy.</Summary>
+
+**When it runs.**
+
+- Through [`cic_expo_release_places`](#fn-cic_expo_release_places), when a person cancels their sign-up.
+- In [`cic_expo_release_stale`](#fn-cic_expo_release_stale), once for each person left behind.
+- In [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person), with `$force`, when a person's data is erased. That runs for every Expo where they have choices.
+
+**What goes in / what comes out.** The Expo's ID, the account's ID and `$force`. It hands back `true`, or `false` when the lock couldn't be taken in two tries.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_try">
+  <Step lines="1-2">`$fn` is the work to do under the lock, kept in a variable so it can be tried twice.</Step>
+  <Step lines="3-7">Unless `$force`, a person who is attending again by now keeps their choices: they signed up again meanwhile.</Step>
+  <Step lines="8-11">Each of their choices is deleted, and the public data is cleared.</Step>
+  <Step lines="12-16">A deleted `place` is given to the waitlist with [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked). Each person promoted is noted with the item.</Step>
+  <Step lines="17-19">The people promoted are handed back from under the lock.</Step>
+  <Step lines="20-23">The lock is tried, and if the Expo is busy, tried once more.</Step>
+  <Step lines="24-27">Still busy: `cic_log`, in `careers-industry-core/inc/accounts/core.php`, writes a line to the site's log under `expo_places`, and `false` goes back.</Step>
+  <Step lines="28-33">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
+  <Step lines="34-35">`true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Places let go by people who cancel or are erased. With `$force` it doesn't check the Expo's status or date, and nothing on the erasure path does either: erasing someone who held a place at a past or cancelled Expo promotes the next in line there, and emails them that a place opened up. `dev/checks.php` checks that it clears the public data once.
+
+**Related.** Uses [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), `cic_log`, [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) and [`cic_expo_place_mail`](#fn-cic_expo_place_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_stale" hash="a6e8b4fa6b">
+<Summary>The daily tidy-up: releases the choices still held at the current Expo by anyone no longer attending it, which a cancelled sign-up leaves behind when the Expo was busy.</Summary>
+
+**When it runs.** Once a day, in [`cic_expo_daily`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_daily) in `program.php`, which runs on the `cic_expo_daily` <Term k="cron">scheduled task</Term>.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_stale">
+  <Step lines="1-6">The current Expo, from `cic_expo_current` in `expos.php`. It must be `published`: the current Expo can be a cancelled one, where no place should open up.</Step>
+  <Step lines="7-8">One query finds everyone with choices at this Expo and no `attending` row in the Expo Attendees table.</Step>
+  <Step lines="9-14">Each is released with [`cic_expo_release_try`](#fn-cic_expo_release_try), which checks again under the lock. Anyone whose release found the Expo busy is noted.</Step>
+  <Step lines="15-18">If any were, staff get one email naming them all.</Step>
+</Walkthrough>
+
+**If you changed this.** Places left behind by a busy Expo would stay held. The check is on the status only. A `published` Expo whose day has ended can still be the current one, so it still goes on there, though its comment says past Expos are skipped. The end-to-end test `29-expo-day` checks that a person who cancels, signs up again and chooses keeps the new choice when the daily task runs.
+
+**Related.** Uses `cic_expo_current`, [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_release_try`](#fn-cic_expo_release_try) and [`cic_expo_places_busy_alert`](#fn-cic_expo_places_busy_alert).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_busy_alert" hash="fea3ae9c2f">
+<Summary>Tells staff, in one email, that some people's choices at an Expo couldn't be released because the Expo stayed busy.</Summary>
+
+**When it runs.** In [`cic_expo_release_places`](#fn-cic_expo_release_places) and [`cic_expo_release_stale`](#fn-cic_expo_release_stale), and in [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) when an erasure that must go ahead found the Expo busy.
+
+**What goes in / what comes out.** The Expo's ID and a list of account IDs. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_busy_alert">
+  <Step lines="1-3">The Expo, and an empty list of people.</Step>
+  <Step lines="4-7">Each person is named with their display name and email address, or "Account #" and the ID when the account is gone.</Step>
+  <Step lines="8-17">`cic_email`, in `emails.php`, sends `expo_alert_places_busy` at once to the address `cic_notify_to( 'expo' )` gives: the people, the Expo's title (or "Expo #" and the ID), and a link to the Expo's Program in wp-admin.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would no longer hear of places left held. The daily task tries again either way.
+
+**Related.** Uses `cic_expo_get`, `cic_email` and `cic_notify_to`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_place_mail" hash="a5930802c7">
+<Summary>Emails one person about their Workshop Place: reserved, on the waitlist with their number, or promoted from the waitlist.</Summary>
+
+**When it runs.** After the lock is let go: in [`cic_expo_choose`](#fn-cic_expo_choose), [`cic_expo_unchoose`](#fn-cic_expo_unchoose) and [`cic_expo_release_try`](#fn-cic_expo_release_try) here, in [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), and in `cic_expo_entry_save` in `schedule.php`.
+
+**What goes in / what comes out.** The email's ID (`expo_place_reserved`, `expo_place_waitlisted` or `expo_place_promoted`), the account's ID, the item, the number in line, and `$now`. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_place_mail">
+  <Step lines="1-6">The account and the Expo must exist, and the account's email must be a real address. Otherwise nothing is sent.</Step>
+  <Step lines="7">The item's Schedule Entry, for its time.</Step>
+  <Step lines="8-11">With `$now`, `cic_email` sends it straight away; otherwise `cic_email_queue`, in `emails.php`, puts it in the mail queue, since staff changes and releases can reach many people at once. `( $now ? 'cic_email' : 'cic_email_queue' )( … )` picks the function by name and calls it.</Step>
+  <Step lines="12-18">The email's details: their first name (or display name), the item's title, its format's label from [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label), the Expo's title, the Expo page from [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url), the time from [`cic_expo_entry_when`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_entry_when) or "time to be announced", and the number in line (at least 1).</Step>
+  <Step lines="19-21">The call ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place email goes through here. Only [`cic_expo_choose`](#fn-cic_expo_choose) passes `$now`, for the chooser's own email. The end-to-end test `29-expo-day` reads the reserved, waitlisted and promoted emails, including "number 1 on its waitlist".
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_format_label`](/codebase/careers-industry-core/inc/expo/program/labels/#fn-cic_expo_format_label), [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url), [`cic_expo_entry_when`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_entry_when), `cic_email` and `cic_email_queue`. The emails' words are in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_interest" hash="9c51695bc3">
+<Summary>Counts the interest in each of an Expo's Program Items, for staff: how many chose it, how many hold a place, and how many wait.</Summary>
+
+**When it runs.** On the Program tab of the Expo's staff screen, in [`cic_expo_admin_program`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_program).
+
+**What goes in / what comes out.** The Expo's ID. It hands back, for each item ID, `chosen`, `places` and `waiting`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_interest">
+  <Step lines="1-5">One query counts the Expo's choices by item and status.</Step>
+  <Step lines="6-11">Each item starts at 0, 0 and 0.</Step>
+  <Step lines="12">Every row counts toward `chosen`, places and waitlist included.</Step>
+  <Step lines="13-17">Places and waitlist rows also count toward their own number.</Step>
+  <Step lines="18-20">The counts go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different numbers. The end-to-end test `29-expo-day` checks that staff see the interest in each item.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>

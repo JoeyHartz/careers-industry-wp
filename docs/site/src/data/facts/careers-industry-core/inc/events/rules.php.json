@@ -1,0 +1,145 @@
+{
+ "cic_event_clean": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$in` is what the Details box posted (`cic_ev[...]`), as strings; a missing key counts as empty.",
+   "The caller stores the result (`cic_event_save_facts`) only when it is not a `WP_Error`; this function writes nothing.",
+   "Only a Portfolio Reviews Event (`type` `reviews`) can have `booking`; with it on, `signup` is 0 and `cap` 0."
+  ]
+ },
+ "cic_event_slug": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "several checks call it with literal titles and dates" }
+  ],
+  "assumes": [
+   "The caller makes the result unique: two Events with the same title and start date get the same string here. `cic_event_upkeep_slug` passes it through WordPress's `wp_unique_post_slug`.",
+   "The caller chooses the time zone: the date at the end is the start's calendar date in `$tz`."
+  ]
+ },
+ "cic_event_state": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "Any `post_status` but `publish` (scheduled, private, pending, trash) is `draft`.",
+   "`$end` is the stored end; an end of 0 on a Published Event reads as `past` (or `cancelled`)."
+  ]
+ },
+ "cic_event_change_mails": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$state` is the Event's state before the save (a first publish is passed as `draft`); `cic_event_move_plan` passes `published` to ask only whether the time or place changed.",
+   "Only start, end, all-day and the place (trimmed) count; a new title, description or link emails nobody."
+  ]
+ },
+ "cic_event_guard": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$people` is already counted by the caller (`cic_event_people`): live sign-ups plus the Review Event's people."
+  ]
+ },
+ "cic_event_can_restore": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$mailed` is the stored `cic_ev_cancel_mailed` count of the cancellation."
+  ]
+ },
+ "cic_event_signup_open": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "Only the Event's part of P11: whether the visitor's account may sign up, a password (S2) and a Review Event are the caller's to check."
+  ]
+ },
+ "cic_event_redate_refusal": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$old_end` is the stored end before the save (0: no date yet), and `$live` and `$reviews` are counted by the caller."
+  ]
+ },
+ "cic_event_signup_refusal": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$state` and `$start` are read from the stored Event by the caller; `$ts` is the start the sign-up asked for."
+  ]
+ },
+ "cic_event_times": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "An end that is not after the start, or 24 hours or more after it, gives the start time alone."
+  ]
+ },
+ "cic_event_when": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": ["cic_event_times"],
+  "assumes": [
+   "An all-day `$end` is the midnight after the last day; a timed `$end` is the last moment itself, so a timed Event ending at midnight shows as two days.",
+   "The year is left out of a date in the same calendar year as `$now` (in `$tz`)."
+  ]
+ },
+ "cic_event_path": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$bases` is `cic_event_bases()`'s answer; with neither `$type` nor `''` in it the path is the slug alone, and `cic_event_url` uses the plain `?ci_event=` form before it gets here."
+  ]
+ },
+ "cic_event_form_values": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" },
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes" }
+  ],
+  "assumes": [
+   "A start of 0 (a Draft with no date) gives four empty strings."
+  ]
+ },
+ "cic_event_row": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": ["cic_event_when"],
+  "assumes": [
+   "`$ev` holds the facts plus `key`, `title`, `url` and `img`; `type` is always `''` and `rev` always `''` here, set later by the caller (the Expo row, a Review Event)."
+  ]
+ },
+ "cic_event_rows_live": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ]
+ },
+ "cic_event_rows_folded": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "Each row's `date` is a `Y-m-d` list date (`cic_event_row`); the fold keys on `series`, `page` and `aud` together."
+  ]
+ },
+ "cic_event_rows_with_expo": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": ["cic_event_row"],
+  "assumes": [
+   "`$rows` are already in start order (`ts`); the Expo's row goes after every row starting at or before its start."
+  ]
+ }
+}

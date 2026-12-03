@@ -1,0 +1,437 @@
+---
+title: day.php
+description: The Expo's own day. Who is taking part, cancelling an Expo, check-in and tables that arrived, the report and its CSV, and the day-before email.
+source: careers-industry-core/inc/expo/day.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is about the [Expo](/domain-words/#expo) as a day that happens. It answers five questions:
+
+- **Who is taking part?** [`cic_expo_people`](#fn-cic_expo_people) makes one list of everyone: [Expo Attendees](/domain-words/#expo-attendee), [Members](/domain-words/#member) of an organization with a [Table Registration](/domain-words/#table-registration), [Representatives](/domain-words/#representative), presenters and [Panelists](/domain-words/#panelist), and [Reviewers](/domain-words/#reviewer). Each person appears once, found by their <Term k="email">email</Term> address.
+- **What happens when staff cancel it?** The Expo is marked [Cancelled](/domain-words/#cancelled), its [Review Event](/domain-words/#review-event) follows, and everyone taking part gets one email.
+- **Who came?** On the day, staff check Expo Attendees in and mark each table as arrived.
+- **How did it go?** A report counts sign-ups, check-ins, tables, interest in each [Program Item](/domain-words/#program-item) and [Program Pitches](/domain-words/#program-pitch), on screen and as a <Term k="csv">CSV</Term> download.
+- **Does everyone know what tomorrow holds?** The day before, each person gets one email with a <Term k="calendar-file">calendar file</Term> of their own day.
+
+The staff screens that use these, the check-in screen and the Report section, are in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/check-in/).
+
+## Where it fits
+
+Follow staff cancelling an Expo. Choose Next to go through each stage.
+
+<Flow title="Staff cancel an Expo">
+  <Stage label="Press" who="browser">On the Expo's screen, staff press Cancel this Expo and confirm. The <Term k="browser">browser</Term> sends the form to the <Term k="dashboard">dashboard</Term>.</Stage>
+  <Stage label="Receive" who="plugin">[`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) checks who is asking and hands the Expo's ID to [`cic_expo_do_cancel`](#fn-cic_expo_do_cancel).</Stage>
+  <Stage label="Lock" who="database">[`cic_expo_cancel`](#fn-cic_expo_cancel) takes the Expo's <Term k="lock">lock</Term>, reads who is taking part, and saves the Expo as `cancelled` in the <Term k="database">database</Term>.</Stage>
+  <Stage label="Follow" who="plugin">With the lock released, the Expo's Review Event is cancelled too, through `cic_expo_review_follow` in [`review.php`](/codebase/careers-industry-core/inc/expo/review/), which starts a [Session Change](/domain-words/#session-change).</Stage>
+  <Stage label="Tell" who="server">[`cic_expo_cancel_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_cancel_mail) puts one email for each person in the mail queue. A <Term k="cron">cron</Term> task sends the queue in batches.</Stage>
+  <Stage label="Report" who="plugin">Staff are told how many people are being emailed, with a warning if the Review Event couldn't be cancelled yet.</Stage>
+</Flow>
+
+The other files it leans on:
+
+- [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) holds the Expo's lock (`cic_expo_locked`), the Table Registrations and their Representatives.
+- [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) reads and saves the Expo (`cic_expo_get`, `cic_expo_save`).
+- [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) says when check-in is open and when the day-before email is due.
+- [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/) builds each person's day and its calendar file.
+- [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) runs the hourly job that sends the day-before email, and claims it so it goes once.
+- [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) holds the emails' wording and writes the cancelled email.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The <Term k="table">tables</Term> this file reads and writes are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page.
+
+Many functions here run "under the Expo's lock". A lock is like the key to a single changing room: while one piece of code holds it, any other that wants it waits, for up to 10 seconds, and then gives up with "Someone else is changing this Expo right now." So two staff members can't change the same Expo at the same moment.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it sets one <Term k="constant">constant</Term> and adds one piece of code at a hook.
+
+**`CIC_EXPO_CHECKIN_CLOSED`** is the sentence staff read when check-in isn't open: "Check-in opens on the Expo’s day and closes when the Expo Survey is sent." The check-in screen in `admin.php` shows it too.
+
+**The report download, at the <Term k="action">action</Term> `admin_post_cic_expo_report_csv`.** WordPress runs that action when someone opens `admin-post.php` with `action=cic_expo_report_csv`, as the report's Download CSV link does. An <Term k="anonymous-function">anonymous function</Term> waits there, so it has no entry of its own below:
+
+- Anyone who may not manage the site (`manage_options`) gets "Not allowed." with the <Term k="status-code">status code</Term> 403, which means forbidden.
+- `check_admin_referer` checks the <Term k="nonce">nonce</Term> in the link, so a link edited by hand or made for someone else is refused.
+- It reads the Expo named by `expo` in the address. If there is none, the answer is "No such Expo." with the code 404, which means not found.
+- Then [`cic_expo_report_csv`](#fn-cic_expo_report_csv) sends the file, and `exit` stops WordPress from adding anything after it.
+
+The end-to-end <Term k="test">test</Term> `30-expo-after`, "the report CSV: four columns, and formulas are defused", checks that someone signed in without staff rights gets 403 and none of the report.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_people_blank" hash="fa58cf589d">
+<Summary>Makes one empty row for the list of people taking part: the email address, and every other part set to "nothing known yet".</Summary>
+
+**When it runs.** Each time [`cic_expo_people`](#fn-cic_expo_people) meets an address it hasn't seen before.
+
+**What goes in / what comes out.** The email address. It hands back an <Term k="array">array</Term> of 14 named parts: `email`, then `name` and `first` (empty <Term k="string">strings</Term>), `user_id`, `rep_id` and `attendee_id` (0), `attendee_kind` (empty), `checked_in` (`null`, PHP's word for "no value"), and six <Term k="boolean">booleans</Term> set to false: `member`, `rep`, `arrived`, `presenter`, `reviewer` and `staff`.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_people_blank">
+  <Step lines="1">The name, the one address it is given, and `: array`.</Step>
+  <Step lines="2-17">The row. The address goes in as given; everything else starts empty, 0, `null` or false.</Step>
+  <Step lines="18">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every row of the list starts from here, so a new part added here is there for every person, and code that reads the rows can count on it. Removing one would make the code that reads it warn about a missing part.
+
+**Related.** Called by [`cic_expo_people`](#fn-cic_expo_people).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_people" hash="e2477872fb">
+<Summary>Makes the list of everyone taking part in an Expo, one row per email address, saying in what ways each person takes part.</Summary>
+
+**When it runs.** Whenever the Expo needs to reach everyone: [`cic_expo_cancel`](#fn-cic_expo_cancel) reads it to know who to tell, [`cic_expo_day_before_send`](#fn-cic_expo_day_before_send) to send the day-before email, and `cic_expo_survey_send` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) to send the [Expo Survey](/domain-words/#expo-survey).
+
+**What goes in / what comes out.** The Expo's ID. It hands back an array of rows, each keyed by its email address in lowercase. A row has the parts [`cic_expo_people_blank`](#fn-cic_expo_people_blank) lists, filled in. An Expo that doesn't exist gives an empty array.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_people">
+  <Step lines="1">The name, the Expo's ID, and `: array`.</Step>
+  <Step lines="2-6">`global $wpdb` lets it use WordPress's connection to the database. It reads the Expo with `cic_expo_get` and gives up with an empty list if there is none.</Step>
+  <Step lines="7-8">The names of the Expo's tables, from `cic_expo_tables`, and the empty list it will fill.</Step>
+  <Step lines="9-10">`$put` is an anonymous function kept in a <Term k="variable">variable</Term>, so the rest of this function can call it once per person found. `use ( &$out )` lets it change the list itself, not a copy.</Step>
+  <Step lines="11-15">With an account, the account's own address wins over the one given. The address is trimmed and made lowercase. A person with no working address is left out.</Step>
+  <Step lines="16">The person's row so far, or a blank one if this address is new.</Step>
+  <Step lines="17-22">The first time an account is known for the row, it fills in the account's ID, its display name, the first name from the account's `first_name` (or the display name), and whether the account may manage the site, which makes the person staff.</Step>
+  <Step lines="23-26">With no account, the name given is used, and its first word as the first name.</Step>
+  <Step lines="27-28">`array_merge` puts the new facts (`$set`) over the row, and the row goes back in the list.</Step>
+  <Step lines="29-41">Expo Attendees: each row in the attendees table with the status `attending`, through their account. Their row gets their attendee ID, their kind (student, faculty or alumni) and when they checked in.</Step>
+  <Step lines="42-50">Every Table Registration of the Expo. For one that is pending, confirmed or waiting on a withdrawal (`CIC_EXPO_MEMBER_STATUSES`), each account linked to the organization is a Member, if it still belongs to that organization and `cic_expo_can` says they may register for it, or could but for the deadline (`'closed'`). That is the same test `cic_expo_member_reg` uses in `myexpo.php`.</Step>
+  <Step lines="51-67">For a confirmed registration, each Representative, at the address they were given. Their account fills in who they are only when the account's address is that same address. Their row gets `rep`, their Representative ID and whether their table has arrived.</Step>
+  <Step lines="68-71">Presenters of [Published](/domain-words/#published) Program Items, and Panelists and moderators who accepted. A row with an account is matched by the account, one without by its address.</Step>
+  <Step lines="72-78">If the Expo has its Review Event (`cic_expo_review`), its approved Reviewers, from the Reviewers table that [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) names.</Step>
+  <Step lines="79-81">The finished list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Who hears that an Expo is cancelled, who gets the day-before email and who gets the Expo Survey would all change at once, since all three start from this list. Nothing stores it: each caller reads it fresh. One person found twice, say an Expo Attendee who also presents, stays one row, so they get one email, not two. A Representative whose account uses another address is two rows, though, and two emails. The test `30-expo-after` checks who the day-before email reaches.
+
+**Related.** Uses [`cic_expo_people_blank`](#fn-cic_expo_people_blank), `cic_expo_get` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_org_members` and `cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`, `cic_expo_can` and `cic_expo_reps` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review) and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_expo_cancel`](#fn-cic_expo_cancel), [`cic_expo_day_before_send`](#fn-cic_expo_day_before_send) and `cic_expo_survey_send`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_cancel_recipients" hash="253f78c523">
+<Summary>Picks, from the list of people taking part, who hears that the Expo is cancelled: everyone but staff, and not someone who is only a Reviewer.</Summary>
+
+**When it runs.** Inside [`cic_expo_cancel`](#fn-cic_expo_cancel), under the Expo's lock. `dev/checks.php` tests it too.
+
+**What goes in / what comes out.** The list from [`cic_expo_people`](#fn-cic_expo_people). It hands back the rows of people who are an Expo Attendee, a Member, a Representative or a presenter, and not staff, keyed as before. It is a <Term k="pure-function">pure function</Term>: it only looks at what it is given.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_cancel_recipients">
+  <Step lines="1">The name, the list, and `: array`.</Step>
+  <Step lines="2">PHP's `array_filter` keeps each row for which the short function `fn( $p ) => …` says true: not staff, and at least one of attendee, member, Representative or presenter. A Reviewer and nothing else is left out, because the Review Event's own cancellation email tells them.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** People would gain or lose the "is cancelled" email. A Reviewer added here would get two cancellation emails, this one and the Review Event's. `dev/checks.php` checks that an Expo Attendee, a Member, a Representative and a presenter hear, and that someone who is only a Reviewer, and a staff member who presents, do not.
+
+**Related.** Called by [`cic_expo_cancel`](#fn-cic_expo_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_cancel" hash="de56ef6776">
+<Summary>Cancels an Expo under its lock: it refuses one already cancelled or over, reads who to tell, and saves the Expo as cancelled with the time it happened.</Summary>
+
+**When it runs.** When staff press Cancel this Expo, through [`cic_expo_do_cancel`](#fn-cic_expo_do_cancel).
+
+**What goes in / what comes out.** The Expo's ID. It hands back three things in an array: the Expo before, the Expo after, and the people to tell. Or it hands back an error: "No such Expo." (404), "This Expo is already cancelled." (409, which means it clashes with how things are now), the over message (409), the lock's busy message (503), or the save's own error.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_cancel">
+  <Step lines="1">The name and the Expo's ID.</Step>
+  <Step lines="2-4">`cic_expo_locked` runs the anonymous function below while it holds the Expo's lock, and hands back whatever that function does.</Step>
+  <Step lines="5-8">The Expo as it is now, read fresh inside the lock. None means 404.</Step>
+  <Step lines="9-11">Already cancelled: refused, so pressing Cancel twice changes nothing and emails no one twice.</Step>
+  <Step lines="12-14">Over, because it is marked [Past](/domain-words/#past) or its end has passed ([`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over)): refused with `CIC_EXPO_OVER`, "This Expo is over; its details are kept for reports."</Step>
+  <Step lines="15">Who to tell, read now, before anything changes: [`cic_expo_people`](#fn-cic_expo_people), narrowed by [`cic_expo_cancel_recipients`](#fn-cic_expo_cancel_recipients).</Step>
+  <Step lines="16-25">`cic_expo_save` sets the status to `cancelled` and adds two settings: `cancelled_at`, the time now, and `cancelled_from`, the status it had. A cancelled [Draft](/domain-words/#draft) is remembered as one.</Step>
+  <Step lines="26-28">A save that failed is handed back as it is.</Step>
+  <Step lines="29">The Expo before, the Expo read again after the save, and the people to tell.</Step>
+  <Step lines="30-32">The end of the anonymous function, of the call to `cic_expo_locked`, and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading the people after the save, instead of before, would still find the same people, but only because nothing here changes them. Removing the "already cancelled" check would send everyone a second email when a stale screen is used: the test `30-expo-after`, "pressing Cancel again changes nothing and sends nothing", catches that. `cic_expo_save` deletes the Expo pages' saved data (the <Term k="transient">transient</Term> `cic_expo_front`), so the pages show the cancellation the next time they are built.
+
+**Related.** Uses `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), `cic_expo_get` and `cic_expo_save` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/), [`cic_expo_is_over`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_over), [`cic_expo_people`](#fn-cic_expo_people) and [`cic_expo_cancel_recipients`](#fn-cic_expo_cancel_recipients). Called by [`cic_expo_do_cancel`](#fn-cic_expo_do_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_do_cancel" hash="ee187c22df">
+<Summary>Does everything that staff's Cancel this Expo asks: cancels the Expo, makes its Review Event follow, emails everyone taking part, and says what happened.</Summary>
+
+**When it runs.** When staff press Cancel this Expo on an Expo's screen. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for the action `cancel_expo`.
+
+**What goes in / what comes out.** The Expo's ID. It hands back `[ ok, message ]` for `cic_flash`, which shows the message on the next screen. `ok` is true when all went well, `'warning'` when the Review Event couldn't be cancelled yet, and false when the Expo couldn't be cancelled.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_do_cancel">
+  <Step lines="1">The name, the Expo's ID, and `: array`.</Step>
+  <Step lines="2-5">[`cic_expo_cancel`](#fn-cic_expo_cancel) does the cancelling. An error becomes `false` and its message.</Step>
+  <Step lines="6">The three things it handed back get names of their own.</Step>
+  <Step lines="7">With the lock released, `cic_expo_review_follow` in `review.php` cancels the Expo's Review Event through its own Session Change, which emails its students and Reviewers. It hands back `''`, or a sentence for staff when it couldn't.</Step>
+  <Step lines="8-10">A Draft was never announced, so no one is told.</Step>
+  <Step lines="11-13">One email each, queued by [`cic_expo_cancel_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_cancel_mail).</Step>
+  <Step lines="14">`cic_log` writes `expo_cancelled` and the Expo's title to the site's log.</Step>
+  <Step lines="15">`cic_ev_site_bust` deletes the saved lists of Events, so the lists, which show the Expo too, are built again.</Step>
+  <Step lines="16-17">The message: the title is cancelled, then how many people are being emailed, or why no one was: it was a draft, or no one was taking part.</Step>
+  <Step lines="18-19">With a warning from the Review Event, the answer is `'warning'` and both sentences; otherwise `true` and the message.</Step>
+</Walkthrough>
+
+**If you changed this.** The emails are queued after the lock is released, so the lock is held only while the Expo itself changes. They go through the mail queue, so staff aren't kept waiting while hundreds are sent. The test `30-expo-after` checks that everyone taking part gets one email, that Expo Attendees' emails carry a calendar file, that a Reviewer gets none of these, and that a cancelled draft emails no one.
+
+**Related.** Uses [`cic_expo_cancel`](#fn-cic_expo_cancel), [`cic_expo_review_follow`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow), [`cic_expo_cancel_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_cancel_mail), `cic_log` in `careers-industry-core/inc/accounts/core.php` and `cic_ev_site_bust` in `careers-industry-core/inc/events.php`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin_ok" hash="759c3c68e4">
+<Summary>Says whether check-in is open for an Expo right now: only for a Published or Past Expo, from midnight in Chicago on its date until the Expo Survey is sent.</Summary>
+
+**When it runs.** Before every check-in change: in [`cic_expo_checkin`](#fn-cic_expo_checkin), [`cic_expo_arrived`](#fn-cic_expo_arrived) and [`cic_expo_checkin_add`](#fn-cic_expo_checkin_add). The check-in screen, [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin), asks it to decide whether to show the closed sentence.
+
+**What goes in / what comes out.** The Expo's row. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin_ok">
+  <Step lines="1">The name, the Expo, and `: bool`.</Step>
+  <Step lines="2">The status must be `published` or `past`. A Draft or a Cancelled Expo never has check-in.</Step>
+  <Step lines="3">And `cic_expo_checkin_open` in `rules.php` must say the time now is open: from 00:00 in Chicago on the Expo's date, and before `survey_sent`, the time the Expo Survey went out (0 while it hasn't).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The check-in screen and all three ways of checking in would open or close at the new times, together. The test `30-expo-after` checks that check-in is refused before the Expo's day.
+
+**Related.** Uses `cic_expo_checkin_open` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/) and `cic_ev_tz` in `careers-industry-core/inc/events.php`, which gives the Chicago <Term k="time-zone">time zone</Term>. Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin_closed" hash="61710ef5a2">
+<Summary>Makes the refusal for a check-in change while check-in isn't open.</Summary>
+
+**When it runs.** In [`cic_expo_checkin`](#fn-cic_expo_checkin) and [`cic_expo_arrived`](#fn-cic_expo_arrived), when [`cic_expo_checkin_ok`](#fn-cic_expo_checkin_ok) says no.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a `WP_Error`, WordPress's way of saying something went wrong, with the code `cic_expo_checkin_closed`, the sentence `CIC_EXPO_CHECKIN_CLOSED` and the status 409.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin_closed">
+  <Step lines="1">The name, and `: WP_Error`.</Step>
+  <Step lines="2-3">The error, made new each time.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the new words or code when they press a check-in button at the wrong time. [`cic_expo_checkin_add`](#fn-cic_expo_checkin_add) uses the constant directly, so change the constant to change both.
+
+**Related.** Called by [`cic_expo_checkin`](#fn-cic_expo_checkin) and [`cic_expo_arrived`](#fn-cic_expo_arrived).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin" hash="eb1e11c1a2">
+<Summary>Checks an Expo Attendee in, or undoes it, under the Expo's lock. Only a row that isn't already that way changes.</Summary>
+
+**When it runs.** When staff press Check in or Undo beside a person on the check-in screen, through [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin). [`cic_expo_checkin_add`](#fn-cic_expo_checkin_add) calls it for a walk-in.
+
+**What goes in / what comes out.** The Expo's ID, the person's account ID, and `$on`: true to check in, false to undo. It hands back true when the row changed, false when it was already that way (or isn't an attending row), or an error when check-in isn't open or the Expo is busy.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2-4">The work runs under the Expo's lock, through `cic_expo_locked`.</Step>
+  <Step lines="5-8">The Expo read fresh. If check-in isn't open, [`cic_expo_checkin_closed`](#fn-cic_expo_checkin_closed).</Step>
+  <Step lines="9-11">The database connection and the attendees table's name. The comment tells the code checker that a direct <Term k="query">query</Term> is meant here.</Step>
+  <Step lines="12-13">Check in: one <Term k="sql">SQL</Term> `UPDATE` sets `checked_in` to the time now (in UTC, the clock the world's computers share), but only on this person's attending row for this Expo, and only if it is still empty. That last condition is what makes a double press harmless.</Step>
+  <Step lines="14-16">Undo: the same, the other way. `checked_in` goes back to empty, only if it was set.</Step>
+  <Step lines="17-18">`$wpdb->query` hands back how many rows changed. `(bool)` makes that true for 1 and false for 0.</Step>
+  <Step lines="19-21">The end of the anonymous function, of the call, and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A check-in shows on the check-in screen's count and the report, and counts for the Expo Survey, which goes to Expo Attendees who checked in. The test `30-expo-after` checks a check-in, its undo, and that the Expo Attendees CSV shows when someone checked in.
+
+**Related.** Uses `cic_expo_locked`, `cic_expo_get`, [`cic_expo_checkin_ok`](#fn-cic_expo_checkin_ok), [`cic_expo_checkin_closed`](#fn-cic_expo_checkin_closed) and [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin) and [`cic_expo_checkin_add`](#fn-cic_expo_checkin_add).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_arrived" hash="b29c8d5827">
+<Summary>Marks a confirmed Table Registration's table as arrived, or undoes it, under its Expo's lock, in the same window as check-in.</Summary>
+
+**When it runs.** When staff press Arrived or Undo beside a table on the check-in screen, through [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin).
+
+**What goes in / what comes out.** The Table Registration's ID and `$on`. It hands back true when the row changed, false when it didn't (already so, or the registration isn't confirmed), or an error: "No such Table Registration." (404), check-in not open (409), or the Expo busy.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_arrived">
+  <Step lines="1">The name and the two things it is given.</Step>
+  <Step lines="2-5">The registration, read with `cic_expo_reg_get`, so the lock taken next is its own Expo's. None means 404.</Step>
+  <Step lines="6-8">The Expo's lock, with the work in an anonymous function.</Step>
+  <Step lines="9-12">The Expo read fresh, and the check-in window, as for a person.</Step>
+  <Step lines="13-15">The database connection and the registrations table's name.</Step>
+  <Step lines="16-17">Arrived: `arrived` is set to the time now (UTC), only on this registration, only if it is `confirmed`, and only if it was empty.</Step>
+  <Step lines="18-20">Undo: `arrived` goes back to empty, under the same conditions the other way.</Step>
+  <Step lines="21-22">True when a row changed.</Step>
+  <Step lines="23-25">The end of the anonymous function, of the call, and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The table's mark on the check-in screen, the report's "tables arrived" and "Not arrived" list, and the Registrations CSV's Arrived column would follow. An arrived table also lets its Representatives get the Expo Survey. The test `30-expo-after` marks a table arrived and checks the screen and both CSVs.
+
+**Related.** Uses `cic_expo_reg_get` and `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), `cic_expo_get`, [`cic_expo_checkin_ok`](#fn-cic_expo_checkin_ok), [`cic_expo_checkin_closed`](#fn-cic_expo_checkin_closed) and [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin_add" hash="94c28945db">
+<Summary>Add and check in: someone who walks in without signing up is added as an Expo Attendee, emailed as if they had signed up, and checked in. Someone already attending is checked in.</Summary>
+
+**When it runs.** When staff type an email address and press Add and check in on the check-in screen, through [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin).
+
+**What goes in / what comes out.** The Expo's ID and the address typed. It hands back `[ ok, message ]`: true and what happened, or false and why not.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_checkin_add">
+  <Step lines="1">The name, the two things it is given, and `: array`.</Step>
+  <Step lines="2-5">No Expo, or check-in not open: false and the closed sentence, before anything changes.</Step>
+  <Step lines="6-9">The address is cleaned with `sanitize_email`. If it is an email, the account that uses it, and that account's attendee row for this Expo (`cic_expo_attendee`). `$added` remembers whether this run adds them.</Step>
+  <Step lines="10-17">Not attending yet (no row, or one cancelled): [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add), staff's own add, which ignores the sign-up deadline and sends the "you're signed up" email. If it refuses (no such account, or one that can't attend), its answer goes back as it is. Otherwise the account is read again.</Step>
+  <Step lines="18-19">The person's name, and [`cic_expo_checkin`](#fn-cic_expo_checkin) to check them in.</Step>
+  <Step lines="20-22">If check-in failed (the Expo was busy, for example), false and the error's message. A person added a moment ago is named first, so staff know the add happened.</Step>
+  <Step lines="23-25">Added and checked in.</Step>
+  <Step lines="26-27">Already attending: checked in now, or was already checked in.</Step>
+</Walkthrough>
+
+**If you changed this.** The walk-in's sign-up and its email come from `cic_expo_do_attend_add`, so they match what staff's Add on the Expo's screen does. The test `30-expo-after`, "Add and check in: a walk-in is added and checked in", checks the message and the count.
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_checkin_ok`](#fn-cic_expo_checkin_ok), `cic_expo_attendee` in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add) and [`cic_expo_checkin`](#fn-cic_expo_checkin). Called by [`cic_expo_do_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_do_checkin).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_report" hash="8cc0451f2a">
+<Summary>Counts how the Expo went: Expo Attendees signed up and checked in by group, tables confirmed and arrived, interest in each Program Item, which tables didn't arrive, and Program Pitches by status.</Summary>
+
+**When it runs.** When an Expo's screen draws its Report section, in [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report), and when staff download the report, in [`cic_expo_report_csv`](#fn-cic_expo_report_csv). The numbers are read fresh each time, so they are live during the day.
+
+**What goes in / what comes out.** The Expo's ID. It hands back an array with five parts:
+
+- `groups`: for `student`, `faculty` and `alumni`, how many are `signed_up` (attending) and how many `checked_in`.
+- `tables`: how many Table Registrations are `confirmed`, and how many of those `arrived`.
+- `items`: for each Published Program Item, its ID, title and format, `chose` (how many people have it on their [My Expo](/domain-words/#my-expo) or hold a [Workshop Place](/domain-words/#workshop-place) in it, not the waitlist) and `chose_checked_in` (how many of those are attending and checked in).
+- `not_arrived`: the names of the organizations whose confirmed table didn't arrive, in alphabetical order.
+- `pitches`: how many pitches are `submitted`, `changes`, `approved`, `declined` and `withdrawn`.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_report">
+  <Step lines="1">The name, the Expo's ID, and `: array`.</Step>
+  <Step lines="2-3">The database connection and the tables' names.</Step>
+  <Step lines="4-10">Each group starts at 0, so a group with no one still shows.</Step>
+  <Step lines="11-19">One query counts the attending rows for each kind (`COUNT(*)`) and how many have a check-in time (`SUM( checked_in IS NOT NULL )`, which adds 1 for each true). The answer fills the group it names.</Step>
+  <Step lines="20-23">One query counts, for each Program Item, the choices that are `chosen` or `place`. A `LEFT JOIN` looks for the chooser's attending row, so the second count adds only those who are still attending and checked in. A choice counts in the first number even if its chooser is no longer attending.</Step>
+  <Step lines="24-26">The confirmed registrations, with their organization and arrival time, and every pitch's status and note.</Step>
+  <Step lines="27-36">One entry per Published item, from `cic_expo_items`, with its two counts or 0.</Step>
+  <Step lines="37-43">The organizations of registrations with no arrival time, named with `cic_expo_org_name`. PHP's `natcasesort` puts them in alphabetical order, ignoring capitals.</Step>
+  <Step lines="44-50">Each pitch counts under its status. One declined with the note `CIC_EXPO_PITCH_WITHDRAWN` was taken back by the person who pitched it, so it counts as `withdrawn` instead.</Step>
+  <Step lines="51-61">The five parts. `arrived` is the confirmed tables less the ones that didn't arrive. `array_values` renumbers the sorted names from 0.</Step>
+</Walkthrough>
+
+**If you changed this.** The Report section and the CSV would both change, as both read only this. The test `30-expo-after`, "the report: groups, interest against check-ins, tables that didn’t arrive", checks numbers such as "Students 2 / 1" and that the organization whose table didn't arrive is listed.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items) and `cic_expo_org_name` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name). Called by [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report) and [`cic_expo_report_csv`](#fn-cic_expo_report_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_report_pitch_label" hash="5a6e8cb238">
+<Summary>Gives a pitch count's name as staff read it in the report: "Withdrawn", or the usual words for a pitch's status.</Summary>
+
+**When it runs.** For each pitch count, in the Report section ([`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report)) and the CSV ([`cic_expo_report_csv`](#fn-cic_expo_report_csv)).
+
+**What goes in / what comes out.** One of the five keys of the report's `pitches`. It hands back words such as `Waiting for staff` for `submitted` or `Changes asked for` for `changes`.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_report_pitch_label">
+  <Step lines="1">The name, the key, and `: string`.</Step>
+  <Step lines="2">`withdrawn` isn't a real status, so it has its own word here. Every other key goes to `cic_expo_pitch_status_label` in `pitches.php`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The words beside each pitch count on the screen and in the CSV's Label column would change together.
+
+**Related.** Uses [`cic_expo_pitch_status_label`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_status_label). Called by [`cic_expo_admin_report`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_report) and [`cic_expo_report_csv`](#fn-cic_expo_report_csv).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_report_csv" hash="fd7aa78996">
+<Summary>Sends the report as a CSV download, four columns wide, made safe for a spreadsheet.</Summary>
+
+**When it runs.** When staff press the report's Download CSV link, through the code at `admin_post_cic_expo_report_csv` described under "What runs when the file loads", after it has checked who is asking.
+
+**What goes in / what comes out.** The Expo's ID. It hands nothing back: it writes the file straight to the answer the browser receives.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_report_csv">
+  <Step lines="1">The name, the Expo's ID, and `: void`: nothing comes back.</Step>
+  <Step lines="2-5">No Expo: nothing is sent.</Step>
+  <Step lines="6-7">The report from [`cic_expo_report`](#fn-cic_expo_report), and an empty list of rows.</Step>
+  <Step lines="8-10">An `Attendees` row per group, named by `cic_expo_attend_group_label` (Students, Faculty, Alumni), with signed up and checked in.</Step>
+  <Step lines="11">One `Tables` row: `Confirmed`, the number confirmed, and in the Checked in column the number arrived.</Step>
+  <Step lines="12-14">An `Interest` row per Program Item: its title, how many chose it, how many of those checked in.</Step>
+  <Step lines="15-17">A `Not arrived` row per organization, with the counts left empty.</Step>
+  <Step lines="18-20">A `Pitches` row per status, named by [`cic_expo_report_pitch_label`](#fn-cic_expo_report_pitch_label).</Step>
+  <Step lines="21-23">Three <Term k="header">headers</Term>: don't keep a copy (`nocache_headers`), the content is CSV, and it is a download named `illinois-design-expo-report-` and the Expo's date in Chicago, like `illinois-design-expo-report-2027-04-22.csv`.</Step>
+  <Step lines="24-25">`php://output` is the answer itself, opened like a file. The three bytes written first are a byte order mark, a hidden sign that tells a spreadsheet the text is UTF-8 (an <Term k="encoding">encoding</Term>), so names like "Café" come out right.</Step>
+  <Step lines="26">The column names: `Section`, `Label`, `Count`, `Checked in`.</Step>
+  <Step lines="27-29">Each row, with every cell passed through `cic_csv_safe` first. It puts a `'` in front of text that starts with `=`, `+`, `-` or `@` (or a tab or a carriage return), so a spreadsheet shows it rather than running it as a formula.</Step>
+  <Step lines="30-31">The output is closed, and the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** People who open the file in a spreadsheet would see the change. Keep `cic_csv_safe`: a Program Item's title is typed by staff or comes from a pitch, so it could start with `=`. The test `30-expo-after`, "the report CSV: four columns, and formulas are defused", checks the byte order mark, the first row, a Students row, a Talk title that starts with `=` coming out with `'` in front, and a Not arrived row.
+
+**Related.** Uses `cic_expo_get`, [`cic_expo_report`](#fn-cic_expo_report), [`cic_expo_attend_group_label`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_attend_group_label), [`cic_expo_report_pitch_label`](#fn-cic_expo_report_pitch_label), `cic_ev_tz` and `cic_csv_safe` in `careers-industry-core/inc/helpers.php`. Called by the anonymous function at `admin_post_cic_expo_report_csv` in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_rep_row" hash="af0caaee2c">
+<Summary>Reads one Representative's row, with the <Term k="token">token</Term> their own link needs.</Summary>
+
+**When it runs.** In [`cic_expo_day_before_for`](#fn-cic_expo_day_before_for), for a person who is a Representative.
+
+**What goes in / what comes out.** The Representative's ID. It hands back their `id`, `reg_id`, `user_id`, `name`, `email` and `token`, with the three IDs as whole <Term k="number">numbers</Term>, or `null` when the row is gone.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_rep_row">
+  <Step lines="1">The name, the ID, and `: ?array`: an array or `null`.</Step>
+  <Step lines="2-4">The database connection, the Representatives table's name, and one row read by its ID.</Step>
+  <Step lines="5-7">None: `null`.</Step>
+  <Step lines="8-10">The database hands every column back as text, so the three IDs are made numbers.</Step>
+  <Step lines="11-12">The row goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_expo_rep_link`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_link) needs `id` and `token` to make the link, so leaving one out would break the Representative's button in the day-before email. The list from [`cic_expo_people`](#fn-cic_expo_people) has no token, which is why this reads it.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_day_before_for`](#fn-cic_expo_day_before_for).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_day_before_for" hash="3d7b8d7310">
+<Summary>Works out what one person gets in the day-before email: which link is their day, whether they also get their Representative link, and the calendar file of their day. Some people get nothing.</Summary>
+
+**When it runs.** For each person in the list, in [`cic_expo_day_before_send`](#fn-cic_expo_day_before_send).
+
+**What goes in / what comes out.** One row from [`cic_expo_people`](#fn-cic_expo_people) and the Expo. It hands back three things, `[ my_url, rep_url, calendar file ]`, or `null` for someone who gets nothing:
+
+- An Expo Attendee, or a presenter or accepted Panelist with an account: the My Expo page, their Representative link if they are one too, and the calendar file of their own My Expo.
+- A Representative who is none of those: their own link as `my_url`, an empty `rep_url` (it would be the same link), and the calendar file of the day their link shows.
+- Anyone else gets nothing: Members, Reviewers and staff who are none of the above, and a presenter with no account who isn't a Representative.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_day_before_for">
+  <Step lines="1">The name, the person and the Expo, and `: ?array`.</Step>
+  <Step lines="2-4">Start with no link and no registration. A Representative's row is read with [`cic_expo_rep_row`](#fn-cic_expo_rep_row), for its token.</Step>
+  <Step lines="5-8">With that row, its Table Registration, and their own link from `cic_expo_rep_link` in `reps.php`. That is empty when the registration is gone or there is no Expo page.</Step>
+  <Step lines="9-11">An account that attends or presents: the My Expo page from [`cic_expo_my_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_my_page_url), the Representative link (or `''`), and `cic_expo_day_ics`, the calendar file of their My Expo.</Step>
+  <Step lines="12-14">Anyone else with no Representative link gets nothing.</Step>
+  <Step lines="15-16">A Representative and nothing more: their link, `''`, and a calendar file of the read-only day their link shows. `cic_expo_rep_who` describes them as their link sees them, `cic_expo_my_for` builds that day, and `cic_expo_my_ics` writes it.</Step>
+</Walkthrough>
+
+**If you changed this.** People would gain or lose the email, or get a different link or calendar file. The test `30-expo-after`, "the day before: … one email each with the day’s calendar file", checks exactly who gets it: Expo Attendees, Representatives and presenters, not the Reviewer or Members. It also checks that an alum who attends, presents and is a Representative gets their My Expo and the "Your table, as a Representative" button, and that a Representative with only their own link doesn't get that second button.
+
+**Related.** Uses [`cic_expo_rep_row`](#fn-cic_expo_rep_row), `cic_expo_reg_get`, [`cic_expo_rep_link`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_link), [`cic_expo_my_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_my_page_url), and `cic_expo_day_ics`, `cic_expo_my_ics`, `cic_expo_my_for` and `cic_expo_rep_who` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/). Called by [`cic_expo_day_before_send`](#fn-cic_expo_day_before_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_day_before_send" hash="6d125c7de9">
+<Summary>Sends the day-before email, once per Expo: it claims the job under the Expo's lock, then queues one "see you tomorrow" email for each person who gets one, with the calendar file of their day.</Summary>
+
+**When it runs.** From the hourly job. `cic_expo_hourly_tick` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), run by cron once an hour at the plugin's own action `cic_expo_hourly`, calls it for each Published or Past Expo whose `day_before_sent` isn't set and whose time is due: from 9:00 in Chicago on the day before the Expo until it starts. So the email goes at the first hourly run at or after 9:00, not at 9:00 exactly.
+
+**What goes in / what comes out.** The Expo and the time now, as a <Term k="timestamp">timestamp</Term>. It hands back how many emails it queued: 0 when another run had already claimed it, or it isn't due.
+
+<Walkthrough file="careers-industry-core/inc/expo/day.php" name="cic_expo_day_before_send">
+  <Step lines="1">The name, the Expo and the time, and `: int`.</Step>
+  <Step lines="2-7">`cic_expo_milestone_claim` in `survey.php` takes the Expo's lock, reads it again, and checks that `day_before_sent` is still unset and that `cic_expo_day_before_due` in `rules.php` still says yes. Only then does it save `day_before_sent` as the time now, and hand back the Expo. Two runs at once can't both get past this.</Step>
+  <Step lines="8-10">Not claimed: nothing to do.</Step>
+  <Step lines="11-16">For each person in [`cic_expo_people`](#fn-cic_expo_people), [`cic_expo_day_before_for`](#fn-cic_expo_day_before_for) says what they get. Someone who gets nothing is skipped.</Step>
+  <Step lines="17-22">The email's gaps: their first name (or "there"), their two links, and the Expo's name, day, hours and place from [`cic_expo_attend_vars`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_vars). The `+` keeps the first name given here over the empty one that function fills.</Step>
+  <Step lines="23-26">The calendar file goes with the email as `PUBLISH`: it shares a day, rather than asking for an answer.</Step>
+  <Step lines="27-29">`cic_email_queue` writes the email `expo_day_before` into the mail queue, and the count goes up by one.</Step>
+  <Step lines="30-32">`cic_log` writes `expo_day_before` and how many were emailed to the site's log, and the count goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The claim is saved before any email is queued, so a later run never sends a second email to the people already done. But if a run stops halfway, or `cic_email_queue` fails for someone, those people never get one: the milestone is already set, and nothing here checks what `cic_email_queue` hands back. (The survey's send passes its emails into `cic_expo_milestone_claim`, so they and the claim are saved together; this one doesn't.) When staff move the Expo to a later day that is still to come, [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) clears `day_before_sent`, so the new day gets its own email. The test `30-expo-after` checks that nothing goes at 8:59, that two runs at 9:05 send one email each, and that a later run sends nothing more.
+
+**Related.** Uses `cic_expo_milestone_claim` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), `cic_expo_day_before_due` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), `cic_ev_tz`, [`cic_expo_people`](#fn-cic_expo_people), [`cic_expo_day_before_for`](#fn-cic_expo_day_before_for), [`cic_expo_attend_vars`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_vars), [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url), `cic_email_queue` in `careers-industry-core/inc/emails.php` and `cic_log`. Called by `cic_expo_hourly_tick` in `survey.php`.
+</Function>

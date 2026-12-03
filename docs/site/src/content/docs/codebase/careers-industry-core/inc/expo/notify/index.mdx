@@ -1,0 +1,69 @@
+---
+title: notify.php
+description: The emails of the Illinois Design Expo. Every Expo email's wording, the gaps each one fills, the Expo page's address, the calendar file for an Expo Attendee, and the functions that send the emails about Table Registrations, sign-ups, the Program and Program Pitches.
+source: careers-industry-core/inc/expo/notify.php
+sidebar:
+  label: About notify.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo) sends a lot of <Term k="email">email</Term>. A partner hears that their [Table Registration](/domain-words/#table-registration) arrived, and again when staff confirm it, invoice it or decline it. An [Expo Attendee](/domain-words/#expo-attendee) hears that they are signed up, and gets a <Term k="calendar-file">calendar file</Term> for the day. People hear when a [Program Item](/domain-words/#program-item) moves, when a [Workshop Place](/domain-words/#workshop-place) opens up, when they are invited to be a [Panelist](/domain-words/#panelist), and what staff made of their [Program Pitch](/domain-words/#program-pitch). Staff get alerts when something waits for them.
+
+This <Term k="file">file</Term> of the <Term k="plugin">plugin</Term> holds the wording of every one of those emails, so staff can change it in Settings › Email. It also holds the small <Term k="function">functions</Term> that fill each email's gaps, and the ones that send the emails about Table Registrations, sign-ups and pitches. Other Expo files send the rest, using the wording kept here.
+
+It also answers one question many Expo files ask: where is the Expo page? [`cic_expo_page_url`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page_url) is called from all over the Expo's code, and from the Events lists and the Site calendar, because nearly every Expo email and link starts from it.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Some short parts of the file share a page.
+
+| Page | What it covers |
+|---|---|
+| [Table Registration emails](/codebase/careers-industry-core/inc/expo/notify/table-registrations/) | The gaps every Table Registration email shares, and the emails to an organization's Members and to staff about a registration. |
+| [Expo Attendees, the Expo page and sending](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/) | The sign-up, moved and cancelled emails, the calendar file, the Expo and My Expo pages' addresses, and the functions that send the Table Registration emails and staff alerts. |
+| [The Program and Workshop Places](/codebase/careers-industry-core/inc/expo/notify/program-and-places/) | The emails about a Program Item that moves or is cancelled, about Workshop Places, and the alerts when an item has no one left to present. |
+| [Panels and Program Pitches](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/) | The Panelist invitation and its reminder, and every Program Pitch email with the functions that send them. |
+| [The day before, the Expo Survey and Return Invitations](/codebase/careers-industry-core/inc/expo/notify/after-the-expo/) | The "see you tomorrow" email, the Expo Survey and its reminder, and the Return Invitation. |
+
+## Where it fits
+
+Choose Next to follow one email, from staff confirming a table to the inboxes of the organization's Members.
+
+<Flow title="Staff confirm a Table Registration">
+  <Stage label="Confirm" who="plugin">Staff press Confirm on an Expo's screen. `cic_expo_reg_act`, in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), saves the registration as confirmed and calls [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) with the email's ID, `expo_reg_confirmed`.</Stage>
+  <Stage label="Look up" who="database">[`cic_expo_mail_context`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail_context) reads the Expo and the organization's name from the <Term k="database">database</Term>. `cic_org_members` finds every account linked to the organization.</Stage>
+  <Stage label="Fill" who="plugin">For each approved [Member](/domain-words/#member), [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars) fills the gaps: their first name, the organization, the Expo's name and date, the [Sponsorship Package](/domain-words/#sponsorship-package) and its price.</Stage>
+  <Stage label="Queue" who="wordpress">`cic_email_queue`, in `careers-industry-core/inc/emails.php`, takes the wording from the definition in this file (or staff's edit of it), fills the gaps, and puts the finished email in the mail queue, a <Term k="table">table</Term> of emails waiting to be sent.</Stage>
+  <Stage label="Send" who="server">A <Term k="cron">cron</Term> task sends the queue in batches, so staff's Confirm doesn't wait for every email.</Stage>
+</Flow>
+
+The file leans on its neighbors:
+
+- `careers-industry-core/inc/emails.php` keeps every email's definition (`cic_email_def`), renders and sends them (`cic_email` at once, `cic_email_queue` through the queue), and says who on staff is told (`cic_notify_to( 'expo' )`, the address staff set in Settings › Email › Who gets notified).
+- `careers-industry-core/inc/advising.php` makes calendar file text safe (`cic_ics_escape`, `cic_ics_param`) and folds its long lines (`cic_ics_fold`).
+- [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/) reads an Expo ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)).
+- [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), [`day.php`](/codebase/careers-industry-core/inc/expo/day/), [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) and [`returns.php`](/codebase/careers-industry-core/inc/expo/returns/) send the emails whose wording lives here.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth. The Portfolio reviews emails work the same way, and [their notify.php's emails page](/codebase/careers-industry-core/inc/reviews/notify/emails/) explains how a definition and its wording are written.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). It adds nothing at any hook. Its work at load time is to call `cic_email_def` once for each Expo email, spread through the file next to the functions that fill each group's gaps. Each call stores the email's ID and definition in one list that Settings › Email and the senders read.
+
+Two short <Term k="variable">variables</Term> help near the top: `$cic_expo_to_reps`, the words "Every approved member of the organization", and `$cic_expo_note_more`, the `{note}` gap and its sample. The Table Registration emails to every Member use the first, and the two that carry staff's note use the second. Then `unset` removes both, so nothing else in the plugin can see or change them.
+
+Every definition's `group` is `Illinois Design Expo`, so all of them sit under that heading in Settings › Email.
+
+## If you changed the wording
+
+A change to a definition's `subject` or `body` reaches every email written after it, but only on sites where staff haven't saved their own wording for it. Staff's saved edit, in the <Term k="option">option</Term> `cic_emails`, wins until they press Back to the original. A queued email is written when it joins the queue, so one already waiting keeps the old wording.
+
+A gap that the sending code doesn't fill stays in the email as it is, braces and all, so check the sender before adding one. A gap listed in `required`, like the Expo Survey's `{survey_url}`, can't be removed by staff: Settings › Email refuses the save.

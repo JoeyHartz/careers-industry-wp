@@ -1,0 +1,171 @@
+---
+title: The day
+description: The third part of myexpo.php. One person's day in time order, their Review Sessions, the Program's times, and their Panel invitations.
+source: careers-industry-core/inc/expo/myexpo.php
+sidebar:
+  label: The day
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/). It builds [My Expo](/domain-words/#my-expo): one person's day at the [Expo](/domain-words/#expo), in time order. The day holds:
+
+- the [Schedule Entries](/domain-words/#schedule-entry) of the [Program Items](/domain-words/#program-item) they present, chose, hold a [Workshop Place](/domain-words/#workshop-place) in, or wait for;
+- the portfolio reviews, for a [Reviewer](/domain-words/#reviewer);
+- the career fair, for a [Member](/domain-words/#member) whose organization has a confirmed table;
+- the [Fixed Entries](/domain-words/#fixed-entry) meant for them;
+- their booked [Review Sessions](/domain-words/#review-session).
+
+Entries with no time yet come last, and the page shows them as "Time to be announced". Notes go with the day: where two things overlap, and where their table is.
+
+It also answers two smaller questions for the Program page: which items a person chose, and the times and [Spaces](/domain-words/#space) of the Program, which only people taking part may see.
+
+## Where it fits
+
+[`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) asks this part for three answers:
+
+- `GET /ci/v1/expo/my` answers with [`cic_expo_my`](#fn-cic_expo_my), plus [`cic_expo_my_invitations`](#fn-cic_expo_my_invitations) as `invitations`.
+- `GET /ci/v1/expo/me` includes [`cic_expo_program_status`](#fn-cic_expo_program_status) as `program`.
+- `GET /ci/v1/expo/program-times` answers with [`cic_expo_program_times`](#fn-cic_expo_program_times).
+
+[`cic_expo_rep_front`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_front) in `reps.php` builds a [Representative](/domain-words/#representative)'s day with [`cic_expo_my_for`](#fn-cic_expo_my_for). [`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for) in `day.php` turns the day into a <Term k="calendar-file">calendar file</Term> for the email the day before. [`cic_expo_choose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choose) builds the day to find the overlap notes for a new choice.
+
+## Before reading this
+
+Read [Who takes part](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/) first: the day is built from what [`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who) hands back. The Schedule Entries come from `schedule.php`, and the rule for which entries a person sees, `cic_expo_entry_visible`, is in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/). [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my_reviews" hash="0cf215ee80">
+<Summary>Reads a student's booked Review Sessions at the Expo's Review Event, each with its start, end and the Reviewer's name.</Summary>
+
+**When it runs.** Only in [`cic_expo_my_for`](#fn-cic_expo_my_for).
+
+**What goes in / what comes out.** The Expo's ID and the account's ID. It hands back an <Term k="array">array</Term> of sessions, each with `id`, `start`, `end`, `seq` and `name`. Empty for account 0, an Expo with no [Review Event](/domain-words/#review-event), or a cancelled one.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my_reviews">
+  <Step lines="1-6">The Expo's Review Event, from [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review), only for a signed-in person. None, or [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled) says it is cancelled: nothing.</Step>
+  <Step lines="7-8">The Review Sessions and Reviewers <Term k="table">tables</Term>, from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). One <Term k="query">query</Term> reads this student's `booked` sessions at the Review Event, earliest first, with the Reviewer's name.</Step>
+  <Step lines="9-19">Each row becomes a session. Its end comes from [`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end), which adds the Review Event's session length to the start.</Step>
+</Walkthrough>
+
+**If you changed this.** A student's reviews would show differently on My Expo and in its calendar file. Only `booked` sessions count: a cancelled or finished one is left out.
+
+**Related.** Uses [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled), [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my_for" hash="1d5dd07ef7">
+<Summary>Builds one person's day, from what [`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who) or [`cic_expo_rep_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_rep_who) found: their entries in time order, and the notes that go with them.</Summary>
+
+**When it runs.** Through [`cic_expo_my`](#fn-cic_expo_my) for a signed-in person. For a Representative's link, in [`cic_expo_rep_front`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_front), and in [`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for) for their calendar file.
+
+**What goes in / what comes out.** The person, as `cic_expo_who` describes them, and the Expo's row. It hands back `entries` and `notes`. Each entry has:
+
+| Field | What it holds |
+|---|---|
+| `id`, `key` | The entry's ID, and `e` plus it (or `r` plus the session's ID for a Review Session). |
+| `title`, `kind`, `format` | The item's title or the entry's; `other`, `fair`, `review`, `item` or `review_session`; a Program Item's format. |
+| `start`, `end` | The times, or `null` with no time yet. |
+| `space`, `seq`, `fixed` | The Space's name, the number that goes up with each change, and whether it is a Fixed Entry. |
+| `item_id`, `mine` | The item's ID (0 for none), and why it is theirs: `presenting`, `chosen`, `place`, `waitlist`, `reviewing`, `table`, `fixed` or `review_session`. |
+| `position`, `table` | Their number on a waitlist, and their table's label for the career fair. |
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my_for">
+  <Step lines="1-6">The Expo's ID, the `viewer` answers, the Spaces (from `cic_expo_spaces` in `schedule.php`), the published items keyed by ID (from [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items)), and the person's choices (from [`cic_expo_choices_of`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choices_of)).</Step>
+  <Step lines="7">`$reg`: their organization's registration, but only once it is `confirmed` or `withdraw_req`. A pending one takes part but gets no table yet.</Step>
+  <Step lines="8-9">`$space` is a small <Term k="anonymous-function">function</Term> that turns a Space's ID into its name. `$out` will hold the day.</Step>
+  <Step lines="10-15">A <Term k="loop">loop</Term> over the Expo's entries, from `cic_expo_entries` in `schedule.php`. An entry for an item that isn't in the published list, a draft or cancelled one, is skipped.</Step>
+  <Step lines="16-27">Why the entry is theirs, first match wins: they present it; they chose it (`chosen`, `place` or `waitlist`); it is the portfolio reviews and they are a Reviewer; it is the career fair and they have a table; or it is a Fixed Entry that `cic_expo_entry_visible` in `rules.php` lets them see.</Step>
+  <Step lines="28-30">None of those: it isn't part of their day.</Step>
+  <Step lines="31-45">The entry's row. An entry with no time (`start_ts` 0) gets `null` for both times.</Step>
+  <Step lines="46-48">On a waitlist, `cic_expo_wait_position` gives their number in line, from [`cic_expo_waitlist`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_waitlist).</Step>
+  <Step lines="49-53">At the career fair, their table's label goes with it. The row joins the day.</Step>
+  <Step lines="54-71">Their booked Review Sessions, from [`cic_expo_my_reviews`](#fn-cic_expo_my_reviews), join the day: "Your portfolio review", with the Reviewer's name when there is one, in the Space of the Expo's portfolio review entry (from `cic_expo_entry_of_kind`). They are `fixed`: changed or cancelled in Portfolio Reviews, never removed here.</Step>
+  <Step lines="72-75">`usort` sorts the day: entries with a time first, then by start, end and key. `<=>` compares the two lists item by item.</Step>
+  <Step lines="76">`cic_expo_my_notes` in `rules.php` adds a note for each two of their own entries at the same time: items they chose or present, the portfolio reviews they review at, and their Review Sessions. Fixed Entries and the career fair never make a note. When one of the two is their Review Session, the note's type is `review_overlap`.</Step>
+  <Step lines="77-88">With a table, a note says where: their registration's Space, or the career fair entry's, and their table's label, or "Your table number will be announced before the Expo."</Step>
+  <Step lines="89-93">The day and the notes go back.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything a person sees on My Expo, in its calendar file, and in a Representative's link. A pending registration's Member sees the Fixed Entries for [Exhibitors](/domain-words/#exhibitor), but neither the career fair as their own nor a table note until staff confirm it. The end-to-end test `29-expo-day` checks that a student who signed up sees the three Fixed Entries, that a Talk they choose joins the day, that a presenter sees what they present, and that Exhibitor members and a Representative's link see the table.
+
+**Related.** Uses `cic_expo_spaces`, [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items), [`cic_expo_choices_of`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choices_of), `cic_expo_entries`, `cic_expo_entry_visible`, `cic_expo_wait_position`, [`cic_expo_waitlist`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_waitlist), `cic_expo_entry_of_kind`, [`cic_expo_my_reviews`](#fn-cic_expo_my_reviews) and `cic_expo_my_notes`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my" hash="cd8bd6a8b0">
+<Summary>Builds one signed-in person's My Expo.</Summary>
+
+**When it runs.** In `GET /ci/v1/expo/my` in `rest.php`, once the person takes part in the current Expo. In [`cic_expo_day_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_day_ics), and in [`cic_expo_choose`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choose) for the overlap notes.
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back what [`cic_expo_my_for`](#fn-cic_expo_my_for) hands back.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my">
+  <Step lines="1-3">It asks [`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who) who the person is, and builds their day from that.</Step>
+</Walkthrough>
+
+**If you changed this.** The signed-in person's My Expo and calendar file.
+
+**Related.** Uses [`cic_expo_my_for`](#fn-cic_expo_my_for) and [`cic_expo_who`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_who).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_program_status" hash="c77612988f">
+<Summary>Lists this person's choices at the Expo, for the Program page's buttons: each published item they chose, with `chosen`, `place` or `waitlist`.</Summary>
+
+**When it runs.** In `GET /ci/v1/expo/me` in `rest.php`, as `program`.
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back each item's ID with its status.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_program_status">
+  <Step lines="1-3">The IDs of the Expo's published items, from [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items).</Step>
+  <Step lines="4-8">Each of the person's choices on a published item keeps its status.</Step>
+  <Step lines="9-10">The list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Program page reads this to show, on each item, whether the person chose it, holds a place, or waits. Choices on draft or cancelled items are left out.
+
+**Related.** Uses [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items) and [`cic_expo_choices_of`](/codebase/careers-industry-core/inc/expo/myexpo/choices/#fn-cic_expo_choices_of).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_program_times" hash="33cb3638bf">
+<Summary>Lists the times and Spaces of an Expo's published Program Items that have one, for people taking part.</Summary>
+
+**When it runs.** In `GET /ci/v1/expo/program-times` in `rest.php`, only once [`cic_expo_taking_part`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_taking_part) said yes.
+
+**What goes in / what comes out.** The Expo's ID. It hands back, for each item's ID, `start`, `end` and `space`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_program_times">
+  <Step lines="1-4">The Spaces, the IDs of the published items, and an empty list.</Step>
+  <Step lines="5-6">For each of the Expo's entries: it must be an item's entry, the item must be published, it must have a time, and the item mustn't already be listed. So an item with two entries keeps its first.</Step>
+  <Step lines="7-11">Its start, end and Space's name are added under the item's ID.</Step>
+  <Step lines="12-15">The list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check who is asking: the route does. Called without that check, it would show the times and rooms to anyone. The end-to-end test `29-expo-day` checks that someone not taking part gets the status code 403, that a person taking part gets the times and Spaces, and that the public Program never has them.
+
+**Related.** Uses `cic_expo_spaces`, [`cic_expo_items`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_items) and `cic_expo_entries`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my_invitations" hash="e5c792742a">
+<Summary>Lists this person's unanswered Panel invitations at the Expo, so they can answer them from My Expo.</Summary>
+
+**When it runs.** In `GET /ci/v1/expo/my` in `rest.php`, as `invitations`.
+
+**What goes in / what comes out.** The account's ID and the Expo's row. It hands back each invitation's `id` (the people row's), `item_id` and `title`.
+
+<Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_my_invitations">
+  <Step lines="1-4">The person's verified email, from [`cic_expo_verified_email`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_verified_email), and the table names.</Step>
+  <Step lines="5-14">One query reads the people rows of this Expo's items that aren't `cancelled`, as a [Panelist](/domain-words/#panelist) or moderator with the status `invited`. A row is theirs by account, or by their verified email when the row has no account. `prepare` puts the four values in safely.</Step>
+  <Step lines="15-23">Each row becomes an invitation with whole-number IDs and the item's title.</Step>
+</Walkthrough>
+
+**If you changed this.** Invitations on a draft Panel are listed too: only `cancelled` items are left out. They answer through [`program.php`](/codebase/careers-industry-core/inc/expo/program/people/). The end-to-end test `29-expo-day` checks that a signed-in invitee answers from Panel invitations, and that the Panel then joins My Expo.
+
+**Related.** Uses [`cic_expo_verified_email`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_verified_email) and [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
+</Function>

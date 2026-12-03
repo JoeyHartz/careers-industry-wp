@@ -1,0 +1,163 @@
+---
+title: Program Items
+description: The second part of program.php. Reading an Expo's Program Items and their Schedule Entries, and adding or changing one, with what a new capacity does to its Workshop Places.
+source: careers-industry-core/inc/expo/program.php
+sidebar:
+  label: Program Items
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A [Program Item](/domain-words/#program-item) is one Workshop, Talk or Panel at an [Expo](/domain-words/#expo). This part of [`program.php`](/codebase/careers-industry-core/inc/expo/program/) reads Program Items from their <Term k="table">table</Term>, finds each one's [Schedule Entry](/domain-words/#schedule-entry), and saves one when staff add or change it.
+
+Saving does more than write a row. Publishing an item gives it a Schedule Entry with no time yet, which staff then place in the [Expo Schedule](/domain-words/#expo-schedule). And a Workshop's capacity decides whether choosing it reserves a [Workshop Place](/domain-words/#workshop-place), so a new capacity can move people from the waitlist into places, or turn every place back into a plain choice.
+
+## Where it fits
+
+- Staff add and change items on the Expo's screen in the <Term k="dashboard">dashboard</Term>. `cic_expo_do_item`, in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/), passes their <Term k="form">form</Term> to [`cic_expo_item_save`](#fn-cic_expo_item_save).
+- When staff approve a [Program Pitch](/domain-words/#program-pitch), `cic_expo_pitch_make_item` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) makes its draft item with the same function.
+- The reading functions are used all over the Expo's code: the public Program, My Expo in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), the staff screens, the [Expo Survey](/domain-words/#expo-survey) and the day's reports.
+- Every change runs under the Expo's <Term k="lock">lock</Term>, from `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), and clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust).
+
+## Before reading this
+
+Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) first, and the Program Items table on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_row" hash="b6095de57e">
+<Summary>Takes a Program Item's row as the database gave it and turns its number columns into whole numbers.</Summary>
+
+**When it runs.** Each time a Program Item is read: [`cic_expo_items`](#fn-cic_expo_items) and [`cic_expo_item`](#fn-cic_expo_item) pass every row through it.
+
+**What goes in / what comes out.** One row, as an <Term k="array">array</Term>. It hands back the same array, with `id`, `expo_id`, `image_id`, `capacity` and `pitch_id` as numbers.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_row">
+  <Step lines="1">The function's name, the row, and `: array`.</Step>
+  <Step lines="2-4">The <Term k="database">database</Term> hands back every value as text, even a number. A <Term k="loop">loop</Term> over the five number columns turns each into a whole number with `(int)`.</Step>
+  <Step lines="5-6">It hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** The rest of the code compares these values with `===`, which is true only when both the value and its kind match. `'5' === 5` is false. So a column left as text would make checks like `$was['expo_id'] !== $expo_id` in [`cic_expo_item_save`](#fn-cic_expo_item_save) refuse every save.
+
+**Related.** Called by [`cic_expo_items`](#fn-cic_expo_items) and [`cic_expo_item`](#fn-cic_expo_item).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_items" hash="b36d4f6ff0">
+<Summary>Reads one Expo's Program Items, all of them or only the published ones, sorted Workshops first, then Talks, then Panels, each by title.</Summary>
+
+**When it runs.** For the public Program ([`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front)), a person's My Expo and the item times it checks (`cic_expo_my_for`, `cic_expo_program_status` and `cic_expo_program_times` in `myexpo.php`), and the day's report (`cic_expo_report` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/)), all with only the published ones. Staff's Program list (`cic_expo_admin_program` in `admin.php`) reads them all.
+
+**What goes in / what comes out.** The Expo's ID, and `$published_only`, `true` for only the published items (it is `false` unless given). It hands back a list of items, each as [`cic_expo_item_row`](#fn-cic_expo_item_row) made it.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_items">
+  <Step lines="1-3">The name and what it is given. The table's name comes from [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).</Step>
+  <Step lines="4-5">`array_map` runs [`cic_expo_item_row`](#fn-cic_expo_item_row) on each row the <Term k="query">query</Term> gives back.</Step>
+  <Step lines="6-10">The <Term k="sql">SQL</Term>. `( %d = 0 OR status = 'published' )` is a trick that lets one query do both jobs: given 0 the first half is true, so every item comes back; given 1 only published ones do. `ORDER BY FIELD( format, 'workshop', 'talk', 'panel' )` sorts by the format's place in that list, then by title, then by ID.</Step>
+  <Step lines="11-15">`ARRAY_A` asks for each row as an array with column names as keys. `(array)` makes sure a failed query gives an empty list, not an error.</Step>
+</Walkthrough>
+
+**If you changed this.** The public Program, My Expo and the staff list would all change their order or their items together. The public Program is cached in the <Term k="transient">transient</Term> `cic_expo_front` for up to 10 minutes (see `cic_expo_front` in [`expos.php`](/codebase/careers-industry-core/inc/expo/expos/)), so visitors might see the old order for a while after your change.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_item_row`](#fn-cic_expo_item_row). Called by [`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item" hash="558ff61f28">
+<Summary>Reads one Program Item by its ID, or gives nothing when there is none.</Summary>
+
+**When it runs.** Very often: before almost any change to an item or its people in this file, in the choosing and Workshop Place code of `myexpo.php`, in `cic_expo_entry_save` in `schedule.php`, in the Expo Survey's results in `survey.php`, in the `POST /ci/v1/expo/choose` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), and on the staff screens in `admin.php`. The end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too.
+
+**What goes in / what comes out.** The item's ID. It hands back the item as an array, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item">
+  <Step lines="1-3">The name, the ID, and `?array`: an array or `null`. It finds the table's name.</Step>
+  <Step lines="4">It reads the one row with that ID. `prepare` puts the ID into the SQL safely.</Step>
+  <Step lines="5-6">A row goes through [`cic_expo_item_row`](#fn-cic_expo_item_row); no row gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly every Program feature would feel it. Nothing caches the answer, so the next request reads the table again.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_expo_item_row`](#fn-cic_expo_item_row). Called by [`cic_expo_item_save`](#fn-cic_expo_item_save) and most functions in this file, and by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_entry" hash="609972632d">
+<Summary>Finds a Program Item's Schedule Entry, the one place its time and Space are kept. A draft or cancelled item has none.</Summary>
+
+**When it runs.** When an item is saved ([`cic_expo_item_save`](#fn-cic_expo_item_save)) and when the Expo moves ([`cic_expo_items_moved_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_items_moved_mail)). In `myexpo.php`, wherever a Workshop Place depends on the item's time: `cic_expo_place_clash`, `cic_expo_held_clash`, `cic_expo_promote_locked`, `cic_expo_places_from_choices`, `cic_expo_choose` and `cic_expo_place_mail`. On the staff screens, `cic_expo_do_item` and `cic_expo_admin_program` in `admin.php`. The test helpers in `ci-e2e.php` call it too.
+
+**What goes in / what comes out.** The item's ID. It hands back the entry as an array, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_entry">
+  <Step lines="1-3">The name and the item's ID. The table is the Schedule Entries one.</Step>
+  <Step lines="4">It looks for an entry whose `kind` is `item` and whose `item_id` is this item. `ORDER BY id LIMIT 1` takes the oldest, if there were ever two.</Step>
+  <Step lines="5-6">`cic_expo_entry_row`, in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/), turns its number columns into numbers. No entry gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** An entry with `start_ts` 0 has no time yet. Callers check that themselves: for example, the moved email waits until an item has a time. Changing which entry this finds would change the time every Workshop Place, clash check and email uses.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and `cic_expo_entry_row` in `schedule.php`. Called by [`cic_expo_item_save`](#fn-cic_expo_item_save), [`cic_expo_items_moved_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_items_moved_mail) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_save" hash="22be62d8ad">
+<Summary>Adds a Program Item or changes one. It checks the fields, saves the row under the Expo's lock, gives a newly published item its Schedule Entry, and moves Workshop Places when the capacity changes.</Summary>
+
+**When it runs.** When staff save a Program Item's form, through `cic_expo_do_item` in `admin.php`, and when staff approve a Program Pitch, through `cic_expo_pitch_make_item` in `pitches.php`, which makes a draft. The test helpers in `ci-e2e.php` call it too.
+
+**What goes in / what comes out.** The Expo's ID; `$in`, the fields to save (`format`, `title`, `descr`, `audience`, `capacity`, `image_id` and `status`); and the item's ID, or 0 for a new item. It hands back the item's ID, or a `WP_Error`: WordPress's way of saying "something went wrong", with a code, a message and a <Term k="status-code">status code</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_save">
+  <Step lines="1">The name and what it is given. `int $id = 0` makes the ID optional.</Step>
+  <Step lines="2-5">It reads the item as it is now. If the Expo doesn't exist ([`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get)), or an ID was given but there is no such item at this Expo, the answer is "No such Program Item." with 404, which means not found.</Step>
+  <Step lines="6-8">A cancelled item can't be changed at all: 409, which means a clash with how things are.</Step>
+  <Step lines="9">`+=` on arrays adds each stored field that `$in` doesn't have. So a caller may send only the fields it changes: a test sends only `capacity`.</Step>
+  <Step lines="10-16">Each field is cleaned. `sanitize_key` keeps lowercase letters, digits and a few marks. The title and audience are trimmed and cut to 190 characters with `mb_substr`, which counts letters, not bytes. `absint` makes the image's ID a whole number of 0 or more. A missing status is `draft`.</Step>
+  <Step lines="17-32">The checks, each with its own message under its field's name: a format from `CIC_EXPO_FORMATS`, a title, a capacity that is empty or only digits (`ctype_digit`), an image that really is one in the Media Library, and a status of `draft` or `published`. `cancelled` isn't accepted here: cancelling goes through [`cic_expo_item_cancel`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_cancel).</Step>
+  <Step lines="33-38">For an existing item with no errors so far, [`cic_expo_item_change_refused`](#fn-cic_expo_item_change_refused) says whether the new format or status is allowed.</Step>
+  <Step lines="39-48">Any error: "Check the highlighted fields." with 400, which means a bad request, and the list of fields in `fields` so the form can mark each one.</Step>
+  <Step lines="49-59">The row to save. `capacity` keeps its number only for a Workshop with one typed in, so a Talk or a Panel is always 0, which means open. `updated` is the time now in UTC, the clock the world's computers share.</Step>
+  <Step lines="60-64">Two empty lists for the people whose places change. Then the work under the Expo's lock, through `cic_expo_locked`. The `&` in `&$promoted` lets the inner function fill the outer lists.</Step>
+  <Step lines="65-71">Under the lock, it reads the item again: it may have been cancelled since the first look.</Step>
+  <Step lines="72-82">It asks `cic_expo_item_change_refused` again, because someone may have added people meanwhile.</Step>
+  <Step lines="83-85">It saves the row. `false` means the database refused: "The Program Item couldn’t be saved." with 500, which means the server failed. `dev/checks.php` checks this test comes before any choice changes.</Step>
+  <Step lines="86-88">The Workshop was given places and is open now: every place and every waiting person becomes a plain `chosen`, so it stays on their My Expo.</Step>
+  <Step lines="89-90">It had places and now has more: `cic_expo_promote_locked`, in `myexpo.php`, moves people up from the waitlist, first come first.</Step>
+  <Step lines="91-93">It was open and now has places: `cic_expo_places_from_choices` turns the earliest choices into places and the rest into the waitlist. A smaller capacity changes no one: nobody loses a place they hold.</Step>
+  <Step lines="94-101">A new item: `created` is the same time as `updated`, the row is added, and `$id` becomes the new row's ID.</Step>
+  <Step lines="102-105">If the item has a Schedule Entry ([`cic_expo_item_entry`](#fn-cic_expo_item_entry)) with another title, the new title is copied to it. If that fails, the item was saved but the answer is an error that asks staff to save again.</Step>
+  <Step lines="106-119">A published item with no entry gets one from `cic_expo_entry_put`, in `schedule.php`: kind `item`, for everyone, not fixed, with no start or end. Staff then give it a time and a Space in the Expo Schedule. What `cic_expo_entry_put` hands back isn't checked.</Step>
+  <Step lines="120-122">The item's ID is the result of the work under the lock.</Step>
+  <Step lines="123">Whatever happened, it clears the cached public data with [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust).</Step>
+  <Step lines="124-133">After the lock, the people whose places changed are emailed through `cic_expo_place_mail`: "promoted" for those moved up, and "reserved" or "waitlisted" (with their place in the queue, from `cic_expo_wait_position` in `rules.php`) for those converted. This runs even when a later write failed, since those places were given.</Step>
+  <Step lines="134-135">It hands back the result: the ID or the error.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's Program form and approving a Program Pitch both go through here, and the public Program follows within the same request, since the cache is cleared. The emails about places go through the mail queue, so they arrive after the next run of the queue. `dev/checks.php` checks that the save is checked before choices change, that a title the entry couldn't take is an error while places already given are still emailed, and that the function clears the public data once. The end-to-end test `29-expo-day`, "staff giving a Workshop more places promote its waitlist; making it open turns places and waiting into choices, and a capacity again gives places first come first", follows all three capacity changes.
+
+**Related.** Uses [`cic_expo_item`](#fn-cic_expo_item), [`cic_expo_item_change_refused`](#fn-cic_expo_item_change_refused), [`cic_expo_item_entry`](#fn-cic_expo_item_entry), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust), `cic_expo_entry_put` in `schedule.php`, `cic_expo_promote_locked`, `cic_expo_places_from_choices`, `cic_expo_place_mail` and `cic_expo_waitlist` in `myexpo.php`, and `cic_expo_wait_position` in `rules.php`. Called by `cic_expo_do_item` in `admin.php` and `cic_expo_pitch_make_item` in `pitches.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_change_refused" hash="2f17b80309">
+<Summary>Says why a saved Program Item can't take a new format or status, or gives `''` when it can.</Summary>
+
+**When it runs.** Twice in each save of an existing item, in [`cic_expo_item_save`](#fn-cic_expo_item_save): once before the lock, and again under it.
+
+**What goes in / what comes out.** The item as it is stored, and the format and status the save asks for. It hands back a pair, the field's name and a message for staff, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_item_change_refused">
+  <Step lines="1-2">The name and what it is given. There is no return type on the first line, because it hands back either an array or a string.</Step>
+  <Step lines="3-5">A published item can't go back to draft, because it would leave its Schedule Entry and the people who chose it behind. The message says to cancel it instead.</Step>
+  <Step lines="6-12">A new format is allowed only while nobody is on the item and nobody chose it. One query adds two counts: rows in the people table and rows in the choices table for this item. More than 0, and the answer is "Remove its people first to change the format."</Step>
+  <Step lines="13-14">Otherwise `''`: nothing is in the way.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would be allowed, or refused, other changes. A Panel's people are Panelists and a Workshop's choices can be Workshop Places, so letting a format change with people on it would leave rows the new format doesn't expect.
+
+**Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables). Called by [`cic_expo_item_save`](#fn-cic_expo_item_save).
+</Function>

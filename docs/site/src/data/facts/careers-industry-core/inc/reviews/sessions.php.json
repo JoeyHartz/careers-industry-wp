@@ -1,0 +1,648 @@
+{
+ "cic_rev_slots": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "one of its test-only REST routes"
+   }
+  ],
+  "assumes": [
+   "An all-day event's Slots run 09:00 to 17:00 on its start date in `$tz`; a timed one with no end (end not after start) lasts 7200 seconds.",
+   "Slots step by `max(1, len) + max(0, gap)` minutes from the start, and a Slot is kept only when it ends by the end."
+  ]
+ },
+ "cic_rev_rank": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "Each Reviewer has `name`, `areas` and `open`; it adds `match` (how many of `$areas` they share) and sorts: Reviewers with an open Slot first, then most matches, most open Slots, then name A to Z."
+  ]
+ },
+ "cic_rev_book_check": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "It returns the first rule broken in this order: not_open, closed, reviewer, slot, taken, limit, overlap, portfolio, note; or `''`.",
+   "With `staff` set it skips not_open, closed, limit, portfolio and note, never reviewer, slot, taken or overlap.",
+   "`mine` holds the student's other booked Slot starts at this event, `taken` the Reviewer's booked ones; two Slots overlap when their starts are less than `len_min` minutes apart."
+  ]
+ },
+ "cic_rev_book_message": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "An unknown code gives \"That time can’t be booked.\"; `limit`'s wording uses `$per_student` (at least 1)."
+  ]
+ },
+ "cic_rev_has_portfolio_file": {
+  "calls": [
+   "careers-industry-core/inc/accounts/files.php#cic_files"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "its `portfolio` entry's `file`, through `cic_files`"
+   }
+  ],
+  "assumes": [
+   "It checks only that a file is recorded, not that it is on disk."
+  ]
+ },
+ "cic_rev_share_clean": {
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas",
+   "cic_rev_book_message",
+   "cic_rev_has_portfolio_file"
+  ],
+  "assumes": [
+   "Areas not in today's Expertise Areas are dropped silently; the note is required and at most 1,000 characters; a link must be https and at most 500 characters.",
+   "Asking to share a PDF the student no longer has is turned into sharing the link when a valid link is given; with neither a PDF nor a link the error is `portfolio`."
+  ]
+ },
+ "cic_rev_session": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "in `reviews/rest.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "in `reviews/rest.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/session/(?P<sid>\\d+)/portfolio",
+    "note": "its permission check and callback, in `reviews/rest.php`"
+   },
+   {
+    "kind": "filter",
+    "name": "cic_file_anon_ok",
+    "note": "the closure in this file that lets a signed-out Reviewer open a portfolio with a signed link"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "one row by `id`"
+   }
+  ]
+ },
+ "cic_rev_student_slots": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`slot_ts` of the student's `booked` sessions at the event"
+   }
+  ]
+ },
+ "cic_rev_is_student": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status"
+  ],
+  "assumes": [
+   "Only an account of kind `student` with status `approved` counts."
+  ]
+ },
+ "cic_rev_book": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book",
+    "note": "in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "cic_rev_is_student",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "cic_rev_share_clean",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "a new `booked` session, through the Session Change `student_booked`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_rev_booked",
+    "note": "a WordPress action, `( $sid, $student_id, $event_id )`, after the event's lock (the Expo signs the student up to attend)"
+   },
+   {
+    "kind": "email",
+    "name": "the booking emails",
+    "note": "sent by the Session Change, not here"
+   }
+  ],
+  "assumes": [
+   "The rules (open, closed, approved Reviewer, offered and free Slot, limit, overlap) are checked by the Session Change under the event's lock, not here.",
+   "With `$staff`, a missing portfolio and an empty note are allowed; a note that is given is still checked.",
+   "The caller has checked that the Review Event is live (the REST route does, with `cic_rev_rest_live`)."
+  ]
+ },
+ "cic_rev_session_update": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "cic_rev_session",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_rev_share_clean",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the session's `areas`, `note`, `url`, `pdf` and `updated`"
+   }
+  ],
+  "assumes": [
+   "Only its own student may change a `booked` session, and only before its Slot starts.",
+   "It writes outside the event's lock and without a Session Change, so nobody is emailed, and it returns `true` whatever `$wpdb->update` returned.",
+   "The caller has checked the Review Event is live (the REST route does)."
+  ]
+ },
+ "cic_rev_cancel": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "cic_rev_session",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "through the Session Change `student_cancelled`, `reviewer_cancelled` or `staff_cancelled`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the cancellation emails",
+    "note": "sent by the Session Change"
+   }
+  ],
+  "assumes": [
+   "`$by` is `student`, `reviewer` or `staff`; any other value is refused (403, or 401 with no account).",
+   "Staff means `manage_options`; a Reviewer is checked by `cic_rev_reviewer_can` (account or token)."
+  ]
+ },
+ "cic_rev_rebook_url": {
+  "calls": [
+   "cic_rev_session",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url"
+  ],
+  "assumes": [
+   "`''` when the session or its Review Event is gone; otherwise the Review Event's page with `#book`."
+  ]
+ },
+ "cic_rev_wait_has": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist"
+   }
+  ]
+ },
+ "cic_rev_wait_join": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist",
+    "note": "in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "cic_rev_is_student",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_open",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "before the lock and again inside it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "approved Reviewers' Availability, through `cic_rev_event_open`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "booked Slots, through `cic_rev_event_open`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "`INSERT IGNORE`, so joining twice keeps one row"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`rev_wait`, through `cic_log`"
+   }
+  ],
+  "assumes": [
+   "Whether booking is open, and (for an Event's Review Event) whether its Event is live, is checked by `cic_rev_is_bookable` before the lock only; inside the lock it checks again that the event is `active` and has no open Slot."
+  ]
+ },
+ "cic_rev_wait_leave": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/(?P<id>[a-f0-9]{32})/waitlist",
+    "note": "in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "deletes the student's row for the event"
+   }
+  ],
+  "assumes": [
+   "It checks nothing about the event and returns nothing; leaving a waitlist you are not on does nothing."
+  ]
+ },
+ "cic_rev_slot_opened": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_rev_slots_added",
+    "note": "a closure in this file, after a Reviewer adds Availability"
+   },
+   {
+    "kind": "hook",
+    "name": "cic_rev_reviewer_status",
+    "note": "a closure in this file, only when the new status is `approved`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_open",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_rev_is_student",
+   "cic_rev_student_slots"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the Review Event, through `cic_rev_event`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "approved Reviewers' Availability, through `cic_rev_event_open`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "people not told in the last hour, in the order they joined"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "booked Slots, through `cic_rev_event_open`, and each waiting student's booked Slots, to skip anyone at their limit"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_waitlist",
+    "note": "`notified` set to now for everyone told"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_rev_notify_wait",
+    "note": "a WordPress action with the event ID and the user IDs; `reviews/notify.php` emails them"
+   }
+  ],
+  "assumes": [
+   "Nothing happens unless booking is open and at least one Slot is open; every eligible person is told at once, not one per open Slot.",
+   "It runs outside the event's lock."
+  ]
+ },
+ "cic_rev_portfolio_open": {
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_session_end"
+  ],
+  "assumes": [
+   "True only for a `booked` session with `pdf` set whose Review Event still exists, until 14 days (`CIC_REV_PORTFOLIO_DAYS`) after the Slot ends."
+  ]
+ },
+ "cic_rev_terms_ok": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/directory.php#cic_student_terms_ok"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_student_terms",
+    "note": "for a Reviewer with an account, through `cic_student_terms_ok`"
+   },
+   {
+    "kind": "other",
+    "name": "CIC_STUDENT_TERMS_VERSION",
+    "note": "the constant compared with a no-account sign-up's `terms`"
+   }
+  ],
+  "assumes": [
+   "A Reviewer with an account is judged by their account's terms; one without by the sign-up's `terms` matching the current version. Either is false when the terms code is not loaded."
+  ]
+ },
+ "cic_rev_token_portfolio_ok": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_file_anon_ok",
+    "note": "the closure in this file that lets a signed-out Reviewer open a portfolio with a signed link"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/session/(?P<sid>\\d+)/portfolio",
+    "note": "its permission check, in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "cic_rev_terms_ok",
+   "cic_rev_portfolio_open"
+  ],
+  "assumes": [
+   "Only a sign-up with no account, a token, status `approved` and the terms agreed; it does not check the token given matches (the callers do, with `cic_rev_reviewer_can` or a signature), nor that the session is that Reviewer's."
+  ]
+ },
+ "cic_rev_can_view_portfolio": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_file_can_view",
+    "note": "a closure in this file, for the `portfolio` slot only"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_terms_ok",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "cic_rev_portfolio_open"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "booked sessions of the student with `pdf = 1`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "joined: sign-ups of the viewer with status `approved`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_student_terms",
+    "note": "the viewer's, through `cic_student_terms_ok`"
+   }
+  ],
+  "assumes": [
+   "The viewer must pass `cic_rev_account_ok` and have agreed to the student information terms."
+  ]
+ },
+ "cic_rev_portfolio_link": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/reviews/session/(?P<sid>\\d+)/portfolio",
+    "note": "its callback redirects to this link, in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/files.php#cic_file_url",
+   "careers-industry-core/inc/helpers.php#cic_sign"
+  ],
+  "assumes": [
+   "It takes the expiry `e` from the file link `cic_file_url` makes and signs `filerev|<session>|<student>|<e>` as `rv`, with the session as `rs`; the `cic_file_anon_ok` filter in this file checks it."
+  ]
+ },
+ "cic_rev_slot_label": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "Shaped like \"Thu, Dec 3 · 5:20 pm\", in the site's time zone."
+  ]
+ },
+ "cic_rev_where_page": {
+  "assumes": [
+   "`On Zoom, Reviewer Room <n>` (at least 1) for a Reviewer on Zoom, else the event's location or `In person`; never the Event Zoom Link."
+  ]
+ },
+ "cic_rev_zoom_for": {
+  "assumes": [
+   "The caller shows it only to a person in the session, on a page or answer that is not cached."
+  ]
+ },
+ "cic_rev_student_sessions": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/book",
+    "note": "in `reviews/rest.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "PATCH /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "in `reviews/rest.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/reviews/session/(?P<sid>\\d+)",
+    "note": "in `reviews/rest.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_notes_for",
+   "careers-industry-core/inc/accounts/actas.php#cic_acting_admin",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_session_end",
+   "cic_rev_rebook_url",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url",
+   "cic_rev_slot_label",
+   "cic_rev_where_page",
+   "cic_rev_zoom_for",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the student's booked sessions, and upcoming ones their Reviewer cancelled"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "the Review Notes their Reviewers wrote for these sessions, through `cic_rev_notes_for`, unless an Administrator is acting as the student"
+   }
+  ],
+  "assumes": [
+   "A Reviewer-cancelled session is left out when the student has booked another at the same event.",
+   "`zoom` is the Event Zoom Link, given only for a booked session that has not ended."
+  ]
+ },
+ "cic_rev_reviewer_sessions": {
+  "calls": [
+   "cic_rev_terms_ok",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_terms_ok",
+   "cic_rev_portfolio_open",
+   "careers-industry-core/inc/accounts/files.php#cic_file_url",
+   "cic_rev_token_portfolio_ok",
+   "cic_rev_slot_label",
+   "cic_rev_zoom_for"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the sign-up's booked sessions"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "for a Reviewer with an account, for the Event Zoom Link"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "each student's display name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_student_terms",
+    "note": "a Reviewer with an account's, through `cic_student_terms_ok`"
+   }
+  ],
+  "assumes": [
+   "A no-account Reviewer who has not agreed to the terms gets `[]`.",
+   "For a Reviewer with an account the portfolio link is the plain file link, given when the session shares and their account has agreed to the terms; the sign-up's status and `cic_rev_account_ok` are not checked here.",
+   "`zoom` is given only while the sign-up is `approved`."
+  ]
+ },
+ "cic_rev_move": {
+  "calls": [
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "through the Session Change `staff_moved`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the updated invites",
+    "note": "to the student and the Reviewer, sent by the Session Change"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff; it checks nothing itself."
+  ]
+ }
+}

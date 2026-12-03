@@ -1,0 +1,120 @@
+---
+title: Run of show and CSV
+description: The last part of schedule.php. The run of show, a printable grid of the Expo's Spaces against time, the CSV download of every Schedule Entry, and the two pieces of code that answer them.
+source: careers-industry-core/inc/expo/schedule.php
+sidebar:
+  label: Run of show and CSV
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/). It gives staff the [Expo Schedule](/domain-words/#expo-schedule) in two forms they can take away:
+
+- **The run of show**, a plain <Term k="web-page">web page</Term> to print on the day. Each [Space](/domain-words/#space) is a column, each row is 15 minutes, and each [Schedule Entry](/domain-words/#schedule-entry) is a box that spans its rows. Entries in one Space that overlap get side-by-side columns, called lanes. Entries with no Space go in a last column, "No Space".
+- **The <Term k="csv">CSV</Term>**, a file with one row per entry, to open in a spreadsheet.
+
+## Where it fits
+
+On the Expo's screen, [`cic_expo_admin_schedule`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_schedule) in `admin.php` shows two buttons, Run of show and Download schedule CSV. Each is a link to WordPress's `admin-post.php` with the Expo's ID, an `action` name and a <Term k="nonce">nonce</Term>. The run of show opens in a new tab. The CSV is a download.
+
+## Before reading this
+
+[Clashes](/codebase/careers-industry-core/inc/expo/schedule/clashes/) explains who counts as a presenter. The run of show is printed straight to the <Term k="browser">browser</Term> with `echo`, so the page needs <Term k="html">HTML</Term>, and every value from the <Term k="database">database</Term> is passed through an <Term k="escape">escape</Term> function first (`esc_html`, `esc_attr`, `esc_url`), so a title can never become part of the page's code. The CSV is written with PHP's `fputcsv` instead, and each of its cells passes through `cic_csv_safe`.
+
+## What runs at the hooks
+
+The file adds two <Term k="anonymous-function">anonymous functions</Term> at WordPress's `admin_post_` <Term k="action">actions</Term>. WordPress runs `admin_post_<name>` when a signed-in person opens `admin-post.php?action=<name>`. Both work the same way:
+
+- **`admin_post_cic_expo_runofshow`**: anyone who may not `manage_options` (in practice, anyone but an Administrator) gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer( 'cic_expo_runofshow' )` checks the link's nonce, and stops the request when it is wrong or old. The Expo's ID comes from `expo` in the address (`absint` makes it a whole number, never below 0). No such Expo gets "No such Expo." with 404. Otherwise [`cic_expo_runofshow`](#fn-cic_expo_runofshow) prints the page, and `exit` stops WordPress from adding anything after it.
+- **`admin_post_cic_expo_schedule_csv`**: the same checks, with the nonce `cic_expo_schedule_csv`, then [`cic_expo_schedule_csv`](#fn-cic_expo_schedule_csv) sends the file.
+
+The person check comes before the nonce check. The end-to-end tests "the run of show lists the entries under their Spaces" and "the CSV holds a row for each entry" in `tests/e2e/specs/28-expo-program.spec.js` open both links as a student, get 403, and find no entry's title in the answer.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_runofshow_grid" hash="7dd68c3ea0">
+<Summary>Lays out the run of show's grid: the 15-minute rows from the first entry to the last, the columns (each Space, with as many lanes as its overlapping entries need), and where each entry starts and how many rows it spans.</Summary>
+
+**When it runs.** In [`cic_expo_runofshow`](#fn-cic_expo_runofshow). `dev/checks.php` lifts it out of the file and tests it, because it is a <Term k="pure-function">pure function</Term>: it reads nothing and changes nothing.
+
+**What goes in / what comes out.** The entries (each with `id`, `start_ts`, `end_ts` and `space_id`) and the Spaces' IDs in their order. It hands back an <Term k="array">array</Term> with three parts:
+
+- `rows`: the start time of each row.
+- `cols`: each column as a pair, the Space's ID and the lane number (0 is the first lane). Space 0 means "No Space".
+- `cells`: for each Space, lane and row where an entry starts, the entry's `id` and its `span`, the number of rows it covers.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_runofshow_grid">
+  <Step lines="1-2">The name, the entries and the Spaces' IDs. `$q` is a quarter hour in seconds: 900.</Step>
+  <Step lines="3-9">No entries: an empty grid.</Step>
+  <Step lines="10-12">The first row starts at the earliest start, rounded down to a quarter hour (`floor`). The last row ends at the latest end, rounded up (`ceil`). `range` lists every quarter hour from the first to the start of the last.</Step>
+  <Step lines="13-15">`$lanes` will hold, for each Space, the row where each lane is next free. The entries are sorted by start, then by ID (`<=>` compares two values, and `?:` uses the second comparison when the first is a tie).</Step>
+  <Step lines="16-19">For each entry: its column is its Space if that Space is in the list, else 0, "No Space". `$r0` is its first row, and `$r1` the row after its last. It always covers at least one row.</Step>
+  <Step lines="20-29">Its lane: the first lane of its Space that is free by its first row. If none is, a new lane at the end.</Step>
+  <Step lines="30-35">That lane is now taken until `$r1`, and the entry's cell is stored with its span.</Step>
+  <Step lines="36-42">The columns: each Space in order, with one column per lane, and at least one even when it has no entries. "No Space" comes last, and only when some entry has no Space.</Step>
+  <Step lines="43-48">The three parts go back.</Step>
+</Walkthrough>
+
+**If you changed this.** The printed run of show would change shape. `dev/checks.php` checks it with four entries: an hour in Space 5, a half hour in Space 5 overlapping it, a quarter hour in Space 5 after the first, and ten minutes in Space 99, which isn't in the list. It expects 5 rows; columns Space 5 lane 0, Space 5 lane 1, Space 6 lane 0 and No Space; the hour spanning 4 rows; and the ten minutes in No Space spanning 2 rows, because they cross a quarter-hour line.
+
+**Related.** Called by [`cic_expo_runofshow`](#fn-cic_expo_runofshow).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_runofshow" hash="4d13194f32">
+<Summary>Prints the run of show: a plain page with the Expo's title, date, hours and place, a Print button, and the day as a table of Spaces against time.</Summary>
+
+**When it runs.** When staff press Run of show on the Expo's screen: the anonymous function at `admin_post_cic_expo_runofshow` (see [What runs at the hooks](#what-runs-at-the-hooks)) calls it after its checks.
+
+**What goes in / what comes out.** The Expo's ID. It hands back nothing. It sends <Term k="header">headers</Term> that say the page mustn't be kept and is HTML, then prints the whole page.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_runofshow">
+  <Step lines="1-5">The name and the Expo's ID. No Expo found ends it with nothing printed.</Step>
+  <Step lines="6-12">What the page needs: Chicago's time zone, the entries that have a time ([`cic_expo_timed`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_timed)), the Spaces, the entries by ID, each entry's presenters ([`cic_expo_schedule_presenters`](/codebase/careers-industry-core/inc/expo/schedule/clashes/#fn-cic_expo_schedule_presenters)), the grid ([`cic_expo_runofshow_grid`](#fn-cic_expo_runofshow_grid)), and the Expo's [Review Event](/domain-words/#review-event) ([`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review)).</Step>
+  <Step lines="13-14">WordPress's `nocache_headers` tells the browser not to keep a copy. `Content-Type` says the answer is HTML.</Step>
+  <Step lines="15-16">The start of the page: its title "Run of show: " and the Expo's title, a `noindex` tag so search engines skip it, and its styles. The `@media print` part hides the Print button on paper and keeps each row on one page.</Step>
+  <Step lines="17-18">The Expo's title, then its date, hours ([`cic_expo_hours`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_hours)) and venue. A Print button runs the browser's own `window.print()`. When there is a Review Event, a link goes to its own run-of-show ([`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url) with `print`).</Step>
+  <Step lines="19-22">No timed entries: a sentence saying so, and the page ends.</Step>
+  <Step lines="23-26">How many columns (lanes) each Space has.</Step>
+  <Step lines="27-31">The header row: Time, then each Space's name, with its capacity in brackets when it has one, spread over its lanes with `colspan`. Space 0 reads "No Space".</Step>
+  <Step lines="32-34">`$covered` remembers the cells a tall box already fills. Each row starts with its time, like "10:00 am".</Step>
+  <Step lines="35-38">For each column, a cell a box above already covers is skipped.</Step>
+  <Step lines="39-43">No entry starts here: an empty cell.</Step>
+  <Step lines="44-46">An entry starts here: the rows below it in this lane are marked covered.</Step>
+  <Step lines="47-49">The box: a cell that spans the entry's rows with `rowspan`, with the entry's ID and Space name in `data-` <Term k="attribute">attributes</Term> for the tests.</Step>
+  <Step lines="50-54">Inside it: the title (or its kind's label when it has none), its times, and its presenters when it has any.</Step>
+  <Step lines="55-56">Its audience ([`cic_expo_audience_label`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_audience_label)), and "Fixed" in bold for a [Fixed Entry](/domain-words/#fixed-entry).</Step>
+  <Step lines="57-60">The end of each row, of the table and of the page.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would print a different sheet. The page reads everything fresh each time, so a change to the Schedule shows at the next print. The end-to-end test "the run of show lists the entries under their Spaces" checks the header (Time, "Room 101 (30)", No Space), that two overlapping entries give Room 101 two lanes, that an hour spans 4 rows, that a day from 10:00 to 16:00 has 24 rows, and that the career fair says Fixed.
+
+**Related.** Uses `cic_expo_get`, `cic_ev_tz`, [`cic_expo_timed`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_timed), [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces), `cic_expo_schedule_presenters`, `cic_expo_runofshow_grid`, `cic_expo_review`, `cic_expo_hours`, `cic_rev_admin_url`, [`cic_expo_entry_kind_label`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_entry_kind_label) and `cic_expo_audience_label`. Called by the anonymous function at `admin_post_cic_expo_runofshow`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_csv" hash="fcffde6e1c">
+<Summary>Sends the Expo Schedule as a CSV file: one row for each entry, with its start, end, Space, title, kind, audience, whether it is fixed, and its presenters.</Summary>
+
+**When it runs.** When staff press Download schedule CSV: the anonymous function at `admin_post_cic_expo_schedule_csv` (see [What runs at the hooks](#what-runs-at-the-hooks)) calls it after its checks.
+
+**What goes in / what comes out.** The Expo's ID. It hands back nothing. It sends headers that make the browser save a file named like `illinois-design-expo-schedule-2027-04-16.csv`, then the file itself.
+
+<Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_csv">
+  <Step lines="1-5">The name and the Expo's ID. No Expo found ends it.</Step>
+  <Step lines="6-9">Chicago's time zone, every entry (with or without a time), the Spaces, and each entry's presenters.</Step>
+  <Step lines="10-12">Headers: no copy kept, the type `text/csv`, and `Content-Disposition: attachment` with the file's name, which holds the Expo's date.</Step>
+  <Step lines="13-15">`php://output` is what PHP is sending to the browser, opened like a file. The first three <Term k="encoding">bytes</Term> are a mark that tells a spreadsheet the text is UTF-8. Then `fputcsv` writes the header row.</Step>
+  <Step lines="16-33">One row per entry: start and end as `2027-04-16 13:00` (empty when there is no time), the Space's name, the title, the kind's and audience's labels, Yes or No for fixed, and the presenters joined by semicolons. Every cell passes through `cic_csv_safe` in `careers-industry-core/inc/helpers.php`, which puts a `'` in front of a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, so a spreadsheet won't run it as a formula. Plain numbers pass through unchanged.</Step>
+  <Step lines="34-35">The output is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's downloads would change. A cell that skipped `cic_csv_safe` could carry a formula someone typed as a title into staff's spreadsheet. The end-to-end test "the CSV holds a row for each entry" checks the mark at the start, the header row `Start,End,Space,Title,Kind,Audience,Fixed,Presenters`, one row per entry, and the rows for "Workshop A" and "Career fair".
+
+**Related.** Uses `cic_expo_get`, `cic_ev_tz`, [`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries), [`cic_expo_spaces`](/codebase/careers-industry-core/inc/expo/schedule/spaces/#fn-cic_expo_spaces), [`cic_expo_schedule_presenters`](/codebase/careers-industry-core/inc/expo/schedule/clashes/#fn-cic_expo_schedule_presenters), `cic_csv_safe`, [`cic_expo_entry_kind_label`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_entry_kind_label) and [`cic_expo_audience_label`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_audience_label). Called by the anonymous function at `admin_post_cic_expo_schedule_csv`.
+</Function>

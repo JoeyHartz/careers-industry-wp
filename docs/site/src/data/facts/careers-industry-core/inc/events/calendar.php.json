@@ -1,0 +1,312 @@
+{
+ "cic_event_cal_plain": {
+  "calls": [
+   "cic_event_cal_utf8"
+  ]
+ },
+ "cic_event_cal_utf8": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_cal_stamp": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_cal_entry": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "the `parse_request` hook that answers the Site calendar (in `calendar.php`)"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_cal_utf8",
+   "cic_event_cal_plain",
+   "careers-industry-core/inc/advising.php#cic_ics_escape"
+  ],
+  "assumes": [
+   "`$e['tz']` is a `DateTimeZone`; without it the days are Chicago's."
+  ]
+ },
+ "cic_event_cal_text": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "the `parse_request` hook that answers the Site calendar (in `calendar.php`)"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_cal_plain",
+   "careers-industry-core/inc/advising.php#cic_ics_escape",
+   "careers-industry-core/inc/advising.php#cic_ics_fold"
+  ],
+  "assumes": [
+   "Each entry's lines are already escaped (`cic_event_cal_entry`)."
+  ]
+ },
+ "cic_event_cal_window": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_cal_expo_shown": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ],
+  "calls": [
+   "cic_event_cal_window"
+  ]
+ },
+ "cic_event_cal_path_ok": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "the `parse_request` hook that answers the Site calendar (in `calendar.php`)"
+   }
+  ]
+ },
+ "cic_event_cal_filename": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`)"
+   }
+  ]
+ },
+ "cic_event_cal_url": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "permalink_structure"
+   }
+  ]
+ },
+ "cic_event_cal_host": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "home",
+    "note": "through `home_url()`"
+   }
+  ]
+ },
+ "cic_event_cal_name": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "the `parse_request` hook that answers the Site calendar (in `calendar.php`)"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_cal_plain"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "blogname",
+    "note": "through `get_bloginfo( 'name' )`"
+   }
+  ]
+ },
+ "cic_event_cal_input": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_cal_stamp",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "cic_event_cal_host",
+   "careers-industry-core/inc/events/routes.php#cic_event_url"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_touched"
+   }
+  ],
+  "assumes": [
+   "`$facts` are the Event's, from `cic_event_facts`."
+  ]
+ },
+ "cic_event_cal_events": {
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "cic_event_cal_window",
+   "cic_event_cal_input"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_ev_cal"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "Published, no password, ended or cancelled within 30 days, ordered by `cic_ev_start`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_ev_cal",
+    "note": "for an hour; `cic_ev_site_bust` clears it"
+   }
+  ]
+ },
+ "cic_event_cal_expo_uids": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_cal_expo": {
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_current",
+   "cic_event_cal_expo_shown",
+   "cic_event_cal_expo_uids",
+   "cic_event_cal_host",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_page_url",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "cic_event_cal_window",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the current Expo's Review Event, through `cic_expo_review`"
+   },
+   {
+    "kind": "other",
+    "name": "the current Expo",
+    "note": "through `cic_expo_current`, read each time, never cached here"
+   }
+  ]
+ },
+ "cic_event_cal_entries": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "the `parse_request` hook that answers the Site calendar (in `calendar.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_cal_events",
+   "cic_event_cal_expo",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ]
+ },
+ "cic_event_cal_send": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "parse_request",
+    "note": "the `parse_request` hook that answers the Site calendar (in `calendar.php`)"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `template_redirect` hook (priority 2) that answers `?ics=1` on an Event's page (in `calendar.php`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "status 200",
+    "note": "`status_header( 200 )`"
+   },
+   {
+    "kind": "header",
+    "name": "Content-Type: text/calendar; charset=utf-8"
+   },
+   {
+    "kind": "header",
+    "name": "Cache-Control: public, max-age=900"
+   },
+   {
+    "kind": "header",
+    "name": "X-Robots-Tag: noindex"
+   },
+   {
+    "kind": "header",
+    "name": "X-Content-Type-Options: nosniff"
+   },
+   {
+    "kind": "header",
+    "name": "Content-Disposition: attachment",
+    "note": "only with `$file`"
+   },
+   {
+    "kind": "header",
+    "name": "Content-Length",
+    "note": "the body's length in bytes"
+   },
+   {
+    "kind": "output",
+    "name": "the calendar text",
+    "note": "then `exit`"
+   }
+  ],
+  "assumes": [
+   "`$file` holds only letters, digits, hyphens and `.ics` (`cic_event_cal_filename`): it goes into the header unescaped."
+  ]
+ }
+}

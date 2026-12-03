@@ -1,0 +1,38 @@
+{
+ "evSubscribe": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the events.season section",
+    "note": "each time `site.js` draws it, in its full and its `core` (feature) version"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/36-series-and-site-calendar.spec.js",
+    "note": "checks both links, the copy and its message"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.T",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.calendar",
+    "note": "through `A.CI`; set by `ci_front_data` from `cic_event_cal_url()`, on the pages that list Events"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "p.ev-sub",
+    "note": "returned HTML: a `webcal://` Subscribe link, an `a.ev-sub-copy` link to the address itself and an empty `role=\"status\"` span; `''` when the address does not start `http://` or `https://`"
+   }
+  ],
+  "assumes": [
+   "The copy itself is done by this file's document `click` listener on `a.ev-sub-copy`, which writes the link's `href` to the clipboard and fills `.ev-sub-said`; this function only writes the markup.",
+   "The two labels come from `T` and go in as they are (changed wording has only `<` and `>` escaped); only the address goes through `esc`."
+  ]
+ }
+}

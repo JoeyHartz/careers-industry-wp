@@ -1,13 +1,19 @@
 ---
 // Shows src/generated/coverage.json, written by `npm run coverage`, as a table by top-level folder.
 import coverage from '../generated/coverage.json';
-const { folders, percent, total, strict } = coverage;
+const { folders, percent, total, strict, facts } = coverage;
 ---
 
 <p>
   <strong>{percent}%</strong> of {total} files and functions have an entry.
   The check is currently {strict ? 'strict: problems stop the build.' : 'in warning mode: problems are shown but do not stop the build.'}
 </p>
+{facts && (
+  <p>
+    Facts and code notes (warnings only): {facts.noFacts} documented {facts.noFacts === 1 ? 'function has' : 'functions have'} no facts yet,
+    {facts.staleNotes} stale {facts.staleNotes === 1 ? 'note' : 'notes'}, {facts.orphanNotes + facts.orphanFacts} orphaned.
+  </p>
+)}
 <div class="cov-wrap">
   <table>
     <thead>

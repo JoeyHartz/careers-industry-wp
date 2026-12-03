@@ -1,0 +1,124 @@
+---
+title: "notify.php: staff alerts and the day before"
+description: The fourth part of notify.php. The alert staff get when a Reviewer cancels or withdraws, and the emails that go out the day before a Review Event, a reminder to each student and a schedule to each Reviewer, sent once each however often the code runs.
+source: careers-industry-core/inc/reviews/notify.php
+sidebar:
+  label: Staff alerts and the day before
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Two kinds of <Term k="email">email</Term> in this part of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) don't go to the people in a [Review Session](/domain-words/#review-session) at the moment something happens.
+
+The first is the **staff alert**. When a [Reviewer](/domain-words/#reviewer) cancels a review or withdraws from a [Review Event](/domain-words/#review-event), staff get an email saying what happened, with a link to the Review Event's screen.
+
+The second is **the day before**. Each student with a booked review gets a reminder. Each Reviewer gets their schedule: every student they are meeting, with the time, the place, the student's note and a link to their portfolio. Nobody presses a button for these. <Term k="cron">Cron</Term> runs the <Term k="code">code</Term> every hour and again each morning, and the code decides what is due.
+
+Running often is safe only if each email goes out once. The code makes sure of that by claiming each email in the <Term k="database">database</Term> before sending it: it flips a 0 to a 1 in the row, and only the run that did the flipping sends.
+
+## Where it fits
+
+- [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) in `change.php` calls [`cic_rev_staff_alert`](#fn-cic_rev_staff_alert) after a [Session Change](/domain-words/#session-change) whose plan has an alert.
+- The <Term k="plugin">plugin</Term>'s hourly <Term k="action">action</Term> `cic_rev_hourly` and its daily one `cic_acct_daily` both run [`cic_rev_remind`](#fn-cic_rev_remind).
+- [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) in `lifecycle.php` says when the reminder and the schedule are due.
+- The columns `reminded` (on each Review Session) and `scheduled` (on each Reviewer) remember what has been sent. [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) sets them out.
+
+## Before reading this
+
+Read [What the emails say](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/) first, for [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx) and the rule about hiding students. The <Term k="sql">SQL</Term> in [`cic_rev_remind_run`](#fn-cic_rev_remind_run) is explained in words in each step.
+
+## How far ahead
+
+Between the alert and the reminders sits one <Term k="constant">constant</Term>, `CIC_REV_REMIND_AHEAD`: 36 hours, written as `36 * HOUR_IN_SECONDS`. The reminders look only at reviews and Review Events that start within that many hours from now.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_staff_alert" hash="22789cb334">
+<Summary>Puts the staff alert for a Review Event in the email waiting list: what happened, and a link to the Review Event in the staff screens.</Summary>
+
+**When it runs.** After a Session Change, [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) in `change.php` calls it when the change's plan has an alert. Two kinds of change write one: a Reviewer cancelling one review ("Rae Viewer cancelled their review with Ada Student at Thu, Dec 3 · 5:20 pm. The student was emailed a link to book another time."), and a Reviewer leaving a Review Event that hasn't ended, by withdrawing or by having their data erased.
+
+**What goes in / what comes out.** The Review Event's row and the sentence saying what happened. It hands back nothing (`: void`). It puts one email in the waiting list.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_staff_alert">
+  <Step lines="1">The two <Term k="argument">arguments</Term>, and `: void`: it hands nothing back.</Step>
+  <Step lines="2-4">If the emails part of the plugin isn't loaded, there is nothing to send with, so it stops.</Step>
+  <Step lines="5-14">`cic_email_queue` adds the `rev_staff_alert` email to the waiting list. It goes to the address `cic_notify_to( 'reviews' )` gives: the one staff set for Portfolio reviews under Settings › Email › Who gets notified. When none is set, it falls back to Advising's "Send requests to" address, or the site's admin address. The gaps are the sentence, a link to the Review Event's screen from `cic_admin_url` (the Portfolio reviews tab of the staff screens, with `ev` set to its ID), and the title. `+` adds the Review Event's name, time and place from [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail).</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change in the next alert. The email is queued, so it arrives a few minutes after the cancellation, when cron next sends the waiting list.
+
+**Related.** Uses `cic_email_queue` and `cic_notify_to` in `emails.php`, `cic_admin_url` in `admin-menu.php`, and [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail). Called by [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) in `change.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_remind" hash="d7c8eaaeeb">
+<Summary>Runs the day-before emails, but only if no other run is already doing so.</Summary>
+
+**When it runs.** Every hour, at the plugin's action `cic_rev_hourly`, which `events.php` schedules with cron. It also runs each morning at 7 am Chicago time, from the plugin's daily action `cic_acct_daily` in `careers-industry-core/inc/accounts/core.php`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_remind">
+  <Step lines="1-5">It asks for the <Term k="lock">lock</Term> named `rev_daily` with `cic_lock`. The `0` means "don't wait": if another run holds it, this run stops at once. The comment above the line gives the reason: an overlapping run would send each Reviewer a partial schedule.</Step>
+  <Step lines="6-11">With the lock held, it calls [`cic_rev_remind_run`](#fn-cic_rev_remind_run). `try … finally` makes sure `cic_unlock` lets the lock go afterward, even if the work fails partway.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the lock, the hourly and the morning runs could overlap. The claims in [`cic_rev_remind_run`](#fn-cic_rev_remind_run) would still send each reminder and each schedule only once. The lock is the code's extra guard against the partial schedules its comment warns about. The end-to-end test `22-portfolio-reviews` starts two hourly runs at once and checks that each person gets one email.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`. Calls [`cic_rev_remind_run`](#fn-cic_rev_remind_run). Run at `cic_rev_hourly` and from `cic_acct_daily`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_remind_run" hash="77e9c6b0e8">
+<Summary>Sends what is due the day before: a reminder for each booked review starting soon, and a schedule to each Reviewer whose Review Event's booking has closed. Each goes out once.</Summary>
+
+**When it runs.** Only from [`cic_rev_remind`](#fn-cic_rev_remind), while it holds its lock.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It marks rows in the Review Sessions and Reviewers <Term k="table">tables</Term> and puts emails in the waiting list.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_remind_run">
+  <Step lines="1-5">`global $wpdb` lets the <Term k="function">function</Term> use <Term k="wordpress">WordPress</Term>'s connection to the database. If staff have turned off the "Event reminders" box in the Accounts settings ("Email people the day before an event they signed up for"), it stops: that one setting covers these emails too.</Step>
+  <Step lines="6-9">The time now, and the names of the three tables from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables).</Step>
+  <Step lines="10-11">A <Term k="query">query</Term> for the reviews to remind: booked, not reminded yet, at a Review Event that isn't cancelled, starting after now and within 36 hours, soonest first. `JOIN` puts each session next to its Review Event, so the query can check both at once. `$wpdb->prepare` puts the two times into the SQL safely. The answer is a list of session IDs.</Step>
+  <Step lines="12-20">For each one, it reads the session and its Review Event. Then it asks [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) whether the reminder is due: once booking has closed, or once the Review Event is a day away, whichever comes first. Before that, the student could still change their booking, so the reminder waits for a later run.</Step>
+  <Step lines="21-25">The claim. An `UPDATE` sets `reminded` to 1, but only where it is still 0. The database says how many rows it changed. If it isn't 1, another run got there first, or did earlier, so this run sends nothing.</Step>
+  <Step lines="26-41">It gathers the session's facts with [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx). If the student has a real address, it queues `rev_reminder_student` with their first name, the Reviewer, the time, the place, the title and the Review Event's page. A session claimed but not sendable stays claimed: nobody is reminded later by mistake.</Step>
+  <Step lines="42-44">Now the Reviewers. A second query finds the Review Events that aren't cancelled, haven't ended, and start within 36 hours.</Step>
+  <Step lines="45-49">For each, the schedule is due only once booking has closed, so the list of students is final. `cic_rev_timing` says so with `schedule`.</Step>
+  <Step lines="50-51">The Reviewers of that Review Event who haven't had their schedule yet (`scheduled = 0`) and have at least one booked review. `EXISTS ( SELECT 1 … )` asks "is there at least one such session?".</Step>
+  <Step lines="52-57">For each Reviewer, the same kind of claim: `scheduled` from 0 to 1. Only the run that changed the row goes on.</Step>
+  <Step lines="58-66">It reads the Reviewer's booked sessions, soonest first, and gathers each one's facts into `$list`, skipping any that can't be gathered.</Step>
+  <Step lines="67-70">With no sessions left, or no address for the Reviewer, it moves on. Otherwise `$rv` is the Reviewer, from the first context.</Step>
+  <Step lines="71-82">It queues `rev_schedule_reviewer`: the Reviewer's first name, their own link to the Review Event from [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link), and the schedule from [`cic_rev_schedule_html`](#fn-cic_rev_schedule_html) as a block. A Reviewer who may not see students yet gets the hidden version, decided by [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students). `+` adds the Review Event's name, time and place.</Step>
+</Walkthrough>
+
+**If you changed this.** Students and Reviewers would get their day-before emails at a different time, or not at all. The claims are saved in the database, so a change to which reviews count doesn't resend anything already sent: a review stays reminded. One exception lives in `change.php`: when a review moves to another day, it sets `reminded` back to 0, so the new day gets its own reminder. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews` runs the hourly cron twice at the same moment and checks the Reviewer gets their schedule once, and no more on later runs. `dev/checks.php` checks that the schedule uses the hidden version for a hidden Reviewer.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first), [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students), [`cic_rev_schedule_html`](#fn-cic_rev_schedule_html), [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link), [`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail), [`cic_rev_session`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session) in `sessions.php`, [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) and [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url) in `events.php`, and `cic_acct_opts` in `accounts/core.php`. Called by [`cic_rev_remind`](#fn-cic_rev_remind).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_schedule_html" hash="fa0d5e6a9a">
+<Summary>Writes one Reviewer's day as a table for an email: the time, the student, where, the student's note and a link to their portfolio. For a Reviewer who may not see the students yet, only the times and where, and their own link.</Summary>
+
+**When it runs.** When [`cic_rev_remind_run`](#fn-cic_rev_remind_run) builds a Reviewer's schedule email.
+
+**What goes in / what comes out.** A list of contexts from [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), one per review, and `$hide` (false when left out). It hands back the table as <Term k="html">HTML</Term>, in a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_schedule_html">
+  <Step lines="1-2">The start of the table. Many email apps ignore styles kept apart from the HTML, so each part carries its own `style`. `role="presentation"` tells a <Term k="screen-reader">screen reader</Term> the table is only for layout.</Step>
+  <Step lines="3-6">For a hidden Reviewer, one row per review: the time in bold, like `5:20 pm`, written by `wp_date` in Chicago's time from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), and where. No name, no note.</Step>
+  <Step lines="7-9">Then the table ends, and a paragraph follows with the `CIC_REV_HIDDEN_TOLD` sentence and an Open your link link to their own page, when there is one.</Step>
+  <Step lines="10-14">For everyone else, one row per review: the time, then the student's name in bold, where, the note with its line breaks kept by `nl2br`, and an Open the portfolio link from [`cic_rev_mail_portfolio`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_portfolio). `esc_html` and `esc_url` <Term k="escape">escape</Term> everything the student typed.</Step>
+  <Step lines="15-16">The table ends, and the function hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would see the new layout in their next schedule. Showing the student's name above the `if ( $hide )` check would break the promise to students about Reviewers who haven't agreed to the terms. `dev/checks.php` reads this function's code and checks that the hidden branch comes before any student's name and uses `CIC_REV_HIDDEN_TOLD`.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link) and [`cic_rev_mail_portfolio`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_portfolio). Called by [`cic_rev_remind_run`](#fn-cic_rev_remind_run).
+</Function>

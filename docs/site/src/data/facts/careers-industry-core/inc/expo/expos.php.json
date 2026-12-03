@@ -1,0 +1,652 @@
+{
+ "cic_expo_row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `$r` is a row of `wp_cic_expo_expos` as `$wpdb` gives it (every column text); `id`, `start_ts` and `end_ts` become whole numbers and `settings` a decoded list, empty when the JSON is missing or bad."
+  ]
+ },
+ "cic_expo_memo_reset": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']",
+    "note": "emptied: the Expos `cic_expo_get` and `cic_expo_current` remembered"
+   }
+  ],
+  "assumes": [
+   "`cic_expo_locked` calls it once it holds the Expo's lock, so what is decided under the lock is read from the table."
+  ]
+ },
+ "cic_expo_front_bust": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_transient_cic_ev_site",
+    "note": "the Events' cached data was cleared, as when the Expo's Review Event changes"
+   },
+   {
+    "kind": "hook",
+    "name": "delete_transient_cic_site_data",
+    "note": "the organizations' cached site data was cleared"
+   },
+   {
+    "kind": "hook",
+    "name": "save_post_ci_org",
+    "note": "an organization was saved"
+   },
+   {
+    "kind": "hook",
+    "name": "set_user_role",
+    "note": "an account changed kind"
+   },
+   {
+    "kind": "hook",
+    "name": "deleted_user"
+   },
+   {
+    "kind": "hook",
+    "name": "added_user_meta",
+    "note": "through an anonymous function, only when the key is `cic_org`"
+   },
+   {
+    "kind": "hook",
+    "name": "updated_user_meta",
+    "note": "through an anonymous function, only when the key is `cic_org`"
+   },
+   {
+    "kind": "hook",
+    "name": "deleted_user_meta",
+    "note": "through an anonymous function, only when the key is `cic_org`"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its `query` filter, after a helper route writes to an Expo table or `cic_rev_events`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_memo_reset"
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted"
+   },
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']",
+    "note": "emptied, through `cic_expo_memo_reset`"
+   }
+  ],
+  "assumes": [
+   "Every function that writes what the public data shows calls it; `dev/checks.php` lists them. The hooks pass arguments it ignores."
+  ]
+ },
+ "cic_expo_get": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_csv",
+    "note": "from the CSV download's anonymous function in admin.php"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_attend_csv",
+    "note": "from the anonymous function in admin.php"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_survey_csv",
+    "note": "from the anonymous function in survey.php"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_runofshow",
+    "note": "from the anonymous function in schedule.php"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_schedule_csv",
+    "note": "from the anonymous function in schedule.php"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_report_csv",
+    "note": "from the anonymous function in day.php"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_row"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']['get']",
+    "note": "what this request already read, `null` included"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the one row by `id`, when not remembered"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']['get']",
+    "note": "the answer, under its ID"
+   }
+  ],
+  "assumes": [
+   "What it remembers is forgotten by `cic_expo_memo_reset`: after every write through `cic_expo_front_bust`, and when the Expo's lock is taken."
+  ]
+ },
+ "cic_expo_all": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "every row, by `start_ts` then `id`"
+   }
+  ],
+  "assumes": [
+   "Not remembered: each call reads the table."
+  ]
+ },
+ "cic_expo_current": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/attendees",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/attend",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "DELETE /ci/v1/expo/attend",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/logo",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/pitches",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/choose",
+    "note": "from the route callback, for both POST and DELETE"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/survey/ratings",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_all",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pick_current"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']['current']",
+    "note": "the Expo this request already picked, `null` included"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "every row, through `cic_expo_all`, when not remembered"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']['current']"
+   }
+  ],
+  "assumes": [
+   "The time now is `time()`, read once when the Expo is picked."
+  ]
+ },
+ "cic_expo_close_ts": {
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_reg_close_default",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "`settings.reg_close` is a timestamp staff set; 0 or missing means the default, 23:59 Chicago 21 days before the Expo starts. A new Expo stores the default when `cic_expo_save` makes it."
+  ]
+ },
+ "cic_expo_save": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_get",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_in_use",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_reg_close_default",
+   "cic_expo_front_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo as it is, through `cic_expo_get`"
+   },
+   {
+    "kind": "request",
+    "name": "$in",
+    "note": "title, start_ts, end_ts, venue, address, intro, status and settings, from the caller"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers, wp_cic_rev_sessions",
+    "note": "whether its Review Event is in use, through `cic_expo_review_in_use`, when a Published Expo is set back to `draft`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the row updated, or a new row inserted with `created`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after a write, through `cic_expo_front_bust`"
+   },
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']",
+    "note": "emptied after a write, through `cic_expo_front_bust`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_expo_none 404, cic_expo_invalid 400 with fields, or cic_expo_db 500",
+    "note": "or the Expo's ID"
+   }
+  ],
+  "assumes": [
+   "It takes no lock. Callers that change an existing Expo hold the Expo's lock and read it there, so settings merged here are fresh; a new Expo has no lock to take.",
+   "Settings are merged over the stored ones; `settings.seq` is never taken from `$in`, and goes up by one when the start or end changes.",
+   "A Published Expo can't go back to `draft` while its Review Event is in use (`cic_expo_review_in_use`, when that function is loaded)."
+  ]
+ },
+ "cic_expo_pkg_row": {
+  "assumes": [
+   "PURE. `id`, `expo_id`, `price`, `tables`, `qty`, `sort` and `active` become whole numbers; each must be in the row."
+  ]
+ },
+ "cic_expo_packages": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_pkg_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the Expo's packages, active only when asked, by `sort` then `id`"
+   }
+  ]
+ },
+ "cic_expo_package_get": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_pkg_row"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "one row by `id`"
+   }
+  ]
+ },
+ "cic_expo_package_save": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_package_get",
+   "cic_expo_get",
+   "cic_expo_front_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the package as it is"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "that the Expo exists, through `cic_expo_get`"
+   },
+   {
+    "kind": "request",
+    "name": "$in",
+    "note": "name, price, benefits, tables, qty, sort and active, from the caller; missing ones keep the stored values"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the row updated, or a new row inserted"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after a write, through `cic_expo_front_bust`"
+   },
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_expo_memo']",
+    "note": "emptied after a write, through `cic_expo_front_bust`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_expo_none 404, cic_expo_invalid 400 with fields, or cic_expo_db 500",
+    "note": "or the package's ID"
+   }
+  ],
+  "assumes": [
+   "It takes no lock. A package is active unless `active` was sent and empty; `qty` 0 means no limit.",
+   "Whole numbers must be whole: `\"2.5\"` is an error, not 2."
+  ]
+ },
+ "cic_expo_package_delete": {
+  "calls": [
+   "cic_expo_package_get",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_front_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the package"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "how many of its Expo's registrations use it, in any status"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the row deleted, under the Expo's lock"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after a delete"
+   }
+  ],
+  "assumes": [
+   "`false` covers not found, in use, and a delete that removed nothing; `cic_expo_busy` comes back as a WP_Error.",
+   "Its comment says a package in use \"is deactivated instead\"; the function deactivates nothing. `cic_expo_do_package_delete` tells staff to untick Active."
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "true, false, or WP_Error cic_expo_busy",
+    "note": "`false` when not found, in use, or nothing was deleted"
+   }
+  ]
+ },
+ "cic_expo_copy_packages": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test site's helper routes"
+   }
+  ],
+  "calls": [
+   "cic_expo_packages",
+   "cic_expo_package_save"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "every package of `$from`, inactive ones too"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "that the new Expo exists, through `cic_expo_package_save`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "a new row for each, through `cic_expo_package_save`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted after each save, through `cic_expo_package_save`"
+   }
+  ],
+  "assumes": [
+   "A package that fails to save is skipped; the count says how many were copied."
+  ]
+ },
+ "cic_expo_taken": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_counts_toward_limit"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "a count for each package and status of the Expo"
+   }
+  ],
+  "assumes": [
+   "Callers that give a place (`registrations.php`) call it under the Expo's lock."
+  ]
+ },
+ "cic_expo_front": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo",
+    "note": "from the route callback; `null` answers 404 cic_expo_none"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/inc/sections.php",
+    "note": "an anonymous function that gives the block editor the real Expo"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_all",
+   "cic_expo_front_build",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pick_current",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_front_ttl"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "`['front' => …]`, so a stored `null` is a hit"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "every row, through `cic_expo_all`, when the cache is empty"
+   },
+   {
+    "kind": "other",
+    "name": "what `cic_expo_front_build` reads",
+    "note": "packages, registrations, the Review Event, organizations and the Program, when the cache is empty"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "for `cic_expo_front_ttl` seconds: at most 10 minutes, never past an Expo's end"
+   }
+  ],
+  "assumes": [
+   "Only for showing: what decides a registration or a Workshop Place reads the tables under the Expo's lock.",
+   "The time now is `time()`."
+  ]
+ },
+ "cic_expo_front_build": {
+  "calls": [
+   "cic_expo_taken",
+   "cic_expo_packages",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_pkg_left",
+   "cic_expo_close_ts",
+   "careers-industry-core/inc/expo/attendees.php#cic_expo_signup_close_ts",
+   "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_close_ts",
+   "careers-industry-core/inc/expo/review.php#cic_expo_review_front",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_exhibitors",
+   "careers-industry-core/inc/expo/program.php#cic_expo_program_front"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_packages",
+    "note": "the active packages"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "places taken, through `cic_expo_taken`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the Expo's Review Event, through `cic_expo_review_front`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the Exhibitors' names and logos, through `cic_expo_exhibitors` (not for an Expo that is over)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items, wp_cic_expo_people, wp_cic_expo_reps, wp_cic_expo_choices",
+    "note": "the published Program and its shown people, through `cic_expo_program_front`"
+   }
+  ],
+  "assumes": [
+   "No table labels, Representatives, Expo Attendees, times, Spaces or emails: of people, only the Program's shown presenters and Panelists by name and organization, and the Exhibitors.",
+   "An Expo not Published, or past its end, lists no Exhibitors."
+  ]
+ }
+}

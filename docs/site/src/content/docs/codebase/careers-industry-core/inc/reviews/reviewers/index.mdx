@@ -1,0 +1,79 @@
+---
+title: reviewers.php
+description: Reviewers. The Expertise Areas, signing up to review portfolios at a Review Event with or without an account, choosing times, staff's decisions, and what each person is shown.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: About this file
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Reviewer](/domain-words/#reviewer) is someone who volunteers to look at students' portfolios at one [Review Event](/domain-words/#review-event). This <Term k="file">file</Term> of the <Term k="plugin">plugin</Term> holds everything about them. It cleans and saves what a person types into the sign-up <Term k="form">form</Term>, with an account or without one. It works out who a Reviewer is when they come back, keeps their [Availability](/domain-words/#availability), and carries out staff's decision to approve or decline them. It also builds what each person sees of the Reviewers on a Review Event's page.
+
+A person with an approved faculty, employer, community or alumni account is approved the moment they sign up, unless staff have chosen to approve everyone by hand. Anyone else waits for staff.
+
+The file is long, close to 950 lines, so this site explains it on eight pages, one for each part of the file. This page covers the file as a whole.
+
+## The parts of the file
+
+Each part is a run of <Term k="function">functions</Term> about one thing, in the order they appear in the file.
+
+| Part | What it does |
+|---|---|
+| [The sign-up form](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/) | The list of [Expertise Areas](/domain-words/#expertise-area), and the cleaning of what a person types into the sign-up form. |
+| [Who a Reviewer is](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/) | How the plugin knows it is the same Reviewer: by account, by <Term k="email">email</Term>, or by the <Term k="token">token</Term> in their private link. |
+| [Signing up](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/) | Saving a new sign-up, choosing a [Reviewer Room](/domain-words/#reviewer-room), and reading Reviewers back. |
+| [Times and cards](/codebase/careers-industry-core/inc/reviews/reviewers/times/) | Which [Slots](/domain-words/#slot) a Reviewer offers, which are booked, and the card a student sees. |
+| [A Reviewer's own sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/) | What a Reviewer sees of their own sign-up, their link to it, and who may change it. |
+| [Changing a sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/changes/) | Staff's decision, withdrawing, saving times and changing the profile. |
+| [Other dates](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/) | The other dates of a [Series](/domain-words/#series), and copying a sign-up to them. |
+| [What people see](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/) | A person's list of sign-ups on their account page, and what a signed-in visitor gets on a Review Event's page. |
+
+## Where it fits
+
+Choose Next to follow one Reviewer from the form to their first booking.
+
+<Flow title="A Reviewer signs up and offers times">
+  <Stage label="Form" who="browser">The visitor fills in the Reviewer form on a Review Event's page. The <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, in `careers-industry/assets/js/sections/review-event.js`, sends it to the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/reviews/<id>/reviewers`.</Stage>
+  <Stage label="Check" who="plugin">The code this file adds for that address checks the Review Event is open and the sign-up period hasn't closed, then cleans the form with [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean).</Stage>
+  <Stage label="Save" who="database">[`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) writes a row to the Reviewers <Term k="table">table</Term>, approved or pending. A person without an account is always pending, and gets an email saying staff will look at it.</Stage>
+  <Stage label="Decide" who="plugin">If the sign-up is pending, staff approve or decline it in the <Term k="dashboard">dashboard</Term>, through [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status), which emails the Reviewer. The approval email holds their link to choose times, with a token in it for someone without an account.</Stage>
+  <Stage label="Times" who="plugin">The Reviewer ticks the times they can do, and [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) saves them. Students waiting for a time are told.</Stage>
+  <Stage label="Book" who="browser">A student on the page sees the Reviewer's card, built by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data), and books one of the open times.</Stage>
+</Flow>
+
+The file leans on its neighbors in `careers-industry-core/inc/reviews/`:
+
+- `schema.php` names the tables ([`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables)) and sets out their columns.
+- `events.php` reads a Review Event (`cic_rev_event`) and gives its address and [Event Format](/domain-words/#event-format).
+- `lifecycle.php` says when sign-up and booking are open (`cic_rev_timing`).
+- `sessions.php` works out a Review Event's Slots and books [Review Sessions](/domain-words/#review-session).
+- `change.php` holds each Review Event's <Term k="lock">lock</Term> (`cic_rev_with_event`) and carries out every [Session Change](/domain-words/#session-change) (`cic_rev_change`).
+- `rest.php` and `admin.php` call this file from the REST API addresses and the staff screens.
+
+For an [Event](/domain-words/#event)'s Review Event, it also asks [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) and [`series.php`](/codebase/careers-industry-core/inc/events/series/) in the events <Term k="folder">folder</Term> about the Event and its Series.
+
+## Before reading this
+
+Read [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) first: it shows the columns of the Reviewers table, which almost every function here reads. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it. It sets one <Term k="constant">constant</Term>, `CIC_REV_DUPE`: the sentence a person sees when the email address they typed has already signed up for this Review Event. [Signing up](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/) explains why it is one sentence for every case.
+
+The rest of the code outside the functions joins WordPress at the <Term k="action">action</Term> `rest_api_init` with an <Term k="anonymous-function">anonymous function</Term>. It adds one REST API address: a POST to `/wp-json/ci/v1/reviews/<id>/reviewers`, where `<id>` is the Review Event's 32-character ID. That is the Reviewer sign-up form's address. Anyone may send to it, with or without an account, so the code itself does the guarding, in this order:
+
+- **The Review Event must exist and be open to the public.** A missing one, a cancelled one, or one whose Event isn't open to the public ([Published](/domain-words/#published), not [Cancelled](/domain-words/#cancelled), with no password) gets "No such review event." `cic_rev_is_listed` and `cic_rev_is_cancelled` decide. The address must use the ID, not the Review Event's <Term k="slug">slug</Term>.
+- **Three checks for someone not signed in.** The form has a hidden field, `website`, that a person never sees. A program that fills in every field fills it in too, and gets an answer that looks like success while nothing is saved. Then `cic_rate_ok` allows 5 sign-ups an hour from one connection. Then, once staff have set its keys, the "not a robot" check `cic_turnstile_check` runs, as on the advising and inquiry forms.
+- **Sign-up must still be open.** `cic_rev_timing` keeps it open only while the Review Event is active (not waiting for a move to be applied), and closes it some hours before the Review Event starts (24 unless staff change it). After that, the answer is "Reviewer sign-up has closed for this event."
+- **A signed-in person signs up as themselves.** Their account's email address replaces whatever was typed, and an empty name becomes the account's display name.
+- **The form is cleaned** by [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean). Anything wrong comes back as "Check the highlighted fields." with a message for each field.
+- **The sign-up is saved** by [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup).
+- **Someone without an account is emailed** the `rev_reviewer_received` email: thanks, and staff will look at the sign-up. Their private link comes later, with the approval email. `cic_send_cap` allows 3 a day to one address and 100 a day across the site, so nobody can use the form to fill a stranger's inbox.
+
+The answer is `201` (created), with the sign-up's status. A signed-in person also gets their sign-up as [`cic_rev_mine`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine) shows it, so the page can show their times grid at once.

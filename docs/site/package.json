@@ -15,7 +15,9 @@
     "preview": "astro preview --port 4321 --ignore-lock",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
-    "check": "npm run index && npm run coverage && npm run build && npm run test && npm run e2e"
+    "check": "npm run index && npm run coverage && npm run agents -- --check && npm run build && npm run test && npm run e2e",
+    "agents": "node scripts/agent-docs.mjs",
+    "stamp-notes": "node scripts/stamp-notes.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "0.4.10",

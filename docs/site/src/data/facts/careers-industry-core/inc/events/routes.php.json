@@ -1,0 +1,117 @@
+{
+ "cic_event_bases": {
+  "triggers": [
+   { "kind": "hook", "name": "init", "note": "priority 19, to add one rewrite rule per base page, and priority 21, to compare the bases' signature with the option `cic_event_rewrite`" }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_pages"
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['cic_event_bases']", "note": "the answer kept for the request; set to null at `clean_post_cache` for a page and at `add_option_ci_pages` / `update_option_ci_pages`" },
+   { "kind": "option", "name": "ci_pages", "note": "the page ID for `events` and for each Event Type key" },
+   { "kind": "post", "name": "page", "note": "each base page's status (Published only) and path (`get_page_uri`)" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['cic_event_bases']" }
+  ]
+ },
+ "cic_event_url": {
+  "triggers": [
+   { "kind": "filter", "name": "post_type_link", "note": "for a Published `ci_event` only" },
+   { "kind": "hook", "name": "template_redirect", "note": "priority 1: the Event's own address, to compare with the one asked for" },
+   { "kind": "test", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "its test-only REST routes" }
+  ],
+  "calls": [
+   "cic_event_bases",
+   "careers-industry-core/inc/events/rules.php#cic_event_path"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "type, status and `post_name`" },
+   { "kind": "post-meta", "name": "cic_ev_type" },
+   { "kind": "option", "name": "permalink_structure", "note": "empty: the plain `/?ci_event=` form" }
+  ],
+  "assumes": [
+   "Anything that is not a `ci_event` gets the home page's address, not an error."
+  ]
+ },
+ "cic_event_resolve": {
+  "triggers": [
+   { "kind": "filter", "name": "request", "note": "priority 11, handed to `cic_event_route_vars` with `cic_event_id_by_slug` and `cic_event_id_by_old_slug` as its lookups" },
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run with made-up lookups" }
+  ],
+  "assumes": [
+   "Both lookups return a Published Event's ID or 0."
+  ]
+ },
+ "cic_event_next_slugs": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$current` is `''` for an Event never addressed, so no draft slug is kept as an old address."
+  ]
+ },
+ "cic_event_id_by_slug": {
+  "triggers": [
+   { "kind": "filter", "name": "request", "note": "priority 11, passed by name to `cic_event_resolve` as its `$by_slug` lookup" }
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "one Published Event with `post_name` equal to the slug, ID only" }
+  ]
+ },
+ "cic_event_id_by_old_slug": {
+  "triggers": [
+   { "kind": "filter", "name": "request", "note": "priority 11, passed by name to `cic_event_resolve` as its `$by_old_slug` lookup" }
+  ],
+  "reads": [
+   { "kind": "transient", "name": "cic_ev_old_miss", "note": "slugs recently looked for and not found: answered 0 at once" },
+   { "kind": "post", "name": "ci_event", "note": "up to 20 Published Events whose `cic_ev_old_slugs` text holds the slug in quotes (`LIKE`)" },
+   { "kind": "post-meta", "name": "cic_ev_old_slugs", "note": "each match's list, checked exactly" }
+  ],
+  "writes": [
+   { "kind": "transient", "name": "cic_ev_old_miss", "note": "the slug added for 5 minutes on a miss, while the list holds under 500 and the slug is at most 200 characters" }
+  ],
+  "assumes": [
+   "`cic_ev_site_bust` deletes `cic_ev_old_miss` whenever an Event changes, so a slug that starts working is not held as a miss."
+  ]
+ },
+ "cic_event_route_vars": {
+  "triggers": [
+   { "kind": "filter", "name": "request", "note": "priority 11; its `route` is stored in `$GLOBALS['cic_event_route']` when not null" },
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run with made-up callbacks" }
+  ],
+  "reads": [
+   { "kind": "request", "name": "ci_event", "note": "the query variable from an Event rewrite rule or `/?ci_event=`" },
+   { "kind": "request", "name": "ci_rev", "note": "the Portfolio Reviews page's query variable, taken as an Event's slug when no Review Event has it" },
+   { "kind": "request", "name": "preview", "note": "a preview is left as it is" }
+  ],
+  "assumes": [
+   "The four callbacks are pure lookups as described in its docblock; in real use `$resolve` is `cic_event_resolve` with the two slug lookups.",
+   "A Published page at the request path wins over an Event, previews of it included."
+  ]
+ },
+ "cic_event_needs_redirect": {
+  "triggers": [
+   { "kind": "hook", "name": "template_redirect", "note": "priority 1, for a Published `ci_event` that is not a preview; `$moved` is `$GLOBALS['cic_event_route']['redirect']`" },
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "assumes": [
+   "`$have` is `$wp->request` and `$home_path` the path of `home_url( '/' )`, both as WordPress gives them."
+  ]
+ },
+ "cic_query_key_name": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ]
+ },
+ "cic_event_redirect_to": {
+  "triggers": [
+   { "kind": "hook", "name": "template_redirect", "note": "priority 1, when `cic_event_needs_redirect` says yes; the caller then sends `wp_safe_redirect( …, 301 )`, with `cic_no_store` first when a query was kept" },
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+  ],
+  "calls": ["cic_query_key_name"],
+  "assumes": [
+   "`$query` is the raw `QUERY_STRING`; each kept part is copied byte for byte, so the caller relies on `wp_safe_redirect` to check the host."
+  ]
+ }
+}

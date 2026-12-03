@@ -1,0 +1,87 @@
+---
+title: "notify.php: the emails"
+description: The first part of notify.php. Each Portfolio reviews email's wording, the gaps it fills in, the gaps staff may not remove, and the example details for its preview, and which code sends it.
+source: careers-industry-core/inc/reviews/notify.php
+sidebar:
+  label: The emails
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+The first half of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) is not <Term k="function">functions</Term>. It is data: one call to `cic_email_def` for each <Term k="email">email</Term> Portfolio reviews can send. Each call gives the email a name and its starting wording. `cic_email_def`, in `careers-industry-core/inc/emails.php`, keeps them all in one list while the page loads. Settings › Email reads that list to show staff every email, and lets them change the wording without touching the <Term k="code">code</Term>.
+
+So when you want to know what an email says, look here. When you want to know when it goes out and to whom, look at the code that names it, listed at the end of this page.
+
+## Before reading this
+
+Read [About this file](/codebase/careers-industry-core/inc/reviews/notify/) first. Part 3, PHP basics, will cover <Term k="array">arrays</Term>, which is what each definition is.
+
+## What one definition holds
+
+Each call has two <Term k="argument">arguments</Term>. The first is the email's ID, a short name in the code like `rev_booked_student`. Every ID in this <Term k="file">file</Term> starts with `rev_`. The second is an array of named parts, the same parts in every definition:
+
+- **`group`** is the heading the email sits under in Settings › Email. Here it is always `Portfolio reviews`.
+- **`label`** is the email's name in that list, like `Review booked (to the student)`.
+- **`to`** says in words who gets it and when, for staff reading the list. The code doesn't use it to send anything.
+- **`subject`** is the subject line.
+- **`body`** is the wording, written in a small set of marks that `emails.php` turns into the email's <Term k="html">HTML</Term> (see the next section).
+- **`vars`** lists the gaps the wording may use, each with a few words on what fills it. Staff see the list beside the editor, and clicking one puts it in the wording.
+- **`required`** lists the gaps staff may not take out. Without `{survey_link}`, a survey email would ask a question nobody could answer. A save without one of them is refused with "Keep `{survey_link}` in the email: without it the email doesn't work." Not every email has this part.
+- **`sample`** holds made-up details, like `Ada` and `Portfolio Review Night`, that fill the gaps in the preview staff see while they edit.
+
+When staff save a change, it is kept in the <Term k="option">option</Term> `cic_emails`. The definition here stays the starting wording, and Back to the original returns to it.
+
+## How the wording is written
+
+The `body` is one <Term k="string">string</Term>. `\n` in it is a line break, and `\n\n` (an empty line) starts a new paragraph. `emails.php` reads it a paragraph at a time:
+
+- A paragraph that starts with `# ` is the heading, set large.
+- A paragraph that starts with `~ ` is a quiet note, set in small, softer type.
+- `[See the Review Event]({event_url})` is a link. A paragraph that holds only links becomes buttons.
+- `{first}` is a gap. When the email is sent, the code that sends it hands over a value for each gap, like `Ada` for `{first}`.
+- A gap alone in its own paragraph, like `{changed}` or `{hidden}`, may be filled with a ready-made block of HTML instead of text. A block that is empty leaves no trace, so an email can have a paragraph that shows up for some people and not for others.
+
+## Which emails there are, and what sends them
+
+The emails fall into groups by what sends them. Each row names the email by its ID.
+
+| Email | Who gets it, and when | Sent by |
+|---|---|---|
+| `rev_reviewer_received` | A person without an account who signs up to review: staff will look at it. | The [Reviewer](/domain-words/#reviewer) sign-up address in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) |
+| `rev_reviewer_approved` | The Reviewer, when staff approve them, with their link to choose times. | [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) |
+| `rev_reviewer_declined` | The Reviewer, when staff decline them. | [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) |
+| `rev_booked_student` | The student, when they book, and again when the booking changes. With an invite. | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) |
+| `rev_booked_reviewer` | The Reviewer, when a student books them, and when that booking changes. With an invite. | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) |
+| `rev_cancelled_reviewer` | The student, when their Reviewer cancels or withdraws. | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) |
+| `rev_cancelled_student` | The Reviewer, when the student cancels. | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) |
+| `rev_cancelled_staff` | Both people, when staff cancel one review. Also the Reviewer a review is moved away from, when staff give it to another Reviewer. | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) |
+| `rev_link_changed` | Everyone with a Zoom review still to come, when staff change the [Event Zoom Link](/domain-words/#event-zoom-link). | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/), started by [`cic_rev_zoom_set`](/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/#fn-cic_rev_zoom_set) |
+| `rev_event_cancelled` | When staff cancel the whole [Review Event](/domain-words/#review-event): each student with a review still to come, each Reviewer who is approved or still waiting for staff (and any other with a review still to come), and each student on the waitlist. | [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) |
+| `rev_slot_open` | Students on a full Review Event's waitlist, when a time opens. | The waitlist code in [this file](/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/) |
+| `rev_reminder_student` | The student, the day before their review. | [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run) |
+| `rev_schedule_reviewer` | The Reviewer, the day before: everyone they are meeting. | [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run) |
+| `rev_staff_alert` | Staff, when a Reviewer cancels a review or withdraws. | [`cic_rev_staff_alert`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_staff_alert) |
+| `rev_survey` | Both people, an hour after their [Review Session](/domain-words/#review-session) ends. | [`cic_rev_survey_tick`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_tick) |
+| `rev_survey_reminder` | Whoever hasn't answered the survey, a day later. | [`cic_rev_survey_tick`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_tick) |
+| `rev_notes_ready` | The student, when their Reviewer leaves [Review Notes](/domain-words/#review-notes). | [`cic_rev_survey_save`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save) |
+
+Two names are easy to mix up. `rev_cancelled_reviewer` is named after who cancelled, the Reviewer, but it goes to the student. `rev_cancelled_student` is the other way round.
+
+## What to notice
+
+**Some emails hide the student.** A Reviewer without an account who hasn't agreed to the student information terms may not see who they are meeting yet. Their emails say "A student" in place of the name, and the `{hidden}` gap carries a note with their own link. The `vars` descriptions say so for each email that does this. [What the emails say](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/) shows the code.
+
+**The `{where}` of a Zoom review holds the Event Zoom Link.** It is the only place the link is shown: no public page has it. [Where, and the calendar invite](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/) shows how the line is made.
+
+**`rev_schedule_reviewer`'s sample is HTML.** Its `{schedule}` is a <Term k="table">table</Term> of times and students, so the preview needs a real table to look right.
+
+## If you changed this
+
+A change to a definition's `subject` or `body` reaches every email written after the change, but only on sites where staff haven't saved their own wording for it. A queued email is written when it joins the queue, so one already waiting keeps the old wording. A saved edit wins over the definition, so those sites keep their wording until staff press Back to the original.
+
+Removing a gap from `vars` takes it out of the list staff see, but the code that sends the email still fills it. Adding a gap to the wording that the sending code doesn't fill leaves it as it is: the reader sees `{name}` in braces. Before you add one, find the code in the table above and check it hands that value over.
+
+The end-to-end <Term k="test">test</Term> `22-portfolio-reviews` checks the subject lines of several of these emails, such as `Reminder: how was`, so change those with care.

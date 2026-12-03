@@ -1,0 +1,208 @@
+---
+title: The questions
+description: The first part of survey.php. The Expo Survey's starting questions, the global list new Expos copy, each Expo's own list, and saving them from the editor.
+source: careers-industry-core/inc/expo/survey.php
+sidebar:
+  label: The questions
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), the <Term k="file">file</Term> behind the [Expo Survey](/domain-words/#expo-survey). It says which questions the survey asks.
+
+There are two lists. The **global list** is kept in the <Term k="option">option</Term> `cic_expo_survey`, and holds six starting questions until staff change it. Each [Expo](/domain-words/#expo) keeps **its own list** in its settings, as `settings.survey`. A new Expo starts with a copy of the global list. Staff can change an Expo's own list until its survey goes out, and then it is frozen, so every answer was given to the same questions.
+
+Each question is an <Term k="array">array</Term> with six parts: an `id`, the `groups` it is asked of, its `type` (`rating`, `yesno`, `choice`, `short` or `long`), its wording (`label`), its `options` (for `choice` only) and whether it is `required`.
+
+## Where it fits
+
+- The [editor](/codebase/careers-industry-core/inc/expo/survey/editor/) draws these lists, and staff's two <Term k="form">forms</Term> come back through [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) in `admin.php` to [`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global) and [`cic_expo_do_survey_expo`](#fn-cic_expo_do_survey_expo).
+- Every edit is checked by `cic_expo_survey_clean` in `rules.php`, a <Term k="pure-function">pure function</Term>.
+- [Sending](/codebase/careers-industry-core/inc/expo/survey/sending/) freezes an Expo's list, and [Answering](/codebase/careers-industry-core/inc/expo/survey/answering/) and the [results](/codebase/careers-industry-core/inc/expo/survey/results/) read it with [`cic_expo_survey_questions`](#fn-cic_expo_survey_questions).
+
+## Before reading this
+
+Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) first, for the whole file. The portfolio reviews' own question list works the same way: see `cic_rev_survey_questions` on the [`reviews/survey.php`](/codebase/careers-industry-core/inc/reviews/survey/) page.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_defaults" hash="b626cde5f1">
+<Summary>The six starting questions, in order, before staff change anything.</Summary>
+
+**When it runs.** When the global list is empty ([`cic_expo_survey_global`](#fn-cic_expo_survey_global)), and when staff save the global list, to see whether it is back to the start ([`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global)).
+
+**What goes in / what comes out.** Nothing goes in. It returns a list of six questions.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_defaults">
+  <Step lines="1">The name, and `: array`: it hands back an array.</Step>
+  <Step lines="2-9">`$q` is a small <Term k="anonymous-function">anonymous function</Term> that builds one question from five values, so each question below fits on one line. Every question starts with no `options`.</Step>
+  <Step lines="10-12">How useful the Expo was, a required rating for students, faculty and alumni. Then a yes-or-no for students only: did they talk with an Exhibitor about a job?</Step>
+  <Step lines="13-14">Two required questions for Exhibitors: how well prepared the students were, and whether they would come back.</Step>
+  <Step lines="15-16">A rating for presenters, and a long answer for every group. `CIC_EXPO_SURVEY_GROUPS` is the list of all five groups, from `rules.php`.</Step>
+  <Step lines="17-18">The end of the list and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new Expo would start with your questions, but only while staff haven't saved a global list of their own. Expos made before keep their copies. The end-to-end test `30-expo-after`, "the global editor shows the six starting questions", checks the six.
+
+**Related.** Called by [`cic_expo_survey_global`](#fn-cic_expo_survey_global) and [`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_global" hash="5669d0ad56">
+<Summary>Reads the global list of questions, or the starting questions when staff haven't saved one.</Summary>
+
+**When it runs.** When an Expo has no list of its own ([`cic_expo_survey_questions`](#fn-cic_expo_survey_questions)), on the global editor's screen, when the survey is sent for an Expo with no list, and in [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new), which gives a new Expo its copy.
+
+**What goes in / what comes out.** Nothing goes in. It returns a list of questions.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_global">
+  <Step lines="1">The name and `: array`.</Step>
+  <Step lines="2">WordPress's `get_option` reads `cic_expo_survey`, or `[]` when it isn't there.</Step>
+  <Step lines="3-4">A list with something in it is used, with `array_values` renumbering it from 0. Anything else gives the starting questions.</Step>
+</Walkthrough>
+
+**If you changed this.** New Expos and the global editor would follow at once. Expos already made have their own copy and don't.
+
+**Related.** Uses [`cic_expo_survey_defaults`](#fn-cic_expo_survey_defaults). Called by [`cic_expo_survey_questions`](#fn-cic_expo_survey_questions), [`cic_expo_admin_survey_global`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey_global), [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send) and [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_questions" hash="62ac864eab">
+<Summary>Gives one Expo's questions: its own list when it has one, else the global list.</Summary>
+
+**When it runs.** Wherever an Expo's questions matter: the Expo's survey section ([`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey)), the questions one person is asked ([`cic_expo_survey_row_questions`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_row_questions)), and the results ([`cic_expo_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_results)).
+
+**What goes in / what comes out.** The Expo, with its settings already decoded. It returns a list of questions.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_questions">
+  <Step lines="1">The name, the Expo and `: array`.</Step>
+  <Step lines="2">`settings.survey`, or `null` when there is none.</Step>
+  <Step lines="3-4">A list with something in it wins. Otherwise, [`cic_expo_survey_global`](#fn-cic_expo_survey_global).</Step>
+</Walkthrough>
+
+**If you changed this.** What people are asked and what staff read would change together. Once a survey is sent, `settings.survey` always holds the questions: [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send) saves the global list there if the Expo had none. So a later change to the global list can't change a sent survey.
+
+**Related.** Uses [`cic_expo_survey_global`](#fn-cic_expo_survey_global). Called by the functions under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_rate" hash="6d5e659227">
+<Summary>Says whether people rate the Program Items in this Expo's survey. It is on unless staff turned it off.</Summary>
+
+**When it runs.** On the Expo's survey section, for the checkbox ([`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey)), and when the survey is sent ([`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send)).
+
+**What goes in / what comes out.** The Expo. It returns `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_rate">
+  <Step lines="1">The name, the Expo and `: bool`.</Step>
+  <Step lines="2-3">`settings.survey_rate`, or `true` when it isn't set. `(bool)` turns it into true or false.</Step>
+</Walkthrough>
+
+**If you changed this.** With rating off, each survey row is sent with no Program Items, so nobody is asked to rate and presenters' items get no ratings. It is read only when the survey is sent: changing it afterwards does nothing, and staff can't change it then anyway. The end-to-end test "unticking the rating checkbox saves survey_rate false", in `30-expo-after`, checks the box.
+
+**Related.** Called by [`cic_expo_admin_survey`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_admin_survey) and [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_from_post" hash="087ba7afa2">
+<Summary>Turns the editor's form fields into a plain list of questions, in the order the rows were sent.</Summary>
+
+**When it runs.** Only inside [`cic_expo_survey_rows_check`](#fn-cic_expo_survey_rows_check).
+
+**What goes in / what comes out.** What the form sent under `q`: one entry per row, under a key the editor gives it, each with `id`, `type`, `label`, `options`, `required` and `groups`. Anything can arrive in a form, so the <Term k="argument">argument</Term> has no type. It returns a list of rows with those six parts, each of the expected kind.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_from_post">
+  <Step lines="1">The name, the rows and `: array`.</Step>
+  <Step lines="2-4">An empty list, and a <Term k="loop">loop</Term> over the rows. If `$rows` isn't a list at all, the loop runs over `[]`. A row that isn't a list is skipped.</Step>
+  <Step lines="5-12">Each row becomes six parts. Text is made text with `(string)` and `?? ''` fills a missing one. A ticked Required box makes `true`. `groups` is kept only when it is a list. The choices stay one block of text here: the check splits it into lines.</Step>
+  <Step lines="13-16">Hands back the list. The keys are dropped, so the order is the order the browser sent the rows in, which is the order on the screen.</Step>
+</Walkthrough>
+
+**If you changed this.** Dragging questions into a new order works because this keeps the rows in the order they arrive. A row left out here would be lost without an error.
+
+**Related.** Called by [`cic_expo_survey_rows_check`](#fn-cic_expo_survey_rows_check). The rows come from [`cic_expo_survey_row`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_survey_row).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_draft_key" hash="6a946a50a5">
+<Summary>Makes the name under which a failed save keeps one person's edits for a while: one for each person and Expo.</Summary>
+
+**When it runs.** When a save fails ([`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global) and [`cic_expo_do_survey_expo`](#fn-cic_expo_do_survey_expo)), and when the editor reads the edits back ([`cic_expo_survey_draft`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_survey_draft)).
+
+**What goes in / what comes out.** The Expo's ID, or 0 for the global list. It returns a name like `cic_expo_survey_draft_3_12`: the signed-in person's ID, then the Expo's.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_draft_key">
+  <Step lines="1">The name, the ID and `: string`.</Step>
+  <Step lines="2-3">Joins the start, `get_current_user_id()` and the Expo's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving the person's ID out would show one staff member's unsaved edits to another who opened the same screen in those minutes.
+
+**Related.** Called by [`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global), [`cic_expo_do_survey_expo`](#fn-cic_expo_do_survey_expo) and [`cic_expo_survey_draft`](/codebase/careers-industry-core/inc/expo/survey/editor/#fn-cic_expo_survey_draft).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_rows_check" hash="a4c370d790">
+<Summary>Checks the editor's rows. It hands back the cleaned questions and a list of problems, and a list with no questions is a problem too.</Summary>
+
+**When it runs.** When staff save either list: [`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global) and [`cic_expo_do_survey_expo`](#fn-cic_expo_do_survey_expo).
+
+**What goes in / what comes out.** The form's rows. It returns a pair: the clean list and the errors.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_survey_rows_check">
+  <Step lines="1">The name, the rows and `: array`.</Step>
+  <Step lines="2">[`cic_expo_survey_from_post`](#fn-cic_expo_survey_from_post) makes the list, and `cic_expo_survey_clean` in `rules.php` cleans it. It drops unknown types, gives each question a safe unique `id`, and lists a problem for wording that is missing or too long, a question with no group, a choice question without 2 to 10 choices, and more than 40 questions. `[ $clean, $err ] =` takes the pair apart into two <Term k="variable">variables</Term>.</Step>
+  <Step lines="3-5">No questions and no errors means staff deleted every question: that is an error too.</Step>
+  <Step lines="6-7">Hands back the pair.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save lists the rest of the file doesn't expect. Without the last check, staff could save a list with nothing to ask. The end-to-end test "a choice question with one choice is refused and the edit is kept; with two it saves", in `30-expo-after`, checks one of the errors.
+
+**Related.** Uses [`cic_expo_survey_from_post`](#fn-cic_expo_survey_from_post) and `cic_expo_survey_clean` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/). Called by [`cic_expo_do_survey_global`](#fn-cic_expo_do_survey_global) and [`cic_expo_do_survey_expo`](#fn-cic_expo_do_survey_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_do_survey_global" hash="b889003a31">
+<Summary>Saves the global list from staff's editor. On errors it saves nothing and keeps staff's edits for the screen.</Summary>
+
+**When it runs.** When staff press Save survey on Expo › Expo Survey questions. The form's `cic_expo_do` is `survey_global`, and [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) checks who is asking and the form's <Term k="nonce">nonce</Term> before it calls this.
+
+**What goes in / what comes out.** The form's rows. It returns a pair: whether it worked, and the message staff see.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_do_survey_global">
+  <Step lines="1">The name, the rows and `: array`.</Step>
+  <Step lines="2">Checks the rows with [`cic_expo_survey_rows_check`](#fn-cic_expo_survey_rows_check).</Step>
+  <Step lines="3-6">On errors, the cleaned rows are kept in a <Term k="transient">transient</Term> for 10 minutes under [`cic_expo_survey_draft_key`](#fn-cic_expo_survey_draft_key)`( 0 )`, so the editor can show them again. The message is "Not saved." and the errors.</Step>
+  <Step lines="7-8">A list exactly the same as the starting questions deletes the option, so the starting questions are used again.</Step>
+  <Step lines="9-11">Otherwise it saves the list. The `false` means WordPress doesn't load it on every page, only when asked.</Step>
+  <Step lines="12-13">"Saved.", how many questions, and that new Expos start with these.</Step>
+</Walkthrough>
+
+**If you changed this.** The next new Expo would copy what you saved. Expos made before keep their own lists. The end-to-end tests in `30-expo-after` check that a new Expo copies the list and that changing an Expo's list leaves the global one alone.
+
+**Related.** Uses [`cic_expo_survey_rows_check`](#fn-cic_expo_survey_rows_check), [`cic_expo_survey_draft_key`](#fn-cic_expo_survey_draft_key) and [`cic_expo_survey_defaults`](#fn-cic_expo_survey_defaults). Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_do_survey_expo" hash="8b67e3e4e5">
+<Summary>Saves one Expo's questions and whether Program Items are rated. It refuses once the survey has gone out, and for a cancelled Expo.</Summary>
+
+**When it runs.** When staff press Save survey in the Expo Survey section of an Expo's screen. The form's `cic_expo_do` is `survey_save`, and [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) checks who is asking and the nonce first.
+
+**What goes in / what comes out.** The Expo's ID, the form's rows, and whether the rating box was ticked. It returns a pair: whether it worked, and the message.
+
+<Walkthrough file="careers-industry-core/inc/expo/survey.php" name="cic_expo_do_survey_expo">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-4">Everything runs inside `cic_expo_locked`, holding the Expo's <Term k="lock">lock</Term>, so the survey can't be sent halfway through a save.</Step>
+  <Step lines="5-8">The Expo, read afresh. None: "That Expo wasn't found."</Step>
+  <Step lines="9-11">Once `settings.survey_sent` is set, the questions are frozen: the answer is `CIC_EXPO_SURVEY_SENT`.</Step>
+  <Step lines="12-14">A [Cancelled](/domain-words/#cancelled) Expo sends no survey, so there is nothing to edit. `CIC_EXPO_CANCELLED` comes from `admin.php`.</Step>
+  <Step lines="15-19">Checks the rows. On errors, the edits and the rating choice are kept for 10 minutes, as for the global list.</Step>
+  <Step lines="20-28">`cic_expo_save` in `expos.php` saves the two settings. It merges them over the Expo's other settings, so nothing else is lost.</Step>
+  <Step lines="29-31">A failed save gives its error's text ([`cic_expo_error_text`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_error_text)). Otherwise "Saved." and how many questions.</Step>
+  <Step lines="32-33">If the lock stayed busy, `cic_expo_locked` hands back an error, and its message is the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** An Expo that is over can still be changed until its survey is sent, because the survey goes out after the day. Letting staff change it afterwards would mix answers given to different questions. The end-to-end tests "once the survey has gone out, the per-Expo editor is read-only and a forced save is refused" and "an Expo that is over but whose survey never went out keeps its questions editable", in `30-expo-after`, check both sides.
+
+**Related.** Uses `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_survey_rows_check`](#fn-cic_expo_survey_rows_check), [`cic_expo_survey_draft_key`](#fn-cic_expo_survey_draft_key), [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save) and [`cic_expo_error_text`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_error_text). Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
+</Function>

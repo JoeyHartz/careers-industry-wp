@@ -1,0 +1,514 @@
+{
+  "cic_expo_previous": {
+    "calls": [
+      "careers-industry-core/inc/expo/expos.php#cic_expo_all",
+      "cic_expo_previous_of"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "every Expo, through `cic_expo_all`"
+      }
+    ],
+    "assumes": [
+      "Only a `published` or `past` Expo can be the one before; a draft or cancelled one is skipped."
+    ]
+  },
+  "cic_expo_previous_of": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "lifted and run by the checks (`previous: …`)"
+      }
+    ],
+    "assumes": [
+      "PURE. Each Expo has `id`, `start_ts` and `status`.",
+      "Expos are ordered by start, then by ID, so two with the same start are ordered by ID."
+    ]
+  },
+  "cic_expo_view_url": {
+    "calls": [
+      "careers-industry-core/inc/expo/notify.php#cic_expo_page_url"
+    ],
+    "reads": [
+      {
+        "kind": "option",
+        "name": "ci_pages",
+        "note": "the theme's page IDs by name, set in `careers-industry/inc/pages.php`"
+      },
+      {
+        "kind": "post",
+        "name": "page",
+        "note": "whether that page is published, and its address"
+      }
+    ],
+    "assumes": [
+      "A missing or unpublished page falls back to the Expo page, which is empty when that page is missing too."
+    ]
+  },
+  "cic_expo_optout_link": {
+    "calls": [
+      "careers-industry-core/inc/helpers.php#cic_sign",
+      "careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url"
+    ],
+    "assumes": [
+      "The signature is of `expo-optout|<uid>`, the same text `cic_expo_optout_find` checks, and never expires."
+    ]
+  },
+  "cic_expo_optout_rest_url": {
+    "calls": [
+      "careers-industry-core/inc/helpers.php#cic_sign"
+    ],
+    "assumes": [
+      "The address is `ci/v1/expo/optout` with `u` and `sig`; a POST to it without `on` opts out, as a mail app's one-click unsubscribe does."
+    ]
+  },
+  "cic_expo_invites_on": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/me/expo-invites",
+        "note": "for the `out` it answers"
+      }
+    ],
+    "reads": [
+      {
+        "kind": "user-meta",
+        "name": "cic_expo_no_invites",
+        "note": "when set, the time they opted out"
+      }
+    ]
+  },
+  "cic_expo_set_invites": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/optout",
+        "note": "from the signed link or a mail app's one-click unsubscribe; `on=1` turns them back on"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/me/expo-invites",
+        "note": "from the account page: `{ out }`"
+      }
+    ],
+    "calls": [
+      "cic_expo_invites_on",
+      "careers-industry-core/inc/accounts/core.php#cic_log"
+    ],
+    "reads": [
+      {
+        "kind": "user-meta",
+        "name": "cic_expo_no_invites",
+        "note": "through `cic_expo_invites_on`, to skip a choice already made"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "user-meta",
+        "name": "cic_expo_no_invites",
+        "note": "set to `time()` to opt out, deleted to opt back in"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_log",
+        "note": "`expo_optout`, only when the choice changes"
+      }
+    ]
+  },
+  "cic_expo_optout_view": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/optout",
+        "note": "what the opt-out page shows"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/optout",
+        "note": "what it shows after the change"
+      }
+    ],
+    "calls": [
+      "cic_expo_invites_on"
+    ],
+    "reads": [
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "the account's `user_email`"
+      },
+      {
+        "kind": "user-meta",
+        "name": "cic_expo_no_invites",
+        "note": "through `cic_expo_invites_on`"
+      }
+    ],
+    "assumes": [
+      "The email is masked to its first letter, `•••` and everything from its last `@`; an address with no `@` gives an empty string."
+    ]
+  },
+  "cic_expo_optout_find": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/optout",
+        "note": "first, to check the link"
+      },
+      {
+        "kind": "rest",
+        "name": "POST /ci/v1/expo/optout",
+        "note": "first, to check the link"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/helpers.php#cic_verify",
+      "careers-industry-core/inc/helpers.php#cic_rate_ok"
+    ],
+    "reads": [
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "whether the account exists"
+      },
+      {
+        "kind": "transient",
+        "name": "cic_rl_expo_optout_bad_<ip hash>",
+        "note": "bad links from this connection, through `cic_rate_ok`"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "transient",
+        "name": "cic_rl_expo_optout_bad_<ip hash>",
+        "note": "one more bad link, for an hour, through `cic_rate_ok`"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_optout_bad 403 or cic_expo_slow 429",
+        "note": "or the account ID"
+      }
+    ],
+    "assumes": [
+      "A good link is never limited; only bad ones count, 30 an hour per connection.",
+      "A missing account and a wrong signature get the same 403."
+    ]
+  },
+  "cic_expo_return_group_label": {
+    "assumes": [
+      "PURE. An unknown group comes back as it is."
+    ]
+  },
+  "cic_expo_return_member": {
+    "calls": [
+      "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_can"
+    ],
+    "reads": [
+      {
+        "kind": "user-meta",
+        "name": "cic_org",
+        "note": "the account's organization, through `cic_user_org`"
+      },
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "the account's role and status, through `cic_expo_can`"
+      }
+    ],
+    "assumes": [
+      "An approved current Member is linked to the organization now and gets `''` or `closed` from `cic_expo_can`."
+    ]
+  },
+  "cic_expo_return_sent_counts": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_returns",
+        "note": "this Expo's rows, counted by `grp`"
+      }
+    ],
+    "assumes": [
+      "Every group in `CIC_EXPO_RETURN_GROUPS` is in the answer, 0 when nobody was in it."
+    ]
+  },
+  "cic_expo_return_list": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "its source is read by the checks (`P8: …`)"
+      }
+    ],
+    "calls": [
+      "cic_expo_return_sent_counts",
+      "cic_expo_previous",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "careers-industry-core/inc/accounts/orgs.php#cic_org_members",
+      "cic_expo_return_member",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_reps",
+      "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+      "careers-industry-core/inc/expo/rules.php#cic_expo_return_group",
+      "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+      "careers-industry-core/inc/accounts/core.php#cic_user_status",
+      "cic_expo_invites_on"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_returns",
+        "note": "counts by group once sent, through `cic_expo_return_sent_counts`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "every Expo, through `cic_expo_previous`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_regs",
+        "note": "the Expo before's `confirmed` registrations; unless sent, this Expo's `pending`, `confirmed` and `withdraw_req` organizations"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_attendees",
+        "note": "unless sent, the Expo before's `attending` people with their kind, and this Expo's"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_reps",
+        "note": "the Representatives of an organization with no Member left, through `cic_expo_reps`"
+      },
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "the Members (through `cic_org_members`, up to 500 each) and Expo Attendees, read together with `cache_users`; each one's `display_name`, `user_email`, kind and status"
+      },
+      {
+        "kind": "user-meta",
+        "name": "cic_org, cic_expo_no_invites",
+        "note": "each person's organization now, and whether they opted out"
+      },
+      {
+        "kind": "post",
+        "name": "ci_org",
+        "note": "organization names, through `cic_expo_org_name`"
+      }
+    ],
+    "assumes": [
+      "Once `settings.returns_sent` is set, `people` is empty and only `sent` and `orgs_empty` are filled.",
+      "A Member who was also an Expo Attendee is listed once, as an Exhibitor.",
+      "People are sorted by group order, then lowercase name, then ID; organizations by name, ignoring case."
+    ]
+  },
+  "cic_expo_return_refusal": {
+    "sends": [
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404, cic_expo_returns_sent 409 or cic_expo_not_open 409",
+        "note": "or `null` when sending is allowed"
+      }
+    ],
+    "assumes": [
+      "Sending is allowed only for a `published` Expo that isn't over, with `settings.returns_sent` unset."
+    ]
+  },
+  "cic_expo_return_send": {
+    "triggers": [
+      {
+        "kind": "test",
+        "name": "dev/checks.php",
+        "note": "its source is read by the checks (`Q5: …`, `P1: …`)"
+      }
+    ],
+    "calls": [
+      "cic_expo_return_refusal",
+      "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+      "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+      "cic_expo_return_list",
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+      "careers-industry-core/inc/emails.php#cic_email_queue",
+      "cic_expo_return_vars",
+      "cic_expo_optout_rest_url",
+      "careers-industry-core/inc/expo/expos.php#cic_expo_save",
+      "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+      "careers-industry-core/inc/accounts/core.php#cic_log"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "the Expo, before the lock and again under it"
+      },
+      {
+        "kind": "other",
+        "name": "the list of people",
+        "note": "worked out again under the lock, through `cic_expo_return_list`"
+      },
+      {
+        "kind": "other",
+        "name": "users",
+        "note": "each invited person's account, for the email"
+      }
+    ],
+    "writes": [
+      {
+        "kind": "other",
+        "name": "expo_<id>",
+        "note": "the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_returns",
+        "note": "this Expo's leftover rows deleted before the transaction; one row per invited person inside it; the rows it made deleted again if it fails"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_mailq",
+        "note": "one `expo_return_invite` per person, through `cic_email_queue`, inside the transaction"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_expos",
+        "note": "`settings.returns_sent` set to now, through `cic_expo_save`, last before the commit"
+      },
+      {
+        "kind": "transient",
+        "name": "cic_expo_front",
+        "note": "deleted by `cic_expo_save` and again in the `finally` through `cic_expo_front_bust`"
+      },
+      {
+        "kind": "table",
+        "name": "wp_cic_log",
+        "note": "`expo_returns_failed` after a rollback, or `expo_returns_sent` with the count"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "email",
+        "name": "expo_return_invite",
+        "note": "the Return Invitation, to each ticked person still on the list, queued with a `List-Unsubscribe` address (`unsubscribe`)"
+      },
+      {
+        "kind": "response",
+        "name": "WP_Error cic_expo_none 404, cic_expo_returns_sent 409, cic_expo_not_open 409, cic_expo_returns_none 400 or 409, cic_expo_returns_failed 500, or cic_expo_busy 503",
+        "note": "or how many were invited"
+      }
+    ],
+    "assumes": [
+      "It runs at most once per Expo: `returns_sent` is checked again under the lock.",
+      "Rows, emails and `returns_sent` are one transaction: on any failure nothing is claimed and staff can send again.",
+      "Never call it holding the reviews lock."
+    ]
+  },
+  "cic_expo_return_vars": {
+    "calls": [
+      "careers-industry-core/inc/expo/notify.php#cic_expo_attend_vars",
+      "cic_expo_view_url",
+      "cic_expo_optout_link"
+    ],
+    "reads": [
+      {
+        "kind": "user-meta",
+        "name": "first_name",
+        "note": "else the account's `display_name`"
+      },
+      {
+        "kind": "option",
+        "name": "ci_pages",
+        "note": "the button's page, through `cic_expo_view_url`"
+      }
+    ],
+    "assumes": [
+      "An Exhibitor gets `Register a table` on `expo-partners`, a student `Sign up to attend` on `expo-students`, and anyone else `Sign up to attend` on `expo`."
+    ]
+  },
+  "cic_expo_org_invited": {
+    "calls": [
+      "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_returns",
+        "note": "this Expo's `exhibitor` rows for the organization, counted"
+      }
+    ]
+  },
+  "cic_expo_early_on": {
+    "triggers": [
+      {
+        "kind": "rest",
+        "name": "GET /ci/v1/expo/me",
+        "note": "from the route callback, to set `can` to `early`"
+      }
+    ],
+    "calls": [
+      "careers-industry-core/inc/expo/rules.php#cic_expo_early_blocks",
+      "cic_expo_org_invited"
+    ],
+    "reads": [
+      {
+        "kind": "table",
+        "name": "wp_cic_expo_returns",
+        "note": "only while the window is on, through `cic_expo_org_invited`"
+      }
+    ],
+    "assumes": [
+      "The window is on from `settings.early_from` up to, not including, `settings.early_to`."
+    ]
+  },
+  "cic_expo_do_returns_send": {
+    "calls": [
+      "cic_expo_return_send"
+    ],
+    "assumes": [
+      "The caller has checked the nonce and that the person is staff."
+    ]
+  },
+  "cic_expo_returns_button": {
+    "assumes": [
+      "PURE. `careers-industry-core/assets/admin.js` writes the same words as boxes are ticked."
+    ]
+  },
+  "cic_expo_admin_returns": {
+    "calls": [
+      "careers-industry-core/inc/events.php#cic_ev_tz",
+      "cic_expo_return_list",
+      "cic_expo_return_group_label",
+      "cic_expo_return_refusal",
+      "careers-industry-core/inc/expo/admin.php#cic_expo_form",
+      "cic_expo_returns_button"
+    ],
+    "reads": [
+      {
+        "kind": "other",
+        "name": "the list of people",
+        "note": "through `cic_expo_return_list`"
+      },
+      {
+        "kind": "post",
+        "name": "ci_org",
+        "note": "each organization's edit link (`get_edit_post_link`)"
+      }
+    ],
+    "sends": [
+      {
+        "kind": "output",
+        "name": "the Return Invitations section",
+        "note": "the early-window warning, the groups with a ticked `u[]` box each and Send in the form `expo-returns-form`, or when and how many were sent; and the organizations with no Members left"
+      }
+    ],
+    "assumes": [
+      "`careers-industry-core/assets/admin.js` finds `expo-returns-form`, `data-cic-ret-all` and `data-cic-ret-send`."
+    ]
+  }
+}

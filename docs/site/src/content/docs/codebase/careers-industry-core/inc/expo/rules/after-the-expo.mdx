@@ -1,0 +1,289 @@
+---
+title: Check-in, the Expo Survey and Return Invitations
+description: The last part of rules.php. When check-in is open, when the day-before email, the Expo Survey and its reminder are due, who the survey is for and what it asks, how ratings are summed up, who gets a Return Invitation, and the early window for invited organizations.
+source: careers-industry-core/inc/expo/rules.php
+sidebar:
+  label: Check-in, survey and returns
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/), the <Term k="file">file</Term> of the [Expo](/domain-words/#expo)'s rules. Its <Term k="function">functions</Term> cover the Expo's day and what comes after it:
+
+- **When things are due.** When check-in opens and closes, when the day-before <Term k="email">email</Term> goes out, when the [Expo Survey](/domain-words/#expo-survey) and its reminder are due, and how long the survey takes answers.
+- **The Expo Survey.** Which groups a person answers for, the checks on the questions staff write, which questions each person sees, and how ratings are summed up.
+- **The next Expo.** Who gets a [Return Invitation](/domain-words/#return-invitation), and whether the early window keeps an organization that wasn't invited from registering yet.
+
+Each one is a <Term k="pure-function">pure function</Term>: the time now, the Expo's dates and the <Term k="time-zone">time zone</Term> are handed in. One small exception: [`cic_expo_survey_clean`](#fn-cic_expo_survey_clean) makes up a random ID for a question that has none.
+
+## Where it fits
+
+- The hourly task in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), `cic_expo_hourly_tick`, asks [`cic_expo_day_before_due`](#fn-cic_expo_day_before_due), [`cic_expo_survey_due`](#fn-cic_expo_survey_due) and [`cic_expo_survey_remind_due`](#fn-cic_expo_survey_remind_due) every hour, and sends what is due.
+- [`day.php`](/codebase/careers-industry-core/inc/expo/day/) asks [`cic_expo_checkin_open`](#fn-cic_expo_checkin_open) before staff check anyone in.
+- `survey.php` uses the survey rules for sending, answering and the results staff read.
+- `returns.php` asks [`cic_expo_return_group`](#fn-cic_expo_return_group) and [`cic_expo_early_blocks`](#fn-cic_expo_early_blocks).
+- [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) asks [`cic_expo_day_before_reset`](#fn-cic_expo_day_before_reset) when staff move the Expo.
+
+## Before reading this
+
+Read [About rules.php](/codebase/careers-industry-core/inc/expo/rules/) first. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+Every time here is a <Term k="timestamp">timestamp</Term>, a count of seconds, and a day is 86400 seconds. "Local" means Chicago's time: every caller passes the time zone from `cic_ev_tz`.
+
+## The two constants
+
+Before these functions the file sets two <Term k="constant">constants</Term>, lists that never change while the site runs.
+
+- `CIC_EXPO_SURVEY_GROUPS` lists who an Expo Survey is for, in order: `student`, `faculty`, `alumni`, `exhibitor` and `presenter`. Every list of groups is put in this order, so a person's groups always read the same way. `survey.php` also uses it for the questions that every group gets.
+- `CIC_EXPO_SURVEY_TYPES` lists the question types: `rating`, `yesno`, `choice`, `short` and `long`, the same as the [Session Survey](/domain-words/#session-survey)'s.
+
+`dev/checks.php` checks that both are declared, and reads their values to <Term k="test">test</Term> the functions below.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_local_at" hash="48c7aede94">
+<Summary>A local clock time on a day near a given time: for example, 09:00 on the day after the Expo ends.</Summary>
+
+**When it runs.** Inside the deadline rules below ([`cic_expo_checkin_open`](#fn-cic_expo_checkin_open), [`cic_expo_day_before_due`](#fn-cic_expo_day_before_due), [`cic_expo_day_before_reset`](#fn-cic_expo_day_before_reset) and [`cic_expo_survey_due`](#fn-cic_expo_survey_due)), and in `cic_expo_survey_status` in `survey.php`, which tells staff when the survey will go out.
+
+**What goes in / what comes out.** A time, a number of calendar days to move (negative is earlier), an hour, and the time zone. It hands back a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_local_at">
+  <Step lines="1">The name and the four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">The time, as a date in the time zone, set to midnight.</Step>
+  <Step lines="4-6">If there are days to move, it moves by calendar days, so a change of clocks in between doesn't matter.</Step>
+  <Step lines="7-9">It sets the hour and hands back the time.</Step>
+</Walkthrough>
+
+**If you changed this.** Every deadline below would move at once. `dev/checks.php` tests it through them, with an Expo on April 22, 2027 in Chicago.
+
+**Related.** Used by the four rules named above, and by `cic_expo_survey_status` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_checkin_open" hash="4e025cbe80">
+<Summary>Says whether staff may check people in: from midnight, local time, on the Expo's date, until the Expo Survey is sent.</Summary>
+
+**When it runs.** In [`cic_expo_checkin_ok`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_checkin_ok), which decides whether the check-in screen and its buttons work.
+
+**What goes in / what comes out.** The time now, the Expo's start, when the survey was sent (0 when it hasn't been), and the time zone. It hands back `true` while check-in is open.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_checkin_open">
+  <Step lines="1">The name and the four arguments, and `: bool`.</Step>
+  <Step lines="2-3">Open from midnight on the start date, and until the survey is sent, if it has been. The survey is sent to the people who checked in, so check-in closes then: nobody checked in afterwards would ever get it.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could check people in at other times. `dev/checks.php` checks that it is closed at 23:59 the day before, open at midnight, and closed once the survey has gone out.
+
+**Related.** Called by [`cic_expo_checkin_ok`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_checkin_ok). Uses [`cic_expo_local_at`](#fn-cic_expo_local_at).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_day_before_due" hash="c0ea50a786">
+<Summary>Says whether the day-before email is due: from 09:00, local time, on the day before the Expo, until it starts.</Summary>
+
+**When it runs.** In `cic_expo_hourly_tick` in `survey.php`, every hour, and in [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send), which picks the Expos to send for.
+
+**What goes in / what comes out.** The time now, the Expo's start and the time zone. It hands back `true` while the email is due.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_day_before_due">
+  <Step lines="1">The name and the three arguments.</Step>
+  <Step lines="2-3">From 09:00 the day before, and only until the start: an email the hourly task missed is never sent once the Expo has begun.</Step>
+</Walkthrough>
+
+**If you changed this.** The day-before email would go out at another time. Whether it has already been sent is kept on the Expo, not here. `dev/checks.php` checks 08:59 (not yet), 09:00 (due), and the start itself (too late).
+
+**Related.** Called by `cic_expo_hourly_tick` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/) and [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send). [`cic_expo_day_before_reset`](#fn-cic_expo_day_before_reset) decides when it may go out again.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_day_before_reset" hash="5a0dec9369">
+<Summary>Says whether moving the Expo means its day-before email should go out again: the new date is a later calendar day, and still to come.</Summary>
+
+**When it runs.** In [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), when staff save an Expo whose day-before email has gone out. When this says yes, that function clears the mark that it was sent.
+
+**What goes in / what comes out.** The old start, the new start, the time now and the time zone. It hands back `true` when the email should go out again.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_day_before_reset">
+  <Step lines="1">The name and the four arguments.</Step>
+  <Step lines="2-3">Yes when the new start is still to come and falls on a later local day than the old one. A new time on the same day, or an earlier day, keeps the email people already have.</Step>
+</Walkthrough>
+
+**If you changed this.** People might get a second day-before email, or none for the new date. `dev/checks.php` checks a later day to come (yes), the same day at another time (no), an earlier day (no), and a later day already past (no).
+
+**Related.** Called by [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save). Uses [`cic_expo_local_at`](#fn-cic_expo_local_at).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_due" hash="cb6ef85a8a">
+<Summary>Says whether the Expo Survey is due: from 09:00, local time, the day after the Expo ends, for 7 days.</Summary>
+
+**When it runs.** In `cic_expo_hourly_tick` in `survey.php`, every hour, and in [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send), which picks the Expos to send for.
+
+**What goes in / what comes out.** The time now, the Expo's end and the time zone. It hands back `true` while the survey is due.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_due">
+  <Step lines="1">The name and the three arguments.</Step>
+  <Step lines="2">09:00 on the day after the end.</Step>
+  <Step lines="3-4">Due from then for 7 days. The end of the window means an old Expo is never surveyed, even if the hourly task didn't run for a while.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey would go out at another time. `dev/checks.php` checks 08:59 and 09:00 on the day after, and that eight days on it is no longer due.
+
+**Related.** Called by `cic_expo_hourly_tick` and [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send). Uses [`cic_expo_local_at`](#fn-cic_expo_local_at).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_remind_due" hash="d31f6be924">
+<Summary>Says whether the survey's reminder is due: 3 days after the survey was sent, and only while it still takes answers.</Summary>
+
+**When it runs.** In `cic_expo_hourly_tick` in `survey.php`, every hour, and in [`cic_expo_survey_remind`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_remind), which picks the Expos to remind for.
+
+**What goes in / what comes out.** The time now and when the survey was sent (0 when it hasn't been). It hands back `true` while the reminder is due.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_remind_due">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2-3">Sent, at least 3 days ago, and still open ([`cic_expo_survey_open`](#fn-cic_expo_survey_open)): nobody is reminded of a survey they can no longer answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The reminder would go out at another time. `dev/checks.php` checks the 3-day mark to the second, a survey never sent, and that there is no reminder once the survey has closed.
+
+**Related.** Called by `cic_expo_hourly_tick` and [`cic_expo_survey_remind`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_remind). Uses [`cic_expo_survey_open`](#fn-cic_expo_survey_open).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_open" hash="d17aad2112">
+<Summary>Says whether the survey still takes answers: for 30 days after it was sent.</Summary>
+
+**When it runs.** When someone opens their survey link (`cic_expo_survey_view` in `survey.php`, which shows a closed survey as closed), when they send their answers (`cic_expo_survey_save`), and inside [`cic_expo_survey_remind_due`](#fn-cic_expo_survey_remind_due).
+
+**What goes in / what comes out.** The time now and when the survey was sent. It hands back `true` while it is open.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_open">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2-3">Sent, and less than 30 days ago.</Step>
+</Walkthrough>
+
+**If you changed this.** Survey links would close at another time, and the reminder with them. `dev/checks.php` checks the last second it is open and the first it is closed.
+
+**Related.** Called by `cic_expo_survey_view` and `cic_expo_survey_save` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), and by [`cic_expo_survey_remind_due`](#fn-cic_expo_survey_remind_due).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_groups" hash="87fa8326a4">
+<Summary>Works out which survey groups one person is in: their kind if they attended and checked in, `exhibitor` if they are a [Representative](/domain-words/#representative) of a table that arrived, and `presenter` on top of one of those.</Summary>
+
+**When it runs.** In [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send), for each person who might get the survey. Someone with no group gets none.
+
+**What goes in / what comes out.** The person's facts: their kind as an [Expo Attendee](/domain-words/#expo-attendee) (empty when not attending), whether they checked in, whether they are a Representative, whether their table arrived, and whether they presented. It hands back their groups, in the order of `CIC_EXPO_SURVEY_GROUPS`.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_groups">
+  <Step lines="1-2">The name, the facts, and an empty list.</Step>
+  <Step lines="3-5">A student, faculty member or alum who checked in is in that group. Signing up without coming isn't enough.</Step>
+  <Step lines="6-8">A Representative whose table arrived is an exhibitor.</Step>
+  <Step lines="9-11">A presenter counts only on top of one of those: someone who presented but never checked in as anything gets no survey.</Step>
+  <Step lines="12-13">`array_intersect` keeps the groups in the constant's order.</Step>
+</Walkthrough>
+
+**If you changed this.** Other people would get the survey, and see other questions. `dev/checks.php` checks a no-show, a student who checked in, a Representative whose table didn't arrive, an alum who was also a Representative and a presenter, and a presenter alone.
+
+**Related.** Called by [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send). [`cic_expo_survey_for`](#fn-cic_expo_survey_for) picks the questions for these groups.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_clean" hash="898687ff23">
+<Summary>Checks and cleans the Expo Survey's questions from the staff editor: up to 40, each with wording, at least one group, and, for a choice, 2 to 10 choices.</Summary>
+
+**When it runs.** In [`cic_expo_survey_rows_check`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_rows_check), when staff save the survey's questions.
+
+**What goes in / what comes out.** The questions, each with an `id`, `type`, `label`, `groups`, `options` and `required`. It hands back two lists: the clean questions and the problems. A question with a problem is kept, so the editor can show it again with the message.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_clean">
+  <Step lines="1-4">The name, and three empty lists: the problems, the clean questions, and the IDs already used.</Step>
+  <Step lines="5-12">For each question: anything that isn't a list is skipped, and so is a question whose type isn't one of `CIC_EXPO_SURVEY_TYPES`.</Step>
+  <Step lines="13-16">Once 40 are kept, a 41st adds a problem and the loop stops.</Step>
+  <Step lines="17-21">The ID, lowercased. While it isn't 1 to 24 lowercase letters, digits or underscores, is already used, or is `item`, which the survey keeps for a [Program Item](/domain-words/#program-item)'s rating, it is replaced with a random one like `q3fa9c1`. The ID is noted as used.</Step>
+  <Step lines="22-23">The wording, with tags removed and runs of spaces made one. The groups, keeping only real ones, in the constant's order.</Step>
+  <Step lines="24-34">A choice question's choices, either a list or text with one choice on each line, each cleaned the same way; empty ones are dropped.</Step>
+  <Step lines="35">A name for the question in its messages: its wording in quotes, cut at 60 characters, or "A question".</Step>
+  <Step lines="36-53">The problems: no wording, no group, wording over 255 characters, a choice over 100 characters, or a choice question with fewer than 2 or more than 10 choices. Long text is reported, never cut.</Step>
+  <Step lines="54-61">The clean question is kept, with `required` turned into true or false.</Step>
+  <Step lines="62-64">Hands back the questions and the problems.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could save other questions, and the survey page would have to show them. Answers are stored by question ID, so changing how IDs are made could split one question's answers across two IDs. `dev/checks.php` checks the cleaning, an unknown type dropped, the 255 and 100 limits exactly, and that `item` is never used as an ID.
+
+**Related.** Called by [`cic_expo_survey_rows_check`](/codebase/careers-industry-core/inc/expo/survey/questions/#fn-cic_expo_survey_rows_check).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_for" hash="a795aa59b7">
+<Summary>Picks the questions one person sees: those meant for any of their groups, in order, each once.</Summary>
+
+**When it runs.** In `cic_expo_survey_row_questions` in `survey.php`, which builds the questions on one person's survey.
+
+**What goes in / what comes out.** The survey's questions and the person's groups. It hands back their questions.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_survey_for">
+  <Step lines="1-2">The name, the two arguments, and an empty list.</Step>
+  <Step lines="3-7">Each question meant for at least one of the groups is kept. Going through the questions, not the groups, keeps their order and lists each one once.</Step>
+  <Step lines="8-9">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** People would see other questions. `dev/checks.php` checks that an alum who was also an exhibitor sees a question meant for both once.
+
+**Related.** Called by `cic_expo_survey_row_questions` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/). [`cic_expo_survey_groups`](#fn-cic_expo_survey_groups) works out the groups.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_rating_summary" hash="138400ea60">
+<Summary>Counts the ratings from 1 to 5 and averages them, to one decimal place, but only when there are enough of them.</Summary>
+
+**When it runs.** In `survey.php`: `cic_expo_presenter_ratings`, which shows presenters their ratings and gives no average below 3; and `cic_expo_survey_summary` and `cic_expo_survey_results`, the results staff read, which average from a single rating.
+
+**What goes in / what comes out.** The answers, and the fewest ratings for an average (3 when left out). It hands back the `count` and the `average`, which is `null`, PHP's word for "nothing", when there are too few.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_rating_summary">
+  <Step lines="1-3">The name, the arguments, and a count and total at 0.</Step>
+  <Step lines="4-9">Only a single digit from 1 to 5 counts. Anything else, like `x` or `9`, is ignored.</Step>
+  <Step lines="10-14">The count, and the average rounded to one decimal place when there are at least that many ratings (never fewer than 1).</Step>
+</Walkthrough>
+
+**If you changed this.** Presenters and staff would read other numbers. With the minimum of 3, a presenter rated by one or two people sees no average at all. `dev/checks.php` checks that two ratings give no average, and that 5, 4, 4 among bad answers average 4.3.
+
+**Related.** Called by `cic_expo_presenter_ratings`, `cic_expo_survey_summary` and `cic_expo_survey_results` in [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_return_group" hash="21bdc5d051">
+<Summary>Works out which Return Invitation one person gets: `exhibitor`, `student`, `faculty`, `alumni`, or none.</Summary>
+
+**When it runs.** In `cic_expo_return_list` in `returns.php`, which builds the list of people staff may invite back for the next Expo.
+
+**What goes in / what comes out.** The person's facts: their account's kind and status, whether they turned off Expo invitations, whether they are a member of a [Partner Organization](/domain-words/#partner-organization), their kind as an Expo Attendee (empty when they didn't attend), and whether they are already registered or attending the next one. It hands back the group, or an empty <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_return_group">
+  <Step lines="1-2">The name, the facts, and the account's kind.</Step>
+  <Step lines="3-5">Never for an account that isn't approved, has turned off invitations, is already taking part, or is staff.</Step>
+  <Step lines="6-8">A member of a Partner Organization is invited as an exhibitor, whatever else they are.</Step>
+  <Step lines="9-11">Someone who attended is invited by their account's kind now, not the kind they attended as: a student who has since become an alum is invited as an alum. An account that is now an employer with no organization gets nothing.</Step>
+  <Step lines="12-13">Anyone else: none.</Step>
+</Walkthrough>
+
+**If you changed this.** Other people would be offered a Return Invitation, or get another one. `dev/checks.php` checks a student, a student now alum, an employer with no organization, a member who is also an alum, and each "never" case.
+
+**Related.** Called by `cic_expo_return_list` in `returns.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_early_blocks" hash="ba958017e0">
+<Summary>Says whether the early window keeps an organization from registering a table: while it is on, only invited organizations may register.</Summary>
+
+**When it runs.** In `cic_expo_early_on` in `returns.php`, twice: first with "not invited", to learn whether the window is on at all, and only then with whether the organization was invited, so the organization is looked up only during the window.
+
+**What goes in / what comes out.** The time now, the window's start (0 when there is none) and end, and whether the organization was invited. It hands back `true` when it is blocked.
+
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_early_blocks">
+  <Step lines="1">The name and the four arguments.</Step>
+  <Step lines="2-3">Blocked when there is a window, now is inside it, and the organization wasn't invited.</Step>
+</Walkthrough>
+
+**If you changed this.** Organizations could register at other times. `dev/checks.php` checks no window, an organization blocked and one invited inside it, and the window's end.
+
+**Related.** Called by `cic_expo_early_on` in `returns.php`. The registration deadline itself is [`cic_expo_reg_close_default`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_close_default).
+</Function>

@@ -1,0 +1,962 @@
+{
+ "cic_expo_survey_defaults": {
+  "assumes": [
+   "PURE. Six starting questions, each with `options` `[]`; the last is asked of every group in `CIC_EXPO_SURVEY_GROUPS`."
+  ]
+ },
+ "cic_expo_survey_global": {
+  "calls": [
+   "cic_expo_survey_defaults"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_expo_survey",
+    "note": "the global list; the starting questions when it is missing, empty or not an array"
+   }
+  ]
+ },
+ "cic_expo_survey_questions": {
+  "calls": [
+   "cic_expo_survey_global"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_expo_survey",
+    "note": "through `cic_expo_survey_global`, only when the Expo has no list of its own"
+   }
+  ],
+  "assumes": [
+   "`$expo['settings']` is already decoded (as `cic_expo_get` gives it); an Expo's own list is `settings.survey`."
+  ]
+ },
+ "cic_expo_survey_rate": {
+  "assumes": [
+   "PURE. A missing `settings.survey_rate` means Program Items are rated."
+  ]
+ },
+ "cic_expo_survey_from_post": {
+  "reads": [
+   {
+    "kind": "request",
+    "name": "q",
+    "note": "the editor's rows, `q[key][id|type|label|options|required|groups]`, as passed in by the caller"
+   }
+  ],
+  "assumes": [
+   "PURE. Anything that is not a list, and any row that is not a list, is dropped; nothing is checked here (`cic_expo_survey_clean` does that)."
+  ]
+ },
+ "cic_expo_survey_draft_key": {
+  "assumes": [
+   "The key names the signed-in person (`get_current_user_id()`), so one person's kept edits are never shown to another."
+  ]
+ },
+ "cic_expo_survey_rows_check": {
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_clean",
+   "cic_expo_survey_from_post"
+  ]
+ },
+ "cic_expo_do_survey_global": {
+  "calls": [
+   "cic_expo_survey_rows_check",
+   "cic_expo_survey_draft_key",
+   "cic_expo_survey_defaults"
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_expo_survey",
+    "note": "the clean list, not autoloaded; deleted instead when the list is exactly the starting questions"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_survey_draft_<user id>_0",
+    "note": "the cleaned rows and `true`, for 10 minutes, when there are errors; nothing else is saved then"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "[ ok, message ]",
+    "note": "`[ true, 'Saved. N questions. New Expos start with these.' ]` or `[ false, 'Not saved. ' + the errors ]`"
+   }
+  ],
+  "assumes": [
+   "The caller (`cic_expo_admin_actions`) has checked the person may manage the site and the `cic_expo_survey_global` nonce."
+  ]
+ },
+ "cic_expo_do_survey_expo": {
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_survey_rows_check",
+   "cic_expo_survey_draft_key",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_save",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_error_text"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo, read again under its lock: `settings.survey_sent` and `status`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked` (waits up to 10 seconds)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "`settings.survey` and `settings.survey_rate`, merged over the other settings by `cic_expo_save`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_survey_draft_<user id>_<Expo id>",
+    "note": "the cleaned rows and the rating choice, for 10 minutes, when there are errors"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted by `cic_expo_save`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "[ ok, message ]",
+    "note": "refused with `CIC_EXPO_SURVEY_SENT` once the survey went out, `CIC_EXPO_CANCELLED` for a cancelled Expo, the lock's busy message, or `'Not saved. '` and the errors"
+   }
+  ],
+  "assumes": [
+   "The caller (`cic_expo_admin_actions`) has checked the person may manage the site and the `cic_expo_survey_save` nonce.",
+   "`CIC_EXPO_CANCELLED` is defined by `admin.php`, which is loaded before an action can run."
+  ]
+ },
+ "cic_expo_survey_group_label": {
+  "assumes": [
+   "PURE. An unknown group is shown with its first letter in capitals."
+  ]
+ },
+ "cic_expo_survey_row": {
+  "calls": [
+   "cic_expo_survey_group_label"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one `<li class=\"cic-sv__row\">` of the editor",
+    "note": "returned as a string, not printed: the hidden id, wording, type, Required, the five groups, the choices box (hidden unless the type is `choice`) and the Move up, Move down and Delete buttons that `careers-industry-core/assets/admin.js` drives"
+   }
+  ],
+  "assumes": [
+   "`$q` has `id`, `label` and `type`; every value is escaped where it is put in the markup."
+  ]
+ },
+ "cic_expo_survey_list_html": {
+  "calls": [
+   "cic_expo_survey_row"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the editor's list",
+    "note": "an `<ol data-cic-sv-list>` with one row per question, then `<template id=\"cic-sv-new\">` holding a blank Short answer row with every group ticked and the key `__K__`"
+   }
+  ]
+ },
+ "cic_expo_survey_draft": {
+  "calls": [
+   "cic_expo_survey_draft_key"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_expo_survey_draft_<user id>_<Expo id>"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_expo_survey_draft_<user id>_<Expo id>",
+    "note": "deleted once read, so the kept edits show only once"
+   }
+  ]
+ },
+ "cic_expo_admin_survey_global": {
+  "calls": [
+   "cic_expo_survey_draft",
+   "cic_expo_survey_global",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_admin_url",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_form",
+   "cic_expo_survey_list_html"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Expo Survey questions screen",
+    "note": "a link back to All Expos, the heading, a description, the `survey_global` form with the editor, and Add question and Save survey"
+   }
+  ]
+ },
+ "cic_expo_admin_survey": {
+  "calls": [
+   "cic_expo_survey_rate",
+   "cic_expo_survey_questions",
+   "cic_expo_survey_results",
+   "cic_expo_survey_status",
+   "cic_expo_survey_groups_text",
+   "cic_expo_admin_survey_results",
+   "cic_expo_survey_draft",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_form",
+   "cic_expo_survey_list_html"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Expo Survey section of an Expo's screen",
+    "note": "`#expo-survey-h` and `#expo-survey`: the status line (not for a cancelled Expo); once sent or for a cancelled Expo, a notice, the questions as a list and, once sent, the results; otherwise the `survey_save` form with the rating box and the editor"
+   }
+  ],
+  "assumes": [
+   "`$e` is a decoded Expo row; only `cic_expo_admin_expo` draws it."
+  ]
+ },
+ "cic_expo_milestone_claim": {
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_save",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q5 checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo, read under its lock: `status` and `settings[$key]`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "the Expo's lock, through `cic_expo_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "`settings[$key]` set to `$now`, with whatever `$inside` returns, inside one `START TRANSACTION` … `COMMIT`; `ROLLBACK` when `$inside` or the save fails"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted (`cic_expo_front_bust`) whether the claim held or not"
+   }
+  ],
+  "assumes": [
+   "Only a `published` or `past` Expo can claim a milestone.",
+   "The caller does not hold the reviews lock (the docblock says never to call it then).",
+   "The database's tables take part in transactions; `cic_expo_survey_send` also deletes its own rows by hand for one that doesn't."
+  ]
+ },
+ "cic_expo_survey_chosen": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P7 checks against a stand-in database"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_person_email",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_verified_email"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_choices",
+    "note": "status `chosen` or `place`, for this Expo"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "published items only"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_entries",
+    "note": "each item's Schedule Entry, for the order (an item with no entry is left out by the join)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "presenters, and Panelists and moderators who accepted"
+   }
+  ]
+ },
+ "cic_expo_survey_items": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the P7 checks"
+   }
+  ],
+  "assumes": [
+   "PURE. A person row with no `user_id` (a Representative without an account) rates nothing."
+  ]
+ },
+ "cic_expo_survey_link": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_sign",
+   "careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through `cic_expo_my_page_url`, to find the My Expo page"
+   }
+  ],
+  "assumes": [
+   "The signature covers `expo-survey|<id>|<email>`, so the row's email must not change after the link is sent."
+  ]
+ },
+ "cic_expo_survey_first": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "the account's `display_name`, through `get_userdata`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "first_name",
+    "note": "when the row has an account"
+   }
+  ]
+ },
+ "cic_expo_survey_mail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by a Q5 check"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "cic_expo_survey_first",
+   "cic_expo_survey_link",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "the queued email, through `cic_email_queue`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo Survey (the day after), or Expo Survey reminder",
+    "note": "`expo_survey` or `expo_survey_reminder`, whichever `$id` names, with `first`, `expo`, `survey_url` and `closes` (30 days after `settings.survey_sent`, in Chicago)"
+   }
+  ]
+ },
+ "cic_expo_survey_rows": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "`id, user_id, rep_id, email, name`, in id order; only `answered IS NULL` when `$unanswered`"
+   }
+  ]
+ },
+ "cic_expo_survey_send": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q5 and P7 checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_milestone_claim",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_due",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_survey_rate",
+   "cic_expo_survey_chosen",
+   "careers-industry-core/inc/expo/day.php#cic_expo_people",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_groups",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_person_email",
+   "cic_expo_survey_items",
+   "cic_expo_survey_rows",
+   "cic_expo_survey_mail",
+   "cic_expo_survey_global",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "every row of the Expo, to email"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "one `INSERT IGNORE` row per person in a survey group (one per address: a duplicate is skipped); this attempt's rows deleted again when one fails or an email isn't queued"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "`settings.survey_sent` = `$now`, and `settings.survey` = the global list when the Expo had none, through `cic_expo_milestone_claim`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "one `expo_survey` per row with an email address"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_survey_sent` with how many were emailed, or `expo_survey_failed` with why"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo Survey (the day after)",
+    "note": "`expo_survey`, queued inside the claim's locked step and transaction"
+   }
+  ],
+  "assumes": [
+   "The caller has seen the survey is due and unsent; `cic_expo_milestone_claim` checks both again under the lock."
+  ]
+ },
+ "cic_expo_survey_remind": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q5 checks"
+   }
+  ],
+  "calls": [
+   "cic_expo_milestone_claim",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_remind_due",
+   "cic_expo_survey_rows",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_survey_mail",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "the rows with no answer yet"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "`reminded` = `$now` on every unanswered row"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "`settings.survey_reminded` = `$now`, through `cic_expo_milestone_claim`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "one `expo_survey_reminder` per unanswered row with an email address"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`expo_survey_reminded` with how many were emailed"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Expo Survey reminder (three days on, if unanswered)",
+    "note": "`expo_survey_reminder`, queued inside the claim's locked step and transaction"
+   }
+  ]
+ },
+ "cic_expo_survey_row_get": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/survey",
+    "note": "the route reads the row again after a save, for its answer"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "one row by id"
+   }
+  ]
+ },
+ "cic_expo_survey_find": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/expo/survey",
+    "note": "with the `survey` and `sig` parameters, before anything else"
+   }
+  ],
+  "calls": [
+   "cic_expo_survey_row_get",
+   "careers-industry-core/inc/helpers.php#cic_verify",
+   "cic_expo_survey_bad",
+   "careers-industry-core/inc/helpers.php#cic_rate_ok"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "survey, sig",
+    "note": "passed in by the route"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_rl_expo_survey_bad_<md5 of the IP address>",
+    "note": "the count of bad links from this connection, through `cic_rate_ok`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_rl_expo_survey_bad_<md5 of the IP address>",
+    "note": "one more on each bad link, kept for an hour from the last one, through `cic_rate_ok`; not raised once it reaches 30"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "the row, or a WP_Error",
+    "note": "403 `cic_expo_survey_bad` for an unknown id or a wrong signature alike; 429 `cic_expo_slow` once 30 bad links were counted"
+   }
+  ]
+ },
+ "cic_expo_survey_check": {
+  "calls": [
+   "cic_expo_survey_find"
+  ],
+  "assumes": [
+   "Nothing calls it: both `/ci/v1/expo/survey` routes call `cic_expo_survey_find` themselves."
+  ]
+ },
+ "cic_expo_survey_bad": {
+  "sends": [
+   {
+    "kind": "response",
+    "name": "403 cic_expo_survey_bad, or 429 cic_expo_slow",
+    "note": "returned as a `WP_Error`; `careers-industry/assets/js/sections/expo-live.js` looks for `cic_expo_survey_bad`"
+   }
+  ]
+ },
+ "cic_expo_survey_row_items": {
+  "calls": [
+   "careers-industry-core/inc/expo/program.php#cic_expo_item"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "each snapshot item, through `cic_expo_item`; kept only while published and of the row's Expo"
+   }
+  ]
+ },
+ "cic_expo_survey_row_questions": {
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_for",
+   "cic_expo_survey_questions"
+  ]
+ },
+ "cic_expo_survey_view": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci/v1/expo/survey",
+    "note": "what the route answers (after a POST's save too)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_open",
+   "cic_expo_survey_row_questions",
+   "cic_expo_survey_row_items"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "{ expo, name, done, closed, questions, items }",
+    "note": "the route sends it through `cic_expo_private_any` (not cached); `questions` and `items` are empty once answered, closed, or when the Expo is gone"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the Expo's title and questions, through `cic_expo_get`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the items to rate, through `cic_expo_survey_row_items`"
+   }
+  ]
+ },
+ "cic_expo_survey_save": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/survey",
+    "note": "with `answers` and `ratings` from the body (`[]` when either is not a list)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_expo_survey_row_get",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "cic_expo_survey_bad",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_open",
+   "cic_expo_survey_row_questions",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_value",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "cic_expo_survey_row_items",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "answers, ratings",
+    "note": "question id => value, item id => 1–5"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "the row again, under the lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "the row's Expo, for its questions, through `cic_expo_get`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "the row's items as they are now, through `cic_expo_survey_row_items`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_survey_<id>",
+    "note": "a lock through `cic_lock`, waiting up to 5 seconds; let go in `finally`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers",
+    "note": "one row per question answered (`q_id` cut to 24 characters, the wording cut to 255, the type, the value) and one per item rated (`q_id` `item`, the item's title, `rating`, its id); deleted again when a write fails"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "`answered` set, only where it was still empty; all in one transaction with the answers"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "true, or a WP_Error",
+    "note": "503 `cic_expo_busy`, 403 `cic_expo_survey_bad`, 409 `cic_expo_survey_done`, 410 `cic_expo_survey_closed`, 400 `cic_invalid` with `fields`, 500 `cic_expo_survey_failed`"
+   }
+  ],
+  "assumes": [
+   "The route has checked the signed link with `cic_expo_survey_find`; `$row` is only used for its id."
+  ]
+ },
+ "cic_expo_item_ratings": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers",
+    "note": "`value` of every row with `q_id` `item` for this item and Expo"
+   }
+  ]
+ },
+ "cic_expo_presenter_ratings": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/survey/ratings",
+    "note": "for the signed-in person and the current Expo"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_roles",
+   "careers-industry-core/inc/expo/myexpo.php#cic_expo_verified_email",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_rating_summary",
+   "cic_expo_item_ratings"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_people",
+    "note": "the person's roles, through `cic_expo_roles`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers",
+    "note": "each item's ratings, through `cic_expo_item_ratings`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "[ { id, title, format, count, average } ]",
+    "note": "`average` is null below 3 ratings; `[]` before the survey went out"
+   }
+  ]
+ },
+ "cic_expo_survey_summary": {
+  "calls": [
+   "careers-industry-core/inc/expo/rules.php#cic_expo_rating_summary"
+  ],
+  "assumes": [
+   "PURE. Yes/no and choice values count only when they match an option exactly; short and long answers have no summary."
+  ]
+ },
+ "cic_expo_survey_results": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route reads whose answers staff still see"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "cic_expo_survey_questions",
+   "cic_expo_survey_summary",
+   "careers-industry-core/inc/expo/program.php#cic_expo_item",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_rating_summary"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "`id, items, answered` for the counts and the items to rate; `name, email, grps` joined to each answer"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers",
+    "note": "every answer of the Expo, by name, then survey row, then as answered"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_items",
+    "note": "each rated item's title now, through `cic_expo_item`"
+   }
+  ]
+ },
+ "cic_expo_survey_summary_text": {
+  "assumes": [
+   "PURE. `$q` is one of `cic_expo_survey_results`' questions, with `type` and `summary`."
+  ]
+ },
+ "cic_expo_survey_groups_text": {
+  "calls": [
+   "cic_expo_survey_group_label"
+  ]
+ },
+ "cic_expo_survey_status": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_local_at",
+   "cic_expo_survey_results"
+  ],
+  "assumes": [
+   "Before sending it promises 9:00 the day after the Expo ends without looking at the Expo's status: a draft Expo is never sent one."
+  ]
+ },
+ "cic_expo_admin_survey_results": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_expo_survey_summary_text",
+   "cic_expo_survey_groups_text"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "three tables and the CSV button",
+    "note": "`#expo-survey-questions`, `#expo-survey-items` and `#expo-survey-answers`, then `#expo-survey-csv`, a link to `admin-post.php?action=cic_expo_survey_csv&expo=<id>` with a `cic_expo_survey_csv` nonce"
+   }
+  ]
+ },
+ "cic_expo_survey_csv": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_expo_survey_csv",
+    "note": "an anonymous function in this file checks `manage_options`, the nonce and the Expo, then calls it and exits"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/expos.php#cic_expo_get",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_expo_survey_results",
+   "cic_expo_survey_groups_text",
+   "careers-industry-core/inc/helpers.php#cic_csv_safe"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "expo",
+    "note": "read by the anonymous function, which passes it in"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Content-Type: text/csv; charset=utf-8",
+    "note": "with WordPress's no-cache headers and `Content-Disposition: attachment; filename=\"illinois-design-expo-survey-<start date>.csv\"`"
+   },
+   {
+    "kind": "output",
+    "name": "the answers CSV",
+    "note": "a UTF-8 byte order mark, a header row, then one row per answer, every cell through `cic_csv_safe`"
+   }
+  ]
+ },
+ "cic_expo_hourly_tick": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route runs it at a chosen time"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_all",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_day_before_due",
+   "careers-industry-core/inc/expo/day.php#cic_expo_day_before_send",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_due",
+   "cic_expo_survey_send",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_survey_remind_due",
+   "cic_expo_survey_remind"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "every Expo, through `cic_expo_all`: `status`, `start_ts`, `end_ts` and the `day_before_sent`, `survey_sent` and `survey_reminded` milestones"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "The day before the Expo, Expo Survey, Expo Survey reminder",
+    "note": "through `cic_expo_day_before_send`, `cic_expo_survey_send` and `cic_expo_survey_remind`, each when due"
+   }
+  ]
+ },
+ "cic_expo_hourly": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_expo_hourly",
+    "note": "scheduled hourly at `init` by an anonymous function in this file, first run 10 minutes later"
+   }
+  ],
+  "calls": [
+   "cic_expo_hourly_tick"
+  ]
+ },
+ "cic_expo_erase_after": {
+  "calls": [
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/rules.php#cic_expo_person_email",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_locked"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "the account's own `user_email`, through `get_userdata`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "the Expos and rows of the person, by account and by lowercased email"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_returns",
+    "note": "the Expos with a Return Invitation row for the account"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "expo_<id>",
+    "note": "each Expo's lock in turn, through `cic_expo_locked`; with `$must`, a busy Expo is changed without it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_answers",
+    "note": "deleted for each of the person's survey rows"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_surveys",
+    "note": "the person's rows deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_returns",
+    "note": "the account's rows deleted (by account only: the table has no email)"
+   }
+  ],
+  "assumes": [
+   "The opt-out user meta is kept; `$busy` reports any Expo left alone because it was busy (never with `$must`)."
+  ]
+ }
+}

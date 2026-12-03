@@ -4,6 +4,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import { satteri } from '@astrojs/markdown-satteri';
 import { fnAnchorsPlugin } from './src/lib/fn-anchor.mjs';
 import { domainWordsPlugin, domainWordsReload } from './src/lib/domain-words.mjs';
+import { LEARN_PARTS } from './src/lib/sections.mjs';
 
 const group = (label, directory) => ({ label, items: [{ autogenerate: { directory } }] });
 
@@ -24,15 +25,7 @@ export default defineConfig({
         { label: 'Start here', items: [{ slug: 'start-here' }] },
         {
           label: 'Learn',
-          items: [
-            group('Part 0: Foundations', 'learn/00-foundations'),
-            group('Part 1: HTML & CSS', 'learn/01-html-and-css'),
-            group('Part 2: JavaScript', 'learn/02-javascript'),
-            group('Part 3: PHP basics', 'learn/03-php-basics'),
-            group('Part 4: WordPress', 'learn/04-wordpress'),
-            group("Part 5: How this site's features work", 'learn/05-features'),
-            group('Part 6: Checking & shipping', 'learn/06-checking-and-shipping'),
-          ],
+          items: LEARN_PARTS.map(([label, dir]) => group(label, dir)),
         },
         {
           label: 'Codebase',

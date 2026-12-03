@@ -1,0 +1,515 @@
+---
+title: Shared helpers and drawing again
+description: The first part of expo-live.js. Small helpers every Expo feature uses, the one way the file talks to the server, the shared answer about who is looking, and drawAll, which fills every feature again.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Shared helpers
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/), the <Term k="file">file</Term> that draws the live parts of the [Expo](/domain-words/#expo)'s pages. It holds what every feature leans on:
+
+- **Small helpers** that each turn one value into text: a price, a number of tables, a web address checked to be one, a sign-in link.
+- **[`rest`](#fn-rest)**, the one <Term k="function">function</Term> that sends a <Term k="request">request</Term> to the plugin's <Term k="rest-api">REST API</Term>.
+- **[`loadMe`](#fn-loadMe)** and [`A.expoMe`](#fn-A-expoMe), which ask the server once who is looking and what they may do.
+- **[`drawAll`](#fn-drawAll)**, which fills every feature on the page again whenever an answer arrives or a person changes something.
+
+## Where it fits
+
+- Every other part of the file calls these helpers. The features' own functions are on the pages listed in [About expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/#the-parts-of-this-file).
+- [`rest`](#fn-rest) uses `A.restUrl`, which `site.js` makes with `ciRestUrl`, to join a path like `expo/me` to the REST base, `CI.rest`. With pretty addresses that is `/wp-json/ci/v1/`.
+- `site.js`'s own `expoMe`, used by `ciShow` to decide which "Show to" groups to show, calls [`A.expoMe`](#fn-A-expoMe) when this file is on the page, so the page asks `GET /expo/me` once, not twice.
+
+## Before reading this
+
+Read [About expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+The state these functions share is kept in `X`, an <Term k="object">object</Term> made when the file starts: `X.me` is the `GET /expo/me` answer, `X.loading` and `X.failed` say how asking for it went, and the rest belongs to the registration form and the sign-up.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="disciplines" hash="2e5bd8ca4f">
+<Summary>Makes the list of programs a partner can recruit from, each as its key, its name, and its name ready to draw.</Summary>
+
+**When it runs.** When the registration form draws its Disciplines boxes ([`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml)), when a registration's summary names them ([`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml)), and when the Exhibitors' filter is drawn ([`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner)).
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.site.majors`, which the theme fills from the plugin's list of programs, `CIC_MAJORS`. It hands back an <Term k="array">array</Term> with one small array per program: `[ key, name, escaped name ]`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="disciplines">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">The programs, or an empty object when the page has none. `&&` stops at `A.CI.site` when there is no site data at all.</Step>
+  <Step lines="3">For each key, the name is its `label`, or the key itself. `esc` <Term k="escape">escapes</Term> the name for the third place, so it can go on the page as it is.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The form, the summary and the filter all read this list, so they change together. The key is what is saved with a registration, and the name is what Exhibitors' cards show, so a program with a new key would no longer match registrations already saved.
+
+**Related.** Called by [`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml), [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml) and [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="discLabel" hash="a1700794e3">
+<Summary>Gets a program's name ready to draw on an Exhibitor's card.</Summary>
+
+**When it runs.** For each program tag on an Exhibitor's card, in [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner).
+
+**What goes in / what comes out.** A program's name, as the server sends it. It hands back the name escaped.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="discLabel">
+  <Step lines="1">It passes the name to `esc` and hands back what `esc` gives.</Step>
+</Walkthrough>
+
+**If you changed this.** The program tags on every Exhibitor's card would change. Dropping `esc` would let a name add its own <Term k="html">HTML</Term> to the page.
+
+**Related.** Called by [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="expo" hash="ca17017095">
+<Summary>Hands back the Expo's public details from the page's facts, or nothing when there is no Expo.</Summary>
+
+**When it runs.** In almost every function in this file, before it draws anything.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `CI.expo`, an object with the Expo's title, start and end, place, status, packages, Exhibitors and Program, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="expo">
+  <Step lines="1">It reads `A.CI.expo` at the moment it is asked. [`refresh`](#fn-refresh) can put a newer copy there, so asking each time always gives the latest.</Step>
+</Walkthrough>
+
+**If you changed this.** Every feature would read the Expo from somewhere else. `CI.expo` comes from the plugin's `cic_expo_front`, which keeps a copy in the <Term k="transient">transient</Term> `cic_expo_front` on the server.
+
+**Related.** Called by most functions in this file, among them [`isPast`](#fn-isPast)'s callers, [`loadMe`](#fn-loadMe) and every feature's drawing function.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="now" hash="3bee339b1c">
+<Summary>Gives the time now as a <Term k="timestamp">timestamp</Term> in seconds, the same unit the server uses.</Summary>
+
+**When it runs.** When [`isPast`](#fn-isPast) asks whether the Expo has ended, and when [`pkgButton`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgButton) asks whether registration has closed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="number">number</Term> of seconds, with a fraction.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="now">
+  <Step lines="1">`Date.now()` counts in thousandths of a second, so it divides by 1000.</Step>
+</Walkthrough>
+
+**If you changed this.** Every "is it over?" and "has registration closed?" would be measured against another clock. The time is the visitor's computer's, so a clock that is wrong shows a button the server would refuse.
+
+**Related.** Called by [`isPast`](#fn-isPast) and [`pkgButton`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgButton).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="isPast" hash="b955f1323f">
+<Summary>Says whether an Expo has nothing ahead of it: there is none, it isn't [Published](/domain-words/#published), or it has ended.</Summary>
+
+**When it runs.** In most features, to decide whether to draw anything at all.
+
+**What goes in / what comes out.** The Expo's details, or nothing. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="isPast">
+  <Step lines="1">Three questions joined by `||`, "or": no Expo, a status other than `published`, or now later than its end. A [Cancelled](/domain-words/#cancelled) Expo counts as past here, as the comment says, so features that treat it differently ask [`isCancelled`](#fn-isCancelled) first.</Step>
+</Walkthrough>
+
+**If you changed this.** Most features hide or show at once: the countdown, the packages, the registration form, the Exhibitors, the sign-up, the Add to My Expo buttons. The server makes its own decision with its own clock, so a form shown here after the end would still be refused.
+
+**Related.** Uses [`now`](#fn-now). Called by most drawing functions in the file, and by [`canAgain`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-canAgain) and [`canChoose`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-canChoose).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="isCancelled" hash="3390d1ecb0">
+<Summary>Says whether the Expo is [Cancelled](/domain-words/#cancelled).</Summary>
+
+**When it runs.** In the features that stay on the page for a cancelled Expo to say so: the date, the registration, the status, the sign-up, My Expo, pitches, Panel invitations and the survey's ratings.
+
+**What goes in / what comes out.** The Expo's details, or nothing. It hands back `true` only for an Expo whose status is `cancelled`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="isCancelled">
+  <Step lines="1">`!!e` is `false` when there is no Expo. Then it compares the status with `cancelled`.</Step>
+</Walkthrough>
+
+**If you changed this.** A cancelled Expo would show its forms again, or lose its notices. The end-to-end test `30-expo-after`, "the Expo pages show the cancellation, not last year's Expo, and no forms", checks what a cancelled Expo shows.
+
+**Related.** Called by the drawing functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="cancelledNotice" hash="295fa7227e">
+<Summary>The words "This year's Expo is cancelled", which staff can change.</Summary>
+
+**When it runs.** In the date feature ([`whenHtml`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml)) and the status feature ([`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner)) of a cancelled Expo.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the wording.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="cancelledNotice">
+  <Step lines="1">`T` reads the wording kept under its key, `Illinois Design Expo|Cancelled › Notice`, or gives the words written here when staff haven't changed them.</Step>
+</Walkthrough>
+
+**If you changed this.** The notice would read differently in both places. Staff's own wording, kept under the same key, still wins.
+
+**Related.** Called by [`whenHtml`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml) and [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="cancelledClosed" hash="e8a64ef09f">
+<Summary>Writes the line "The Expo is cancelled, so this is closed." that takes a form's place when the Expo is cancelled.</Summary>
+
+**When it runs.** In the registration, sign-up, My Expo, pitch and Panel features of a cancelled Expo, for the people who could have used them.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a paragraph of HTML, as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="cancelledClosed">
+  <Step lines="1">A paragraph with the classes `expo-line expo-closed` around the wording from `T`.</Step>
+</Walkthrough>
+
+**If you changed this.** Five features would say something else in the form's place. The end-to-end test `30-expo-after` checks that a cancelled Expo shows no forms.
+
+**Related.** Called by [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner), [`signupInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-signupInner), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner), [`pitchInner`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchInner) and [`panelInner`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="attr" hash="a9019124be">
+<Summary>Makes text safe to put between the quotation marks of an <Term k="attribute">attribute</Term>, by turning each `"` into `&quot;`.</Summary>
+
+**When it runs.** For the `aria-label` of the countdown, the Exhibitors' and Program's filters, and the Expo menu: labels a <Term k="screen-reader">screen reader</Term> reads out.
+
+**What goes in / what comes out.** Some text. It hands back the same text with every `"` replaced.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="attr">
+  <Step lines="1">`String(s)` makes sure it is text. The <Term k="regular-expression">regular expression</Term> `/"/g` finds every `"`, and `replace` swaps each for `&quot;`, so a label can't end the attribute early.</Step>
+</Walkthrough>
+
+**If you changed this.** It is used only on wording from `T`, which already has `<` and `>` escaped. Using it on text a person typed would not be safe enough: `esc` escapes every character that matters.
+
+**Related.** Called by [`whenHtml`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-whenHtml), [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner), [`menuHtml`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-menuHtml) and [`progInner`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-progInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="webUrl" hash="faed1fb082">
+<Summary>Keeps a web address only when it starts `http://` or `https://`; anything else becomes empty.</Summary>
+
+**When it runs.** Before any address the server sends goes into a link or a picture: an organization's website and logo, a Program Item's image, the Review Event's page, the terms page, the Join link.
+
+**What goes in / what comes out.** An address, or nothing. It hands back the address with spaces trimmed, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="webUrl">
+  <Step lines="1">`String(u || '')` turns nothing into empty text, and `trim` cuts spaces from both ends. The regular expression checks the start, ignoring capitals (`i`). An address such as `javascript:…` fails, so it can never run code when clicked.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link and picture made from an organization's or a Program Item's address depends on it. Letting other kinds of address through would let one an organization typed run code on the page.
+
+**Related.** Called by [`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml), [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml), [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner), [`reviewButton`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-reviewButton), [`attInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-attInner), [`repInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-repInner), [`itemCard`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-itemCard) and [`reviewLinks`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-reviewLinks).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="host" hash="d0e54b10a0">
+<Summary>Shortens a web address to its site's name, like `acme.com`, for a link's words.</Summary>
+
+**When it runs.** When a registration's summary and an Exhibitor's card show the organization's website.
+
+**What goes in / what comes out.** A full address. It hands back the host without a leading `www.`, or the address as it came when it can't be read.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="host">
+  <Step lines="1">`new URL(u)` reads the address into its parts, and `.host` is the site's name. The `replace` drops `www.` from the front. An address that isn't one makes `new URL` stop with an error, and `catch` hands back the text unchanged.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words of website links change. The link itself still goes to the full address.
+
+**Related.** Called by [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml) and [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="initials" hash="4c5638e14f">
+<Summary>Makes up to two capital letters from an organization's name, shown when it has no logo.</Summary>
+
+**When it runs.** For each Exhibitor without a logo, in [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner).
+
+**What goes in / what comes out.** A name, like `Acme Labs`. It hands back `AL`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="initials">
+  <Step lines="1">Read it left to right. `split(/\s+/)` cuts the name at spaces, `filter(Boolean)` drops empty pieces, `slice(0, 2)` keeps the first two words, `map` takes each word's first letter, `join('')` puts them together and `toUpperCase` makes them capitals.</Step>
+</Walkthrough>
+
+**If you changed this.** The lettered square on Exhibitors' cards without a logo would change.
+
+**Related.** Called by [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner). `site.js` has its own `initials`, which this file doesn't use.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="invoiceNote" hash="60c118a575">
+<Summary>Writes "We'll invoice you after we confirm your table." when any of the packages costs something, and nothing when all are free.</Summary>
+
+**When it runs.** Under the packages, in the registration form, and in a pending registration's summary.
+
+**What goes in / what comes out.** A list of packages. It hands back a paragraph of HTML, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="invoiceNote">
+  <Step lines="1">The name and the list it is given.</Step>
+  <Step lines="2">`some` asks whether any package has a price above 0 (`+p.price` turns it into a number). If one does, the note; if none does, empty text. A free table is never invoiced.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The note would appear in three places at once.
+
+**Related.** Called by [`pkgsInner`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgsInner), [`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml) and [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="money" hash="186a941509">
+<Summary>Writes a price in dollars, like `$1,500`.</Summary>
+
+**When it runs.** Wherever a package's price is shown.
+
+**What goes in / what comes out.** A number of whole dollars. It hands back text starting with `$`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="money">
+  <Step lines="1">`Number(n || 0)` makes it a number, 0 when missing. `toLocaleString('en-US')` adds the commas between thousands.</Step>
+</Walkthrough>
+
+**If you changed this.** Every price on the packages, the form and the summary would change together.
+
+**Related.** Called by [`pkgsInner`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgsInner), [`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml) and [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="tablesText" hash="372d593db2">
+<Summary>Writes how many tables a package includes, like `1 table` or `2 tables`.</Summary>
+
+**When it runs.** Wherever a package is shown.
+
+**What goes in / what comes out.** A number of tables. It hands back the number and the right word.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="tablesText">
+  <Step lines="1">`n === 1` picks the word for one, and any other number the word for many. Both come from `T`, so staff can change them.</Step>
+</Walkthrough>
+
+**If you changed this.** The packages, the form and the summary would all change together.
+
+**Related.** Called by [`pkgsInner`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgsInner), [`formHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-formHtml) and [`summaryHtml`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-summaryHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="contactHref" hash="52d3ee7f3e">
+<Summary>Makes the address of the Contact page with "Career fair" already chosen as the reason for writing.</Summary>
+
+**When it runs.** For every Contact us and Ask about a table button in the file.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an address like `/contact/?interest=Career%20fair`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="contactHref">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">The Contact page's address from the page's facts, or `/contact/` when there is none.</Step>
+  <Step lines="3">It adds `interest=` with `?`, or with `&` when the address already holds a `?`. `encodeURIComponent` writes the space so it can travel in an address.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every contact button on the Expo's pages would lead somewhere else, or open the Contact form with another reason chosen.
+
+**Related.** Called by [`contactLink`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-contactLink), [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner), [`contactUs`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-contactUs) and [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="signinHref" hash="86e519547d">
+<Summary>Makes the sign-in address that comes back to this page afterwards, without any secret part of an emailed link in it.</Summary>
+
+**When it runs.** For every sign-in link the file draws, through [`signinLink`](#fn-signinLink), and for the Program's "Sign in to add this to your day" links.
+
+**What goes in / what comes out.** Nothing goes in. It reads the page's address. It hands back the sign-in page's address with `to=` set to this page.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="signinHref">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">The sign-in page's address, from the account's facts.</Step>
+  <Step lines="3-4">`try` guards against an address that can't be read. `new URL(location.href)` reads this page's address into its parts.</Step>
+  <Step lines="5">The list `LINK_KEYS`, above the function, names the parts of emailed links that are secret or signed: a Representative's `rep` and `t` (its <Term k="token">token</Term>), a Panel invitation's `panel`, `do` and `sig` (its <Term k="signature">signature</Term>), and an Expo Survey's or opt-out's `survey`, `optout` and `sig`. When the address holds none of them, `site.js`'s own `signinHref` does the job.</Step>
+  <Step lines="6-7">Otherwise it deletes each of them, and adds the cleaned address to the sign-in address as `to=`. So no token or signature travels through the sign-in.</Step>
+  <Step lines="8-9">An address that can't be read falls back to `site.js`'s own `signinHref`. Then the function ends.</Step>
+</Walkthrough>
+
+**If you changed this.** A person who signs in from an emailed link would come back to a different place. Keeping a link's keys would send its secret through the sign-in's addresses and <Term k="redirect">redirects</Term>, where it could be logged.
+
+**Related.** Uses `site.js`'s `signinHref`, which drops a Reviewer's and a Session Survey's keys in the same way. Called by [`signinLink`](#fn-signinLink) and [`itemButton`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-itemButton).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="signinLink" hash="5b98f3df8d">
+<Summary>Writes a sign-in button with the label it is given, or nothing when the site has no sign-in page.</Summary>
+
+**When it runs.** Wherever a signed-out visitor is asked to sign in: the packages, the registration, the status, the sign-up and My Expo.
+
+**What goes in / what comes out.** The button's label, from `T`. It hands back a link styled as a button, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="signinLink">
+  <Step lines="1">The name and the label.</Step>
+  <Step lines="2">Only when `A.ACCT.signin` is set. The address from [`signinHref`](#fn-signinHref) is escaped, and the label is followed by the arrow `A.ARR`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every sign-in button on the Expo's pages would change. The end-to-end test `25-expo-pages`, "signed out: the date, the packages with a sign-in button…", checks it is there.
+
+**Related.** Uses [`signinHref`](#fn-signinHref). Called by [`pkgButton`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgButton), [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner), [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner), [`signupInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-signupInner) and [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="kind" hash="7468557b59">
+<Summary>Says what kind of account is looking: `student`, `faculty`, `employer`, `community`, `alumni`, `pending`, `admin`, or `''` when signed out.</Summary>
+
+**When it runs.** Whenever a feature depends on the kind of account: who sees the registration, the sign-up, the attending students and the staff line.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the kind as text.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="kind">
+  <Step lines="1">`A.ME` is the signed-in person, or nothing. Its `kind` comes from the plugin's `cic_user_kind`, which reads the account's role.</Step>
+</Walkthrough>
+
+**If you changed this.** It decides only what is drawn. The server checks the account again for every request, so a wrong kind here shows a form whose sending is refused.
+
+**Related.** Called by [`neverPartner`](#fn-neverPartner), [`isAttendeeKind`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-isAttendeeKind), [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner), [`signupInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-signupInner), [`signupBox`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-signupBox), [`attInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-attInner), [`attBox`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-attBox) and [`pitchForm`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchForm).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="neverPartner" hash="80ea696ac6">
+<Summary>Says whether the person is a student or faculty member, who never registers a table.</Summary>
+
+**When it runs.** First thing in [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner), so students and faculty see no registration at all.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="neverPartner">
+  <Step lines="1">It asks [`kind`](#fn-kind) once and compares it with `student` and `faculty`.</Step>
+</Walkthrough>
+
+**If you changed this.** Students or faculty could see a registration panel that the server would never let them use. The end-to-end test `25-expo-pages`, "a student sees no registration panel and no Register buttons", checks it.
+
+**Related.** Uses [`kind`](#fn-kind). Called by [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="rest" hash="38ce983cdb">
+<Summary>Sends one request to the plugin's REST API and hands back its answer, or an error with the server's message.</Summary>
+
+**When it runs.** For every request the file sends, except the calendar download ([`saveIcs`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-saveIcs)). The feature functions call it to load what they need, and the [listeners](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/) call it when people press buttons or send forms.
+
+**What goes in / what comes out.** A path under the REST base, like `expo/me` or `expo/rep?rep=…&t=…`, and optional settings: `method` (`GET` unless given) and `body`, an object to send as <Term k="json">JSON</Term>, or a `FormData` for a file. It hands back a <Term k="promise">promise</Term> of the answer, read from JSON.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="rest">
+  <Step lines="1-2">The name, the path and the settings, which become an empty object when none are given.</Step>
+  <Step lines="3">The <Term k="header">headers</Term> start with `Accept: application/json`, asking for JSON back. `form` is `true` when the body is a `FormData`, the browser's own way to send a file.</Step>
+  <Step lines="4">A body that isn't a file is sent as JSON, so it says so. For a file the browser writes the header itself.</Step>
+  <Step lines="5">The page's <Term k="nonce">nonce</Term>, `CI.nonce`, goes in the `X-WP-Nonce` header. With it, <Term k="wordpress">WordPress</Term> knows the request comes from the signed-in person's own page.</Step>
+  <Step lines="6">`fetch` sends the request to the address `A.restUrl(path)` makes. `cache: 'no-store'` keeps the browser from answering with a saved copy, and `credentials: 'same-origin'` sends along what keeps the person signed in on this site.</Step>
+  <Step lines="7">When the answer arrives, it is read as JSON, or as an empty object when it isn't JSON. If its <Term k="status-code">status code</Term> says it failed, it throws an error with the server's `message`, and keeps the whole answer in `e.data` so callers can read its `code` and its fields. Otherwise it hands back the data.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every feature talks to the server through it. Dropping `no-store` could show one person's answer to another on a shared computer. `dev/checks.php` checks that it joins its path with `A.restUrl` (Q31), so a REST base that already holds a `?` still works.
+
+**Related.** Uses `restUrl` from `site.js`. Called by [`A.expoMe`](#fn-A-expoMe), [`loadMe`](#fn-loadMe), [`refresh`](#fn-refresh), every `load…` function in the file, [`reMe`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-reMe), [`sendSurvey`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-sendSurvey), [`sendPitch`](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/#fn-sendPitch) and the listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="A.expoMe" hash="093d81e7f9">
+<Summary>Asks `GET /expo/me` once for the whole page and hands everyone the same answer.</Summary>
+
+**When it runs.** The first time [`loadMe`](#fn-loadMe) needs the answer, and when `site.js` decides which "Show to" groups a signed-in person sees (its `expoMe`, used by `ciShow`). Whichever asks first sends the request; the other gets the same answer.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a promise of the `/expo/me` answer. When nobody is signed in, the page is open in the editor, there is no Expo or no REST address, the promise fails at once, without asking.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="A.expoMe">
+  <Step lines="1">The function is put on `A`, the toolbox `site.js` handed this file. `A` is `site.js`'s `SEC_API`, so `site.js` can find it there too.</Step>
+  <Step lines="2">Only the first time: `ME_ONCE`, a <Term k="variable">variable</Term> above it, is still empty. It becomes a failed promise for the cases above, or the promise from [`rest`](#fn-rest)`('expo/me')`.</Step>
+  <Step lines="3-4">Every call hands back that same promise, so the request is sent once per page.</Step>
+</Walkthrough>
+
+**If you changed this.** Asking afresh each time would send one request per feature, and `site.js`'s "Show to" groups would ask again too. The answer is never saved past the page: a reload asks again. After a change, the file asks again with [`rest`](#fn-rest) directly (see [`loadMe`](#fn-loadMe)), because this promise keeps its first answer.
+
+**Related.** Uses [`rest`](#fn-rest) and [`expo`](#fn-expo). Called by [`loadMe`](#fn-loadMe), and by `site.js`'s `expoMe`.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadMe" hash="1205102831">
+<Summary>Loads the `/expo/me` answer into `X.me`, once, then draws every feature again.</Summary>
+
+**When it runs.** From the drawing functions of most features, as they are drawn, and again after a change: [`refresh`](#fn-refresh), and the click listener after someone signs up or cancels.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It fills `X.me`, or sets `X.failed` when asking failed.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadMe">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">It stops when there is already an answer, a request is on its way, nobody is signed in, the page is in the editor, or there is no Expo or REST address. It does not stop after a failure: `X.failed` is not among these.</Step>
+  <Step lines="3">`X.loading` marks a request as on its way.</Step>
+  <Step lines="4">The first time, it takes the shared answer from [`A.expoMe`](#fn-A-expoMe). After a change, `X.again` is true and it asks afresh with [`rest`](#fn-rest). An answer goes into `X.me`; a failure sets `X.failed`.</Step>
+  <Step lines="5">Either way, `X.loading` goes back to `false` and [`drawAll`](#fn-drawAll) draws every feature with what is known now.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every feature that depends on the person waits for this. Nothing stores the answer past the page.
+
+**Related.** Uses [`A.expoMe`](#fn-A-expoMe), [`rest`](#fn-rest), [`expo`](#fn-expo) and [`drawAll`](#fn-drawAll). Called by [`refresh`](#fn-refresh), the features' drawing functions ([`regBox`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regBox), [`statusBox`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusBox), [`progInner`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-progInner), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner) and others) and the click listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="refresh" hash="3f8599fb8e">
+<Summary>After a registration changes, asks for the Expo's public details again (for the places left) and for the person's `/expo/me` again, then draws everything.</Summary>
+
+**When it runs.** After a registration is sent and saved, and after a registration is withdrawn.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="refresh">
+  <Step lines="1">The name. It needs nothing.</Step>
+  <Step lines="2">`GET /expo` answers with the same public details the page came with, made fresh. They replace `A.CI.expo`, so the packages' places left are up to date. A failure is ignored (`catch` does nothing). Then `X.me` is emptied, `X.again` set so [`loadMe`](#fn-loadMe) asks afresh, and everything is drawn.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** After registering, the packages could show places left that are gone, or the summary could show the old registration. The end-to-end test `25-expo-pages`, "a partner registers a table through the form and sees it pending", follows this.
+
+**Related.** Uses [`rest`](#fn-rest), [`loadMe`](#fn-loadMe) and [`drawAll`](#fn-drawAll). Called by the `submit` listener and the click listener's Withdraw, on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="focusOf" hash="ca0a66e484">
+<Summary>Notes which field or button inside a feature has <Term k="focus">focus</Term>, and where the text cursor is, before the feature is drawn again.</Summary>
+
+**When it runs.** Inside [`drawAll`](#fn-drawAll), for each feature whose HTML is about to change.
+
+**What goes in / what comes out.** The feature's box, an <Term k="element">element</Term> of the page. It hands back a small object that can find the same field again, or `null` when focus is elsewhere.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="focusOf">
+  <Step lines="1-2">The name and the box. `document.activeElement` is the element that has focus now.</Step>
+  <Step lines="3">Nothing to keep when nothing has focus, or the box itself has it, or focus is outside the box.</Step>
+  <Step lines="4">What can find it again: its `id`, its `name`, its `value` for a radio button or checkbox (the same name is shared by each choice), and the `data-action` and `data-id` of a button.</Step>
+  <Step lines="5">Where the cursor and selection are in a text field. A field without a cursor makes this fail, and the `catch` leaves them empty.</Step>
+  <Step lines="6-7">It hands the object back.</Step>
+</Walkthrough>
+
+**If you changed this.** A person typing or pressing buttons with the keyboard would lose their place each time a feature is drawn again. The comment says it works the way `review-event.js` does (audit Q28).
+
+**Related.** Its partner is [`focusBack`](#fn-focusBack). Called by [`drawAll`](#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="focusBack" hash="4c90087284">
+<Summary>Puts focus back on the same field or button after a feature is drawn again, with the text cursor where it was.</Summary>
+
+**When it runs.** Inside [`drawAll`](#fn-drawAll), right after a feature's HTML is replaced.
+
+**What goes in / what comes out.** The box and what [`focusOf`](#fn-focusOf) noted. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="focusBack">
+  <Step lines="1-2">Nothing to do without a note, or with a note that has no `id`, `name` or `data-action` to search by.</Step>
+  <Step lines="3-5">Among the box's fields, buttons and links, it takes the first that matches. With an `id`, the same `id`. Else, with a `name`, the same name (and value, for a choice). Else the same `data-action` and `data-id`. Buttons that tell themselves apart by another attribute, like `data-item` or `data-v`, all have no `data-id`, so the first button with the same action matches.</Step>
+  <Step lines="6">Nothing found: focus stays where the browser put it.</Step>
+  <Step lines="7">It gives it focus without scrolling the page. An older browser that doesn't take `preventScroll` gets a plain `focus()`.</Step>
+  <Step lines="8">It puts the cursor and selection back, for a text field that had them.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Keyboard and screen reader users depend on it. `dev/checks.php` checks that [`drawAll`](#fn-drawAll) calls it only when a box's HTML changed (Q28).
+
+**Related.** Its partner is [`focusOf`](#fn-focusOf). Called by [`drawAll`](#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="drawAll" hash="d9a04cdb53">
+<Summary>Fills every Expo feature on the page again from what is known now, keeping what people typed and where their focus was, and hides any feature with nothing to show.</Summary>
+
+**When it runs.** Whenever something changes: an answer arrives from the server (each `load…` function ends with it), and whenever a person presses a button or changes the form (the [listeners](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/)).
+
+**What goes in / what comes out.** `kept`, which is usually left out. `true` means the registration form's draft was changed by the caller, so it mustn't be read back from the page first; `'pitch'` means the same for the pitch form. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="drawAll">
+  <Step lines="1">The name and `kept`.</Step>
+  <Step lines="2-4">First it saves what is typed in the three forms, so redrawing doesn't wipe it: the registration form ([`keepDraft`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-keepDraft)), the pitch form ([`keepPitch`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-keepPitch)) and the Expo Survey ([`keepSurvey`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-keepSurvey)). `kept` skips the first or the second.</Step>
+  <Step lines="5-6">A list of thirteen pairs: each feature's box, found by its class like `.expo-reg-box`, and the function that draws what goes inside it. The date and the menu are not in the list: they are drawn once. The menu's one changing part, its My Expo link, is handled last.</Step>
+  <Step lines="7-8">For each pair, every box with that class on the page (a page can hold a feature twice), and the HTML its function draws now.</Step>
+  <Step lines="9">Only when the HTML is different from last time (kept on the box as `ciHtml`) does it replace the box's content, noting focus before with [`focusOf`](#fn-focusOf) and putting it back after with [`focusBack`](#fn-focusBack). An unchanged box is left alone, so a screen reader doesn't read it out again.</Step>
+  <Step lines="10-11">When the box is a feature (inside a section marked `data-ci-core`), the section block around it, `.wp-block-group.is-style-section`, holds its heading and intro. That group is hidden when there is nothing to show.</Step>
+  <Step lines="12-14">The box itself is hidden when its HTML is empty or only spaces. Then the two <Term k="loop">loops</Term> end.</Step>
+  <Step lines="15-17">Last, the Expo menu's My Expo link: each `.expo-menu-my` item is hidden unless [`takingPart`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-takingPart) says the person takes part.</Step>
+</Walkthrough>
+
+**If you changed this.** Every feature would update differently. Drawing every box each time, changed or not, would make screen readers repeat themselves and lose people's focus: `dev/checks.php` checks the "only when it changed" line exactly (Q28). Because each drawing function may also start a request, a change here can make the page ask the server more often.
+
+**Related.** Calls each feature's drawing function: [`regInner`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regInner), [`pkgsInner`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgsInner), [`exInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-exInner), [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner), [`signupInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-signupInner), [`attInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-attInner), [`repInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-repInner), [`progInner`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-progInner), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner), [`pitchInner`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pitchInner), [`panelInner`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/#fn-panelInner), [`surveyInner`](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#fn-surveyInner) and [`optoutInner`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-optoutInner). Called by almost every function that loads or changes something.
+</Function>

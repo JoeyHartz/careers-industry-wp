@@ -1,0 +1,300 @@
+---
+title: Table Registration
+description: The third part of expo-live.js. The form a partner fills in to register their organization's table, the summary of a registration, and which of the two each person sees.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: Table Registration
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the **Table registration** feature (`expo.register`). A [Partner Organization](/domain-words/#partner-organization) registers for the [Expo](/domain-words/#expo) by choosing a [Sponsorship Package](/domain-words/#sponsorship-package), and any [Member](/domain-words/#member) may make or change the [Table Registration](/domain-words/#table-registration). The feature shows each person one of these:
+
+- signed out: a sign-in button.
+- a partner who may register: the <Term k="form">form</Term>, with the package, what they are looking for, the programs they recruit from, their website, a logo, and up to six [Representatives](/domain-words/#representative).
+- a partner whose organization has registered: a summary, with its status (Pending, Confirmed, Withdrawal requested, Declined or Withdrawn), and Edit, Withdraw or Register again where they apply.
+- a partner who can't register: why, in one line, like "Your account isn't linked to an organization yet", with a way to contact staff.
+
+Students and faculty see nothing.
+
+## Where it fits
+
+- `site.js` draws the feature through [`regBox`](#fn-regBox). [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills its box, `.expo-reg-box`, again with [`regInner`](#fn-regInner) whenever something changes.
+- What a person may do comes from `GET /expo/me`, kept in `X.me`: `can` says whether they may register now (`''`), and if not, why (`closed`, `early`, `no_org`, `inactive`, `signin` or `not_partner`). `reg` is their organization's registration, and `org` the organization.
+- The form's buttons (Add a Representative, Remove, Cancel, Edit, Withdraw, Register again) and sending it are handled by the listeners on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/). Sending goes to `POST /expo/registration` for a new registration, or `PATCH` to change one, then `POST /expo/registration/logo` for a logo.
+- The plugin checks everything again on the server, in `careers-industry-core/inc/expo/registrations.php`. What this part draws is only what the server will allow.
+
+## Before reading this
+
+Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) first. The form is kept in memory while it is drawn again: `X.draft` holds what was typed, `X.fields` the message for each field the server refused, `X.err` the message for the whole form, and `X.edit` whether a saved registration's form is open.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="STATUS" hash="fdf2445f1e">
+<Summary>Gives the words for a registration's status, like "Pending" for `pending`.</Summary>
+
+**When it runs.** In a registration's summary, [`summaryHtml`](#fn-summaryHtml).
+
+**What goes in / what comes out.** The status as the server stores it: `pending`, `confirmed`, `withdraw_req`, `declined` or `withdrawn`. It hands back its words, or the status itself, escaped, when it is none of these.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="STATUS">
+  <Step lines="1-3">`STATUS` is a <Term k="variable">variable</Term> holding a <Term k="function">function</Term>. Inside, an <Term k="object">object</Term> lists each status with its words from `T`, and `[s]` picks the one asked for. `|| esc(s)` covers a status the list doesn't know.</Step>
+</Walkthrough>
+
+**If you changed this.** The status chip in the summary would read differently. Staff can change each wording, under keys like `Illinois Design Expo|Table registration › Status, pending`.
+
+**Related.** Called by [`summaryHtml`](#fn-summaryHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="PAY" hash="967ed48ea9">
+<Summary>Gives the words for whether a registration has been invoiced or paid.</Summary>
+
+**When it runs.** In a registration's summary, beside its status.
+
+**What goes in / what comes out.** `none`, `invoiced` or `paid`. It hands back "Not invoiced", "Invoiced" or "Paid", or the value escaped.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="PAY">
+  <Step lines="1-3">The same pattern as [`STATUS`](#fn-STATUS): an object of words, the one asked for, or the value escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** The payment chip in the summary would read differently.
+
+**Related.** Called by [`summaryHtml`](#fn-summaryHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="editing" hash="66be676993">
+<Summary>Hands back the registration the form would change: the organization's, unless it was withdrawn.</Summary>
+
+**When it runs.** Whenever the form or a button needs to know whether a registration is being changed or made: [`pkgButton`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgButton), [`keepDraft`](#fn-keepDraft), [`formHtml`](#fn-formHtml), and the `submit` listener.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the registration, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="editing">
+  <Step lines="1">It takes `X.me.reg` when there is one. A withdrawn registration gives `null`, because sending the form then makes a new registration (`POST`), not a change (`PATCH`).</Step>
+</Walkthrough>
+
+**If you changed this.** The form could send a change to a withdrawn registration, which the server refuses, or make a second registration when one exists.
+
+**Related.** Called by [`pkgButton`](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/#fn-pkgButton), [`keepDraft`](#fn-keepDraft), [`formHtml`](#fn-formHtml) and the `submit` listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="canAgain" hash="0cc2689587">
+<Summary>Says whether a withdrawn registration may be made again now.</Summary>
+
+**When it runs.** When the summary decides whether to show Register again, when [`regInner`](#fn-regInner) decides whether the form is open, and when Register on a package is pressed.
+
+**What goes in / what comes out.** A registration, or nothing. It hands back `true` only when it is withdrawn, the person may register now (`can` is `''`), and the Expo is still ahead.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="canAgain">
+  <Step lines="1">Four checks joined by `&&`, "and". `!!(…)` turns the result into `true` or `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** A withdrawn organization could lose its way back, or be offered it after registration has closed. The end-to-end test `25-expo-pages`, "a partner withdraws a pending registration on the page and registers again", follows it.
+
+**Related.** Uses [`isPast`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-isPast) and [`expo`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-expo). Called by [`summaryHtml`](#fn-summaryHtml), [`regInner`](#fn-regInner) and the click listener.
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="contactLink" hash="aad31262f6">
+<Summary>Draws the button "Ask us to link your organization", to the Contact page.</Summary>
+
+**When it runs.** For a partner whose account isn't linked to an organization yet, in the registration and the status features.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a link styled as a button.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="contactLink">
+  <Step lines="1">A link to [`contactHref`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-contactHref)'s address, escaped, with the label from `T` and the arrow.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners without an organization would be sent somewhere else, or told something else.
+
+**Related.** Called by [`regInner`](#fn-regInner) and [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="freshDraft" hash="f77b92234c">
+<Summary>Makes what the form starts with: the saved registration, the old details when registering again, or a blank form with the signed-in person as the first Representative.</Summary>
+
+**When it runs.** When the form opens: in [`regInner`](#fn-regInner) when there is no draft yet, and from the click listener for Register on a package, Edit and Register again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a draft: `package_id`, `looking`, `disciplines`, `website` and `reps`, a list of names and emails.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="freshDraft">
+  <Step lines="1-2">The `/expo/me` answer and the organization, each an empty object when missing, and the registration, if there is one.</Step>
+  <Step lines="3-4">Registering again after withdrawing: it looks for the old package among the Expo's packages, but only if it hasn't sold out since.</Step>
+  <Step lines="5">The old details, with the package only when it was found (else 0, none chosen). The website is the registration's, or the organization's. `slice()` and `map` make copies, so typing in the form never changes the saved registration in memory.</Step>
+  <Step lines="6-7">A registration being changed: its own details, copied the same way.</Step>
+  <Step lines="8">No registration: an empty form, the organization's website, and one Representative row filled with the signed-in person's name and email.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What partners see when they open the form would change. Nothing is saved until they send it.
+
+**Related.** Uses [`expo`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-expo). Called by [`regInner`](#fn-regInner) and the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="keepDraft" hash="12f9bacac5">
+<Summary>Reads what is typed and chosen in the registration form into `X.draft`, so drawing the form again keeps it.</Summary>
+
+**When it runs.** At the start of [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll), unless its caller changed the draft itself; before the form's own buttons change the draft; and before the form is sent.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It reads the form `#expo-reg-form` on the page and replaces `X.draft`.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="keepDraft">
+  <Step lines="1-3">The form on the page. Nothing to read when it isn't there, or when there is no draft (the form is closed).</Step>
+  <Step lines="4">The package radio button that is ticked, if any.</Step>
+  <Step lines="5-6">The package: the ticked one's value as a number. When none can be ticked (a confirmed registration's choices are disabled), the registration's own package.</Step>
+  <Step lines="7">What they are looking for, from the field named `looking`.</Step>
+  <Step lines="8">The value of each ticked Disciplines box, as a list.</Step>
+  <Step lines="9">The website.</Step>
+  <Step lines="10">Each Representative row's name and email.</Step>
+  <Step lines="11-12">The end of the draft and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A field left out here would be wiped each time anything on the page is drawn again, which happens whenever an answer arrives. The logo is not read here: a chosen file is kept in `X.logo` by the `change` listener.
+
+**Related.** Uses [`editing`](#fn-editing). Called by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) and the click and `submit` listeners. The pitch form has its own, [`keepPitch`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-keepPitch).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="bad" hash="2a1aed16b0">
+<Summary>Writes the place for one field's error message, filled when the server refused that field.</Summary>
+
+**When it runs.** For each field of the registration form, in [`formHtml`](#fn-formHtml).
+
+**What goes in / what comes out.** The field's name, like `looking`. It hands back a `span` with the message, or an empty one.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="bad">
+  <Step lines="1">With a message in `X.fields`, it goes in escaped. The `span` is always there, with `aria-live="polite"`, so a <Term k="screen-reader">screen reader</Term> reads a message out when it appears.</Step>
+</Walkthrough>
+
+**If you changed this.** Field errors would show differently, or not be read out.
+
+**Related.** Called by [`formHtml`](#fn-formHtml). The pitch form has its own, [`pbad`](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/#fn-pbad).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="formHtml" hash="9931792722">
+<Summary>Draws the registration form from the draft: the packages, what they are looking for, the Disciplines, the website, the logo, the Representatives and the buttons.</Summary>
+
+**When it runs.** In [`regInner`](#fn-regInner), when the form is open.
+
+**What goes in / what comes out.** Nothing goes in. It reads `X.draft`, `X.fields`, `X.err`, `X.busy`, `X.logo` and the `/expo/me` answer. It hands back the form as <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="formHtml">
+  <Step lines="1-2">The Expo, the draft, the registration being changed, any registration, and the logo to show now: the registration's, else the organization's.</Step>
+  <Step lines="3">`locked`: a registration that is no longer pending keeps its package, because only staff change a confirmed one's package.</Step>
+  <Step lines="4-5">One radio button per package. `mine` is the registration's own. A package is sold out when none are left and it isn't theirs, and it can't be chosen when sold out, or when locked and not theirs.</Step>
+  <Step lines="6-8">Each choice: ticked when it is the draft's, `disabled` when it can't be chosen, then the name, price and tables, and a Sold out chip.</Step>
+  <Step lines="9-11">A registration whose package is no longer offered: that package is shown first, ticked and disabled, from the registration's own copy of it, so it is kept.</Step>
+  <Step lines="12">A checkbox per program from [`disciplines`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-disciplines), ticked when the draft has its key.</Step>
+  <Step lines="13-15">A row per Representative: a name field and an email field. The `id`s count up (`expo-rep-n0`, `expo-rep-n1`…), so each label points at its own field. The values are escaped.</Step>
+  <Step lines="16-17">A Remove button on each row, but only when there is more than one. `data-i` says which row.</Step>
+  <Step lines="18">The form, `#expo-reg-form`. `novalidate` stops the browser's own checks: the server's messages are shown instead.</Step>
+  <Step lines="19-20">The packages in a `fieldset`, marked `bad` when refused, the note "To change your package, contact us." when locked, and the field's error.</Step>
+  <Step lines="21">The invoice note, from [`invoiceNote`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-invoiceNote).</Step>
+  <Step lines="22-23">"We're looking for", a text box of at most 400 characters, with a count like `12/400` that the `input` listener updates as they type.</Step>
+  <Step lines="24">The Disciplines boxes.</Step>
+  <Step lines="25">The website.</Step>
+  <Step lines="26-28">The logo: the current one as a picture, when its address is a web address ([`webUrl`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-webUrl)); a file field for PNG, JPEG or WebP; and, when a file was chosen, "Logo chosen:" with its name and a Remove button. A file field can't be filled in again by the page, so the chosen file is named instead.</Step>
+  <Step lines="29-30">The Representatives' rows, and Add a Representative while there are fewer than six.</Step>
+  <Step lines="31">The form's own error, in a paragraph with `role="alert"`, which a screen reader reads at once.</Step>
+  <Step lines="32-33">Save changes or Register our table, disabled while sending. Cancel only when the organization has a registration to go back to.</Step>
+  <Step lines="34">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The fields a partner fills in would change. The server checks each field again, in `careers-industry-core/inc/expo/registrations.php`, so a field added here alone would be ignored. The end-to-end tests `25-expo-pages`, "a partner registers a table through the form and sees it pending" and "a confirmed registration whose package is no longer offered still saves, keeping its package", fill it in.
+
+**Related.** Uses [`editing`](#fn-editing), [`bad`](#fn-bad) and the shared helpers named in the steps. Called by [`regInner`](#fn-regInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="summaryHtml" hash="c1298c6962">
+<Summary>Draws a registration's summary: its status, payment, package, table, staff's note, what they are looking for, website and Representatives, with Edit, Withdraw and Register again.</Summary>
+
+**When it runs.** In [`regInner`](#fn-regInner), when the organization has a registration and its form isn't open.
+
+**What goes in / what comes out.** The registration. It hands back the summary as HTML.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="summaryHtml">
+  <Step lines="1-2">The programs it recruits from, as tags with their names, found by key in [`disciplines`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-disciplines).</Step>
+  <Step lines="3">`closedOut`: declined or withdrawn. `past`: the Expo is over, so nothing can be changed here.</Step>
+  <Step lines="4-5">The status chip from [`STATUS`](#fn-STATUS). The payment chip from [`PAY`](#fn-PAY) only when the registration is still open and either the package costs something or it has been invoiced.</Step>
+  <Step lines="6">The message after saving, like "Saved.", in a `role="status"` paragraph a screen reader reads out.</Step>
+  <Step lines="7-8">The package's name, price and tables. The invoice note while pending.</Step>
+  <Step lines="9">The table staff gave them, like "Your table: 12", once confirmed.</Step>
+  <Step lines="10-11">Staff's note when declined. "You asked to withdraw. Industry Relations will be in touch." while a withdrawal waits.</Step>
+  <Step lines="12">What they are looking for, and the programs' tags.</Step>
+  <Step lines="13">The website, as a link that opens a new tab, showing its host from [`host`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-host). `rel="noopener noreferrer"` keeps the other site from reaching back into this page.</Step>
+  <Step lines="14">The Representatives, each name with their email.</Step>
+  <Step lines="15-17">The buttons, only before the Expo is over: Edit when the server says `can_edit`, Withdraw when it says `can_withdraw` (with the status in `data-st`, so the question asked fits), and Register again when [`canAgain`](#fn-canAgain) says so.</Step>
+  <Step lines="18-19">The error place, then the end.</Step>
+</Walkthrough>
+
+**If you changed this.** What partners see of their registration would change. `can_edit` and `can_withdraw` come from the server, so the buttons follow its rules. The end-to-end test `25-expo-pages`, "once the Expo is over, partners change nothing…", checks the buttons go after the Expo.
+
+**Related.** Uses [`STATUS`](#fn-STATUS), [`PAY`](#fn-PAY), [`canAgain`](#fn-canAgain) and the shared helpers named in the steps. Called by [`regInner`](#fn-regInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="regInner" hash="0b7f910840">
+<Summary>Decides what the Table registration feature shows this person, and draws it: nothing, a sign-in button, a reason they can't register, the summary, or the form.</Summary>
+
+**When it runs.** When the feature is drawn ([`regBox`](#fn-regBox)) and each time [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills `.expo-reg-box`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML, or `''` to hide the feature.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="regInner">
+  <Step lines="1-3">No Expo, or a student or faculty member ([`neverPartner`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-neverPartner)): nothing.</Step>
+  <Step lines="4-7">A [Cancelled](/domain-words/#cancelled) Expo: "The Expo is cancelled, so this is closed.", but only to the people who could have registered: signed out, in the editor, or a partner (an organization with a registration, or anyone `/expo/me` doesn't call `not_partner`).</Step>
+  <Step lines="8">Signed out and the Expo is over: nothing to sign in for.</Step>
+  <Step lines="9-11">Signed out, or in the editor: "Partners: sign in to register your organization's table." and a sign-in button.</Step>
+  <Step lines="12">Still waiting for `/expo/me`: "Loading…", or a message when it failed.</Step>
+  <Step lines="13-15">No registration and the Expo is over: nothing. Not a partner (staff, for example): nothing.</Step>
+  <Step lines="16-18">The other reasons. `signin`, when the server finds no kind of account for the person: a sign-in button. `inactive`, an account that isn't approved: "Your account is waiting for approval…" when `A.ME.status` is `pending`, else "Your account isn't active…". `no_org`, an account with no organization: a message and [`contactLink`](#fn-contactLink).</Step>
+  <Step lines="19">The early window, before the date staff set (`early_to`), while only invited organizations may register: [`earlyText`](#fn-earlyText) and a Contact us button.</Step>
+  <Step lines="20">"For Acme Labs", the organization's name, shown above the summary or the form.</Step>
+  <Step lines="21">With a registration, the summary, unless its form is open (`X.edit`), they may change it or register again, and the Expo is ahead.</Step>
+  <Step lines="22">No registration and registration has closed: "Registration has closed." and Ask about a table.</Step>
+  <Step lines="23-25">Otherwise the form, starting from [`freshDraft`](#fn-freshDraft) when there is no draft yet.</Step>
+</Walkthrough>
+
+**If you changed this.** Each kind of visitor would see something else. The server answers each case with its own rules, so this decides only what is drawn. The end-to-end tests `25-expo-pages` follow most cases: signed out, a student, an account waiting for approval, and after the Expo. `31-expo-return`, "while the early window is on, only invited organizations can register", checks the early window.
+
+**Related.** Uses [`summaryHtml`](#fn-summaryHtml), [`formHtml`](#fn-formHtml), [`freshDraft`](#fn-freshDraft), [`earlyText`](#fn-earlyText), [`canAgain`](#fn-canAgain), [`contactLink`](#fn-contactLink) and shared helpers. Called by [`regBox`](#fn-regBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="earlyText" hash="a2a4150b7e">
+<Summary>Writes the early window's message with its date: "Until May 1, only organizations we invited can register. Everyone can register from then."</Summary>
+
+**When it runs.** In [`regInner`](#fn-regInner), for an organization that isn't invited, while the early window is on.
+
+**What goes in / what comes out.** The window's end as a <Term k="timestamp">timestamp</Term>. It hands back the message.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="earlyText">
+  <Step lines="1-2">The date in words, month and day, in Chicago.</Step>
+  <Step lines="3">The wording from `T` has `{date}` in it. `split` and `join` put the date, escaped, in its place. The comment says it matches the server's wording.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Uninvited partners would read something else during the early window. Staff can change the wording, keeping `{date}`.
+
+**Related.** Called by [`regInner`](#fn-regInner).
+</Function>
+
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="regBox" hash="95b1094c98">
+<Summary>Starts loading `/expo/me` and draws the Table registration feature's content.</Summary>
+
+**When it runs.** When `site.js` draws the `expo.register` section, in full or as a feature. Both wrap what it hands back in the box `.expo-reg-box`, with `aria-live="polite"`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back what [`regInner`](#fn-regInner) draws.
+
+<Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="regBox">
+  <Step lines="1">[`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe) first, so the answer is on its way, then [`regInner`](#fn-regInner).</Step>
+</Walkthrough>
+
+**If you changed this.** Without `loadMe` here, a page holding only this feature would never learn who is looking.
+
+**Related.** Uses [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe) and [`regInner`](#fn-regInner).
+</Function>

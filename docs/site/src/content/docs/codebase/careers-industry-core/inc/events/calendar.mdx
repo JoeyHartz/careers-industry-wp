@@ -304,7 +304,7 @@ Four <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wo
 **What goes in / what comes out.** Nothing goes in. It hands back a list of zero, one or two entries.
 
 <Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo">
-  <Step lines="1-5">`cic_expo_current`, in `careers-industry-core/inc/expo/expos.php`, gives the current Expo, if the Expo code is loaded (`function_exists`). If [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) says no, there are no entries.</Step>
+  <Step lines="1-5">`cic_expo_current`, in [`careers-industry-core/inc/expo/expos.php`](/codebase/careers-industry-core/inc/expo/expos/), gives the current Expo, if the Expo code is loaded (`function_exists`). If [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) says no, there are no entries.</Step>
   <Step lines="6">The two UIDs from [`cic_event_cal_expo_uids`](#fn-cic_event_cal_expo_uids).</Step>
   <Step lines="7-20">The Expo's entry: all day, its venue and intro, the Expo page's address, and its last change.</Step>
   <Step lines="21-35">`cic_expo_review` gives the Expo's Review Event. When there is one that isn't Cancelled, has a start and is recent enough, it gets an entry at its own times, with the address `cic_rev_url` gives.</Step>

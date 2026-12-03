@@ -1,0 +1,246 @@
+{
+ "cic_event_series_id": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_series_taken": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "`cic_ev_series` rows"
+   },
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "only `ci_event` posts, in any status, the Trash included"
+   }
+  ]
+ },
+ "cic_event_duplicate_times": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/rules.php#cic_event_form_values"
+  ]
+ },
+ "cic_event_duplicate_meta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_duplicate_form": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_duplicate_rev_settings": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_series_cell": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_duplicate": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_duplicate",
+    "note": "a POST, after its nonce and `manage_options` are checked (from a hook in `series.php`)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-duplicate` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "cic_event_series_id",
+   "cic_event_series_taken",
+   "cic_event_duplicate_times",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/store.php#cic_event_save_facts",
+   "cic_event_duplicate_meta",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "cic_event_duplicate_form",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "cic_event_duplicate_rev_settings",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the original"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused_in"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_rev_settings",
+    "note": "when the original has no Review Event yet"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "through `get_post_thumbnail_id`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "a new Draft with the title and free area"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_series",
+    "note": "on the copy, and on the original when it had none"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_key"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused_in",
+    "note": "the copy's form, with no message"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_rev_settings",
+    "note": "on the copy, when booking is on and there are settings"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "the same attachment"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "event_duplicated"
+   }
+  ]
+ },
+ "cic_event_series_unlink": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_unlink",
+    "note": "a POST, after its nonce and `manage_options` are checked (from a hook in `series.php`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_series",
+    "note": "deleted"
+   }
+  ]
+ },
+ "cic_event_series_members": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "Published, scheduled, Draft, pending and private ones with this `cic_ev_series`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start",
+    "note": "to sort"
+   }
+  ]
+ },
+ "cic_event_series_fields": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_footer",
+    "note": "the Details box's Duplicate and Unlink forms (from a hook in `series.php`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "hidden fields",
+    "note": "action, id and a `cic_event_<action>_<ID>` nonce"
+   }
+  ]
+ },
+ "cic_event_duplicate_button": {
+  "calls": [
+   "cic_event_series_fields"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a Duplicate form"
+   }
+  ]
+ },
+ "cic_event_series_box": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_event_series_members",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_when",
+   "careers-industry-core/inc/events/rules.php#cic_event_state"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_series"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_event_series_forms']",
+    "note": "which forms the footer prints"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Duplicate button, or the Series row"
+   }
+  ]
+ }
+}

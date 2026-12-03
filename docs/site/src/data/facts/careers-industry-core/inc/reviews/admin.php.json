@@ -1,0 +1,950 @@
+{
+ "cic_rev_settings_clean": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "Keys of `$cur` the form does not have are kept.",
+   "Ranges: len 5–180, gap 0–120, per_student 1–10, book_days 0–90, close_hours 0–168, each a whole number of up to 4 digits; format `''`, `in-person`, `virtual` or `hybrid`; `approve_all` is true only when sent and not empty.",
+   "A field in error keeps its value from `$cur`."
+  ]
+ },
+ "cic_rev_admin_url": {
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "assumes": [
+   "The list when `$event_id` is empty, otherwise `admin.php?page=cic-events&tab=reviews&ev=<ID>`, plus `$args`."
+  ]
+ },
+ "cic_rev_get_ev": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Events › Portfolio reviews › Print run-of-show",
+    "note": "the `admin_init` closure in this file, for `?page=cic-events&tab=reviews&print=1&ev=<ID>`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_rev_csv",
+    "note": "the Download CSV closure in this file (nonce `cic_rev_csv`)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "ev",
+    "note": "`$_GET['ev']`, lowercased, with everything but `a-f0-9` removed"
+   }
+  ],
+  "assumes": [
+   "It is not a check that the Review Event exists; callers compare the row's `id` with it."
+  ]
+ },
+ "cic_rev_admin_refusal": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id"
+  ],
+  "assumes": [
+   "Only `shift` and `cancel_event` are refused, and only for an Event's Review Event (uid `event-<ID>`)."
+  ]
+ },
+ "cic_rev_admin_event_link": {
+  "calls": [
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event's edit link, `get_edit_post_link`"
+   }
+  ],
+  "assumes": [
+   "`''` for a row that is not an Event's, an Event that is gone, or a user who may not edit it (`get_edit_post_link` is empty)."
+  ]
+ },
+ "cic_rev_clock": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "Nothing in the repository calls it."
+  ]
+ },
+ "cic_rev_delta_text": {
+  "assumes": [
+   "Days, hours and minutes, each only when not zero; seconds are dropped. Zero (or under a minute) gives `no time later`."
+  ]
+ },
+ "cic_rev_format_label": {
+  "assumes": [
+   "Any value other than `virtual` or `hybrid` reads `In person`."
+  ]
+ },
+ "cic_rev_status_label": {
+  "assumes": [
+   "An unknown status is shown with its first letter capitalised."
+  ]
+ },
+ "cic_rev_booked_count": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`booked` sessions of the event, only those whose Slot starts after now when `$upcoming`"
+   }
+  ]
+ },
+ "cic_rev_reviewers_of": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "every sign-up of the event, pending first, then approved, declined, withdrawn, each by name"
+   }
+  ]
+ },
+ "cic_rev_sessions_of": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_rev_csv",
+    "note": "the Download CSV closure in this file (nonce `cic_rev_csv`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`booked` sessions of the event, by Slot then ID"
+   }
+  ]
+ },
+ "cic_rev_stats": {
+  "calls": [
+   "cic_rev_booked_count",
+   "cic_rev_reviewers_of",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_offered"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   }
+  ],
+  "assumes": [
+   "`offered` counts only approved Reviewers' offered Slots; `booked` counts every booked session, past ones too."
+  ]
+ },
+ "cic_rev_form": {
+  "calls": [
+   "cic_rev_admin_url"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "an opening `<form>`",
+    "note": "posting to the Review Event's screen, with `_wpnonce` for `cic_rev_<do>`, `cic_rev_do`, `ev` and the hidden fields; `$confirm` adds an `onsubmit` confirm()"
+   }
+  ],
+  "assumes": [
+   "The caller prints the fields, the button and `</form>`."
+  ]
+ },
+ "cic_rev_checkin": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`checked_in` set to now (UTC) or to NULL, only on a `booked` session not already in that state"
+   }
+  ],
+  "assumes": [
+   "A conditional `UPDATE` without the event's lock; it does not check which Review Event the session belongs to.",
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does)."
+  ]
+ },
+ "cic_rev_sync_modes": {
+  "calls": [
+   "cic_rev_reviewers_of",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   }
+  ],
+  "assumes": [
+   "Hybrid changes no one; otherwise each pending or approved Reviewer in the other mode moves to `zoom` (virtual) or `room` (in person).",
+   "It only works out the changes; it writes nothing. A Reviewer moving to Zoom keeps their room number, or gets `cic_rev_next_room`, read before any change is saved."
+  ]
+ },
+ "cic_rev_do_settings": {
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "cic_rev_settings_clean",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
+   "cic_rev_booked_count",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_slots",
+   "cic_rev_reviewers_of",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_offered",
+   "cic_rev_sync_modes",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/reviews/notify.php#cic_rev_zoom_set",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the row, before the lock and again inside it"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "how many are booked, through `cic_rev_booked_count`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "every sign-up's offered times and mode, inside the lock"
+   },
+   {
+    "kind": "request",
+    "name": "format, len, gap, per_student, book_days, close_hours, approve_all, zoom",
+    "note": "the settings form"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "`settings` (as JSON) and `updated`, under the event's lock"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "each Reviewer's `slots`, trimmed to the new grid when the length or gap changed"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "`mode` and `room` of Reviewers who must follow a new format, through the Session Change `reviewer_room_changed`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "`zoom`, through `cic_rev_zoom_set`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "deleted, with `cic_ev_cal` and `cic_ev_old_miss`, through `cic_ev_site_bust`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "updated invites",
+    "note": "for the Reviewers whose place changed, and the new Event Zoom Link, sent by the Session Changes"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
+   "The length and the gap cannot change while any session is booked (past ones included).",
+   "The format changes and the Zoom link are separate Session Changes after the lock is let go; their results are not checked, so the answer is \"Saved.\" even if one failed."
+  ]
+ },
+ "cic_rev_do_reviewer": {
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room",
+   "cic_rev_reviewers_of",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_line"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the sign-up, the event's other sign-ups' rooms, and `cic_rev_next_room`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "the Review Event, for its format"
+   },
+   {
+    "kind": "request",
+    "name": "mode, room, tbl, public",
+    "note": "the Reviewer's row of the form"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "`mode`, `room`, `tbl`, `public`, through the Session Change `reviewer_room_changed`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "updated invites",
+    "note": "to the Reviewer's booked students when where they review changed, sent by the Session Change"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
+   "A virtual event forces `zoom` and an in-person one `room`; only a hybrid one takes the form's `mode`.",
+   "The check that the room is not another pending or approved Reviewer's runs before the lock, not inside it."
+  ]
+ },
+ "cic_rev_do_status": {
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_status"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "`status`, through `cic_rev_set_status`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the approved or declined email",
+    "note": "queued by `cic_rev_set_status` (`cic_email_queue`) only when the status changes to `approved` or `declined`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
+   "`approve` and `reinstate` both set `approved`; `decline` sets `declined`. Nothing here sets a sign-up back to `pending`.",
+   "The message says they were emailed even when the status was already that one and `cic_rev_set_status` sent nothing."
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "the sign-up"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "whether the Review Event was cancelled"
+   }
+  ]
+ },
+ "cic_rev_reviewer_upcoming": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "`booked` sessions of the sign-up whose Slot starts after now"
+   }
+  ]
+ },
+ "cic_rev_do_move": {
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_move"
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
+   "`$to` must be two runs of digits joined by `|`; whether that cell is offered and free is checked by the Session Change."
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "the session's Reviewer and Slot, through `cic_rev_move` (the Session Change `staff_moved`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the updated invites",
+    "note": "to the student and the Reviewer, sent by the Session Change"
+   }
+  ]
+ },
+ "cic_rev_do_cancel": {
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_cancel"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "current user",
+    "note": "`get_current_user_id()`, passed as the staff member cancelling"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does)."
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "cancelled, through `cic_rev_cancel` (the Session Change `staff_cancelled`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the cancellation emails",
+    "note": "to the student and the Reviewer, sent by the Session Change"
+   }
+  ]
+ },
+ "cic_rev_do_walkin": {
+  "calls": [
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_book"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account with that email, through `get_user_by`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "a booked session, through `cic_rev_book` with `$staff` true"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
+   "The walk-in shares no areas, note, link or PDF."
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "the booking emails",
+    "note": "sent by the Session Change `student_booked`, through `cic_rev_book`"
+   }
+  ]
+ },
+ "cic_rev_do_areas": {
+  "calls": [
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_line",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas_default",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas"
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_rev_areas",
+    "note": "the list, not autoloaded; deleted when the list is empty or the same as the starting list"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
+   "Each line is cut to 40 characters by `cic_rev_line`; repeats (any case) are dropped; more than 40 areas is refused."
+  ]
+ },
+ "cic_rev_admin_actions": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "every admin request; it acts only when `$_POST['cic_rev_do']` is set"
+   }
+  ],
+  "calls": [
+   "cic_rev_admin_url",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "cic_rev_admin_refusal",
+   "careers-industry-core/inc/helpers.php#cic_flash",
+   "cic_rev_do_settings",
+   "cic_rev_do_reviewer",
+   "cic_rev_do_status",
+   "cic_rev_do_move",
+   "cic_rev_do_cancel",
+   "cic_rev_checkin",
+   "cic_rev_do_walkin",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift_blocked",
+   "cic_rev_booked_count",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_next_id",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_rev_delta_text",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_do_survey",
+   "cic_rev_do_areas",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_rev_do",
+    "note": "which action"
+   },
+   {
+    "kind": "request",
+    "name": "_wpnonce",
+    "note": "checked against `cic_rev_<action>`"
+   },
+   {
+    "kind": "request",
+    "name": "ev, id, what, to, undo, slot, email, q, areas",
+    "note": "the action's fields"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the screen it came from",
+    "note": "the Review Event's screen (after a Shift, under its new ID), or Settings › Session Survey or Settings › Expertise Areas"
+   }
+  ],
+  "assumes": [
+   "Only `manage_options` may post (`wp_die` 403 otherwise); a bad nonce stops at `check_admin_referer`.",
+   "A Shift or Cancel event that comes back false is always reported as busy."
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_flash_<user ID>",
+    "note": "the message shown on the next screen, through `cic_flash`"
+   }
+  ]
+ },
+ "cic_rev_admin_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Events › Portfolio reviews",
+    "note": "the `reviews` tab of the `cic-events` screen"
+   }
+  ],
+  "calls": [
+   "cic_rev_get_ev",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+   "cic_rev_admin_event",
+   "cic_rev_admin_list"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the tab's HTML",
+    "note": "one Review Event when `?ev=` names one, else the list"
+   }
+  ],
+  "assumes": [
+   "It prints nothing for a user without `manage_options`."
+  ]
+ },
+ "cic_rev_admin_list": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_settings_defaults",
+   "cic_rev_stats",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_time",
+   "cic_rev_format_label",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format",
+   "cic_rev_admin_url",
+   "cic_rev_admin_event_link",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "upcoming (not cancelled, and ended no more than 2 hours ago) and up to 20 past or cancelled, newest first"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "each upcoming event's sign-ups, through `cic_rev_stats`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "each upcoming event's booked count, through `cic_rev_stats`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the list's HTML",
+    "note": "`#rev-events` and `#rev-past`"
+   }
+  ]
+ },
+ "cic_rev_admin_event": {
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format",
+   "cic_rev_admin_url",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_time",
+   "cic_rev_format_label",
+   "cic_rev_admin_event_link",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id",
+   "cic_rev_admin_refusal",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_url",
+   "cic_rev_admin_alert",
+   "cic_rev_admin_settings",
+   "cic_rev_admin_reviewers",
+   "cic_rev_admin_grid",
+   "cic_rev_admin_survey",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes",
+   "cic_rev_form"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one Review Event's screen",
+    "note": "heading, links (public page, run-of-show, CSV with nonce `cic_rev_csv`), alert, settings, Reviewers, grid, survey, and the Cancel form for the Expo's"
+   }
+  ],
+  "assumes": [
+   "A cancelled Review Event shows only its notice."
+  ]
+ },
+ "cic_rev_survey_rows": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_builtin_id"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "every answer but the Review Notes"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "joined: the session's Slot, student and Reviewer"
+   }
+  ]
+ },
+ "cic_rev_admin_survey": {
+  "calls": [
+   "cic_rev_survey_rows",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_noshows",
+   "cic_rev_reviewers_of",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_answers",
+    "note": "every answer but the Review Notes, through `cic_rev_survey_rows` and `cic_rev_noshows`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "joined to the answers: each one's Slot, student and Reviewer"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the students' display names, cached once"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Session Survey part",
+    "note": "`#rev-survey-results`: No-show counts and the answers"
+   }
+  ]
+ },
+ "cic_rev_admin_alert": {
+  "calls": [
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id",
+   "cic_rev_admin_event_link",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift_blocked",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_time",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid",
+   "cic_rev_delta_text",
+   "cic_rev_form"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "`#rev-alert`",
+    "note": "only for a row marked `moved`: for an Event's, a note to save the Event; for the Expo's, Shift (when not blocked) and Cancel forms"
+   }
+  ],
+  "assumes": [
+   "The new time is shown with `cic_rev_time` on `new_start` and `new_end` alone, without `allday`, so an all-day Review Event's new time shows as times, not \"All day\"."
+  ]
+ },
+ "cic_rev_admin_settings": {
+  "calls": [
+   "cic_rev_form",
+   "cic_rev_format_label",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the settings form",
+    "note": "`#rev-settings`, posting `settings`, with the stored Event Zoom Link in its field"
+   }
+  ]
+ },
+ "cic_rev_admin_reviewers": {
+  "calls": [
+   "careers-industry-core/inc/reviews/events.php#cic_rev_format",
+   "cic_rev_reviewers_of",
+   "cic_rev_status_label",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_offered",
+   "cic_rev_form"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "twice: once for the rows, once to see whether there are none"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "`#rev-reviewers`",
+    "note": "each sign-up with its email, a `reviewer` form, and `status` forms: Approve and Decline for pending, Decline for approved, Reinstate for declined or withdrawn"
+   }
+  ]
+ },
+ "cic_rev_admin_grid": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_approved",
+   "cic_rev_sessions_of",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_slots",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_offered",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_where_page",
+   "cic_rev_form"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "approved Reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions",
+    "note": "booked sessions"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "each booked student's display name"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "`#rev-grid`",
+    "note": "Reviewers × Slots, with check-in, move, cancel and walk-in forms; move and walk-in only while the event takes changes"
+   }
+  ],
+  "assumes": [
+   "The columns are the event's Slots plus any booked Slot start not on the grid; cells carry `data-label` with the time, which the end-to-end tests use to find them."
+  ]
+ },
+ "cic_rev_run_rows": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_rev_csv",
+    "note": "the Download CSV closure in this file (nonce `cic_rev_csv`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_approved",
+   "cic_rev_sessions_of",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_sessions"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "each student's name and email"
+   }
+  ],
+  "assumes": [
+   "Sorted by Slot, then Reviewer Room (Zoom) or table or name, then Reviewer name."
+  ]
+ },
+ "cic_rev_print": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Events › Portfolio reviews › Print run-of-show",
+    "note": "the `admin_init` closure in this file, for `?page=cic-events&tab=reviews&print=1&ev=<ID>`"
+   }
+  ],
+  "calls": [
+   "cic_rev_run_rows",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_time"
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Cache-Control (nocache_headers) and Content-Type: text/html; charset=utf-8"
+   },
+   {
+    "kind": "output",
+    "name": "the run-of-show page",
+    "note": "a whole HTML page with no admin around it"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and that the row exists, and exits after it."
+  ]
+ },
+ "cic_rev_areas_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Expertise Areas",
+    "note": "the `review-areas` tab of the `cic-settings` screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Expertise Areas form",
+    "note": "posting `cic_rev_do=areas` with nonce `cic_rev_areas`"
+   }
+  ]
+ },
+ "cic_rev_survey_row": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one `<li>` of the survey editor (returned, not printed)",
+    "note": "fields named `q[<k>][…]` and the `data-cic-sv-*` hooks `assets/admin.js` drives"
+   }
+  ],
+  "assumes": [
+   "A built-in question (`builtin` not empty) has its type and who disabled and no Delete button."
+  ]
+ },
+ "cic_rev_survey_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Session Survey",
+    "note": "the `review-survey` tab of the `cic-settings` screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_questions",
+   "cic_rev_survey_row",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_rev_survey_draft_<user ID>",
+    "note": "the edits from a save that had errors, deleted once read"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_rev_survey_draft_<user ID>",
+    "note": "deleted"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the survey editor",
+    "note": "`#cic-sv`, posting `cic_rev_do=survey` with nonce `cic_rev_survey`, and a `<template id=\"cic-sv-new\">` for a new row"
+   }
+  ]
+ },
+ "cic_rev_dash": {
+  "calls": [
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "upcoming, not cancelled"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "events with a pending sign-up"
+   }
+  ],
+  "assumes": [
+   "`people` counts upcoming Review Events with a Reviewer waiting, not Reviewers; `need` counts events that are moved or have one waiting."
+  ]
+ }
+}

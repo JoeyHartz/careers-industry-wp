@@ -1,0 +1,617 @@
+{
+ "cic_event_moved_says": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_change_notice_rev": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_change_notice": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_move_plan": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/rules.php#cic_event_change_mails"
+  ],
+  "assumes": [
+   "`$old` and `$new` are Event facts as `cic_event_facts` gives them; a missing or 0 `start` means no move.",
+   "`$tz` is the zone whose calendar date decides `rearm` (the callers pass `cic_ev_tz()`)."
+  ]
+ },
+ "cic_event_signup_copy": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-signups` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/rules.php#cic_event_row",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_when"
+  ]
+ },
+ "cic_event_put_time_back": {
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug"
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_end"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_allday",
+    "note": "set to 1, or deleted when `$old` is not all day"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_loc",
+    "note": "only when `$place`"
+   }
+  ],
+  "assumes": [
+   "`$old` has `start`, `end`, `allday` and (when `$place`) `loc`, as `cic_event_facts` gives them."
+  ]
+ },
+ "cic_event_after_save": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_follow",
+   "cic_event_put_time_back",
+   "cic_event_move_plan",
+   "cic_event_signup_copy",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_move",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now",
+   "careers-industry-core/inc/events/rules.php#cic_event_change_mails",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_people",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_mail_args",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event's title and status"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "through `cic_signup_move` and `cic_signup_people`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_loc",
+    "note": "put back when its Review Event could not take a new place"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the rows move to the new start and take the new copy (`cic_signup_move`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_changed",
+    "note": "queued (`cic_email_queue`) to each person signed up at the new start with a valid email, only when `cic_event_change_mails` says so and the Event has no booking"
+   }
+  ],
+  "assumes": [
+   "The new facts are already saved (`cic_event_apply` calls it after `cic_event_save_facts`).",
+   "`$old` are the facts read before the save, `$old_title` and `$old_state` the title and state then."
+  ]
+ },
+ "cic_event_cancel_says": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_cancel_sentence": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ],
+  "calls": [
+   "cic_event_cancel_says"
+  ]
+ },
+ "cic_event_rev_told": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_mailed_says": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ]
+ },
+ "cic_event_cancel": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_cancel",
+    "note": "the cancel confirmation's POST, after its nonce and `manage_options` are checked (from a hook in `admin.php`)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-cancel` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/events/store.php#cic_event_key",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_counts",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+   "cic_event_rev_told",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_mail_args",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/events/rules.php#cic_event_when",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_event_mailed_says"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "read again inside the lock, after clearing its caches"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "every confirmed or waitlist row of the Event's key, at any start"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "those rows set to `closed`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled",
+    "note": "the time it was cancelled"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancel_mailed",
+    "note": "the closed sign-ups plus the Review Event's people told"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_touched"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused",
+    "note": "deleted when it ends with `CIC_EVENT_GUARD_TAIL`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_cancelled",
+    "note": "queued to each closed sign-up's person with a valid email, after the sign-up lock is released; a Review Event's people are told by `cic_rev_change( 'event_cancelled' )` instead"
+   },
+   {
+    "kind": "log",
+    "name": "event_cancelled",
+    "note": "the title, when, and how many were emailed"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and that the user may manage options."
+  ]
+ },
+ "cic_event_restore": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_restore",
+    "note": "the Restore button's POST, after its nonce and `manage_options` are checked (from a hook in `admin.php`)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1/event-restore` helper route of the end-to-end tests"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_can_restore",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled",
+   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancel_mailed"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "its Review Event's row from `cancelled` back to `active`, under the Review Event's lock"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled",
+    "note": "deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancel_mailed",
+    "note": "deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_touched"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "event_restored"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and that the user may manage options."
+  ]
+ },
+ "cic_event_leave_decision": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/rules.php#cic_event_guard"
+  ]
+ },
+ "cic_event_leave_refusal": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "rest_pre_insert_ci_event",
+    "note": "the status a REST save asks for (from a hook in `lifecycle.php`)"
+   },
+   {
+    "kind": "filter",
+    "name": "wp_insert_post_data",
+    "note": "an update of an Event (from a hook in `lifecycle.php`)"
+   },
+   {
+    "kind": "filter",
+    "name": "pre_trash_post",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "filter",
+    "name": "rest_request_before_callbacks",
+    "note": "a REST DELETE of an Event (from a hook in `lifecycle.php`)"
+   },
+   {
+    "kind": "filter",
+    "name": "pre_delete_post",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_action_trash",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_action_delete",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "All events after a trash, to say why an Event was kept (from a hook in `admin.php`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "cic_event_leave_decision",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/store.php#cic_event_people",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "its type and status as stored"
+   }
+  ]
+ },
+ "cic_event_held": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "wp_insert_post_data",
+    "note": "records the refusal (from a hook in `lifecycle.php`)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$held",
+    "note": "a static array, for this request only"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$held",
+    "note": "when `$why` is given"
+   }
+  ]
+ },
+ "cic_event_leave_record": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "wp_insert_post_data",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "filter",
+    "name": "pre_trash_post",
+    "note": "from a hook in `lifecycle.php`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "_cic_ev_refused"
+   }
+  ]
+ },
+ "cic_event_delete_counts": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "rest_request_before_callbacks",
+    "note": "a REST DELETE with `force` (from a hook in `lifecycle.php`)"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_delete",
+    "note": "from a hook in `admin.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev",
+   "careers-industry-core/inc/events/booking.php#cic_event_rev_counts",
+   "careers-industry-core/inc/events/store.php#cic_event_key"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "a count of every row of the Event's key, in any status"
+   }
+  ]
+ },
+ "cic_event_delete_count": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "with a stand-in `$wpdb`"
+   },
+   {
+    "kind": "filter",
+    "name": "pre_delete_post",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "filter",
+    "name": "post_row_actions",
+    "note": "the Trash list's Delete Permanently link (from a hook in `lifecycle.php`)"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_action_delete",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "load-edit.php",
+    "note": "Empty Trash and bulk Delete Permanently (from a hook in `lifecycle.php`)"
+   }
+  ],
+  "calls": [
+   "cic_event_delete_counts"
+  ]
+ },
+ "cic_event_delete_parts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_delete",
+    "note": "from a hook in `admin.php`"
+   }
+  ]
+ },
+ "cic_event_delete_says": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "filter",
+    "name": "rest_request_before_callbacks",
+    "note": "from a hook in `lifecycle.php`"
+   }
+  ],
+  "calls": [
+   "cic_event_delete_parts"
+  ]
+ },
+ "cic_event_kept_says": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "hook",
+    "name": "load-edit.php",
+    "note": "from a hook in `lifecycle.php`"
+   }
+  ]
+ },
+ "cic_event_bulk_delete_split": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   },
+   {
+    "kind": "hook",
+    "name": "load-edit.php",
+    "note": "from a hook in `lifecycle.php`"
+   }
+  ]
+ },
+ "cic_event_delete_allowed": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "rest_request_before_callbacks",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "filter",
+    "name": "pre_delete_post",
+    "note": "from a hook in `lifecycle.php`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_event_delete",
+    "note": "sets it, just before `wp_delete_post` (from a hook in `admin.php`)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$ok",
+    "note": "a static array, for this request only"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$ok",
+    "note": "when `$allow`"
+   }
+  ]
+ },
+ "cic_event_rest_status": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "rest_pre_insert_ci_event",
+    "note": "from a hook in `lifecycle.php`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "post_status",
+    "note": "from the prepared post, else the stored one"
+   },
+   {
+    "kind": "request",
+    "name": "post_date_gmt"
+   },
+   {
+    "kind": "request",
+    "name": "post_date"
+   }
+  ]
+ }
+}

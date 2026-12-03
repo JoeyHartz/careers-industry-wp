@@ -1,0 +1,131 @@
+---
+title: The Program and Workshop Places
+description: The third part of notify.php. The emails when a Program Item moves or is cancelled, the Workshop Place emails, and staff's alerts when Program choices stay held or a published item has no one left to present.
+source: careers-industry-core/inc/expo/notify.php
+sidebar:
+  label: Program and Workshop Places
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The [Program](/domain-words/#program) is the Workshops, Talks and Panels of the [Expo](/domain-words/#expo). This part of [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/) holds the wording of the <Term k="email">emails</Term> about it:
+
+- A [Program Item](/domain-words/#program-item) moved to a new time or [Space](/domain-words/#space), or was cancelled. These go to its presenters and accepted [Panelists](/domain-words/#panelist), and to everyone who chose it for their [My Expo](/domain-words/#my-expo).
+- A [Workshop Place](/domain-words/#workshop-place) was reserved, someone joined a full Workshop's waitlist, or a place opened up and went to the next person waiting.
+- Three alerts to staff: Program choices that couldn't be released, a Panel with no Panelists left, and a Workshop or Talk with no presenters left.
+
+It also holds the two <Term k="function">functions</Term> that write most of the Program emails' definitions, and the two that send the "no one left" alerts. The file puts the two alerts' functions under its Workshop Places heading, though they are about Panels and presenters.
+
+## Before reading this
+
+Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [Table Registration emails](/codebase/careers-industry-core/inc/expo/notify/table-registrations/), which explains what a definition holds. The Program itself is explained on the [`program.php`](/codebase/careers-industry-core/inc/expo/program/) pages.
+
+## The emails, and what sends them
+
+| Email | Who gets it, and when | Sent by |
+|---|---|---|
+| `expo_program_changed` | A [Published](/domain-words/#published) item's people and everyone who chose it, when its time or Space changes (not when it gets its first time). When the Expo moves to a new date and takes the item along, only its people: those who chose it are Expo Attendees, who get `expo_attend_moved` already. `{was}` says where it was before, or that the Expo moved. | [`cic_expo_item_changed_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_changed_mail) and [`cic_expo_items_moved_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_items_moved_mail) in `program.php` |
+| `expo_program_cancelled` | The same people, when staff cancel the item, if it was published. | [`cic_expo_item_cancel`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_cancel), through [`cic_expo_item_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_mail) |
+| `expo_place_reserved` | The Expo Attendee who chose a Workshop with room in it. | `cic_expo_place_mail` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), from `cic_expo_choose` there and from [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save) when a new capacity changes who has a place |
+| `expo_place_waitlisted` | The Expo Attendee who chose a full Workshop, with their number on its waitlist. | `cic_expo_place_mail`, from the same two places |
+| `expo_place_promoted` | The next person on the waitlist, when a place opens up and is reserved for them. | `cic_expo_place_mail`, from `myexpo.php`, `cic_expo_item_save` and `cic_expo_entry_save` in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/) |
+| `expo_alert_places_busy` | Staff, when people who are no longer signed up still hold Program choices because the Expo was busy. | `cic_expo_places_busy_alert` in `myexpo.php` |
+| `expo_alert_panel_empty` | Staff, when a data erasure removed a published Panel's last accepted Panelist. | [`cic_expo_panel_empty_alert`](#fn-cic_expo_panel_empty_alert) |
+| `expo_alert_item_no_presenter` | Staff, when a data erasure removed a published Workshop's or Talk's last presenter. | [`cic_expo_item_no_presenter_alert`](#fn-cic_expo_item_no_presenter_alert) |
+
+The two Program emails are made with [`cic_expo_program_def`](#fn-cic_expo_program_def), the three Workshop Place emails with [`cic_expo_place_def`](#fn-cic_expo_place_def), and the three alerts are written in full.
+
+## What to notice
+
+**`{when}` can say the time isn't set.** A Workshop Place email's `{when}` is the item's day, time and Space, or "time to be announced" when the item has no place in the [Expo Schedule](/domain-words/#expo-schedule) yet. `cic_expo_place_mail` decides which.
+
+**`{position}` is at least 1.** `cic_expo_place_mail` writes `max( 1, $position )`, so a waitlist email never says "number 0".
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_program_def" hash="f2a5c616a2">
+<Summary>Writes most of a Program email's definition: its group, who it goes to, the help line for each shared gap, and the sample values for the preview.</Summary>
+
+**When it runs.** While the file loads, from the `cic_email_def` calls for `expo_program_changed` and `expo_program_cancelled`, and inside [`cic_expo_place_def`](#fn-cic_expo_place_def) for the three Workshop Place emails.
+
+**What goes in / what comes out.** The label, subject and body, and `$more`: extra gaps as `vars` and `sample`. It hands back the definition as an <Term k="array">array</Term>. Its `to` is "Its presenters and accepted Panelists, and everyone who chose it". Its shared gaps are `first`, `title`, `format`, `expo` and `expo_url`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_program_def">
+  <Step lines="1">The name, the three pieces of text, the optional extras, and `: array`.</Step>
+  <Step lines="2-7">The group, the label, who it goes to, the subject and the body.</Step>
+  <Step lines="8-14">The help for the five shared gaps; `format` is "Workshop, Talk or Panel". `+` adds the extra gaps that aren't already there.</Step>
+  <Step lines="15-21">The samples, such as the Workshop `Prototyping with cardboard`, with the extras' samples added.</Step>
+  <Step lines="22-23">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different help and samples for five emails in Settings › Email. What a reader gets comes from the senders in `program.php` and `myexpo.php`, which fill the gaps themselves.
+
+**Related.** Called by the top-level code of this file and by [`cic_expo_place_def`](#fn-cic_expo_place_def).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_place_def" hash="e4cef284fa">
+<Summary>Writes a Workshop Place email's definition: the Program email's, with its own recipient, the item's time, and the waitlist position.</Summary>
+
+**When it runs.** While the file loads, from the `cic_email_def` calls for `expo_place_reserved`, `expo_place_waitlisted` and `expo_place_promoted`.
+
+**What goes in / what comes out.** The label, subject and body. It hands back the definition, with `to` set to "The Expo Attendee who chose the Workshop" and two more gaps, `when` and `position`.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_place_def">
+  <Step lines="1">The name, the three pieces of text, and `: array`.</Step>
+  <Step lines="2">An array holding only `to`, joined with `+` to the definition [`cic_expo_program_def`](#fn-cic_expo_program_def) makes. `+` keeps the first `to` it meets, so this one wins over the Program email's.</Step>
+  <Step lines="3-5">The three pieces of text, handed on.</Step>
+  <Step lines="6-15">The two extra gaps: `when` ("Its day, time and Space, or “time to be announced”") and `position` ("Their number on the waitlist"), with samples.</Step>
+  <Step lines="16-17">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The three Workshop Place emails' help and samples in Settings › Email would change. Leaving out `to` here would show those emails as going to an item's presenters, which they don't.
+
+**Related.** Uses [`cic_expo_program_def`](#fn-cic_expo_program_def). Called by the top-level code of this file.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_panel_empty_alert" hash="81dca150fc">
+<Summary>Tells staff that a published Panel has no accepted Panelists left, with a link to the Expo's Program in the dashboard.</Summary>
+
+**When it runs.** After a person's Expo data is erased, in [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) in `program.php`, once for each published Panel whose last accepted Panelist was that person. It runs after the Expo's <Term k="lock">lock</Term> is released.
+
+**What goes in / what comes out.** The Program Item. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_panel_empty_alert">
+  <Step lines="1">The name, the item, and `: void`.</Step>
+  <Step lines="2">The item's Expo, read with `cic_expo_get`.</Step>
+  <Step lines="3-5">`cic_email` sends `expo_alert_panel_empty` at once to the address from `cic_notify_to( 'expo' )`.</Step>
+  <Step lines="6-10">Its gaps: the Panel's title, the Expo's title (or `Expo #` and its ID when the Expo is gone), and the Expo's screen, opened at its Program (`#expo-program-h`).</Step>
+  <Step lines="11-12">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read different words, or land somewhere else from the email's button. The Panel stays published either way: this only tells staff, who invite more Panelists or cancel it.
+
+**Related.** Uses `cic_expo_get`, `cic_notify_to` and `cic_email`. Called by [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_item_no_presenter_alert" hash="adc3c23a07">
+<Summary>Tells staff that a published Workshop or Talk has no presenters left, with a link to the Expo's Program in the dashboard.</Summary>
+
+**When it runs.** After a person's Expo data is erased, in [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person), once for each published item whose last presenter was that person, after the lock is released.
+
+**What goes in / what comes out.** The Program Item. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/expo/notify.php" name="cic_expo_item_no_presenter_alert">
+  <Step lines="1">The name, the item, and `: void`.</Step>
+  <Step lines="2">The item's Expo.</Step>
+  <Step lines="3-5">`cic_email` sends `expo_alert_item_no_presenter` at once to staff's Expo address.</Step>
+  <Step lines="6-10">The same three gaps as [`cic_expo_panel_empty_alert`](#fn-cic_expo_panel_empty_alert): the title, the Expo, and the link to its Program.</Step>
+  <Step lines="11-12">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** As for the Panel's alert. The two functions are the same but for the email's ID, so a change to one is usually wanted in the other.
+
+**Related.** Uses `cic_expo_get`, `cic_notify_to` and `cic_email`. Called by [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person).
+</Function>

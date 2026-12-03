@@ -1,0 +1,74 @@
+---
+title: expo-live.js
+description: The live parts of the Illinois Design Expo's pages, drawn in the browser. The date and countdown, Sponsorship Packages, Table Registration, Exhibitors, sign-up, the Program, My Expo, Program Pitches, Panel invitations, the Expo Survey and the opt-out.
+source: careers-industry/assets/js/sections/expo-live.js
+sidebar:
+  label: About expo-live.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo)'s pages are mostly ordinary <Term k="block">blocks</Term> that staff write. In among them sit fifteen features, the parts that change with who is looking: the date and its countdown, the [Sponsorship Packages](/domain-words/#sponsorship-package), the [Table Registration](/domain-words/#table-registration) <Term k="form">form</Term>, the list of [Exhibitors](/domain-words/#exhibitor), a one-line status, the sign-up for [Expo Attendees](/domain-words/#expo-attendee), the attending students, the Expo menu, a [Representative](/domain-words/#representative)'s table, the [Program](/domain-words/#program), [My Expo](/domain-words/#my-expo), [Program Pitches](/domain-words/#program-pitch), Panel invitations, the [Expo Survey](/domain-words/#expo-survey) and the opt-out from [Return Invitations](/domain-words/#return-invitation).
+
+This <Term k="file">file</Term> draws all fifteen, in the <Term k="browser">browser</Term>, with the theme's <Term k="javascript">JavaScript</Term>. It also answers what people press: Register, Sign up to attend, Add to My Expo, Send our pitch, Accept the invitation, and the rest.
+
+Two rules run through the whole file. Nothing about a person is ever in the page's <Term k="html">HTML</Term>: the page carries only the Expo's public details, and everything personal is asked for afterwards, from the plugin's <Term k="rest-api">REST API</Term>, by the person's own browser. And everything a person or an organization typed is drawn as text, never as HTML.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sections/expo-live/shared/) | Small helpers, the one way the file talks to the server, the shared answer about who is looking, and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll), which fills every feature again. |
+| [Date and Sponsorship Packages](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/) | The Expo's date with its countdown, and the packages with their Register buttons. |
+| [Table Registration](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/) | The form a partner fills in, the summary of a registration, and which of the two a person sees. |
+| [Exhibitors, status and sign-up](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/) | The Exhibitors' cards, the one-line Expo status, and the sign-up for students, faculty and alumni. |
+| [Attending students, menu and Representatives](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/) | The attending students Exhibitors may see, the Expo menu, and what a Representative's own link shows. |
+| [The Program](/codebase/careers-industry/assets/js/sections/expo-live/program/) | Helpers for times and calendar files, and the Program's cards with their Add to My Expo buttons. |
+| [My Expo](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/) | One person's day in time order. |
+| [Program Pitch](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/) | The pitch form and the list of a person's pitches. |
+| [Panel invitations](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/) | An invitation opened from its emailed link, and a signed-in person's open invitations. |
+| [The Expo Survey](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/) | The survey opened from its emailed link, and a presenter's average ratings. |
+| [Opt-out and the review band](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/) | Stopping Return Invitations from the emailed link, and the For students page's portfolio review button. |
+| [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/) | The four <Term k="event-listener">event listeners</Term> that answer clicks, typing, files chosen and forms sent, and the function that sends a pitch. |
+
+## Where it fits
+
+- Like every section file, it is loaded only on the pages that need it. `ci_section_files` in `careers-industry/inc/sections.php` picks it from the list `CI_SECTION_FILES`, on the Expo's own page and on any page whose blocks hold an `expo.*` section. It comes with `expo.js`, the Expo page's other section file. `careers-industry/inc/setup.php` loads them before the theme's `assets/js/site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls it with `SEC_API`, its shared toolbox, called `A` here. This file takes `SECTION`, the wording helper `T`, `esc` (which <Term k="escape">escapes</Term> text), `split` (which lays out a section's heading beside its body), `restUrl` and `signinHref` from it, and reads the site's facts through it: `A.CI`, the page's facts; `A.ME`, the signed-in person, or nothing; `A.ACCT`, the account's addresses; and `A.ARR`, the arrow drawn after a button's label.
+- The page's facts come from `ci_front_data` in `careers-industry/inc/setup.php`. `CI.expo` is the Expo's public details, from the plugin's `cic_expo_front` in `careers-industry-core/inc/expo/expos.php`, which keeps a copy in the <Term k="transient">transient</Term> `cic_expo_front`. `CI.expoMenu` is the Expo menu's links. `CI.site.majors` is the list of programs a partner can recruit from.
+- Everything personal comes from the plugin's REST API at `ci/v1/expo/…`, added in `careers-industry-core/inc/expo/rest.php`, and a Representative's link from `/expo/rep` in `careers-industry-core/inc/expo/reps.php`. The most used answer is `GET /expo/me`: what this person may do at the Expo, their organization's registration, and whether they take part.
+
+All fifteen features are offered only as features (the list `CI_FEATURE_ONLY` in `inc/sections.php`): an editor places each one with the <Term k="block-editor">block editor</Term>, and its heading and intro are ordinary blocks around it. That is why each section has a `core` version, which draws only the live part.
+
+Every change a person makes follows the same path. Choose Next to follow one: a partner registers their organization's table.
+
+<Flow title="A partner registers a table">
+  <Stage label="Draw" who="browser">The page opens. `site.js` asks this file's `expo.register` section for its HTML. [`regBox`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regBox) asks the server who is looking, with [`loadMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe), and draws "Loading…" for now.</Stage>
+  <Stage label="Ask" who="plugin">`GET /expo/me` answers with what this partner may do (`can` is `''`, so they may register now) and their organization's details. [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills every feature again, and the form appears.</Stage>
+  <Stage label="Send" who="browser">The partner picks a package, fills in the form and presses Register our table. This file's `submit` listener checks the logo, then sends the form with [`rest`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-rest) as `POST /expo/registration`.</Stage>
+  <Stage label="Save" who="database">The plugin saves the registration as pending, in its own <Term k="table">table</Term> in the <Term k="database">database</Term>, and <Term k="email">emails</Term> the partner a copy. If a logo was chosen, a second request, `POST /expo/registration/logo`, stores it on the organization.</Stage>
+  <Stage label="Show" who="browser">[`refresh`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-refresh) asks for the Expo's public details again, for the places left, and for `/expo/me` again. The form gives way to the summary, Pending, with "Thanks: we got your registration and emailed you a copy."</Stage>
+</Flow>
+
+## Before reading this
+
+Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains section files with a smaller example. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains the <Term k="request">requests</Term> this file sends. Part 2, JavaScript, will cover the language in depth.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. When `site.js` calls it, it:
+
+- keeps the helpers it takes from `A`, and sets a few fixed values: the Chicago <Term k="time-zone">time zone</Term> every time is shown in, at most 6 Representatives, 400 characters for "We're looking for", and a logo of 2 MB at most in PNG, JPEG or WebP.
+- makes the shared state each feature keeps in memory. `X` holds the `/expo/me` answer and the registration form's draft; others, like `PG` for the Program and `PI` for pitches, are made beside their features. Nothing is kept in the browser's storage, so a reload starts afresh.
+- adds [`A.expoMe`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-A-expoMe) to the toolbox, so `site.js` can share this file's one `GET /expo/me` when it decides which "Show to" groups to show.
+- registers fifteen sections with `SECTION`, each with `extra: true` (not part of any page's own list) and a `core` version: `expo.when`, `expo.packages`, `expo.register`, `expo.exhibitors`, `expo.status`, `expo.signup`, `expo.attendees`, `expo.menu`, `expo.rep`, `expo.program`, `expo.my`, `expo.pitch`, `expo.panel`, `expo.survey` and `expo.optout`. Each page of this reference explains its own.
+- reads the address once for an Expo Survey or opt-out link, `?survey=…&sig=…` or `?optout=…&sig=…`, and keeps what it finds in `AFTER_Q` ([The Expo Survey](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/#how-the-link-is-read) explains it).
+- runs [`reviewLinks`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-reviewLinks) once the page has loaded, to point the For students page's review button at the Expo's [Review Event](/domain-words/#review-event).
+- adds four event listeners to the whole page, for clicks, files chosen, typing and forms sent. [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/) explains each.

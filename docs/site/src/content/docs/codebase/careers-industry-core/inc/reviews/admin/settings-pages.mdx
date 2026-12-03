@@ -1,0 +1,125 @@
+---
+title: Settings pages and the dashboard card
+description: The last part of admin.php. Settings › Expertise Areas, the Session Survey editor under Settings › Session Survey, and the numbers on the dashboard's Portfolio reviews card.
+source: careers-industry-core/inc/reviews/admin.php
+sidebar:
+  label: Settings pages and dashboard
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Some settings of portfolio reviews belong to the whole site, not to one [Review Event](/domain-words/#review-event). This part of [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/) draws their two pages under Settings in the <Term k="dashboard">dashboard</Term>:
+
+- **Expertise Areas**: the list of [Expertise Areas](/domain-words/#expertise-area) [Reviewers](/domain-words/#reviewer) pick from, one per line.
+- **Session Survey**: the questions of the [Session Survey](/domain-words/#session-survey), which staff can add, reword, reorder and delete.
+
+It ends with the numbers the dashboard's Portfolio reviews card shows.
+
+## Where it fits
+
+- `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names [`cic_rev_areas_page`](#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](#fn-cic_rev_survey_page) as the `review-areas` and `review-survey` tabs of the Settings page.
+- Their <Term k="form">forms</Term> go to [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), like every other staff form here. It saves the areas with [`cic_rev_do_areas`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas) and the questions with `cic_rev_do_survey`, in `reviews/survey.php`.
+- The survey editor's buttons are worked by <Term k="javascript">JavaScript</Term> in `careers-industry-core/assets/admin.js`.
+- `cic_dashboard_page`, in `admin-menu.php`, draws the dashboard card from [`cic_rev_dash`](#fn-cic_rev_dash).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [Staff actions](/codebase/careers-industry-core/inc/reviews/admin/actions/), which saves these forms.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_areas_page" hash="dd04dbfe9b">
+<Summary>Draws Settings › Expertise Areas: one box holding the list, one area per line, and a Save areas button.</Summary>
+
+**When it runs.** When staff open Settings › Expertise Areas. The Settings page draws it as its `review-areas` tab.
+
+**What goes in / what comes out.** Nothing goes in. It prints the page.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_areas_page">
+  <Step lines="1-4">Only people who may manage the site (`manage_options`) see anything.</Step>
+  <Step lines="5">The heading, and a line on what the list is for.</Step>
+  <Step lines="6-7">The form, sent back to this page's own address. It holds a hidden <Term k="nonce">nonce</Term> made for `cic_rev_areas` and `cic_rev_do` set to `areas`. It is written by hand rather than with [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form), because it belongs to no Review Event.</Step>
+  <Step lines="8">The box, filled with the areas in use now from `cic_rev_areas`, in `reviews/reviewers.php`, joined with line breaks. `esc_textarea` <Term k="escape">escapes</Term> them for a text box. A label read by a <Term k="screen-reader">screen reader</Term> names the box.</Step>
+  <Step lines="9-10">Save areas, and the limits: up to 40 areas of 40 characters, and an empty box goes back to the starting list.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different page. The save is [`cic_rev_do_areas`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas), so the limits written here must match its own.
+
+**Related.** Saved by [`cic_rev_do_areas`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas), through [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_survey_row" hash="850d48f2a3">
+<Summary>Builds the <Term k="html">HTML</Term> of one question in the Session Survey editor: its wording, its type, who is asked, whether it is required, its choices, and its Move up, Move down and Delete buttons.</Summary>
+
+**When it runs.** In [`cic_rev_survey_page`](#fn-cic_rev_survey_page): once for each question, and once more for the blank question that Add question copies.
+
+**What goes in / what comes out.** `$k`, the row's key in the sent form, and `$q`, the question: its `id`, `who`, `type`, `label`, `options`, `required` and `builtin`. It hands back the row as HTML in a <Term k="string">string</Term>. It prints nothing.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_survey_row">
+  <Step lines="1-2">Every field of this row is named `q[` and the key and `]`, like `q[r0][label]`. <Term k="php">PHP</Term> then receives all the rows together as one <Term k="array">array</Term>, `q`, one entry per row, in the order they were sent.</Step>
+  <Step lines="3-14">The five types of question and the three choices of who is asked, each with the words staff see.</Step>
+  <Step lines="15-16">`$locked` is true for a built-in question, one the <Term k="plugin">plugin</Term> needs, like whether the other person attended. The row starts as a list item. Its `data-` <Term k="attribute">attributes</Term> let `admin.js` find it, and mark a built-in one.</Step>
+  <Step lines="17-19">The question's ID, hidden, so a reworded question keeps its ID. The grip to drag the row, hidden from screen readers (`aria-hidden`), since the buttons do the same. Then the wording.</Step>
+  <Step lines="20-29">The Type and Asked of lists, with the current choice marked by <Term k="wordpress">WordPress</Term>'s `selected`. On a built-in question both are `disabled`, so staff can't change what it asks.</Step>
+  <Step lines="30">The Required box.</Step>
+  <Step lines="31">The choices, one per line, for a Pick one question. On any other type the box is `hidden`, and `admin.js` shows it when Pick one is chosen.</Step>
+  <Step lines="32-34">A built-in question says what staff may do with it.</Step>
+  <Step lines="35-38">Move up and Move down, and Delete except on a built-in question. Each button's `aria-label` names the question, so a screen reader says "Move up: How useful was your review?" rather than only "Move up".</Step>
+  <Step lines="39-40">It closes the row and hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor would change. `admin.js` finds the rows and buttons by their `data-` attributes, so renaming one here would break it there. A disabled field isn't sent with the form, which is why the save, `cic_rev_survey_clean` in `reviews/survey.php`, keeps a built-in question's type and audience itself. The [Expo](/domain-words/#expo)'s survey editor, in [`careers-industry-core/inc/expo/survey.php`](/codebase/careers-industry-core/inc/expo/survey/), copies this markup so the same script works it. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "admins add, reword, reorder and delete questions", uses the editor.
+
+**Related.** Called by [`cic_rev_survey_page`](#fn-cic_rev_survey_page).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_survey_page" hash="63dc327509">
+<Summary>Draws Settings › Session Survey: every question as an editable row, Add question, and Save survey. After a save with errors, it shows what staff typed rather than the saved list.</Summary>
+
+**When it runs.** When staff open Settings › Session Survey, which the Settings page draws as its `review-survey` tab. It also runs after a save, when staff are sent back here.
+
+**What goes in / what comes out.** Nothing goes in. It prints the page.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_survey_page">
+  <Step lines="1-4">Only people who may manage the site see anything.</Step>
+  <Step lines="5-9">A save with errors keeps what staff typed in a <Term k="transient">transient</Term> named with their user ID, for ten minutes (`cic_rev_do_survey` does this). If one is waiting, it is read and then deleted, so it shows once.</Step>
+  <Step lines="10">The rows to show: what staff typed, or else the questions in use, from `cic_rev_survey_questions` in `reviews/survey.php`.</Step>
+  <Step lines="11-13">The heading and its note, then the form with its hidden nonce for `cic_rev_survey` and `cic_rev_do` set to `survey`. `data-cic-survey` tells `admin.js` this is the editor.</Step>
+  <Step lines="14-18">A numbered list with one row per question from [`cic_rev_survey_row`](#fn-cic_rev_survey_row), keyed `r0`, `r1` and so on.</Step>
+  <Step lines="19-27">A blank question: asked of both, a short answer, no wording.</Step>
+  <Step lines="28">The blank row goes in a `<template>` <Term k="element">element</Term>, which the <Term k="browser">browser</Term> keeps but doesn't show. Its key is `__K__`. When staff press Add question, `admin.js` copies it, swaps `__K__` for a new key, and adds it to the list.</Step>
+  <Step lines="29-30">Add question, Save survey, and the end of the form.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the editor differently, or lose their typing after a refused save. The end-to-end test `22-portfolio-reviews`, "a bad save keeps what the admin typed and says why", checks the second.
+
+**Related.** Uses [`cic_rev_survey_row`](#fn-cic_rev_survey_row). The form goes to [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), which calls `cic_rev_do_survey`. The answers show on a Review Event's screen, in [`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_dash" hash="9427185cd2">
+<Summary>Counts what the dashboard's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.</Summary>
+
+**When it runs.** Each time an Administrator opens the plugin's dashboard page, `cic_dashboard_page` in `careers-industry-core/inc/admin-menu.php`. It draws the card only when there is at least one upcoming Review Event.
+
+**What goes in / what comes out.** Nothing goes in. It hands back four counts: `events` (upcoming Review Events), `alerts` (those marked moved), `people` (those with at least one Reviewer waiting) and `need` (those with either).
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_dash">
+  <Step lines="1-5">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>. `$t` and `$tr` are the Review Events and Reviewers <Term k="table">tables</Term>. A comment tells the <Term k="code">code</Term> checker the direct <Term k="query">queries</Term> are intended.</Step>
+  <Step lines="6">The upcoming Review Events: not [Cancelled](/domain-words/#cancelled), and ended no more than two hours ago, as in the list of Review Events. Only their ID and status are read.</Step>
+  <Step lines="7-8">The IDs of every Review Event with a Reviewer whose status is `pending`. `DISTINCT` lists each once. `strval` makes each a string, so the comparison below matches exactly.</Step>
+  <Step lines="9-11">Three counts start at 0.</Step>
+  <Step lines="12-18">A <Term k="loop">loop</Term> over the upcoming ones. Moved adds to `alerts`, waiting Reviewers add to `people`, and either adds to `need`. A Review Event with both counts once in `need`.</Step>
+  <Step lines="19-25">It hands back the four counts.</Step>
+</Walkthrough>
+
+**If you changed this.** The card's number and its line would change. The card is marked as needing attention when `need` is above 0, and its line says, for example, "1 Review Event changed · 2 events have Reviewers waiting". Notice that `people` counts Review Events, not people, which is what that line says.
+
+**Related.** Called by `cic_dashboard_page`. The list of Review Events, [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), uses the same two-hour window.
+</Function>

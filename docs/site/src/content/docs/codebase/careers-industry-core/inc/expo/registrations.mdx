@@ -1,0 +1,540 @@
+---
+title: registrations.php
+description: Table Registrations and their Representatives. The Expo's lock, who may register, registering, changing and moving a registration, payment and tables, and the Exhibitors.
+source: careers-industry-core/inc/expo/registrations.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Partner Organization](/domain-words/#partner-organization) takes part in the [Expo](/domain-words/#expo) by making a [Table Registration](/domain-words/#table-registration): it chooses a [Sponsorship Package](/domain-words/#sponsorship-package) and names the [Representatives](/domain-words/#representative) who will staff its table. Any [Member](/domain-words/#member) of the organization may make it and change it. Staff then confirm or decline it, mark it invoiced or paid, and give it a table.
+
+This <Term k="file">file</Term> holds all of that: who may register, registering, changing, the moves between statuses, payment, tables, and the list of [Exhibitors](/domain-words/#exhibitor). It also holds `cic_expo_locked`, the Expo's <Term k="lock">lock</Term>, which almost every file in `careers-industry-core/inc/expo/` uses before it changes anything.
+
+## Where it fits
+
+A partner registers a table. Choose Next to follow the registration from the form to the emails.
+
+<Flow title="A partner registers a table">
+  <Stage label="Send" who="browser">On the Expo page, a Member fills in the form and presses Register. The <Term k="browser">browser</Term> sends the form to the address `POST /ci/v1/expo/registration`.</Stage>
+  <Stage label="Route" who="plugin">The route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) checks that the person is signed in and hasn't made too many changes this hour, finds the current Expo, and calls [`cic_expo_reg_create`](#fn-cic_expo_reg_create).</Stage>
+  <Stage label="Lock" who="database">[`cic_expo_locked`](#fn-cic_expo_locked) takes the Expo's lock in the <Term k="database">database</Term>. Until it lets go, no other change to this Expo can start, so two Members of one organization can't both register, and two organizations can't both take the last place in a package.</Stage>
+  <Stage label="Check" who="plugin">Under the lock: may this person register ([`cic_expo_can`](#fn-cic_expo_can))? Has the organization registered already? Is the early window still keeping it out? Is the form right (`cic_expo_reg_clean` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean))?</Stage>
+  <Stage label="Save" who="database">A new row, `pending`, goes in the registrations <Term k="table">table</Term>, and [`cic_expo_reps_save`](#fn-cic_expo_reps_save) saves the Representatives. Then the lock is let go.</Stage>
+  <Stage label="Tell" who="plugin">The Member who registered gets a receipt <Term k="email">email</Term> at once, and staff get an alert. The browser gets the registration back, as [`cic_expo_reg_front`](#fn-cic_expo_reg_front) shows it.</Stage>
+</Flow>
+
+The rest of the <Term k="plugin">plugin</Term> reaches this file in many places:
+
+- Almost every change in `inc/expo/` runs inside [`cic_expo_locked`](#fn-cic_expo_locked): signing up in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), the [Program](/domain-words/#program) in [`program.php`](/codebase/careers-industry-core/inc/expo/program/), the day's check-in in [`day.php`](/codebase/careers-industry-core/inc/expo/day/), choices in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), and others.
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) call [`cic_expo_reg_act`](#fn-cic_expo_reg_act), [`cic_expo_reg_set_pay`](#fn-cic_expo_reg_set_pay) and [`cic_expo_reg_set_table`](#fn-cic_expo_reg_set_table) from [their actions](/codebase/careers-industry-core/inc/expo/admin/actions/).
+- [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) answers the partner's addresses with [`cic_expo_reg_create`](#fn-cic_expo_reg_create), [`cic_expo_reg_update`](#fn-cic_expo_reg_update), [`cic_expo_reg_act`](#fn-cic_expo_reg_act) and [`cic_expo_reg_front`](#fn-cic_expo_reg_front).
+- The emails these send are written in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/), and the Representatives' links in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The tables for registrations, Representatives and packages are on the [`schema.php`](/codebase/careers-industry-core/inc/expo/schema/) page. The statuses a registration moves between, and which moves are allowed, are in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/).
+
+A Table Registration has one of five statuses: `pending`, `confirmed`, `declined`, `withdraw_req` (the partner asked to withdraw a confirmed one, and staff must answer) and `withdrawn`. When staff reopen a declined or withdrawn one, it goes back to `pending`.
+
+## What runs when the file loads
+
+The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it sets two <Term k="constant">constants</Term>, lists that never change:
+
+- `CIC_EXPO_EDITABLE`: `pending`, `confirmed` and `withdraw_req`, the statuses whose details the partner may still change.
+- `CIC_EXPO_PAY`: `none`, `invoiced` and `paid`, the payment states staff can choose. The staff screens in `admin.php` read it too, to draw the payment buttons.
+
+Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_locked" hash="4466e83e10">
+<Summary>Runs a piece of code while holding the Expo's lock, so no other change to the same Expo can run at the same time. If the lock stays taken for 10 seconds, it gives up and says the Expo is busy.</Summary>
+
+**When it runs.** Before almost every change to an Expo: in this file, in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/), [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`day.php`](/codebase/careers-industry-core/inc/expo/day/) and [`survey.php`](/codebase/careers-industry-core/inc/expo/survey/), and in `schedule.php` (the [Expo Schedule](/domain-words/#expo-schedule)), `expos.php`, `returns.php`, `pitches.php`, `review.php`, the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) and the privacy erasure in `careers-industry-core/inc/privacy.php`.
+
+**What goes in / what comes out.** The Expo's ID, and `$fn`, the code to run: usually an <Term k="anonymous-function">anonymous function</Term> written right there in the call. It hands back whatever `$fn` hands back. If the lock can't be had, it hands back a WordPress error, `cic_expo_busy`, which the <Term k="rest-api">REST API</Term> answers with the <Term k="status-code">status code</Term> 503, "service unavailable": "Someone else is changing this Expo right now. Please try again in a moment."
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_locked">
+  <Step lines="1">The function's name and its two <Term k="argument">arguments</Term>. `callable` means `$fn` must be something that can be run, like a function.</Step>
+  <Step lines="2">The lock's name: `expo_` and the Expo's ID, like `expo_12`. Each Expo has its own lock, so changing one Expo never waits for another.</Step>
+  <Step lines="3-5">`cic_lock`, in `careers-industry-core/inc/helpers.php`, asks the database for the lock and waits up to 10 seconds. Think of it as the key to a room: only one request may hold it. If the key doesn't come, the function stops with the busy error.</Step>
+  <Step lines="6-8">`try` runs the code. First `cic_expo_memo_reset`, in `expos.php`, forgets every Expo this request has read and kept. Then `$fn()` runs, and its answer goes straight back.</Step>
+  <Step lines="9-12">`finally` runs whatever happened inside `try`, even an error. Here it gives the key back with `cic_unlock`, so a failure can never leave the Expo locked.</Step>
+</Walkthrough>
+
+**If you changed this.** Every change to an Expo depends on it. Without it, two Members of one organization pressing Register at the same moment could both pass the check "has my organization registered?", and both rows would be written. A shorter wait would make busy errors more common on a busy day. Forgetting the kept Expos matters too: what is decided under the lock is then read from the database, not from a copy made before. A copy the caller made itself before the lock is not refreshed, though (see [`cic_expo_reg_create`](#fn-cic_expo_reg_create)). The end-to-end test `24-expo-registrations` sends two registrations at once and checks that only one is made.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php` and `cic_expo_memo_reset` in `expos.php`. Called by every function in this file that changes a registration, and by functions in many other Expo files.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_kind" hash="a14f5d738e">
+<Summary>Says what kind of account the Expo's rules should see: `student`, `faculty`, `employer`, `community`, `alumni`, `admin`, `pending` or `''`. An account waiting for approval counts as the kind it had or asked for.</Summary>
+
+**When it runs.** Wherever the Expo asks what kind of person this is: [`cic_expo_can`](#fn-cic_expo_can) and [`cic_expo_alum_employer`](#fn-cic_expo_alum_employer) here, signing up to attend in [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend), pitches in `pitches.php`, and the address `GET /ci/v1/expo/me` in `rest.php`.
+
+**What goes in / what comes out.** The account's ID. It hands back the kind as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_kind">
+  <Step lines="1">The name, the account's ID, and `: string`.</Step>
+  <Step lines="2-5">`cic_user_kind`, in `careers-industry-core/inc/accounts/core.php`, reads the account's role. Anything other than `pending` goes straight back.</Step>
+  <Step lines="6-7">An account waiting for approval, declined or suspended has the Pending role. If it had another role before (a suspended account), `cic_prev_role` holds it, like `ci_employer`, and `preg_replace` cuts the `ci_` off. If not, `cic_req_role` holds the kind a new sign-up asked for. Both are <Term k="user-meta">user meta</Term>, small facts WordPress keeps about each account.</Step>
+  <Step lines="8-9">Only the five real kinds are kept. Anything else stays `pending`.</Step>
+</Walkthrough>
+
+**If you changed this.** A partner whose account is still waiting would be told something else when they try to register. Today they count as a partner, so [`cic_expo_can`](#fn-cic_expo_can) tells them "Your account isn’t active.", while a pending student or alum hears nothing about tables at all. Sign-up to attend and pitches would change the same way.
+
+**Related.** Uses `cic_user_kind`. Called by [`cic_expo_alum_employer`](#fn-cic_expo_alum_employer), [`cic_expo_can`](#fn-cic_expo_can) and functions in `attendees.php`, `pitches.php` and `program.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_alum_employer" hash="848c2a5b10">
+<Summary>Says whether an alum has employer status, whatever their account's own status.</Summary>
+
+**When it runs.** Only inside [`cic_expo_can`](#fn-cic_expo_can).
+
+**What goes in / what comes out.** The account's ID. It hands back `true` or `false`, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_alum_employer">
+  <Step lines="1-3">Both must be true: the account is an alum (as [`cic_expo_kind`](#fn-cic_expo_kind) sees it), and their request to be an Employer Partner, read by `cic_emp_req` in `careers-industry-core/inc/accounts/orgs.php`, has the status `approved`. The site's own `cic_is_alum_employer` asks this only of approved alumni, which is why the Expo has its own.</Step>
+</Walkthrough>
+
+**If you changed this.** An alum with employer status whose account is suspended would be told "Table registration is for partner organizations." instead of "Your account isn’t active.". The end-to-end test `24-expo-registrations` checks that an alum whose employer status is taken away loses the registration.
+
+**Related.** Uses [`cic_expo_kind`](#fn-cic_expo_kind) and `cic_emp_req`. Called by [`cic_expo_can`](#fn-cic_expo_can).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can" hash="0255a12707">
+<Summary>Says whether this person may register a table for their organization now. `''` means yes. Otherwise it is a short code saying why not.</Summary>
+
+**When it runs.** Before registering ([`cic_expo_reg_create`](#fn-cic_expo_reg_create)) and changing ([`cic_expo_reg_update`](#fn-cic_expo_reg_update)). Many places also use it to ask "is this an active partner with an organization?", treating `''` and `closed` alike: [`cic_expo_is_exhibitor`](#fn-cic_expo_is_exhibitor) here, `cic_expo_member_reg` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_member_reg), [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) in `day.php`, pitches and Return Invitations, and the addresses `GET /ci/v1/expo/me` and `POST /ci/v1/expo/registration/logo` in `rest.php`.
+
+**What goes in / what comes out.** The account's ID, the organization's ID and the Expo's row. It hands back `''`, or one of `signin`, `not_partner`, `inactive`, `no_org` and `closed`.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can">
+  <Step lines="1-3">It gathers what the rule needs and hands it to `cic_expo_can_register` in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_can_register), a <Term k="pure-function">pure function</Term>: the kind ([`cic_expo_kind`](#fn-cic_expo_kind)), the account's status (`cic_user_status`), employer status for an alum ([`cic_expo_alum_employer`](#fn-cic_expo_alum_employer)), the organization, the time now, and when Table Registration closes (`cic_expo_close_ts` in `expos.php`). The rule answers in that order: not signed in, not a partner, not active, no organization, closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Who may register a table, who sees their organization's registration on the Expo page, and who counts as an Exhibitor member in [My Expo](/domain-words/#my-expo) would all change together. It never checks that the organization is really the person's: every caller passes the person's own, from `cic_user_org`.
+
+**Related.** Uses [`cic_expo_kind`](#fn-cic_expo_kind), [`cic_expo_alum_employer`](#fn-cic_expo_alum_employer) and `cic_expo_can_register`. Its codes become sentences in [`cic_expo_can_message`](#fn-cic_expo_can_message).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_open_for_changes" hash="61d45d3872">
+<Summary>Says whether partners may still change or withdraw their registrations for this Expo: it is published and its day hasn't ended.</Summary>
+
+**When it runs.** Under the lock in [`cic_expo_reg_update`](#fn-cic_expo_reg_update), and in [`cic_expo_reg_act`](#fn-cic_expo_reg_act) when the partner acts. [`cic_expo_reg_front`](#fn-cic_expo_reg_front) asks it to decide whether to offer the Change and Withdraw buttons.
+
+**What goes in / what comes out.** The Expo's row, or `null`, which means "nothing" in <Term k="php">PHP</Term>. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_open_for_changes">
+  <Step lines="1-3">`?array` means an array or `null`. All three must hold: there is an Expo, its status is `published`, and now is not later than its end. `&&` stops at the first false, so `null` never reaches `$expo['status']`.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners could change their registration after the Expo, or not on the day itself. Staff are not stopped by this: they decide alone after the day.
+
+**Related.** Used by [`cic_expo_reg_update`](#fn-cic_expo_reg_update), [`cic_expo_reg_act`](#fn-cic_expo_reg_act) and [`cic_expo_reg_front`](#fn-cic_expo_reg_front).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_logo_in_use" hash="81f777ba9e">
+<Summary>Says whether a picture is the logo (the featured image) of any post other than this organization, so it isn't deleted while something else uses it.</Summary>
+
+**When it runs.** In `careers-industry-core/inc/accounts/org-public.php`, when an organization's logo is replaced (`cic_org_logo_store`) or removed (`cic_org_logo_remove`). Those delete the old picture only when the site's own logo upload made it (it carries the post meta `cic_expo_logo`), and only after this says no other post uses it.
+
+**What goes in / what comes out.** The picture's ID and the organization's ID. It hands back `true` when another post uses the picture.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_logo_in_use">
+  <Step lines="1-2">`global $wpdb` brings in WordPress's database helper.</Step>
+  <Step lines="3-4">An <Term k="sql">SQL</Term> <Term k="query">query</Term> counts rows of <Term k="post-meta">post meta</Term> whose key is `_thumbnail_id` (the featured image) and whose value is this picture, on any post but the organization itself. More than 0 means it is in use.</Step>
+</Walkthrough>
+
+**If you changed this.** A logo picked from the Media Library and also used elsewhere could be deleted from under that other post. The end-to-end test `24-expo-registrations` checks that a logo chosen from the Media Library is never deleted when replaced.
+
+**Related.** Called by `cic_org_logo_store` and `cic_org_logo_remove` in `org-public.php`. It sits in this file though nothing here calls it.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps" hash="ddce98e744">
+<Summary>Reads the Representatives of one Table Registration: each one's ID, name, email and account ID.</Summary>
+
+**When it runs.** When one registration is read ([`cic_expo_reg_row`](#fn-cic_expo_reg_row)), before Representatives are saved ([`cic_expo_reps_save`](#fn-cic_expo_reps_save)), and from [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) in `day.php`, the Return Invitations in `returns.php` and the privacy erasure in `careers-industry-core/inc/privacy.php`, which checks whether a registration has any Representative left.
+
+**What goes in / what comes out.** The registration's ID. It hands back a list, empty when there are none.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps">
+  <Step lines="1-3">It asks [`cic_expo_reps_of`](#fn-cic_expo_reps_of) for a list of one, and takes that one's entry.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows or emails Representatives reads them through here or `cic_expo_reps_of`, so both stay alike.
+
+**Related.** Uses [`cic_expo_reps_of`](#fn-cic_expo_reps_of).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps_of" hash="2ba5f957f2">
+<Summary>Reads the Representatives of several Table Registrations in one query, and hands them back grouped by registration.</Summary>
+
+**When it runs.** From [`cic_expo_reps`](#fn-cic_expo_reps), and from [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of) in `admin.php`, which lists every registration on the Expo's screen. `dev/checks.php` runs it against a made-up database.
+
+**What goes in / what comes out.** A list of registration IDs. It hands back an <Term k="array">array</Term> keyed by registration ID, each holding a list of Representatives with `id`, `name`, `email` and `user_id`. The private <Term k="token">token</Term> of each Representative's link is never read here.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps_of">
+  <Step lines="1-6">`array_map( 'intval', … )` turns every ID into a whole <Term k="number">number</Term>. `array_fill_keys` makes an empty list for each. With no IDs, it stops.</Step>
+  <Step lines="7-8">The Representatives table's name, and the IDs joined with commas, like `7,9,11`. They are whole numbers, so they are safe to put straight into the query.</Step>
+  <Step lines="9-16">One query reads every Representative of those registrations, in the order they were added. A <Term k="loop">loop</Term> puts each in its registration's list, with numbers as numbers.</Step>
+  <Step lines="17-18">The grouped lists go back. A registration with no Representatives keeps its empty list.</Step>
+</Walkthrough>
+
+**If you changed this.** The staff list of registrations would slow down if it asked once per registration again. `dev/checks.php` checks that three registrations take one query, that each gets its own Representatives in order, and that one with none gets an empty list.
+
+**Related.** Called by [`cic_expo_reps`](#fn-cic_expo_reps) and [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_row" hash="c43efdea59">
+<Summary>Turns a Table Registration's row from the database into the shape the code uses: numbers as numbers, disciplines as a list, and its Representatives and package added.</Summary>
+
+**When it runs.** Each time a registration is read: in [`cic_expo_reg_get`](#fn-cic_expo_reg_get), [`cic_expo_reg_for_org`](#fn-cic_expo_reg_for_org), and the staff list [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of) in `admin.php`. `dev/checks.php` runs it too.
+
+**What goes in / what comes out.** The row; and, from a list, the Representatives and the Expo's packages it already read, so nothing is read again. It hands back the row with `reps` and `package` added.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_row">
+  <Step lines="1-4">The database hands back every column as text. The five IDs become whole numbers.</Step>
+  <Step lines="5">`disciplines` is stored as one string, like `gd,id`. `explode` cuts it at the commas, and `array_filter` with `strlen` drops empty pieces.</Step>
+  <Step lines="6">The Representatives handed in, or else read with [`cic_expo_reps`](#fn-cic_expo_reps). `??` means "this, or if it is `null`, that".</Step>
+  <Step lines="7-12">The package: read with `cic_expo_package_get` in `expos.php`, or picked from the packages handed in. If it is gone, a stand-in with no name, no price and one table.</Step>
+  <Step lines="13-14">The row goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every screen and email that shows a registration reads it through here. `dev/checks.php` checks that a row built from what a list read asks the database nothing more, and that a package the Expo no longer has shows as none. Note that the stand-in package has no `qty`, so [`cic_expo_reg_act`](#fn-cic_expo_reg_act) never finds it sold out.
+
+**Related.** Uses [`cic_expo_reps`](#fn-cic_expo_reps) and `cic_expo_package_get`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_get" hash="9c3f436452">
+<Summary>Reads one Table Registration by its ID, or `null` when there is none.</Summary>
+
+**When it runs.** Very often: every change in this file reads the registration before the lock and again under it. Also the staff actions in `admin.php`, check-in in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_arrived), a Representative's link in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_context), and the privacy erasure in `privacy.php`.
+
+**What goes in / what comes out.** The registration's ID. It hands back the row, shaped by [`cic_expo_reg_row`](#fn-cic_expo_reg_row), or `null`.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_get">
+  <Step lines="1-4">One query for the row with this ID. `ARRAY_A` asks for it as an array keyed by column name.</Step>
+  <Step lines="5-6">A found row is shaped by [`cic_expo_reg_row`](#fn-cic_expo_reg_row). No row gives `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing keeps a copy of what it reads, so a change shows the next time anything asks.
+
+**Related.** Uses [`cic_expo_reg_row`](#fn-cic_expo_reg_row). It has no comment above it in the code.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_for_org" hash="01b3372f92">
+<Summary>Reads an organization's Table Registration for one Expo, whatever its status, or `null`.</Summary>
+
+**When it runs.** Before registering, to see if the organization already has a row ([`cic_expo_reg_create`](#fn-cic_expo_reg_create)). When a person's own registration is needed: [`cic_expo_is_exhibitor`](#fn-cic_expo_is_exhibitor), `cic_expo_member_reg` in `myexpo.php`, pitches, and the addresses in `rest.php` (`GET /ci/v1/expo/me` and the partner's routes, through `cic_expo_rest_my_reg`).
+
+**What goes in / what comes out.** The Expo's ID and the organization's ID. It hands back the row or `null`. There is at most one: the table's unique <Term k="database-key">key</Term> allows one row per organization per Expo.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_for_org">
+  <Step lines="1-4">One query for the row with this Expo and this organization.</Step>
+  <Step lines="5-6">Shaped by [`cic_expo_reg_row`](#fn-cic_expo_reg_row), or `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** A withdrawn or declined registration is found too, and callers check the status themselves. Leaving those out would let an organization try to register a second row, which the unique key would refuse.
+
+**Related.** Uses [`cic_expo_reg_row`](#fn-cic_expo_reg_row).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_org_name" hash="3ec300ae61">
+<Summary>Reads a Partner Organization's name, or `''`.</Summary>
+
+**When it runs.** Wherever an organization is named: the log lines and staff messages here, the Exhibitors list ([`cic_expo_exhibitors`](#fn-cic_expo_exhibitors)), the staff screens and CSV in `admin.php`, [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_rep_front), [`day.php`](/codebase/careers-industry-core/inc/expo/day/), [`program.php`](/codebase/careers-industry-core/inc/expo/program/), [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/), `returns.php`, `privacy.php`, `org-public.php` and `GET /ci/v1/expo/me`.
+
+**What goes in / what comes out.** The organization's ID. It hands back its name.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_org_name">
+  <Step lines="1-4">`cic_org_get`, in `careers-industry-core/inc/accounts/orgs.php`, reads the organization's <Term k="post">post</Term>. Its title is the name. Anything that isn't an organization gives `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email, screen and list that names an organization at the Expo would change with it.
+
+**Related.** Uses `cic_org_get`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps_save" hash="64b7a17af1">
+<Summary>Replaces a Table Registration's Representatives with a new list. Those who stay keep their row, and so their private link; new ones get a row and a link; those left out are deleted.</Summary>
+
+**When it runs.** Under the lock, in [`cic_expo_reg_create`](#fn-cic_expo_reg_create) and [`cic_expo_reg_update`](#fn-cic_expo_reg_update).
+
+**What goes in / what comes out.** The registration's ID and the cleaned list, each with `name` and `email`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps_save">
+  <Step lines="1-3">The table's name.</Step>
+  <Step lines="4-7">The Representatives now, keyed by their email in lowercase, so `Pat@Example.com` and `pat@example.com` count as one person.</Step>
+  <Step lines="8-11">A loop over the new list. `$seen` marks each email that stays.</Step>
+  <Step lines="12-17">Someone already there keeps their row. Only a changed name is written.</Step>
+  <Step lines="18-28">Someone new: `get_user_by` looks for an account with that email, and the row gets its ID or 0. `wp_generate_password( 32, false )` makes a random 32-character token of letters and digits: the key in their private link.</Step>
+  <Step lines="29-35">Anyone in the old list who isn't in the new one is deleted, and their link stops working.</Step>
+</Walkthrough>
+
+**If you changed this.** Replacing every row each time would give every Representative a new link on every save, and the links already emailed would stop working. A kept row keeps its email as first typed, its account ID and its `sent` mark: [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) emails only rows not yet sent, so a kept Representative isn't emailed again.
+
+**Related.** Uses [`cic_expo_reps`](#fn-cic_expo_reps). Called by [`cic_expo_reg_create`](#fn-cic_expo_reg_create) and [`cic_expo_reg_update`](#fn-cic_expo_reg_update).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_cols" hash="69c24d7df8">
+<Summary>Turns a cleaned form into the columns saved for a registration, cutting each to the size the table holds.</Summary>
+
+**When it runs.** In [`cic_expo_reg_create`](#fn-cic_expo_reg_create) and [`cic_expo_reg_update`](#fn-cic_expo_reg_update), before writing.
+
+**What goes in / what comes out.** The cleaned form. It hands back `package_id`, `looking` (at most 400 characters), `disciplines` (joined with commas), `website` (at most 255) and `updated`, the time now in UTC, the clock the world's computers share.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_cols">
+  <Step lines="1-9">`mb_substr` cuts text to a length, counting letters like `é` as one. `implode` joins the list with commas. `current_time( 'mysql', true )` writes the time in the database's form.</Step>
+</Walkthrough>
+
+**If you changed this.** The cuts match the checks in `cic_expo_reg_clean`, which already refuses "looking" past 400 characters. Changing a column's form would need the readers changed too: [`cic_expo_reg_row`](#fn-cic_expo_reg_row) splits `disciplines` at the commas.
+
+**Related.** Called by [`cic_expo_reg_create`](#fn-cic_expo_reg_create) and [`cic_expo_reg_update`](#fn-cic_expo_reg_update).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_invalid" hash="6fd3db5697">
+<Summary>Wraps a form's errors in a WordPress error that the REST API answers with 400 and each field's message.</Summary>
+
+**When it runs.** When a registration's form has errors, in [`cic_expo_reg_create`](#fn-cic_expo_reg_create) and [`cic_expo_reg_update`](#fn-cic_expo_reg_update), and when a pitch's form has errors in `pitches.php`.
+
+**What goes in / what comes out.** The errors, each under its field's name. It hands back a `WP_Error`, WordPress's kind of value for "this failed, and here is why".
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_invalid">
+  <Step lines="1-10">The code `cic_expo_invalid`, the message "Check the highlighted fields.", and the data: the status code 400 ("bad request") and `fields`, which the page uses to mark each wrong field.</Step>
+</Walkthrough>
+
+**If you changed this.** The forms on the Expo page would stop marking the wrong fields. The end-to-end tests `24-expo-registrations` and `28-expo-program` check that a bad form answers with the code `cic_expo_invalid`.
+
+**Related.** Called by [`cic_expo_reg_create`](#fn-cic_expo_reg_create), [`cic_expo_reg_update`](#fn-cic_expo_reg_update) and two functions in `pitches.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_create" hash="3fa2ad2f84">
+<Summary>Registers a table for the person's organization at an Expo. An organization whose registration was withdrawn registers again on the same row, which starts over as `pending`.</Summary>
+
+**When it runs.** When a Member presses Register on the Expo page, which sends `POST /ci/v1/expo/registration`. The route in `rest.php` first applies its limit of 30 changes an hour per person, and passes the current Expo and the form. `dev/checks.php` reads its <Term k="code">code</Term> to check the order of its steps.
+
+**What goes in / what comes out.** The Expo's ID, the account's ID, and the form: `package_id`, `looking` (what the organization is looking for), `disciplines`, `website` and `reps`. It hands back the new registration, or a WordPress error.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_create">
+  <Step lines="1">The name and the three arguments.</Step>
+  <Step lines="2-8">Before the lock: the Expo must exist and be published (404, "There’s no Expo to register for."), and its day must not have ended (409, "Table registration is closed.").</Step>
+  <Step lines="9-12">The rest runs under the Expo's lock, inside an anonymous function. `use` hands it `$expo`, `$uid` and `$in`. The `$expo` it gets is the one read before the lock.</Step>
+  <Step lines="13-17">The person's organization, and [`cic_expo_can`](#fn-cic_expo_can). Any code but `''` is an error with its sentence from [`cic_expo_can_message`](#fn-cic_expo_can_message): 409 for `closed`, 403 ("forbidden") for the others.</Step>
+  <Step lines="18-21">The organization's row, if any. Only a `withdrawn` one may be made again. A declined one is staff's to reopen, so it is "already registered" too.</Step>
+  <Step lines="22-24">The early window: before the date staff set, only organizations sent a Return Invitation may register. `cic_expo_early_on` is in `returns.php`.</Step>
+  <Step lines="25-27">No website typed in: the organization's own, from its `cic_org_site` post meta, fills it.</Step>
+  <Step lines="28-31">`cic_expo_reg_clean` checks the form against the Expo's packages and how many places each has given (`cic_expo_packages` and `cic_expo_taken` in `expos.php`). Any error goes back through [`cic_expo_invalid`](#fn-cic_expo_invalid).</Step>
+  <Step lines="32-34">Registering again emails staff and every Member, so it is limited to 3 a day for the organization, whichever Member does it. `cic_rate_ok`, in `helpers.php`, counts it in a <Term k="transient">transient</Term>. The fourth try is refused with 429, "too many requests".</Step>
+  <Step lines="35-44">The row to save: the form's columns from [`cic_expo_reg_cols`](#fn-cic_expo_reg_cols), plus `pending`, not invoiced, no table, no note, who made it and when.</Step>
+  <Step lines="45-57">Registering again: the withdrawn row is overwritten, and the Space and arrival staff set are cleared too. A failed write is an error, "Your registration couldn’t be saved."</Step>
+  <Step lines="58-69">A first registration: a new row. Errors are kept quiet while it is written. If it fails and the organization's row is there after all, another request won the race and the unique key refused this one: "already registered". Any other failure is the same "couldn’t be saved". The new row's ID is kept.</Step>
+  <Step lines="70-73">The Representatives are saved with [`cic_expo_reps_save`](#fn-cic_expo_reps_save). When registering again, every Representative is marked not yet sent, so they get their link again once staff confirm.</Step>
+  <Step lines="74-77">A website is also saved on the organization, and `cic_bust_site_data`, in `careers-industry-core/inc/site-data.php`, clears the site's kept public data, because the website shows on the Employers page.</Step>
+  <Step lines="78-80">The saved registration goes back, and the lock is let go.</Step>
+  <Step lines="81-83">An error goes straight back.</Step>
+  <Step lines="84-88">After the lock: `cic_expo_front_bust`, in `expos.php`, clears the Expo page's kept data, since the package has one place fewer. A log line names the organization. The Member who registered gets "Illinois Design Expo: we got your table registration" at once, and staff get "`{org}` registered for a table" (both from [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/)).</Step>
+  <Step lines="89">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What a partner can register, and when, changes for everyone. The emails go after the lock, so a slow email never holds the Expo for others. The end-to-end test `24-expo-registrations` checks that two Members registering at once make one registration, that the last limited package goes to one organization, that the Member gets a receipt and staff an alert, and that a withdrawn organization registers again as `pending` with a fresh receipt. `dev/checks.php` checks that the withdrawn row loses its Space and arrival, that the kept Representatives are marked unsent after they are saved, that the limit comes before any write, and that a failed insert is "already registered" only when the row is there.
+
+**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), [`cic_expo_can`](#fn-cic_expo_can), [`cic_expo_reg_for_org`](#fn-cic_expo_reg_for_org), [`cic_expo_reps_save`](#fn-cic_expo_reps_save), [`cic_expo_reg_get`](#fn-cic_expo_reg_get), and `cic_expo_mail` and `cic_expo_alert` in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message" hash="1f2cb14d59">
+<Summary>Turns a refusal code into the sentence a person sees.</Summary>
+
+**When it runs.** In [`cic_expo_reg_create`](#fn-cic_expo_reg_create) when registering is refused, in `cic_expo_rest_my_reg` in `rest.php` before the partner changes or withdraws, and in the logo upload route `POST /ci/v1/expo/registration/logo`.
+
+**What goes in / what comes out.** The code, and for `early` the moment the early window ends. It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_can_message">
+  <Step lines="1-6">`early`: with a date, "Until April 1, only organizations we invited can register. Everyone can register from then." `wp_date( 'F j', … )` writes the month and day, in Chicago's <Term k="time-zone">time zone</Term> from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Without one, a shorter sentence.</Step>
+  <Step lines="7-13">A sentence for each code from [`cic_expo_can`](#fn-cic_expo_can), like "Your account isn’t linked to an organization yet. Contact us and we’ll set it up." for `no_org`.</Step>
+  <Step lines="14-15">An unknown code gets "You can’t register a table."</Step>
+</Walkthrough>
+
+**If you changed this.** The words partners see on the Expo page when they can't register, change or upload a logo. Only the sentences change: the codes stay as they are.
+
+**Related.** Pairs with [`cic_expo_can`](#fn-cic_expo_can).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_update" hash="6e821b5b89">
+<Summary>Changes a Table Registration: its package, what the organization is looking for, disciplines, website and Representatives. Any Member may, while it is pending, confirmed or awaiting a withdrawal, until the Expo ends.</Summary>
+
+**When it runs.** When a Member saves changes on the Expo page, which sends `PATCH /ci/v1/expo/registration`. The route in `rest.php` applies its limit and finds the organization's registration first.
+
+**What goes in / what comes out.** The registration's ID, the account's ID and the changed fields. A field not sent keeps what is stored. It hands back the registration, or a WordPress error.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_update">
+  <Step lines="1-5">The registration, or 404.</Step>
+  <Step lines="6-9">The person must belong to the registration's organization, and [`cic_expo_can`](#fn-cic_expo_can) must say `''` or `closed`: Table Registration closing doesn't stop changes. Anyone else gets 403, "Only your organization’s members can change this registration."</Step>
+  <Step lines="10">`array_intersect_key` keeps only the five fields a partner may change. Anything else sent, like `status`, is dropped.</Step>
+  <Step lines="11-18">Under the lock, the registration is read again.</Step>
+  <Step lines="19-22">Its status must be one in `CIC_EXPO_EDITABLE`, and [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes) must say yes, or 409, "This registration can’t be changed now."</Step>
+  <Step lines="23-33">`array_merge` lays the fields sent over what is stored, so a field not sent keeps its value.</Step>
+  <Step lines="34-37">The form is checked like a new one, with the registration as it was: a confirmed one may not change its package ("To change your package, contact us.").</Step>
+  <Step lines="38-40">The row is written, and a failed write is an error.</Step>
+  <Step lines="41-45">The Representatives, and the organization's website, are saved as in [`cic_expo_reg_create`](#fn-cic_expo_reg_create).</Step>
+  <Step lines="46-48">The saved registration goes back, and the lock is let go.</Step>
+  <Step lines="49-55">After the lock, when it worked: the Expo page's kept data is cleared, a log line is written, and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) sends a new Representative of a confirmed registration their link now.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners would see different rules for changing. A change to a confirmed registration shows on the Expo page's list of Exhibitors once the kept data is rebuilt. The end-to-end test `24-expo-registrations` checks that every Member sees and can change the registration, that a pending one may change its package, and that after staff decline, the organization can't change it. `dev/checks.php` checks that the write is checked for failure.
+
+**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes), [`cic_expo_reps_save`](#fn-cic_expo_reps_save) and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_act" hash="80f4ec6bea">
+<Summary>Moves a Table Registration to its next status: staff confirm, decline, approve or refuse a withdrawal, or reopen; the partner withdraws. Then it emails whoever the move concerns.</Summary>
+
+**When it runs.** When staff press a button beside a registration on the Expo's screen, through [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) in `admin.php`. When a Member presses Withdraw, which sends `POST /ci/v1/expo/registration/withdraw`. The end-to-end tests' own helper in `tests/e2e/mu-plugins/ci-e2e.php` calls it as staff.
+
+**What goes in / what comes out.** The registration's ID, the action, whether staff are acting, and staff's note for a decline or a refused withdrawal. It hands back the registration, or a WordPress error.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_act">
+  <Step lines="1-5">The registration, or 404.</Step>
+  <Step lines="6">The note is cleaned with `sanitize_textarea_field`, which keeps line breaks and drops tags, and trimmed.</Step>
+  <Step lines="7-14">Under the lock, the registration is read again.</Step>
+  <Step lines="15-17">A partner can't act once the Expo is over or unpublished: 409, "This Expo is over…". Staff skip this check: after the day, staff alone decide.</Step>
+  <Step lines="18-21">`cic_expo_reg_next`, in [`rules.php`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_next), says where this action leads from this status, for staff or for the partner. A move that isn't on its list, like confirming a declined one, is 409.</Step>
+  <Step lines="22-29">A move back to holding a place (a reopen) needs the package to have one free. `cic_expo_counts_toward_limit` says which statuses hold a place. If the package is limited and full, 409, "Its Sponsorship Package is sold out, so it can’t be reopened."</Step>
+  <Step lines="30-36">The new status and the time. A decline or a refused withdrawal also saves the note, which the partner sees.</Step>
+  <Step lines="37-42">The row is written, a failed write is an error, and the saved registration goes back.</Step>
+  <Step lines="43-48">After the lock: an error goes back. Otherwise the Expo page's kept data is cleared, a log line names the action and who did it, and the note is ready for the emails, or "No reason was given." when there is none.</Step>
+  <Step lines="49-53">Confirm: every approved Member is emailed "your table is confirmed", and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail) sends each Representative their link.</Step>
+  <Step lines="54-59">Decline: the Members get the note. Approve a withdrawal: the Members are told it is withdrawn.</Step>
+  <Step lines="60-63">Refuse a withdrawal: the Members get the note, and any Representative added while it waited gets their link, since it is confirmed again.</Step>
+  <Step lines="64-71">The partner withdraws. A pending one is withdrawn at once, and the Members are told. A confirmed one becomes `withdraw_req`, and staff get "`{org}` asks to withdraw". A reopen matches no case, so it sends nothing.</Step>
+  <Step lines="72-73">The registration goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** What staff's buttons and the Withdraw button do, and who hears about it. The Members' emails go through the mail queue, a table of emails that <Term k="cron">cron</Term> sends in batches, so a large organization doesn't slow the button. The end-to-end test `24-expo-registrations` checks that a pending registration withdrawn by the partner frees its place, that staff can't reopen one whose package has sold out again, that confirming emails both Members and lists it as an Exhibitor, and that a decline's note goes in the email.
+
+**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked), `cic_expo_reg_next` and `cic_expo_counts_toward_limit` in `rules.php`, `cic_expo_mail` and `cic_expo_alert` in `notify.php`, and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail). Called by [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) and the withdraw route in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_pay" hash="43af4b876d">
+<Summary>Sets a Table Registration's payment to not invoiced, invoiced or paid, and emails the organization's Members when it becomes invoiced or paid.</Summary>
+
+**When it runs.** When staff press a payment button on the Expo's screen, through [`cic_expo_do_pay`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_pay) in `admin.php`. That function has already checked that the registration is confirmed (or awaiting a withdrawal) and that the payment is new.
+
+**What goes in / what comes out.** The registration's ID and `none`, `invoiced` or `paid`. It hands back `true` when it is set (or was already), and `false` for a bad value, no registration, or a busy Expo.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_pay">
+  <Step lines="1-5">Only a value in `CIC_EXPO_PAY` goes on, and only for a registration that exists.</Step>
+  <Step lines="6-13">Under the lock, the registration is read again. If it is gone, that is an error.</Step>
+  <Step lines="14-16">Already this payment: nothing to do, `false` for "not changed".</Step>
+  <Step lines="17-27">The new payment and the time are written, and the lock is let go with `true`. The write itself is not checked for failure.</Step>
+  <Step lines="28-30">Any error, busy or gone, becomes `false`.</Step>
+  <Step lines="31-37">When it changed: a log line, and for invoiced or paid, an email to the Members, "your invoice is on its way" or "thank you, we got your payment". The email's id is made from the value: `expo_reg_invoiced` or `expo_reg_paid`.</Step>
+  <Step lines="38-39">`true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Members would hear about payment at other moments. Every failure here shows staff the same message in `cic_expo_do_pay`, "Someone else is changing this Expo right now.", even when the registration was gone. The end-to-end test `24-expo-registrations` marks a registration invoiced, then paid, and checks that both Members get each email. Another test there checks that the payment field stays on the screen after the Expo is over.
+
+**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked) and `cic_expo_mail` in `notify.php`. Called by [`cic_expo_do_pay`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_pay).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_table" hash="2912b61030">
+<Summary>Gives a Table Registration its table label, like `A4`, and, when one is given, the [Space](/domain-words/#space) its table is in.</Summary>
+
+**When it runs.** When staff save a table on the Expo's screen, through [`cic_expo_do_table`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_table) in `admin.php`. The end-to-end tests' helper calls it too.
+
+**What goes in / what comes out.** The registration's ID, the label (up to 20 characters; `''` clears it), and the Space's ID: `null` to leave the Space as it is, 0 for none. It hands back `true` when saved, `false` when there is no such registration or the write failed, or a WordPress error for a Space that isn't the Expo's (400) or a busy Expo (503).
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_set_table">
+  <Step lines="1-5">No registration: `false`.</Step>
+  <Step lines="6-8">A Space must be one of this Expo's, from `cic_expo_spaces` in `schedule.php`. 0 passes as "none".</Step>
+  <Step lines="9-10">The label is cleaned and cut to 20 characters. The Space is added to what is written only when it was given.</Step>
+  <Step lines="11-24">Under the lock: the registration must still exist, and the write must not fail.</Step>
+  <Step lines="25-26">An error goes back as it is. Otherwise only an answer of exactly `true` counts as saved.</Step>
+</Walkthrough>
+
+**If you changed this.** The label shows in an Exhibitor member's My Expo, on the Expo page for staff and Exhibitors (`tables` in `GET /ci/v1/expo/me`), and on the staff's day-of check-in screen. Nobody is emailed, and the Expo page's kept data isn't cleared, since it never shows labels. The end-to-end test `24-expo-registrations` gives a registration table A4, checks that the label is nowhere in the public Expo data, and checks that the table field stays on the screen after the Expo is over.
+
+**Related.** Uses [`cic_expo_locked`](#fn-cic_expo_locked). Called by [`cic_expo_do_table`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_table).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_discipline_labels" hash="a046415471">
+<Summary>Turns the disciplines' short keys, like `gd`, into their names.</Summary>
+
+**When it runs.** In the Exhibitors list ([`cic_expo_exhibitors`](#fn-cic_expo_exhibitors)), and in the staff list of registrations and its CSV download in `admin.php`.
+
+**What goes in / what comes out.** A list of keys. It hands back their names, in the same order, with unknown keys dropped.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_discipline_labels">
+  <Step lines="1-3">`CIC_MAJORS`, a constant in `careers-industry-core/inc/collections.php`, maps each key to its name. `array_map` looks each one up, `''` for an unknown key, and `array_filter` drops those.</Step>
+</Walkthrough>
+
+**If you changed this.** The disciplines shown on the Expo page's Exhibitors and in the staff screens would read differently.
+
+**Related.** Called by [`cic_expo_exhibitors`](#fn-cic_expo_exhibitors) and [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_exhibitors" hash="9c3c9c1c47">
+<Summary>Lists an Expo's Exhibitors: its confirmed Table Registrations, by organization name, with logo, website, what they are looking for and disciplines. Table labels only when asked for.</Summary>
+
+**When it runs.** When the Expo page's public data is built, in `cic_expo_front_build` in `expos.php`, without labels. And in `GET /ci/v1/expo/me` with labels, only for staff and Exhibitors.
+
+**What goes in / what comes out.** The Expo's ID and whether to add table labels. It hands back a list.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_exhibitors">
+  <Step lines="1-4">One query for the Expo's `confirmed` registrations. A pending one is never listed.</Step>
+  <Step lines="5-13">For each: the organization's name ([`cic_expo_org_name`](#fn-cic_expo_org_name)), its logo (`cic_org_logo` in `org-public.php`), and the registration's website, "looking" and disciplines as names.</Step>
+  <Step lines="14-18">The table label only when asked.</Step>
+  <Step lines="19-21">`usort` sorts by name, and `strcasecmp` compares ignoring capital letters.</Step>
+</Walkthrough>
+
+**If you changed this.** The Exhibitors on the public Expo page would change, but only once its kept data is rebuilt: every function here that changes a registration clears it. Table labels are kept for staff and Exhibitors, so adding them to the public call would show them to everyone.
+
+**Related.** Uses [`cic_expo_org_name`](#fn-cic_expo_org_name) and [`cic_expo_discipline_labels`](#fn-cic_expo_discipline_labels).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_is_exhibitor" hash="9d4d72a175">
+<Summary>Says whether this person is an Exhibitor at this Expo: an approved partner whose organization's Table Registration is confirmed.</Summary>
+
+**When it runs.** In `GET /ci/v1/expo/me`, which answers it as `exhibitor` and decides from it whether the person sees the table labels; the page's Group blocks set to "Show to: Exhibitors" read that `exhibitor` answer. And in [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer) in `attendees.php`, which decides who sees the attending students.
+
+**What goes in / what comes out.** The account's ID and the Expo's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_is_exhibitor">
+  <Step lines="1-3">No account, no Expo, or no organization gives 0, and `false` below.</Step>
+  <Step lines="4-6">[`cic_expo_can`](#fn-cic_expo_can) must say `''` or `closed`: an active partner with an organization.</Step>
+  <Step lines="7-9">The organization's registration must be `confirmed`.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees the attending students, the table labels and the blocks shown only to Exhibitors would change together: the code's comment calls it one rule for all three. It is stricter than [`cic_expo_member_reg`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_member_reg), where a pending registration is enough to take part.
+
+**Related.** Uses [`cic_expo_can`](#fn-cic_expo_can) and [`cic_expo_reg_for_org`](#fn-cic_expo_reg_for_org).
+</Function>
+
+<Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_front" hash="a5b4fb2415">
+<Summary>Builds what an organization's Members see of its Table Registration on the Expo page, and whether they may still change or withdraw it.</Summary>
+
+**When it runs.** In every partner answer in `rest.php`: `GET /ci/v1/expo/me`, and after registering, changing and withdrawing.
+
+**What goes in / what comes out.** The registration's row. It hands back the fields the page shows, with `can_edit` and `can_withdraw`.
+
+<Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_front">
+  <Step lines="1-2">The Expo, for the two yes-or-no answers at the end.</Step>
+  <Step lines="3-12">The ID, status, payment, and the package's name, price and number of tables.</Step>
+  <Step lines="13-16">What they are looking for, disciplines, website and the organization's logo.</Step>
+  <Step lines="17-24">Each Representative's ID, name and email. The private token is never in the row, so it can't leak here.</Step>
+  <Step lines="25-26">The table label, and staff's note from a decline or a refused withdrawal.</Step>
+  <Step lines="27-30">`can_edit`: a status in `CIC_EXPO_EDITABLE` and [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes). `can_withdraw`: only `pending` or `confirmed`, as `withdraw_req` is already asking.</Step>
+</Walkthrough>
+
+**If you changed this.** The partner's part of the Expo page would show something new. This goes only to the organization's own Members, through `cic_expo_private` in `rest.php`, which tells browsers not to keep a copy. Adding a field such as `created_by` would show it to every Member. The end-to-end test `24-expo-registrations` checks that signed-out callers get nothing personal.
+
+**Related.** Uses [`cic_expo_open_for_changes`](#fn-cic_expo_open_for_changes) and `cic_org_logo`.
+</Function>
