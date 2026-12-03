@@ -1,4 +1,4 @@
-// Shared by coverage.mjs and stamp.mjs: finds <Function> tags in a page, skipping code examples.
+// Shared by coverage.mjs and stamp.mjs: finds <Function> tags in a page, skipping code examples and MDX comments.
 
 // Replaces fenced and inline code with spaces (newlines kept), so offsets still match the original text.
 export function maskCode(text) {
@@ -20,9 +20,15 @@ export function maskCode(text) {
   return out.join('\n');
 }
 
+// Replaces MDX comments, {/* … */}, with spaces (newlines kept). Run on text whose code is already masked, so a
+// comment shown inside a code example stays an example.
+export function maskComments(text) {
+  return text.replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, (m) => m.replace(/[^\n]/g, ' '));
+}
+
 // Returns each real <Function ...> opening tag with its attributes and position.
 export function findFunctionTags(text) {
-  const masked = maskCode(text);
+  const masked = maskComments(maskCode(text));
   const tags = [];
   for (const m of masked.matchAll(/<Function\s[^>]*>/g)) {
     const attrs = {};

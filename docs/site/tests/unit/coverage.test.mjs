@@ -124,7 +124,7 @@ describe('formatProblems order and the step summary', () => {
 });
 
 describe('parsePage', () => {
-  it('ignores fenced and inline code and reads frontmatter', () => {
+  it('ignores fenced and inline code and MDX comments, and reads frontmatter', () => {
     const p = parsePage('codebase/page.mdx', fixture);
     expect(p.source).toBe('a/one.php');
     expect(p.functions).toEqual([fn('a/one.php', 'alpha', 'aaaaaaaaaa'), fn('a/one.php', 'beta', 'bbbbbbbbbb')]);
