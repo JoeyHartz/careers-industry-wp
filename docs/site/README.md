@@ -19,7 +19,7 @@ npm run check     # index, coverage, build, unit tests, browser tests
 
 | Path | What it is |
 |---|---|
-| `src/content/docs/` | The pages: `learn/` (lessons), `codebase/` (tours of the code), `glossary/`, `contributing/`. |
+| `src/content/docs/` | The pages: `learn/` (lessons), `codebase/` (tours of the code), `glossary/`, `domain-words/` (made from the repository's `CONTEXT.md` at build time), `contributing/`. |
 | `src/components/` | The page pieces (`<Term>`, `<Function>`, walkthroughs, the Playground). |
 | `src/data/` | The glossary and other data the pages use. |
 | `scripts/` | Build helpers: the code index, the coverage check, `stamp.mjs`, the Playground zips. |

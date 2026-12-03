@@ -3,15 +3,18 @@ import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import { satteri } from '@astrojs/markdown-satteri';
 import { fnAnchorsPlugin } from './src/lib/fn-anchor.mjs';
+import { domainWordsPlugin, domainWordsReload } from './src/lib/domain-words.mjs';
 
 const group = (label, directory) => ({ label, items: [{ autogenerate: { directory } }] });
 
 export default defineConfig({
   site: 'https://careers-industry-learn.pages.dev',
   // The Playground client (about 570 kB) is its own chunk, loaded only when a reader starts the live site.
-  vite: { build: { chunkSizeWarningLimit: 1024 } },
+  // domainWordsReload: in `npm run dev`, an edit to CONTEXT.md remakes the Domain words page.
+  vite: { build: { chunkSizeWarningLimit: 1024 }, plugins: [domainWordsReload()] },
   // Each <Function> entry's #fn- anchor, written into the page's source so the links validator can check links to it.
-  markdown: { processor: satteri({ mdastPlugins: [fnAnchorsPlugin] }) },
+  // The Domain words page's words, from CONTEXT.md, as real headings, so links to them are checked too.
+  markdown: { processor: satteri({ mdastPlugins: [fnAnchorsPlugin, domainWordsPlugin] }) },
   integrations: [
     starlight({
       title: 'Learn the Careers & Industry code',
@@ -41,6 +44,7 @@ export default defineConfig({
           ],
         },
         group('Glossary', 'glossary'),
+        group('Domain words', 'domain-words'),
         group('Contributing', 'contributing'),
       ],
     }),
