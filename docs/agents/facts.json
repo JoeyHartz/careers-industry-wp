@@ -3,11 +3,6 @@
   "careers-industry-core/inc/events.php#cic_ev_pages": {
    "file": "careers-industry-core/inc/events.php",
    "name": "cic_ev_pages",
-   "lines": [
-    20,
-    28
-   ],
-   "hash": "6452121e66",
    "page": "/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages",
    "pageHash": "6452121e66",
    "summary": "Lists the Event Types: the key the code uses for each, and the name visitors and staff see.",
@@ -16,11 +11,6 @@
   "careers-industry-core/inc/events.php#cic_ev_site_bust": {
    "file": "careers-industry-core/inc/events.php",
    "name": "cic_ev_site_bust",
-   "lines": [
-    104,
-    108
-   ],
-   "hash": "0c4a76072a",
    "page": "/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust",
    "pageHash": "0c4a76072a",
    "summary": "Throws away three saved copies after an Event changes: the list of Events, the Site calendar, and the slugs recently not found.",
@@ -29,24 +19,17 @@
   "careers-industry-core/inc/events.php#cic_ev_tz": {
    "file": "careers-industry-core/inc/events.php",
    "name": "cic_ev_tz",
-   "lines": [
-    11,
-    17
-   ],
-   "hash": "f9da64925f",
    "page": "/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz",
    "pageHash": "f9da64925f",
    "summary": "Hands back the time zone every Event is entered and shown in: Chicago.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug"
+   ]
   },
   "careers-industry-core/inc/events.php#cic_events_for_lists": {
    "file": "careers-industry-core/inc/events.php",
    "name": "cic_events_for_lists",
-   "lines": [
-    96,
-    101
-   ],
-   "hash": "70d6316c04",
    "page": "/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists",
    "pageHash": "70d6316c04",
    "summary": "Makes the list the site's pages show: the upcoming Events with the Expo added and each Series shown once.",
@@ -55,11 +38,6 @@
   "careers-industry-core/inc/events.php#cic_events_for_site": {
    "file": "careers-industry-core/inc/events.php",
    "name": "cic_events_for_site",
-   "lines": [
-    35,
-    46
-   ],
-   "hash": "90fc619f5a",
    "page": "/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site",
    "pageHash": "90fc619f5a",
    "summary": "Hands out the list of upcoming Events, one entry per Event, from the saved copy when there is one.",
@@ -68,11 +46,6 @@
   "careers-industry-core/inc/events.php#cic_events_for_site_build": {
    "file": "careers-industry-core/inc/events.php",
    "name": "cic_events_for_site_build",
-   "lines": [
-    49,
-    88
-   ],
-   "hash": "104310b3a2",
    "page": "/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build",
    "pageHash": "104310b3a2",
    "summary": "Builds the list of upcoming Events from the database: each Published Event that hasn't ended and isn't Cancelled, soonest first, shaped for the theme.",
@@ -81,11 +54,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_apply": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_apply",
-   "lines": [
-    158,
-    260
-   ],
-   "hash": "fe968d93c6",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply",
    "pageHash": "fe968d93c6",
    "summary": "Saves an Event's Details. It checks every rule first, and on a refusal keeps the facts the Event had. On success it saves, moves the sign-ups and sends the change emails, and keeps the Review Event in step.",
@@ -94,11 +62,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_booking_cell": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_booking_cell",
-   "lines": [
-    380,
-    382
-   ],
-   "hash": "f15c4ce18f",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_booking_cell",
    "pageHash": "f15c4ce18f",
    "summary": "Writes the Sign-ups cell of an Event with booking: \"Booking: 3 Reviewers, 5 booked\".",
@@ -107,11 +70,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_cancel_screen": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_cancel_screen",
-   "lines": [
-    583,
-    607
-   ],
-   "hash": "b60ae640bd",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_cancel_screen",
    "pageHash": "b60ae640bd",
    "summary": "Draws the Cancel confirmation: the Event, when it is, how many people cancelling emails, and a button that sends the cancel.",
@@ -120,11 +78,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_delete_screen": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_delete_screen",
-   "lines": [
-    615,
-    635
-   ],
-   "hash": "7ccfc763dd",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_delete_screen",
    "pageHash": "7ccfc763dd",
    "summary": "Draws the Delete permanently confirmation for an Event in the Trash: what goes with it, and a button that sends the delete.",
@@ -133,11 +86,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_details_box": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_details_box",
-   "lines": [
-    33,
-    103
-   ],
-   "hash": "29dc6c33cc",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box",
    "pageHash": "29dc6c33cc",
    "summary": "Draws the Details box: the messages about this Event, its Cancel or Restore, its Series, and the form fields for its facts.",
@@ -146,11 +94,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_flash": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_flash",
-   "lines": [
-    665,
-    675
-   ],
-   "hash": "cef4ce8387",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_flash",
    "pageHash": "cef4ce8387",
    "summary": "Leaves a short message for the next screen this person opens: what a Cancel, Restore, Delete, Duplicate or Unlink did.",
@@ -159,11 +102,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_flash_show": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_flash_show",
-   "lines": [
-    676,
-    683
-   ],
-   "hash": "c07a003f65",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_flash_show",
    "pageHash": "c07a003f65",
    "summary": "Shows the message `cic_event_flash` left, once, when it is meant for this screen, then forgets it.",
@@ -172,11 +110,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_form_typed": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_form_typed",
-   "lines": [
-    111,
-    132
-   ],
-   "hash": "804e0a2f02",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_form_typed",
    "pageHash": "804e0a2f02",
    "summary": "Works out what the Details box shows after a refused save: what was typed, laid over the facts as saved.",
@@ -185,11 +118,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_page_window": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_page_window",
-   "lines": [
-    411,
-    419
-   ],
-   "hash": "cfdbb1e52d",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_page_window",
    "pageHash": "cfdbb1e52d",
    "summary": "Works out the paging of All events: which page, how many rows to show, and whether Previous and Next links are needed.",
@@ -198,11 +126,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_preset": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_preset",
-   "lines": [
-    19,
-    31
-   ],
-   "hash": "4b6adc2760",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_preset",
    "pageHash": "4b6adc2760",
    "summary": "Fills in a new Event's Details box ahead of time when staff came from Add a Review Event: a Portfolio Reviews Event with booking on and sign-up off.",
@@ -211,11 +134,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_refusal": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_refusal",
-   "lines": [
-    270,
-    281
-   ],
-   "hash": "138db71349",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_refusal",
    "pageHash": "138db71349",
    "summary": "Decides what a refused save does to an Event: a first publish or a scheduled Event goes back to Draft, and any other Event keeps the facts it had. It also writes the message staff see.",
@@ -224,11 +142,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_restore_button": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_restore_button",
-   "lines": [
-    646,
-    648
-   ],
-   "hash": "8be9a01d97",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_restore_button",
    "pageHash": "8be9a01d97",
    "summary": "Writes a Restore button inside a form of its own, posting to `admin-post.php`.",
@@ -237,11 +150,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_restore_fields": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_restore_fields",
-   "lines": [
-    641,
-    643
-   ],
-   "hash": "4a217ac187",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_restore_fields",
    "pageHash": "4a217ac187",
    "summary": "Writes the hidden fields of a Restore form: the action, the Event's ID and its nonce.",
@@ -250,11 +158,6 @@
   "careers-industry-core/inc/events/admin.php#cic_event_signup_cell": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_event_signup_cell",
-   "lines": [
-    370,
-    377
-   ],
-   "hash": "f45baf5dbc",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_signup_cell",
    "pageHash": "f45baf5dbc",
    "summary": "Writes an Event's Sign-ups cell on All events: \"3 / 10\" with a limit, \"3\" without, \", +2 waiting\" when some wait, and a dash when sign-up is off.",
@@ -263,11 +166,6 @@
   "careers-industry-core/inc/events/admin.php#cic_events_admin_page": {
    "file": "careers-industry-core/inc/events/admin.php",
    "name": "cic_events_admin_page",
-   "lines": [
-    427,
-    576
-   ],
-   "hash": "549a82092a",
    "page": "/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page",
    "pageHash": "549a82092a",
    "summary": "Draws the All events tab: its views, its Event Type filter, a table of Events with their actions, and paging. With `?cancel=` or `?delete=` on its address it draws that confirmation instead.",
@@ -276,11 +174,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_booking_refusal": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_booking_refusal",
-   "lines": [
-    257,
-    270
-   ],
-   "hash": "9964c11e8f",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_booking_refusal",
    "pageHash": "9964c11e8f",
    "summary": "Decides whether a save may change an Event's booking, and gives the sentence that refuses it if not.",
@@ -289,11 +182,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev",
-   "lines": [
-    26,
-    32
-   ],
-   "hash": "5ffe07a3f4",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev",
    "pageHash": "5ffe07a3f4",
    "summary": "Finds an Event's Review Event: its row, with its settings read, or `null` when it has none.",
@@ -302,11 +190,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_copy": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_copy",
-   "lines": [
-    41,
-    49
-   ],
-   "hash": "b3445e54bc",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_copy",
    "pageHash": "b3445e54bc",
    "summary": "Picks what a Review Event copies from its Event: the title, place, description, page address and whether it is all day. The title, place and address are cut to fit the table's columns; the description is not cut.",
@@ -315,11 +198,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_counts": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_counts",
-   "lines": [
-    234,
-    247
-   ],
-   "hash": "594c4d720e",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_counts",
    "pageHash": "594c4d720e",
    "summary": "Counts what hangs off a Review Event: its Reviewers, its Review Sessions, those still to come, its waitlist, and the people it has now.",
@@ -328,11 +206,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_delete": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_delete",
-   "lines": [
-    362,
-    389
-   ],
-   "hash": "12dde59fda",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_delete",
    "pageHash": "12dde59fda",
    "summary": "Deletes a Review Event and everything of it: survey answers, Review Sessions, Reviewers, waitlist, and the row itself.",
@@ -341,11 +214,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_drop": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_drop",
-   "lines": [
-    295,
-    322
-   ],
-   "hash": "060331e2cf",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_drop",
    "pageHash": "060331e2cf",
    "summary": "Deletes an Event's Review Event when staff turn booking off and nobody is attached to it.",
@@ -354,11 +222,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_ensure": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_ensure",
-   "lines": [
-    58,
-    102
-   ],
-   "hash": "b48fe39c20",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure",
    "pageHash": "b48fe39c20",
    "summary": "Makes an Event's Review Event if it should have one and doesn't yet: a Published Event, not Past or Cancelled, with booking on.",
@@ -367,11 +230,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_event_id": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_event_id",
-   "lines": [
-    21,
-    23
-   ],
-   "hash": "8e4a135775",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id",
    "pageHash": "8e4a135775",
    "summary": "Reads which Event a Review Event belongs to from its name: `event-7` gives 7, and the Expo's names give 0.",
@@ -380,11 +238,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_follow": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_follow",
-   "lines": [
-    132,
-    226
-   ],
-   "hash": "ceeaa6748e",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow",
    "pageHash": "ceeaa6748e",
    "summary": "After a save, brings an Event's Review Event in step with it. New words are copied quietly. A new time moves its Slots and Review Sessions and sends updated invites, and a new place is told to the people booked.",
@@ -393,11 +246,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_live": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_live",
-   "lines": [
-    340,
-    350
-   ],
-   "hash": "682cc11445",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live",
    "pageHash": "682cc11445",
    "summary": "Says whether a Review Event is open to the public now, reading its Event each time.",
@@ -406,11 +254,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_live_for": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_live_for",
-   "lines": [
-    330,
-    332
-   ],
-   "hash": "f6ec19e44f",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live_for",
    "pageHash": "f6ec19e44f",
    "summary": "Decides whether a Review Event is open to the public, from its Event's facts: only while the Event is Published, not Cancelled and has no password.",
@@ -419,11 +262,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_move_kind": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_move_kind",
-   "lines": [
-    281,
-    286
-   ],
-   "hash": "5cbfdc41f5",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_move_kind",
    "pageHash": "5cbfdc41f5",
    "summary": "Decides what a save does to a Review Event's time: nothing, take the new time quietly, or move its Slots and Review Sessions.",
@@ -432,11 +270,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_place_told": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_place_told",
-   "lines": [
-    109,
-    111
-   ],
-   "hash": "1866d97cb6",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_place_told",
    "pageHash": "1866d97cb6",
    "summary": "Says whether a new place for an Event is told to the people booked on its Review Event, or only copied quietly.",
@@ -445,11 +278,6 @@
   "careers-industry-core/inc/events/booking.php#cic_event_rev_uid": {
    "file": "careers-industry-core/inc/events/booking.php",
    "name": "cic_event_rev_uid",
-   "lines": [
-    16,
-    18
-   ],
-   "hash": "72ea8eba1f",
    "page": "/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_uid",
    "pageHash": "72ea8eba1f",
    "summary": "Makes the name an Event's Review Event has in the table: `event-` and the Event's ID, like `event-7`.",
@@ -458,11 +286,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_entries": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_entries",
-   "lines": [
-    277,
-    281
-   ],
-   "hash": "128ec10aec",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entries",
    "pageHash": "128ec10aec",
    "summary": "Puts all the Site calendar's entries together, earliest first: the Events and the Expo, each with the time zone its days are in.",
@@ -471,11 +294,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_entry": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_entry",
-   "lines": [
-    40,
-    76
-   ],
-   "hash": "30d4de4d9e",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry",
    "pageHash": "30d4de4d9e",
    "summary": "Writes one entry of a calendar file, from `BEGIN:VEVENT` to `END:VEVENT`: its UID, times, title, place, description, address and whether it is cancelled.",
@@ -484,11 +302,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_events": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_events",
-   "lines": [
-    167,
-    216
-   ],
-   "hash": "567611f7f9",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_events",
    "pageHash": "567611f7f9",
    "summary": "Finds the Events of the Site calendar, earliest first: Published Events with no password, from the last 30 days on. It keeps the answer for an hour.",
@@ -497,11 +310,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_expo": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_expo",
-   "lines": [
-    238,
-    274
-   ],
-   "hash": "5011bce865",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_expo",
    "pageHash": "5011bce865",
    "summary": "Makes the current Expo's entries: the Expo as one all-day entry linking to the Expo page, and its Review Event at its own times.",
@@ -510,11 +318,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_expo_shown": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_expo_shown",
-   "lines": [
-    112,
-    117
-   ],
-   "hash": "6b75ffb360",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_expo_shown",
    "pageHash": "6b75ffb360",
    "summary": "Says whether the current Expo belongs in the Site calendar: public, with a date, and not over more than 30 days ago.",
@@ -523,11 +326,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_expo_uids": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_expo_uids",
-   "lines": [
-    226,
-    231
-   ],
-   "hash": "805653792a",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_expo_uids",
    "pageHash": "805653792a",
    "summary": "Makes the UIDs of the current Expo's two entries: the Expo's own and its Review Event's, both from the Expo's ID.",
@@ -536,11 +334,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_filename": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_filename",
-   "lines": [
-    125,
-    128
-   ],
-   "hash": "09e7c6286f",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_filename",
    "pageHash": "09e7c6286f",
    "summary": "Names an Add to calendar download after the Event's address, like `portfolio-night-2027-03-16.ics`.",
@@ -549,11 +342,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_host": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_host",
-   "lines": [
-    136,
-    138
-   ],
-   "hash": "e2bddbb42b",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_host",
    "pageHash": "e2bddbb42b",
    "summary": "Gives the site's host name, like `careers.illinois.edu`, which every UID ends with.",
@@ -562,11 +350,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_input": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_input",
-   "lines": [
-    146,
-    160
-   ],
-   "hash": "9ba2b00ab6",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_input",
    "pageHash": "9ba2b00ab6",
    "summary": "Gathers one Published Event's facts in the form `cic_event_cal_entry` takes.",
@@ -575,11 +358,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_name": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_name",
-   "lines": [
-    141,
-    143
-   ],
-   "hash": "4e7c43b74b",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_name",
    "pageHash": "4e7c43b74b",
    "summary": "Names the Site calendar: the site's name and \" events\".",
@@ -588,11 +366,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_path_ok": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_path_ok",
-   "lines": [
-    120,
-    122
-   ],
-   "hash": "8551273d44",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_path_ok",
    "pageHash": "8551273d44",
    "summary": "Says whether an address is one the Site calendar answers at: `site-calendar.ics`, or the home address with `?ci_calendar=1`.",
@@ -601,11 +374,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_plain": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_plain",
-   "lines": [
-    11,
-    16
-   ],
-   "hash": "53fc914a1a",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_plain",
    "pageHash": "53fc914a1a",
    "summary": "Turns text into plain text a calendar can show: no HTML tags, no script or style inside them, and codes like `&amp;` turned back into the letters they stand for.",
@@ -614,11 +382,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_send": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_send",
-   "lines": [
-    284,
-    296
-   ],
-   "hash": "55f1004c62",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_send",
    "pageHash": "55f1004c62",
    "summary": "Sends a calendar file to whoever asked, with the right headers, and stops there.",
@@ -627,11 +390,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_stamp": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_stamp",
-   "lines": [
-    30,
-    32
-   ],
-   "hash": "fbcd2b37f5",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_stamp",
    "pageHash": "fbcd2b37f5",
    "summary": "Works out when an Event's calendar entry last changed: the latest of its last edit, its cancel and its last Cancel or Restore.",
@@ -640,11 +398,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_text": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_text",
-   "lines": [
-    83,
-    97
-   ],
-   "hash": "f16ce941ff",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_text",
    "pageHash": "f16ce941ff",
    "summary": "Writes a whole calendar file: its header, every entry's lines, each line cut to the allowed length, and each ended the way calendar files need.",
@@ -653,11 +406,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_url": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_url",
-   "lines": [
-    131,
-    133
-   ],
-   "hash": "c819b52aed",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url",
    "pageHash": "c819b52aed",
    "summary": "Gives the Site calendar's address: the home address and `/site-calendar.ics`, or `/?ci_calendar=1` on a site without friendly addresses.",
@@ -666,11 +414,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_utf8": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_utf8",
-   "lines": [
-    22,
-    24
-   ],
-   "hash": "3417a3596b",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_utf8",
    "pageHash": "3417a3596b",
    "summary": "Makes sure text is valid UTF-8, the character encoding calendar files use, by replacing each broken byte with \"?\".",
@@ -679,11 +422,6 @@
   "careers-industry-core/inc/events/calendar.php#cic_event_cal_window": {
    "file": "careers-industry-core/inc/events/calendar.php",
    "name": "cic_event_cal_window",
-   "lines": [
-    103,
-    106
-   ],
-   "hash": "b176bc3e29",
    "page": "/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_window",
    "pageHash": "b176bc3e29",
    "summary": "Says whether an Event belongs in the Site calendar. An Event that isn't Cancelled is in while it is still to come or ended in the last 30 days. For a Cancelled Event only the cancel date counts: it is in while it was cancelled in the last 30 days, whenever it ends.",
@@ -692,11 +430,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_after_save": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_after_save",
-   "lines": [
-    116,
-    182
-   ],
-   "hash": "21e2b32b1b",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save",
    "pageHash": "21e2b32b1b",
    "summary": "After staff save an Event's facts, brings its people along: their sign-ups follow the new start and words, people move up the waitlist, and everyone is emailed when a Published Event's time or place changed.",
@@ -705,11 +438,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_bulk_delete_split": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_bulk_delete_split",
-   "lines": [
-    472,
-    484
-   ],
-   "hash": "f60a3a77b0",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_bulk_delete_split",
    "pageHash": "f60a3a77b0",
    "summary": "Sorts the posts of an Empty Trash or a bulk Delete Permanently: Events in the Trash with records are kept, the others deleted, and anything else is left alone.",
@@ -718,11 +446,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_cancel",
-   "lines": [
-    244,
-    311
-   ],
-   "hash": "d56e2e8851",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel",
    "pageHash": "d56e2e8851",
    "summary": "Cancels a Published Event that has not passed. Every live sign-up is closed and its person emailed, its Review Event is cancelled first, and the Event keeps its page, marked Cancelled, but leaves the lists.",
@@ -731,11 +454,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel_says": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_cancel_says",
-   "lines": [
-    194,
-    199
-   ],
-   "hash": "8bc7bfc949",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel_says",
    "pageHash": "8bc7bfc949",
    "summary": "The sentence on the cancel confirmation of an Event without a Review Event: how many people cancelling will email.",
@@ -744,11 +462,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel_sentence": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_cancel_sentence",
-   "lines": [
-    205,
-    210
-   ],
-   "hash": "f3e4155685",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel_sentence",
    "pageHash": "f3e4155685",
    "summary": "Picks the cancel confirmation's sentence: the sign-ups' one, or for an Event with a Review Event, one that names the people booked, reviewing or on its waitlist.",
@@ -757,11 +470,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_change_notice": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_change_notice",
-   "lines": [
-    48,
-    53
-   ],
-   "hash": "b05fad49b3",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_change_notice",
    "pageHash": "b05fad49b3",
    "summary": "The notice in the Details box of a Published Event: how many people are signed up and will be emailed about a change of time or place.",
@@ -770,11 +478,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_change_notice_rev": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_change_notice_rev",
-   "lines": [
-    40,
-    45
-   ],
-   "hash": "aa18c08418",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_change_notice_rev",
    "pageHash": "aa18c08418",
    "summary": "The notice in the Details box of an Event with a Review Event: how many people will be sent an updated invite if the time or place changes.",
@@ -783,11 +486,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_allowed": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_delete_allowed",
-   "lines": [
-    490,
-    496
-   ],
-   "hash": "6a48c12ac1",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_allowed",
    "pageHash": "6a48c12ac1",
    "summary": "Remembers, for one request, that staff confirmed the permanent delete of an Event on the confirmation screen.",
@@ -796,11 +494,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_count": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_delete_count",
-   "lines": [
-    434,
-    436
-   ],
-   "hash": "d1e6277caf",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_count",
    "pageHash": "d1e6277caf",
    "summary": "Adds up `cic_event_delete_counts` into one number: how many records a permanent delete must confirm.",
@@ -809,11 +502,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_counts": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_delete_counts",
-   "lines": [
-    421,
-    431
-   ],
-   "hash": "932ff3b967",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_counts",
    "pageHash": "932ff3b967",
    "summary": "Counts what a permanent delete of an Event takes with it: its sign-up records, and its Review Event's Reviewers and Review Sessions.",
@@ -822,11 +510,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_parts": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_delete_parts",
-   "lines": [
-    439,
-    452
-   ],
-   "hash": "3d1204b3b5",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_parts",
    "pageHash": "3d1204b3b5",
    "summary": "Words what a permanent delete also takes, naming only the parts there are: \"2 sign-up records and 4 Review Sessions\".",
@@ -835,11 +518,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_delete_says": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_delete_says",
-   "lines": [
-    455,
-    458
-   ],
-   "hash": "3c2ab2cf5f",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_says",
    "pageHash": "3c2ab2cf5f",
    "summary": "The sentence on the permanent delete confirmation: what deleting the Event also deletes, and that it can't be undone.",
@@ -848,11 +526,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_held": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_held",
-   "lines": [
-    402,
-    408
-   ],
-   "hash": "f0014c3f74",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_held",
    "pageHash": "f0014c3f74",
    "summary": "Remembers, for the rest of one request, that a save tried to take an Event out of Published and was refused.",
@@ -861,11 +534,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_kept_says": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_kept_says",
-   "lines": [
-    461,
-    463
-   ],
-   "hash": "5e1297d8e9",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_kept_says",
    "pageHash": "5e1297d8e9",
    "summary": "What Empty Trash or a bulk Delete Permanently says about the Events it kept because they have records.",
@@ -874,11 +542,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_leave_decision": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_leave_decision",
-   "lines": [
-    381,
-    386
-   ],
-   "hash": "52391b865a",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_decision",
    "pageHash": "52391b865a",
    "summary": "Decides whether an Event may move from one post status to another: a Published Event with people may not leave Published.",
@@ -887,11 +550,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_leave_record": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_leave_record",
-   "lines": [
-    411,
-    413
-   ],
-   "hash": "a438fbaca0",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_record",
    "pageHash": "a438fbaca0",
    "summary": "Saves a refusal on the Event, so the Details box and the block editor can show it.",
@@ -900,11 +558,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_leave_refusal": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_leave_refusal",
-   "lines": [
-    392,
-    399
-   ],
-   "hash": "7c0f57113c",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal",
    "pageHash": "7c0f57113c",
    "summary": "Asks, for an Event as it is stored now, whether it may move to another status, and gives the sentence that refuses it if not.",
@@ -913,11 +566,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_mailed_says": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_mailed_says",
-   "lines": [
-    223,
-    225
-   ],
-   "hash": "480db924e6",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_mailed_says",
    "pageHash": "480db924e6",
    "summary": "Writes \"N people were emailed.\" for a cancelled Event.",
@@ -926,11 +574,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_move_plan": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_move_plan",
-   "lines": [
-    63,
-    72
-   ],
-   "hash": "ecb0fe0767",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_move_plan",
    "pageHash": "ecb0fe0767",
    "summary": "Decides whether a save touches an Event's sign-up records, and whether the people get their reminder email again because the Event moved to another day.",
@@ -939,11 +582,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_moved_says": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_moved_says",
-   "lines": [
-    26,
-    34
-   ],
-   "hash": "c2d78a1683",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_moved_says",
    "pageHash": "c2d78a1683",
    "summary": "Turns the code that `cic_event_after_save` hands back, when it could not move an Event's people, into the sentence staff read.",
@@ -952,11 +590,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_put_time_back": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_put_time_back",
-   "lines": [
-    88,
-    100
-   ],
-   "hash": "4b87713d6f",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_put_time_back",
    "pageHash": "4b87713d6f",
    "summary": "Undoes the new time of a save whose people could not be moved: the Event's start, end and all day go back as they were, and its place too when asked.",
@@ -965,11 +598,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_rest_status": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_rest_status",
-   "lines": [
-    499,
-    508
-   ],
-   "hash": "33250db1ae",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_rest_status",
    "pageHash": "33250db1ae",
    "summary": "Works out which status a save through the REST API asks for: the one it sends or the one stored, with a Published date still to come counted as scheduled.",
@@ -978,11 +606,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_restore": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_restore",
-   "lines": [
-    320,
-    369
-   ],
-   "hash": "70805e7dc2",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore",
    "pageHash": "70805e7dc2",
    "summary": "Brings back a Cancelled Event whose cancel emailed nobody: it is no longer Cancelled, it is back in the lists, and its Review Event is open again.",
@@ -991,11 +614,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_rev_told": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_rev_told",
-   "lines": [
-    218,
-    220
-   ],
-   "hash": "f994404659",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_rev_told",
    "pageHash": "f994404659",
    "summary": "Works out how many of a Review Event's people a cancel told, counting anyone who joined while the cancel was waiting its turn.",
@@ -1004,11 +622,6 @@
   "careers-industry-core/inc/events/lifecycle.php#cic_event_signup_copy": {
    "file": "careers-industry-core/inc/events/lifecycle.php",
    "name": "cic_event_signup_copy",
-   "lines": [
-    75,
-    81
-   ],
-   "hash": "e277152b01",
    "page": "/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy",
    "pageHash": "e277152b01",
    "summary": "Makes the copy of an Event that each sign-up record keeps: its title, when it is, and its place, worded as a new sign-up words them.",
@@ -1017,11 +630,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_bases": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_bases",
-   "lines": [
-    11,
-    30
-   ],
-   "hash": "c97dfb9627",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases",
    "pageHash": "c97dfb9627",
    "summary": "Finds the pages Events sit under: Fairs & Events, and one page for each Event Type. It hands back the path of each.",
@@ -1030,11 +638,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_id_by_old_slug": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_id_by_old_slug",
-   "lines": [
-    129,
-    162
-   ],
-   "hash": "a792d48e12",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_id_by_old_slug",
    "pageHash": "a792d48e12",
    "summary": "Finds the Published Event that once had this slug, and hands back its ID, or 0. It remembers slugs no Event had for a few minutes, so the search isn't repeated.",
@@ -1043,11 +646,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_id_by_slug": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_id_by_slug",
-   "lines": [
-    109,
-    122
-   ],
-   "hash": "9fb23f59e4",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_id_by_slug",
    "pageHash": "9fb23f59e4",
    "summary": "Finds the Published Event whose address is this slug now, and hands back its ID, or 0.",
@@ -1056,11 +654,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_needs_redirect": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_needs_redirect",
-   "lines": [
-    285,
-    299
-   ],
-   "hash": "6e98d60cda",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_needs_redirect",
    "pageHash": "6e98d60cda",
    "summary": "Says whether a visitor who reached a Published Event must be sent to the Event's own address.",
@@ -1069,24 +662,17 @@
   "careers-industry-core/inc/events/routes.php#cic_event_next_slugs": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_next_slugs",
-   "lines": [
-    94,
-    106
-   ],
-   "hash": "7ba2af0240",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_next_slugs",
    "pageHash": "7ba2af0240",
    "summary": "Works out an Event's new address and its list of earlier ones, when its address may have changed.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug"
+   ]
   },
   "careers-industry-core/inc/events/routes.php#cic_event_redirect_to": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_redirect_to",
-   "lines": [
-    322,
-    346
-   ],
-   "hash": "80897da32c",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_redirect_to",
    "pageHash": "80897da32c",
    "summary": "Builds the address a visitor is sent to: the Event's own address, with the visitor's own query kept, like a Reviewer's `?r=12&t=abc`.",
@@ -1095,11 +681,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_resolve": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_resolve",
-   "lines": [
-    78,
-    91
-   ],
-   "hash": "e8061ea518",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_resolve",
    "pageHash": "e8061ea518",
    "summary": "Says which Event a slug names, and whether the visitor used an old address and must be sent on.",
@@ -1108,11 +689,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_route_vars": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_route_vars",
-   "lines": [
-    206,
-    252
-   ],
-   "hash": "3eafe21919",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_route_vars",
    "pageHash": "3eafe21919",
    "summary": "Decides what an address means before WordPress looks anything up: a real page, an Event (by its current or old slug), or nothing to do with Events.",
@@ -1121,11 +697,6 @@
   "careers-industry-core/inc/events/routes.php#cic_event_url": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_event_url",
-   "lines": [
-    51,
-    63
-   ],
-   "hash": "f418c8711f",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url",
    "pageHash": "f418c8711f",
    "summary": "Builds an Event's full web address, like `https://…/events/workshops/resume-clinic-2027-02-09/`.",
@@ -1134,11 +705,6 @@
   "careers-industry-core/inc/events/routes.php#cic_query_key_name": {
    "file": "careers-industry-core/inc/events/routes.php",
    "name": "cic_query_key_name",
-   "lines": [
-    307,
-    314
-   ],
-   "hash": "0ea37f978f",
    "page": "/codebase/careers-industry-core/inc/events/routes/#fn-cic_query_key_name",
    "pageHash": "0ea37f978f",
    "summary": "Gives the name PHP would read from one part of an address's query, like `r=12`, using PHP's own rules.",
@@ -1147,11 +713,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_can_restore": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_can_restore",
-   "lines": [
-    136,
-    138
-   ],
-   "hash": "2a891f9db1",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_can_restore",
    "pageHash": "2a891f9db1",
    "summary": "Says whether a Cancelled Event can be restored: only when cancelling it emailed nobody.",
@@ -1160,11 +721,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_change_mails": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_change_mails",
-   "lines": [
-    113,
-    121
-   ],
-   "hash": "fc6350d5fe",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails",
    "pageHash": "fc6350d5fe",
    "summary": "Decides whether a save emails the people signed up for an Event: yes only when a Published Event's time or place changed.",
@@ -1173,11 +729,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_clean": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_clean",
-   "lines": [
-    14,
-    86
-   ],
-   "hash": "0349639d2a",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean",
    "pageHash": "0349639d2a",
    "summary": "Checks and cleans what staff typed into an Event's Details box. It hands back the Event's facts ready to save, or a message saying what to fix.",
@@ -1186,11 +737,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_form_values": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_form_values",
-   "lines": [
-    220,
-    244
-   ],
-   "hash": "f34af7c734",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_form_values",
    "pageHash": "f34af7c734",
    "summary": "Turns an Event's saved start and end back into what the Details box shows: a date, an end date, a from time and a to time.",
@@ -1199,11 +745,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_guard": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_guard",
-   "lines": [
-    128,
-    133
-   ],
-   "hash": "793f3bd633",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard",
    "pageHash": "793f3bd633",
    "summary": "Gives the sentence that stops a Published Event with people signed up from being taken out of Published, or empty text when it may go.",
@@ -1212,11 +753,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_path": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_path",
-   "lines": [
-    210,
-    213
-   ],
-   "hash": "f819771ac7",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_path",
    "pageHash": "f819771ac7",
    "summary": "Joins the page an Event sits under and its slug into its path, like `events/workshops/resume-clinic-2027-02-09`.",
@@ -1225,11 +761,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_redate_refusal": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_redate_refusal",
-   "lines": [
-    153,
-    158
-   ],
-   "hash": "1112c974de",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_redate_refusal",
    "pageHash": "1112c974de",
    "summary": "Stops staff from giving an Event that has passed a new date still to come while people signed up for it, or were reviewed at it. It hands back the sentence that refuses the save, or empty text.",
@@ -1238,11 +769,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_row": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_row",
-   "lines": [
-    251,
-    277
-   ],
-   "hash": "76adc6701c",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row",
    "pageHash": "76adc6701c",
    "summary": "Shapes one Event into the entry the site's lists read, with the short names the theme's JavaScript expects.",
@@ -1251,11 +777,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_rows_folded": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_rows_folded",
-   "lines": [
-    291,
-    327
-   ],
-   "hash": "2e64a9e514",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded",
    "pageHash": "2e64a9e514",
    "summary": "Shows each Series once on a list: its Events for the same Event Type and audience become one entry, led by the earliest, with its first three dates.",
@@ -1264,11 +785,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_rows_live": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_rows_live",
-   "lines": [
-    280,
-    282
-   ],
-   "hash": "83774f8b27",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_live",
    "pageHash": "83774f8b27",
    "summary": "Drops the entries of Events that have ended since the list was saved, keeping the rest in order.",
@@ -1277,11 +793,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_rows_with_expo": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_rows_with_expo",
-   "lines": [
-    334,
-    364
-   ],
-   "hash": "883185fae8",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_with_expo",
    "pageHash": "883185fae8",
    "summary": "Adds the current Illinois Design Expo to the list as one entry, in date order, while it is public and not yet over.",
@@ -1290,11 +801,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_signup_open": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_signup_open",
-   "lines": [
-    141,
-    143
-   ],
-   "hash": "1c04a2bdcd",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open",
    "pageHash": "1c04a2bdcd",
    "summary": "Says whether an Event itself takes sign-ups now: Published, sign-up on, and not yet started.",
@@ -1303,11 +809,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_signup_refusal": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_signup_refusal",
-   "lines": [
-    165,
-    173
-   ],
-   "hash": "7162cd0fe7",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_refusal",
    "pageHash": "7162cd0fe7",
    "summary": "Says why a sign-up for an Event is refused (`closed`, `started` or `off`), or gives empty text when it may be taken.",
@@ -1316,11 +817,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_slug": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_slug",
-   "lines": [
-    92,
-    95
-   ],
-   "hash": "835ca16d64",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug",
    "pageHash": "835ca16d64",
    "summary": "Makes the last part of an Event's web address from its title and its start date, like `resume-clinic-2027-02-09`.",
@@ -1329,22 +825,20 @@
     {
      "kind": "test",
      "name": "dev/checks.php",
-     "note": "the `event slug` checks call it with literal titles and dates"
+     "note": "several checks call it with literal titles and dates"
     }
    ],
    "assumes": [
     "The caller makes the result unique: two Events with the same title and start date get the same string here. `cic_event_upkeep_slug` passes it through WordPress's `wp_unique_post_slug`.",
     "The caller chooses the time zone: the date at the end is the start's calendar date in `$tz`."
+   ],
+   "calledBy": [
+    "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug"
    ]
   },
   "careers-industry-core/inc/events/rules.php#cic_event_state": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_state",
-   "lines": [
-    98,
-    106
-   ],
-   "hash": "05caf15504",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state",
    "pageHash": "05caf15504",
    "summary": "Says which of four states an Event is in: `draft`, `published`, `past` or `cancelled`.",
@@ -1353,11 +847,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_times": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_times",
-   "lines": [
-    176,
-    186
-   ],
-   "hash": "157d12613d",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_times",
    "pageHash": "157d12613d",
    "summary": "Writes an Event's time of day the short way: `4–5 pm`, `10 am–3:30 pm` or `4 pm`.",
@@ -1366,11 +855,6 @@
   "careers-industry-core/inc/events/rules.php#cic_event_when": {
    "file": "careers-industry-core/inc/events/rules.php",
    "name": "cic_event_when",
-   "lines": [
-    189,
-    207
-   ],
-   "hash": "833eef3478",
    "page": "/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when",
    "pageHash": "833eef3478",
    "summary": "Writes when an Event is, as visitors read it, such as `Tue, Mar 16 · 4–5 pm` or `Mar 20 – Apr 11`, and says whether it is happening now.",
@@ -1379,11 +863,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_duplicate": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate",
-   "lines": [
-    139,
-    188
-   ],
-   "hash": "b41a79fc10",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate",
    "pageHash": "b41a79fc10",
    "summary": "Makes a Draft copy of an Event, with its title, free area, photo and facts but no date, its own sign-up key, and in the original's Series.",
@@ -1392,11 +871,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_duplicate_button": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate_button",
-   "lines": [
-    233,
-    235
-   ],
-   "hash": "d4609a01bc",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_button",
    "pageHash": "d4609a01bc",
    "summary": "Writes a Duplicate button in a small form of its own, for a row of the All events list.",
@@ -1405,11 +879,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_duplicate_form": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate_form",
-   "lines": [
-    84,
-    102
-   ],
-   "hash": "3f6a53f2b1",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_form",
    "pageHash": "3f6a53f2b1",
    "summary": "Fills in a copy's Details box as if staff had typed it: no date, the original's time of day, and its other facts.",
@@ -1418,11 +887,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_duplicate_meta": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate_meta",
-   "lines": [
-    59,
-    75
-   ],
-   "hash": "96523cad88",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_meta",
    "pageHash": "96523cad88",
    "summary": "Picks the facts a copy gets from its original: everything staff set, but no date, and the Series.",
@@ -1431,11 +895,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_duplicate_rev_settings": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate_rev_settings",
-   "lines": [
-    109,
-    124
-   ],
-   "hash": "3a431cddc2",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_rev_settings",
    "pageHash": "3a431cddc2",
    "summary": "Picks the booking settings a copy carries from its original's Review Event, until the copy gets its own: Slot length, gap, Event Format, reviews per student, when booking opens and closes, and approval.",
@@ -1444,11 +903,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_duplicate_times": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_duplicate_times",
-   "lines": [
-    36,
-    52
-   ],
-   "hash": "66e526802b",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_times",
    "pageHash": "66e526802b",
    "summary": "Works out the time of day a copy's Details box shows: from, to and all day.",
@@ -1457,11 +911,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_box": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_box",
-   "lines": [
-    242,
-    270
-   ],
-   "hash": "8720df057e",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_box",
    "pageHash": "8720df057e",
    "summary": "Draws this file's part of the Details box: the Duplicate button, and, for an Event in a Series, a row listing the Series' other Events with Unlink from this Series.",
@@ -1470,11 +919,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_cell": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_cell",
-   "lines": [
-    127,
-    129
-   ],
-   "hash": "aff56ee080",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_cell",
    "pageHash": "aff56ee080",
    "summary": "What the Series column of All events says: \"3 dates\", or a dash for an Event in no Series or alone in one.",
@@ -1483,11 +927,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_fields": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_fields",
-   "lines": [
-    228,
-    230
-   ],
-   "hash": "1fc5e1ea61",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_fields",
    "pageHash": "1fc5e1ea61",
    "summary": "Writes the hidden fields of a Duplicate or Unlink form: which action, which Event, and its nonce.",
@@ -1496,11 +935,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_id": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_id",
-   "lines": [
-    14,
-    19
-   ],
-   "hash": "cf340b86f6",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_id",
    "pageHash": "cf340b86f6",
    "summary": "Picks the Series a copy joins: the original's, or a new one named after the original, like `s412`.",
@@ -1509,11 +943,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_members": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_members",
-   "lines": [
-    204,
-    222
-   ],
-   "hash": "8b8ef6b95c",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members",
    "pageHash": "8b8ef6b95c",
    "summary": "Finds the Events of a Series, in any state but the Trash, earliest first, with those that have no date yet last.",
@@ -1522,11 +951,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_taken": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_taken",
-   "lines": [
-    22,
-    26
-   ],
-   "hash": "710dbb2c46",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_taken",
    "pageHash": "710dbb2c46",
    "summary": "Says whether any Event but one, in any state, the Trash included, carries a given Series.",
@@ -1535,11 +959,6 @@
   "careers-industry-core/inc/events/series.php#cic_event_series_unlink": {
    "file": "careers-industry-core/inc/events/series.php",
    "name": "cic_event_series_unlink",
-   "lines": [
-    191,
-    197
-   ],
-   "hash": "62bf76304f",
    "page": "/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_unlink",
    "pageHash": "62bf76304f",
    "summary": "Takes one Event out of its Series. The others stay together.",
@@ -1548,11 +967,6 @@
   "careers-industry-core/inc/events/store.php#cic_event_by_key": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_by_key",
-   "lines": [
-    171,
-    187
-   ],
-   "hash": "65af5dc325",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key",
    "pageHash": "65af5dc325",
    "summary": "Finds the Event that has a given sign-up key, in any status but the Trash.",
@@ -1561,24 +975,17 @@
   "careers-industry-core/inc/events/store.php#cic_event_facts": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_facts",
-   "lines": [
-    190,
-    214
-   ],
-   "hash": "b5aea437ca",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts",
    "pageHash": "b5aea437ca",
    "summary": "Reads every fact of an Event from its post meta, each as the right kind of value, with a default for any fact never saved.",
-   "hasFacts": false
+   "hasFacts": false,
+   "calledBy": [
+    "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug"
+   ]
   },
   "careers-industry-core/inc/events/store.php#cic_event_key": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_key",
-   "lines": [
-    166,
-    168
-   ],
-   "hash": "859e009779",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key",
    "pageHash": "859e009779",
    "summary": "Makes an Event's sign-up key: a code of 32 letters and digits made from its ID, which never changes.",
@@ -1587,11 +994,6 @@
   "careers-industry-core/inc/events/store.php#cic_event_password_shown": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_password_shown",
-   "lines": [
-    161,
-    163
-   ],
-   "hash": "8ec0dbac47",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown",
    "pageHash": "8ec0dbac47",
    "summary": "Says whether an Event's page should show WordPress's password form instead of the Event: it has a password the visitor hasn't given.",
@@ -1600,11 +1002,6 @@
   "careers-industry-core/inc/events/store.php#cic_event_people": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_people",
-   "lines": [
-    220,
-    223
-   ],
-   "hash": "c02eb1ea4d",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people",
    "pageHash": "c02eb1ea4d",
    "summary": "Counts the people an Event has now: its live sign-ups, plus the people of its Review Event when it has one.",
@@ -1613,11 +1010,6 @@
   "careers-industry-core/inc/events/store.php#cic_event_save_facts": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_save_facts",
-   "lines": [
-    226,
-    244
-   ],
-   "hash": "aa5925f539",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts",
    "pageHash": "aa5925f539",
    "summary": "Saves an Event's cleaned facts as its post meta.",
@@ -1626,24 +1018,47 @@
   "careers-industry-core/inc/events/store.php#cic_event_upkeep_slug": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_upkeep_slug",
-   "lines": [
-    251,
-    268
-   ],
-   "hash": "b885ed48e2",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug",
    "pageHash": "b885ed48e2",
    "summary": "Keeps a Published Event's address in step with its title and start date, and remembers the address it had so old links still arrive.",
-   "hasFacts": false
+   "hasFacts": true,
+   "calls": [
+    "careers-industry-core/inc/events/store.php#cic_event_facts",
+    "careers-industry-core/inc/events/rules.php#cic_event_slug",
+    "careers-industry-core/inc/events.php#cic_ev_tz",
+    "careers-industry-core/inc/events/routes.php#cic_event_next_slugs"
+   ],
+   "reads": [
+    {
+     "kind": "post",
+     "name": "ci_event",
+     "note": "the Event's status, title and current address (`post_name`)"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_ev_old_slugs",
+     "note": "whether the Event has been addressed before"
+    }
+   ],
+   "writes": [
+    {
+     "kind": "table",
+     "name": "wp_posts",
+     "note": "`post_name`, written directly with `$wpdb->update` so `save_post` is not entered again"
+    },
+    {
+     "kind": "post-meta",
+     "name": "cic_ev_old_slugs",
+     "note": "the addresses it had, so old links keep arriving"
+    }
+   ],
+   "assumes": [
+    "`$id` is an Event: it checks only that the post exists, is Published and has a start time."
+   ]
   },
   "careers-industry-core/inc/events/store.php#cic_event_view": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_event_view",
-   "lines": [
-    89,
-    155
-   ],
-   "hash": "27b1f10e72",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view",
    "pageHash": "27b1f10e72",
    "summary": "Gathers everything an Event's own page shows: its title, state, date, place, description, photo, breadcrumb, sign-up, booking, other dates and Add to calendar link.",
@@ -1652,11 +1067,6 @@
   "careers-industry-core/inc/events/store.php#cic_events_query": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_events_query",
-   "lines": [
-    314,
-    387
-   ],
-   "hash": "b8bdc2241c",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query",
    "pageHash": "b8bdc2241c",
    "summary": "Finds Events: upcoming, past, cancelled, drafts or all, optionally of one Event Type or one Series, a page at a time, soonest first.",
@@ -1665,11 +1075,6 @@
   "careers-industry-core/inc/events/store.php#cic_events_v2_clear": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_events_v2_clear",
-   "lines": [
-    425,
-    462
-   ],
-   "hash": "3e905e57ff",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_clear",
    "pageHash": "3e905e57ff",
    "summary": "Once per site, removes what the Webtools calendar, which the site once read its Events from, left behind: sign-ups and Review Events that belong to no Event, and the old settings and saved copies.",
@@ -1678,11 +1083,6 @@
   "careers-industry-core/inc/events/store.php#cic_events_v2_keeps_rev": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_events_v2_keeps_rev",
-   "lines": [
-    407,
-    416
-   ],
-   "hash": "a152d6ca10",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_keeps_rev",
    "pageHash": "a152d6ca10",
    "summary": "Says whether the one-time clean-up keeps a Review Event: yes for the Expo's and for one tied to an Event on the site.",
@@ -1691,11 +1091,6 @@
   "careers-industry-core/inc/events/store.php#cic_events_v2_stale_keys": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_events_v2_stale_keys",
-   "lines": [
-    390,
-    400
-   ],
-   "hash": "727d1b7530",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_stale_keys",
    "pageHash": "727d1b7530",
    "summary": "Picks the sign-up keys that belong to no Event on the site, so the one-time clean-up can remove them.",
@@ -1704,11 +1099,6 @@
   "careers-industry-core/inc/events/store.php#cic_events_v3_reslug": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_events_v3_reslug",
-   "lines": [
-    495,
-    512
-   ],
-   "hash": "b1de96fe95",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_reslug",
    "pageHash": "b1de96fe95",
    "summary": "Once per site, gives the Expo's Review Events their new addresses.",
@@ -1717,11 +1107,6 @@
   "careers-industry-core/inc/events/store.php#cic_events_v3_slugs": {
    "file": "careers-industry-core/inc/events/store.php",
    "name": "cic_events_v3_slugs",
-   "lines": [
-    473,
-    489
-   ],
-   "hash": "854659c088",
    "page": "/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_slugs",
    "pageHash": "854659c088",
    "summary": "Works out the new addresses of the Expo's Review Events, in the title-and-date form, for those whose address changes.",
@@ -1730,11 +1115,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_actions",
-   "lines": [
-    414,
-    496
-   ],
-   "hash": "250005e4b5",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions",
    "pageHash": "250005e4b5",
    "summary": "Receives every staff form of Portfolio reviews. It checks who sent it and its nonce, runs the action, keeps the message for the next screen, and sends staff back.",
@@ -1743,11 +1123,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_alert",
-   "lines": [
-    634,
-    663
-   ],
-   "hash": "833cfe480e",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert",
    "pageHash": "833cfe480e",
    "summary": "Draws the alert of a Review Event marked as moved. An Event's says to save the Event. The Expo's says how far it moved, with Shift every time and Cancel buttons.",
@@ -1756,11 +1131,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_event",
-   "lines": [
-    559,
-    593
-   ],
-   "hash": "dbb2222e6a",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event",
    "pageHash": "dbb2222e6a",
    "summary": "Draws one Review Event's screen: its heading and links, then each part of the screen in turn, and Cancel this Review Event when that is allowed here.",
@@ -1769,11 +1139,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event_link": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_event_link",
-   "lines": [
-    75,
-    82
-   ],
-   "hash": "be8b349c01",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_event_link",
    "pageHash": "be8b349c01",
    "summary": "Makes the \"Edit the Event\" link for an Event's Review Event, or `''` for the Expo's, or when the Event is gone.",
@@ -1782,11 +1147,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_grid": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_grid",
-   "lines": [
-    748,
-    857
-   ],
-   "hash": "d18e8e3368",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid",
    "pageHash": "d18e8e3368",
    "summary": "Draws the grid of Reviewers against Slots. Each cell is booked, open or not offered, with the buttons that fit: check in, move and cancel a booked one, or add a walk-in to an open one.",
@@ -1795,11 +1155,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_list",
-   "lines": [
-    522,
-    556
-   ],
-   "hash": "0a2e74c5f7",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list",
    "pageHash": "0a2e74c5f7",
    "summary": "Draws the list of Review Events: the upcoming ones with their counts and alerts, then up to 20 past and Cancelled ones.",
@@ -1808,11 +1163,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_page",
-   "lines": [
-    502,
-    519
-   ],
-   "hash": "d65b39b0cd",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page",
    "pageHash": "d65b39b0cd",
    "summary": "Draws the Portfolio reviews tab: one Review Event's screen when the address names one, otherwise the list.",
@@ -1821,11 +1171,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_refusal": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_refusal",
-   "lines": [
-    67,
-    72
-   ],
-   "hash": "d93b5d750e",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_refusal",
    "pageHash": "d93b5d750e",
    "summary": "Says why staff can't do something on a Review Event's screen, or `''` when they can. An Event's Review Event can't be shifted or cancelled here, because those belong to its Event.",
@@ -1834,11 +1179,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_reviewers": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_reviewers",
-   "lines": [
-    696,
-    745
-   ],
-   "hash": "8b661bf5d2",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers",
    "pageHash": "8b661bf5d2",
    "summary": "Draws the Reviewers table: each Reviewer's details and status, a form for where they review, and the Approve, Decline or Reinstate buttons their status allows.",
@@ -1847,11 +1187,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_settings": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_settings",
-   "lines": [
-    666,
-    693
-   ],
-   "hash": "ea49b038ea",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_settings",
    "pageHash": "ea49b038ea",
    "summary": "Draws a Review Event's settings form: the Event Format, the five numbers, Approval, and the Event Zoom Link.",
@@ -1860,11 +1195,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_survey": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_survey",
-   "lines": [
-    607,
-    627
-   ],
-   "hash": "c7fb68873e",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey",
    "pageHash": "c7fb68873e",
    "summary": "Draws the Session Survey part of a Review Event's screen: the No-show counts, then a table of every answer staff may see.",
@@ -1873,11 +1203,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_url": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_admin_url",
-   "lines": [
-    53,
-    55
-   ],
-   "hash": "b52041f394",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url",
    "pageHash": "b52041f394",
    "summary": "Makes the address of the Portfolio reviews screen: the list, or one Review Event's screen.",
@@ -1886,11 +1211,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_areas_page",
-   "lines": [
-    984,
-    993
-   ],
-   "hash": "dd04dbfe9b",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page",
    "pageHash": "dd04dbfe9b",
    "summary": "Draws Settings › Expertise Areas: one box holding the list, one area per line, and a Save areas button.",
@@ -1899,11 +1219,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_booked_count": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_booked_count",
-   "lines": [
-    125,
-    130
-   ],
-   "hash": "ec9766dbff",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_booked_count",
    "pageHash": "ec9766dbff",
    "summary": "Counts the booked Review Sessions at a Review Event: all of them, or only those still to come.",
@@ -1912,11 +1227,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_checkin": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_checkin",
-   "lines": [
-    180,
-    191
-   ],
-   "hash": "c0cb44bcf4",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_checkin",
    "pageHash": "c0cb44bcf4",
    "summary": "Marks a booked student as checked in at their Review Session, or takes the mark away. It says whether anything changed.",
@@ -1925,11 +1235,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_clock": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_clock",
-   "lines": [
-    85,
-    87
-   ],
-   "hash": "dddabb9f5a",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_clock",
    "pageHash": "dddabb9f5a",
    "summary": "Writes a time of day in Chicago time, like \"5:20 pm\".",
@@ -1938,11 +1243,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_dash": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_dash",
-   "lines": [
-    1072,
-    1096
-   ],
-   "hash": "9427185cd2",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash",
    "pageHash": "9427185cd2",
    "summary": "Counts what the dashboard's Portfolio reviews card shows: upcoming Review Events, how many moved, how many have Reviewers waiting for approval, and how many need staff for either reason.",
@@ -1951,11 +1251,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_delta_text": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_delta_text",
-   "lines": [
-    90,
-    103
-   ],
-   "hash": "7b8a4fca37",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_delta_text",
    "pageHash": "7b8a4fca37",
    "summary": "Says how far a time moved, in words: \"30 minutes later\", \"1 day 2 hours earlier\".",
@@ -1964,11 +1259,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_areas": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_areas",
-   "lines": [
-    394,
-    411
-   ],
-   "hash": "fb2ac92740",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_areas",
    "pageHash": "fb2ac92740",
    "summary": "Saves the list of Expertise Areas from Settings › Expertise Areas, one per line, without blanks or repeats.",
@@ -1977,11 +1267,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_cancel": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_cancel",
-   "lines": [
-    364,
-    370
-   ],
-   "hash": "acad73d867",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_cancel",
    "pageHash": "acad73d867",
    "summary": "Cancels one Review Session for staff, and says the student and the Reviewer were emailed.",
@@ -1990,11 +1275,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_move": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_move",
-   "lines": [
-    354,
-    361
-   ],
-   "hash": "fd726c912b",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_move",
    "pageHash": "fd726c912b",
    "summary": "Moves a booked Review Session to another open cell of the grid: another time, another Reviewer, or both.",
@@ -2003,11 +1283,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_reviewer",
-   "lines": [
-    281,
-    319
-   ],
-   "hash": "41f01782ce",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_reviewer",
    "pageHash": "41f01782ce",
    "summary": "Saves one Reviewer's row of the Reviewers table: in the room or on Zoom, their Reviewer Room, their table and whether they are listed.",
@@ -2016,11 +1291,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_settings",
-   "lines": [
-    218,
-    278
-   ],
-   "hash": "49c6e4d3ab",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_settings",
    "pageHash": "49c6e4d3ab",
    "summary": "Saves a Review Event's settings form and its Event Zoom Link. It refuses a change of Slot length or gap while Review Sessions are booked, and moves Reviewers to Zoom or into the room when the Event Format changes.",
@@ -2029,11 +1299,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_status": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_status",
-   "lines": [
-    322,
-    343
-   ],
-   "hash": "f332c502de",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_status",
    "pageHash": "f332c502de",
    "summary": "Approves, declines or reinstates a Reviewer, and says they have been emailed.",
@@ -2042,11 +1307,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_do_walkin": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_do_walkin",
-   "lines": [
-    373,
-    391
-   ],
-   "hash": "a75962e10e",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin",
    "pageHash": "a75962e10e",
    "summary": "Adds a student, found by their email address, to an open cell of the grid: a walk-in.",
@@ -2055,11 +1315,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_form": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_form",
-   "lines": [
-    168,
-    175
-   ],
-   "hash": "f69314cd2b",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form",
    "pageHash": "f69314cd2b",
    "summary": "Prints the start of a form that sends one staff action: the form's opening tag and its hidden fields. The caller adds the button and closes the form.",
@@ -2068,11 +1323,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_format_label": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_format_label",
-   "lines": [
-    106,
-    112
-   ],
-   "hash": "2f943406d1",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_format_label",
    "pageHash": "2f943406d1",
    "summary": "Turns an Event Format into the words staff read: In person, Virtual or Hybrid.",
@@ -2081,11 +1331,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_get_ev": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_get_ev",
-   "lines": [
-    58,
-    60
-   ],
-   "hash": "24c0591b43",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_get_ev",
    "pageHash": "24c0591b43",
    "summary": "Reads which Review Event the address asks for, keeping only the characters a Review Event's ID can have.",
@@ -2094,11 +1339,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_print": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_print",
-   "lines": [
-    896,
-    913
-   ],
-   "hash": "7d524e68d1",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/run-of-show/#fn-cic_rev_print",
    "pageHash": "7d524e68d1",
    "summary": "Prints the run-of-show: a plain page with no dashboard around it, listing each Review Session by time, where it happens, the Reviewer, the student, and a box to tick when the student arrives.",
@@ -2107,11 +1347,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_reviewer_upcoming": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_reviewer_upcoming",
-   "lines": [
-    346,
-    351
-   ],
-   "hash": "28a3aa953b",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_reviewer_upcoming",
    "pageHash": "28a3aa953b",
    "summary": "Counts a Reviewer's booked Review Sessions that are still to come.",
@@ -2120,11 +1355,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_reviewers_of": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_reviewers_of",
-   "lines": [
-    133,
-    138
-   ],
-   "hash": "d0951ddc62",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of",
    "pageHash": "d0951ddc62",
    "summary": "Reads every Reviewer of a Review Event, whatever their status, with the ones waiting for approval first.",
@@ -2133,11 +1363,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_run_rows": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_run_rows",
-   "lines": [
-    865,
-    893
-   ],
-   "hash": "2544cad76a",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/run-of-show/#fn-cic_rev_run_rows",
    "pageHash": "2544cad76a",
    "summary": "Turns a Review Event's booked Review Sessions into rows for the run-of-show and the CSV, in the order they happen: by time, then by Reviewer Room or table.",
@@ -2146,11 +1371,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_sessions_of": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_sessions_of",
-   "lines": [
-    141,
-    146
-   ],
-   "hash": "dc5b94ab9c",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_sessions_of",
    "pageHash": "dc5b94ab9c",
    "summary": "Reads a Review Event's booked Review Sessions, soonest first.",
@@ -2159,11 +1379,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_settings_clean": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_settings_clean",
-   "lines": [
-    22,
-    48
-   ],
-   "hash": "b95a524f70",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean",
    "pageHash": "b95a524f70",
    "summary": "Checks a Review Event's settings form. It keeps what makes sense, writes a message for each field that doesn't, and keeps every setting the form doesn't show.",
@@ -2172,11 +1387,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_stats": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_stats",
-   "lines": [
-    149,
-    165
-   ],
-   "hash": "3c54003057",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_stats",
    "pageHash": "3c54003057",
    "summary": "Counts what the lists show of one Review Event: Reviewers approved and waiting, Review Sessions booked, and Slots offered.",
@@ -2185,11 +1395,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_status_label": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_status_label",
-   "lines": [
-    115,
-    122
-   ],
-   "hash": "85173eed2b",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_status_label",
    "pageHash": "85173eed2b",
    "summary": "Turns a Reviewer's sign-up status into the words staff read, like \"Waiting for approval\".",
@@ -2198,11 +1403,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_survey_page",
-   "lines": [
-    1038,
-    1067
-   ],
-   "hash": "63dc327509",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page",
    "pageHash": "63dc327509",
    "summary": "Draws Settings › Session Survey: every question as an editable row, Add question, and Save survey. After a save with errors, it shows what staff typed rather than the saved list.",
@@ -2211,11 +1411,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_row": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_survey_row",
-   "lines": [
-    996,
-    1035
-   ],
-   "hash": "850d48f2a3",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_row",
    "pageHash": "850d48f2a3",
    "summary": "Builds the HTML of one question in the Session Survey editor: its wording, its type, who is asked, whether it is required, its choices, and its Move up, Move down and Delete buttons.",
@@ -2224,11 +1419,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_rows": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_survey_rows",
-   "lines": [
-    599,
-    604
-   ],
-   "hash": "d261ab4006",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_survey_rows",
    "pageHash": "d261ab4006",
    "summary": "Reads the Session Survey answers for a Review Event that staff may see: every answer except the Review Notes.",
@@ -2237,11 +1427,6 @@
   "careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes": {
    "file": "careers-industry-core/inc/reviews/admin.php",
    "name": "cic_rev_sync_modes",
-   "lines": [
-    199,
-    215
-   ],
-   "hash": "a71fba4076",
    "page": "/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_sync_modes",
    "pageHash": "a71fba4076",
    "summary": "Works out which Reviewers must move to Zoom or into the room after a Review Event's Event Format changes, and the Reviewer Room each one gets.",
@@ -2250,11 +1435,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change",
-   "lines": [
-    70,
-    118
-   ],
-   "hash": "437f960122",
    "page": "/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change",
    "pageHash": "437f960122",
    "summary": "Carries out one Session Change from start to end: finds the Review Event, takes its lock, reads the facts, plans, writes, lets go, then emails and tells.",
@@ -2263,11 +1443,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_event_id": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_event_id",
-   "lines": [
-    121,
-    133
-   ],
-   "hash": "6ac455bedb",
    "page": "/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_event_id",
    "pageHash": "6ac455bedb",
    "summary": "Finds which Review Event a change touches, from the session, sign-up or Review Event it names, before the lock is taken.",
@@ -2276,11 +1451,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_facts": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_facts",
-   "lines": [
-    148,
-    203
-   ],
-   "hash": "bb64a0d3a3",
    "page": "/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_facts",
    "pageHash": "bb64a0d3a3",
    "summary": "Reads, under the lock, everything the plan needs to decide a change: the Review Event, the sessions involved, their Reviewers, the waitlist and the student's own bookings.",
@@ -2289,11 +1459,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_mail": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_mail",
-   "lines": [
-    765,
-    848
-   ],
-   "hash": "9836da4979",
    "page": "/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail",
    "pageHash": "9836da4979",
    "summary": "Sends one email of a plan: finds who it goes to, fills in its words, adds a calendar invite or cancellation for its sessions, and sends it at once or puts it in the waiting list.",
@@ -2302,11 +1467,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_none": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_none",
-   "lines": [
-    136,
-    142
-   ],
-   "hash": "c8578daad0",
    "page": "/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_none",
    "pageHash": "c8578daad0",
    "summary": "Picks the message for a change that names something that doesn't exist: \"No such review.\", \"No such sign-up.\" or \"No such review event.\"",
@@ -2315,11 +1475,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_plan": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_plan",
-   "lines": [
-    211,
-    675
-   ],
-   "hash": "c7d9074b91",
    "page": "/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan",
    "pageHash": "c7d9074b91",
    "summary": "Decides what one Session Change does, from the facts and the time: refuse it with a reason, or list what to write to the Review Event, its Reviewers and its Review Sessions, and who to email.",
@@ -2328,11 +1483,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_tell": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_tell",
-   "lines": [
-    743,
-    762
-   ],
-   "hash": "a9f1b41b7c",
    "page": "/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell",
    "pageHash": "a9f1b41b7c",
    "summary": "After the lock is let go, carries out the telling part of a plan: each email, the staff alert, the waitlist, the log, and fresh lists for the site.",
@@ -2341,11 +1491,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_change_write": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_change_write",
-   "lines": [
-    682,
-    740
-   ],
-   "hash": "41e42c0d49",
    "page": "/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_write",
    "pageHash": "41e42c0d49",
    "summary": "Saves a plan to the database as one transaction: a new session, the Review Event, its Reviewers and its sessions, and a new ID if it has one. If any write fails, every write before it is undone.",
@@ -2354,11 +1499,6 @@
   "careers-industry-core/inc/reviews/change.php#cic_rev_with_event": {
    "file": "careers-industry-core/inc/reviews/change.php",
    "name": "cic_rev_with_event",
-   "lines": [
-    42,
-    60
-   ],
-   "hash": "812f0d6366",
    "page": "/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_with_event",
    "pageHash": "812f0d6366",
    "summary": "Runs a piece of code while holding one Review Event's lock, so no other change to that Review Event can happen in between. If the lock stays busy, it runs nothing and says so.",
@@ -2367,11 +1507,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_event": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_event",
-   "lines": [
-    56,
-    66
-   ],
-   "hash": "bb32afcfbc",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event",
    "pageHash": "bb32afcfbc",
    "summary": "Reads one Review Event from the database, by its ID or its address, with its settings filled in.",
@@ -2380,11 +1515,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_for_site": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_for_site",
-   "lines": [
-    260,
-    281
-   ],
-   "hash": "a616cca16b",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_for_site",
    "pageHash": "a616cca16b",
    "summary": "The dates the Reviews page lists: one entry for each upcoming Review Event that isn't an Event's, each with its own page.",
@@ -2393,11 +1523,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_format": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_format",
-   "lines": [
-    105,
-    111
-   ],
-   "hash": "31e2e11957",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_format",
    "pageHash": "31e2e11957",
    "summary": "Says how a Review Event is held, its Event Format: `in-person`, `virtual` or `hybrid`. Staff's choice when they made one, otherwise a guess from the place.",
@@ -2406,11 +1531,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_front": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_front",
-   "lines": [
-    288,
-    308
-   ],
-   "hash": "7c0d2ac198",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_front",
    "pageHash": "7c0d2ac198",
    "summary": "The details of the one Review Event this page shows, for the theme: the Expo's on its page under Portfolio Reviews, or an Event's own on the Event's page while it is open to the public.",
@@ -2419,11 +1539,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_id": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_id",
-   "lines": [
-    14,
-    16
-   ],
-   "hash": "330db0c1b1",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_id",
    "pageHash": "330db0c1b1",
    "summary": "Makes the ID of a new Review Event that isn't an Event's, from where it came from and the day it starts on.",
@@ -2432,11 +1547,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_is_expo_uid",
-   "lines": [
-    27,
-    29
-   ],
-   "hash": "47094ebad2",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_is_expo_uid",
    "pageHash": "47094ebad2",
    "summary": "Says whether a Review Event's `uid` is the kind the site makes for the Expo: `expo-` followed by a number.",
@@ -2445,11 +1555,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_next_id": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_next_id",
-   "lines": [
-    22,
-    24
-   ],
-   "hash": "5f23faad65",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_next_id",
    "pageHash": "5f23faad65",
    "summary": "Says what a Review Event's ID will be once it starts at a new time: an Event's keeps its own for life, the Expo's takes its new day's.",
@@ -2458,11 +1563,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_page": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_page",
-   "lines": [
-    81,
-    89
-   ],
-   "hash": "2631e4caa8",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_page",
    "pageHash": "2631e4caa8",
    "summary": "Finds the Portfolio Reviews page: its ID and its path, like `events/portfolio-reviews`, or nothing when it isn't published.",
@@ -2471,11 +1571,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_page_row": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_page_row",
-   "lines": [
-    158,
-    161
-   ],
-   "hash": "eec3a6c4dd",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_page_row",
    "pageHash": "eec3a6c4dd",
    "summary": "Finds the Review Event whose page is at this address under Portfolio Reviews. Only a Review Event that isn't an Event's has a page there.",
@@ -2484,11 +1579,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_requested": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_requested",
-   "lines": [
-    164,
-    171
-   ],
-   "hash": "6f7e8f92d0",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_requested",
    "pageHash": "6f7e8f92d0",
    "summary": "The Review Event this page is for, when the address asks for one that may be shown: known, not an Event's, not cancelled, and open to the public.",
@@ -2497,11 +1587,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_settings_defaults": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_settings_defaults",
-   "lines": [
-    43,
-    53
-   ],
-   "hash": "d136d10f85",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_settings_defaults",
    "pageHash": "d136d10f85",
    "summary": "The settings a Review Event has until staff change them: 20-minute Slots with no gap, one Review Session per student, booking open 7 days before and closed 24 hours before.",
@@ -2510,11 +1595,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_slug": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_slug",
-   "lines": [
-    32,
-    40
-   ],
-   "hash": "5fd3c8b873",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_slug",
    "pageHash": "5fd3c8b873",
    "summary": "Makes the address of a Review Event's page under Portfolio Reviews: its title, then its date, then `-2`, `-3` and so on when that address is taken.",
@@ -2523,11 +1603,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_time": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_time",
-   "lines": [
-    252,
-    254
-   ],
-   "hash": "1de98b4568",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_time",
    "pageHash": "1de98b4568",
    "summary": "One line saying a Review Event's times in Chicago, like `6–8 pm`, or `All day`.",
@@ -2536,11 +1611,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_upcoming_rows": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_upcoming_rows",
-   "lines": [
-    239,
-    249
-   ],
-   "hash": "8e5880ea24",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_upcoming_rows",
    "pageHash": "8e5880ea24",
    "summary": "Every Review Event still to come that the lists may show, soonest first, with settings filled in.",
@@ -2549,11 +1619,6 @@
   "careers-industry-core/inc/reviews/events.php#cic_rev_url": {
    "file": "careers-industry-core/inc/reviews/events.php",
    "name": "cic_rev_url",
-   "lines": [
-    92,
-    102
-   ],
-   "hash": "713e274687",
    "page": "/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url",
    "pageHash": "713e274687",
    "summary": "The full web address of a Review Event's page: an Event's is the Event's own page, the Expo's is under Portfolio Reviews.",
@@ -2562,11 +1627,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_cancel_event",
-   "lines": [
-    114,
-    116
-   ],
-   "hash": "2f6fef5486",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event",
    "pageHash": "2f6fef5486",
    "summary": "Staff cancel a whole Review Event, through the Session Change `event_cancelled`: every session still to come is cancelled and everyone it touched is emailed once.",
@@ -2575,11 +1635,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_bookable": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_is_bookable",
-   "lines": [
-    62,
-    64
-   ],
-   "hash": "3bd0fc5473",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_bookable",
    "pageHash": "3bd0fc5473",
    "summary": "Says whether students can book a Review Event right now: booking is open, and an Event's Review Event only while its Event is open to the public.",
@@ -2588,11 +1643,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_cancelled": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_is_cancelled",
-   "lines": [
-    75,
-    77
-   ],
-   "hash": "876298cc3b",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled",
    "pageHash": "876298cc3b",
    "summary": "Says whether staff cancelled a Review Event.",
@@ -2601,11 +1651,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_is_listed": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_is_listed",
-   "lines": [
-    70,
-    72
-   ],
-   "hash": "e7fd033958",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_listed",
    "pageHash": "e7fd033958",
    "summary": "Says whether a Review Event shows in the lists: while it is `active` or waiting on a move, and an Event's only while its Event is open to the public.",
@@ -2614,11 +1659,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_same_day": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_same_day",
-   "lines": [
-    47,
-    49
-   ],
-   "hash": "8527c481b8",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_same_day",
    "pageHash": "8527c481b8",
    "summary": "Says whether two moments fall on the same calendar day in a given time zone.",
@@ -2627,11 +1667,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_session_end": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_session_end",
-   "lines": [
-    42,
-    44
-   ],
-   "hash": "8578cba541",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end",
    "pageHash": "8578cba541",
    "summary": "Works out when a Review Session ends: one Slot after it starts.",
@@ -2640,11 +1675,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_shift",
-   "lines": [
-    100,
-    108
-   ],
-   "hash": "7f1ac7a509",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_shift",
    "pageHash": "7f1ac7a509",
    "summary": "Staff's Shift: moves a moved Review Event to its new time, with every Reviewer's offered times and every booked Review Session, through the Session Change `event_moved`.",
@@ -2653,11 +1683,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift_blocked": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_shift_blocked",
-   "lines": [
-    82,
-    91
-   ],
-   "hash": "14471edfb0",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_shift_blocked",
    "pageHash": "14471edfb0",
    "summary": "Says why staff can't Shift a moved Review Event to its new time, or gives an empty string when they can.",
@@ -2666,11 +1691,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_takes_changes",
-   "lines": [
-    54,
-    56
-   ],
-   "hash": "68ac95b99f",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_takes_changes",
    "pageHash": "68ac95b99f",
    "summary": "Says whether a Review Event takes bookings and changes that add or move Review Sessions. Only an `active` one does.",
@@ -2679,11 +1699,6 @@
   "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_timing": {
    "file": "careers-industry-core/inc/reviews/lifecycle.php",
    "name": "cic_rev_timing",
-   "lines": [
-    23,
-    39
-   ],
-   "hash": "404ae8a01a",
    "page": "/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing",
    "pageHash": "404ae8a01a",
    "summary": "Works out every \"when\" about a Review Event at one moment: when booking opens and closes, whether it is bookable now, whether it is over, and whether reminders are due.",
@@ -2692,11 +1707,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_first": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_first",
-   "lines": [
-    567,
-    569
-   ],
-   "hash": "972f820e90",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first",
    "pageHash": "972f820e90",
    "summary": "Takes a first name for a greeting from a full name: `Ada Student` becomes `Ada`, and an empty name becomes `there`, so the email says \"Hi there\".",
@@ -2705,11 +1715,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_hidden_block": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_hidden_block",
-   "lines": [
-    551,
-    556
-   ],
-   "hash": "356fc20d53",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hidden_block",
    "pageHash": "356fc20d53",
    "summary": "Makes the `{hidden}` paragraph of an email to a Reviewer: for one who may not see the student yet, a note with their own link; for everyone else, nothing.",
@@ -2718,11 +1723,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_hides_students": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_hides_students",
-   "lines": [
-    562,
-    564
-   ],
-   "hash": "1e6b693a1e",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students",
    "pageHash": "1e6b693a1e",
    "summary": "Says whether a Reviewer may not be told who their students are yet: true for one without an account who hasn't agreed to the student information terms.",
@@ -2731,11 +1731,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_ical_args": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_ical_args",
-   "lines": [
-    609,
-    614
-   ],
-   "hash": "00bc622bcd",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_args",
    "pageHash": "00bc622bcd",
    "summary": "Makes the settings that attach one calendar invite to an email.",
@@ -2744,11 +1739,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_ical_many": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_ical_many",
-   "lines": [
-    617,
-    624
-   ],
-   "hash": "00d3789023",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_many",
    "pageHash": "00d3789023",
    "summary": "Makes the settings that attach several invites to one email, one for each Review Session, each keeping its own identity in the calendar.",
@@ -2757,11 +1747,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_ics": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_ics",
-   "lines": [
-    489,
-    537
-   ],
-   "hash": "828e045385",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics",
    "pageHash": "828e045385",
    "summary": "Writes the calendar invite for one Review Session: a booking or an update that puts it in a calendar, or a cancellation that takes it out.",
@@ -2770,11 +1755,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_mail_ctx",
-   "lines": [
-    585,
-    606
-   ],
-   "hash": "6c5ce97df2",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx",
    "pageHash": "6c5ce97df2",
    "summary": "Gathers everything the emails about one Review Session need: the session, the Review Event, the Reviewer with a working address, the student, the time and the place. It hands back nothing when any of them is gone.",
@@ -2783,11 +1763,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_mail_portfolio": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_mail_portfolio",
-   "lines": [
-    666,
-    668
-   ],
-   "hash": "77ef76a247",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_portfolio",
    "pageHash": "77ef76a247",
    "summary": "Picks where a Reviewer's email sends them to see a student's portfolio: the link the student shared, or else the Reviewer's own page for the Review Event, where an uploaded PDF opens.",
@@ -2796,11 +1771,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_remind": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_remind",
-   "lines": [
-    701,
-    711
-   ],
-   "hash": "d7c8eaaeeb",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind",
    "pageHash": "d7c8eaaeeb",
    "summary": "Runs the day-before emails, but only if no other run is already doing so.",
@@ -2809,11 +1779,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_remind_run",
-   "lines": [
-    714,
-    795
-   ],
-   "hash": "77e9c6b0e8",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run",
    "pageHash": "77e9c6b0e8",
    "summary": "Sends what is due the day before: a reminder for each booked review starting soon, and a schedule to each Reviewer whose Review Event's booking has closed. Each goes out once.",
@@ -2822,11 +1787,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_reviewer_email": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_reviewer_email",
-   "lines": [
-    572,
-    579
-   ],
-   "hash": "95acbcc575",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_reviewer_email",
    "pageHash": "95acbcc575",
    "summary": "Finds the address to email a Reviewer at: the one on their sign-up, or else their account's.",
@@ -2835,11 +1795,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_schedule_html": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_schedule_html",
-   "lines": [
-    803,
-    818
-   ],
-   "hash": "fa0d5e6a9a",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_schedule_html",
    "pageHash": "fa0d5e6a9a",
    "summary": "Writes one Reviewer's day as a table for an email: the time, the student, where, the student's note and a link to their portfolio. For a Reviewer who may not see the students yet, only the times and where, and their own link.",
@@ -2848,11 +1803,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_staff_alert": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_staff_alert",
-   "lines": [
-    673,
-    686
-   ],
-   "hash": "22789cb334",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_staff_alert",
    "pageHash": "22789cb334",
    "summary": "Puts the staff alert for a Review Event in the email waiting list: what happened, and a link to the Review Event in the staff screens.",
@@ -2861,11 +1811,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_vars_reviewer": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_vars_reviewer",
-   "lines": [
-    640,
-    663
-   ],
-   "hash": "cf7081dd63",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_vars_reviewer",
    "pageHash": "cf7081dd63",
    "summary": "Fills the gaps of the Reviewer's booking email. A Reviewer who may see the student gets their name, note and portfolio link. One who may not gets \"A student\" and their own link instead.",
@@ -2874,11 +1819,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_vars_student": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_vars_student",
-   "lines": [
-    627,
-    637
-   ],
-   "hash": "d49eefbf98",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_vars_student",
    "pageHash": "d49eefbf98",
    "summary": "Fills the gaps of the student's booking email: their first name, the Reviewer, the time, the place and the Review Event's page.",
@@ -2887,11 +1827,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_where": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_where",
-   "lines": [
-    468,
-    476
-   ],
-   "hash": "d6a234821f",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_where",
    "pageHash": "d6a234821f",
    "summary": "Writes one line saying where a Review Session happens: the place and the table, or the Event Zoom Link and the Reviewer Room.",
@@ -2900,11 +1835,6 @@
   "careers-industry-core/inc/reviews/notify.php#cic_rev_zoom_set": {
    "file": "careers-industry-core/inc/reviews/notify.php",
    "name": "cic_rev_zoom_set",
-   "lines": [
-    828,
-    841
-   ],
-   "hash": "4f615101af",
    "page": "/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/#fn-cic_rev_zoom_set",
    "pageHash": "4f615101af",
    "summary": "Saves a Review Event's Event Zoom Link. When it is a new link, everyone with a Zoom review still to come is emailed it, with an updated invite. Clearing the link tells nobody.",
@@ -2913,11 +1843,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_private": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_private",
-   "lines": [
-    94,
-    98
-   ],
-   "hash": "39542df3d1",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_private",
    "pageHash": "39542df3d1",
    "summary": "Wraps an answer about one person in a REST response that browsers and anything in between are told never to keep a copy of.",
@@ -2926,11 +1851,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_public": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_public",
-   "lines": [
-    11,
-    33
-   ],
-   "hash": "4ac33c4a57",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public",
    "pageHash": "4ac33c4a57",
    "summary": "Builds what anyone may see of a Review Event: its title, place, times, format, Expertise Areas and booking windows. No people, links or notes.",
@@ -2939,11 +1859,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_can": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_rest_can",
-   "lines": [
-    75,
-    81
-   ],
-   "hash": "9f64b2ac0e",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_can",
    "pageHash": "9f64b2ac0e",
    "summary": "Decides who may use a Reviewer's sign-up addresses: its owner, whoever holds its token, or staff. Everyone else gets the same refusal, whether or not the sign-up exists.",
@@ -2952,11 +1867,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_live": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_rest_live",
-   "lines": [
-    88,
-    91
-   ],
-   "hash": "f11f54d260",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_live",
    "pageHash": "f11f54d260",
    "summary": "Says whether a Review Event is open to the public by its ID: it exists, and an Event's only while that Event is Published, not Cancelled, has no password and isn't in the Trash.",
@@ -2965,11 +1875,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_session_can": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_rest_session_can",
-   "lines": [
-    198,
-    204
-   ],
-   "hash": "196f1782f0",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_session_can",
    "pageHash": "196f1782f0",
    "summary": "Decides who may cancel a Review Session: its student, its Reviewer (by account or token), or staff. Everyone else gets the same refusal, whether or not the session exists.",
@@ -2978,11 +1883,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_student": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_rest_student",
-   "lines": [
-    186,
-    192
-   ],
-   "hash": "f00522a8f4",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student",
    "pageHash": "f00522a8f4",
    "summary": "Decides who may use the booking addresses: a signed-in student whose account is approved.",
@@ -2991,11 +1891,6 @@
   "careers-industry-core/inc/reviews/rest.php#cic_rev_token": {
    "file": "careers-industry-core/inc/reviews/rest.php",
    "name": "cic_rev_token",
-   "lines": [
-    67,
-    69
-   ],
-   "hash": "2f99486a32",
    "page": "/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_token",
    "pageHash": "2f99486a32",
    "summary": "Reads the token a Reviewer's private link carries out of a request, from `token` or its short form `t`.",
@@ -3004,11 +1899,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_account_ok",
-   "lines": [
-    74,
-    76
-   ],
-   "hash": "1f71bd9535",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok",
    "pageHash": "1f71bd9535",
    "summary": "Says whether an account is one that may review: an approved faculty, employer, community or alumni account.",
@@ -3017,11 +1907,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_actor": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_actor",
-   "lines": [
-    133,
-    138
-   ],
-   "hash": "f1ea16050e",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_actor",
    "pageHash": "f1ea16050e",
    "summary": "Says who is acting on a Review Session: its student, staff, or its Reviewer.",
@@ -3030,11 +1915,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_agree_terms",
-   "lines": [
-    147,
-    151
-   ],
-   "hash": "111c0457fa",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_agree_terms",
    "pageHash": "111c0457fa",
    "summary": "Records that a Reviewer without an account agreed to the student information terms, and writes it to the activity log.",
@@ -3043,11 +1923,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_approved": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_approved",
-   "lines": [
-    239,
-    244
-   ],
-   "hash": "534ab3faf6",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_approved",
    "pageHash": "534ab3faf6",
    "summary": "Reads every approved Reviewer at a Review Event, in order of name.",
@@ -3056,11 +1931,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_areas",
-   "lines": [
-    12,
-    15
-   ],
-   "hash": "fa45b23f99",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas",
    "pageHash": "fa45b23f99",
    "summary": "Gives the list of Expertise Areas a Reviewer can pick: the one staff saved, or the starting list when they haven't saved one.",
@@ -3069,11 +1939,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas_default": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_areas_default",
-   "lines": [
-    18,
-    20
-   ],
-   "hash": "c777efb957",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas_default",
    "pageHash": "c777efb957",
    "summary": "The twelve Expertise Areas a new site starts with, from Industrial Design to Grad school.",
@@ -3082,11 +1947,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_booked": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_booked",
-   "lines": [
-    318,
-    323
-   ],
-   "hash": "476b689683",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked",
    "pageHash": "476b689683",
    "summary": "Reads the booked Slot starts of one Reviewer, straight from the Review Sessions.",
@@ -3095,11 +1955,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_booked_at": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_booked_at",
-   "lines": [
-    306,
-    315
-   ],
-   "hash": "fbdb1b611d",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_booked_at",
    "pageHash": "fbdb1b611d",
    "summary": "Reads every booked Slot at a Review Event in one query, grouped by Reviewer.",
@@ -3108,11 +1963,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_card": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_card",
-   "lines": [
-    259,
-    271
-   ],
-   "hash": "ea644db5db",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card",
    "pageHash": "ea644db5db",
    "summary": "Picks what a signed-in visitor is shown of one Reviewer: their name, job, organization, bio, areas, how they take part, and how many times are open.",
@@ -3121,11 +1971,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_claim": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_claim",
-   "lines": [
-    348,
-    370
-   ],
-   "hash": "ef8606dcd6",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim",
    "pageHash": "ef8606dcd6",
    "summary": "Hands a sign-up made without an account to the account with the same email address, once that address is proven to be theirs. The private link stops working.",
@@ -3134,11 +1979,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_copy_slots": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_copy_slots",
-   "lines": [
-    740,
-    781
-   ],
-   "hash": "5281b40cd1",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots",
    "pageHash": "5281b40cd1",
    "summary": "Signs a Reviewer up for every other date they could join, with the same profile and the same times of day, and approves each copy if staff already approved them.",
@@ -3147,11 +1987,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_areas": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_event_areas",
-   "lines": [
-    247,
-    256
-   ],
-   "hash": "6f3cb66348",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas",
    "pageHash": "6f3cb66348",
    "summary": "Lists the Expertise Areas a Review Event offers: every area any of its approved Reviewers picked, once each.",
@@ -3160,11 +1995,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_mail": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_event_mail",
-   "lines": [
-    412,
-    420
-   ],
-   "hash": "d8a17bc9fb",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail",
    "pageHash": "d8a17bc9fb",
    "summary": "Gives a Review Event's name, time, place and page address in the form the Reviewer emails show them.",
@@ -3173,11 +2003,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_offered": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_event_offered",
-   "lines": [
-    297,
-    303
-   ],
-   "hash": "dc4e6db35e",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_offered",
    "pageHash": "dc4e6db35e",
    "summary": "Counts every time the approved Reviewers offer at a Review Event, booked or not. 0 means nobody has offered a time yet.",
@@ -3186,11 +2011,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_open": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_event_open",
-   "lines": [
-    287,
-    294
-   ],
-   "hash": "6103d3d220",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open",
    "pageHash": "6103d3d220",
    "summary": "Counts the open times at a Review Event: every approved Reviewer's offered Slots that aren't booked.",
@@ -3199,11 +2019,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_slots": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_event_slots",
-   "lines": [
-    326,
-    328
-   ],
-   "hash": "2d6f6b4e47",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots",
    "pageHash": "2d6f6b4e47",
    "summary": "Lists every Slot start of a Review Event, from its times and its Slot length and gap.",
@@ -3212,11 +2027,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_line": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_line",
-   "lines": [
-    23,
-    27
-   ],
-   "hash": "7db7a30573",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_line",
    "pageHash": "7db7a30573",
    "summary": "Cleans a piece of text down to one plain line: no markup, no line breaks, no hidden control characters, and no longer than a given length.",
@@ -3225,11 +2035,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_manage_link": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_manage_link",
-   "lines": [
-    436,
-    445
-   ],
-   "hash": "37c9e77d9f",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link",
    "pageHash": "37c9e77d9f",
    "summary": "Makes a Reviewer's own link to choose their times: the Review Event's page, with the sign-up's ID and token added for a Reviewer without an account.",
@@ -3238,11 +2043,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_manage_view": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_manage_view",
-   "lines": [
-    377,
-    409
-   ],
-   "hash": "7da87093da",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view",
    "pageHash": "7da87093da",
    "summary": "Builds what a Reviewer sees of their own sign-up. With the times grid, it adds every Slot of the Review Event, which ones they offer and which are booked, their booked Review Sessions, and how many other dates they could copy to.",
@@ -3251,11 +2051,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_mine",
-   "lines": [
-    331,
-    342
-   ],
-   "hash": "c3d1508703",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine",
    "pageHash": "c3d1508703",
    "summary": "Finds a signed-in person's own sign-up at a Review Event and gives what they see of it, or nothing when they haven't signed up there.",
@@ -3264,11 +2059,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_next_room",
-   "lines": [
-    157,
-    167
-   ],
-   "hash": "c852f0e7ee",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_next_room",
    "pageHash": "c852f0e7ee",
    "summary": "Finds the lowest Reviewer Room number not yet taken by a Reviewer on Zoom at a Review Event.",
@@ -3277,11 +2067,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_offered": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_offered",
-   "lines": [
-    280,
-    284
-   ],
-   "hash": "c9ab77f8cb",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered",
    "pageHash": "c9ab77f8cb",
    "summary": "Reads a Reviewer's Availability: the Slot starts they offer, each once, earliest first.",
@@ -3290,11 +2075,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_open": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_open",
-   "lines": [
-    274,
-    277
-   ],
-   "hash": "9efe9d9da5",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_open",
    "pageHash": "9efe9d9da5",
    "summary": "Lists a Reviewer's open times: the Slots they offer that no student has booked.",
@@ -3303,11 +2083,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_other_dates",
-   "lines": [
-    684,
-    713
-   ],
-   "hash": "7b4c91fd93",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_other_dates",
    "pageHash": "7b4c91fd93",
    "summary": "Reads the other dates of a Review Event as full rows: for an Event's, the Review Events of the other Events in its Series; for any other, the Review Events with the same `uid`.",
@@ -3316,11 +2091,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates_event": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_other_dates_event",
-   "lines": [
-    668,
-    676
-   ],
-   "hash": "4c4e97fcb9",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_other_dates_event",
    "pageHash": "4c4e97fcb9",
    "summary": "Gathers the four facts about an Event that `cic_rev_other_dates_pick` needs: its Series, its post status, whether it is Cancelled, and whether booking is on.",
@@ -3329,11 +2099,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_other_dates_pick": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_other_dates_pick",
-   "lines": [
-    640,
-    665
-   ],
-   "hash": "2c50b27b49",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_other_dates_pick",
    "pageHash": "2c50b27b49",
    "summary": "From a list of Review Events, picks the other dates of one: those still to come that belong to the same Series (or, for a Review Event that isn't an Event's, have the same `uid`), earliest first.",
@@ -3342,11 +2107,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_person_where": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_person_where",
-   "lines": [
-    85,
-    98
-   ],
-   "hash": "dca25866af",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_person_where",
    "pageHash": "dca25866af",
    "summary": "Writes the part of a SQL search that finds one person's Reviewer sign-ups: those with their account, or with their email address.",
@@ -3355,11 +2115,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_reviewer",
-   "lines": [
-    231,
-    236
-   ],
-   "hash": "f1e5a3f2cd",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer",
    "pageHash": "f1e5a3f2cd",
    "summary": "Reads one Reviewer's row by its ID, or nothing when there is no such row.",
@@ -3368,11 +2123,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_reviewer_can",
-   "lines": [
-    423,
-    433
-   ],
-   "hash": "769a7515a5",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can",
    "pageHash": "769a7515a5",
    "summary": "Says whether someone may see or change a sign-up: staff, the account it belongs to, or whoever holds its token while the token still works.",
@@ -3381,11 +2131,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_clean": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_reviewer_clean",
-   "lines": [
-    34,
-    71
-   ],
-   "hash": "7c12515c91",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean",
    "pageHash": "7c12515c91",
    "summary": "Cleans and checks a Reviewer sign-up. It hands back the cleaned profile and a list of problems, one for each field that needs fixing.",
@@ -3394,11 +2139,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_reviewing",
-   "lines": [
-    784,
-    820
-   ],
-   "hash": "7398ee8e9c",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing",
    "pageHash": "7398ee8e9c",
    "summary": "Lists every sign-up a person has made as a Reviewer, with their account or its email address, soonest Review Event first, as the account's Portfolio reviews tab shows them.",
@@ -3407,11 +2147,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_series_targets": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_series_targets",
-   "lines": [
-    716,
-    732
-   ],
-   "hash": "8de902a14c",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_series_targets",
    "pageHash": "8de902a14c",
    "summary": "Lists the other dates a Reviewer could still join: open to the public, still taking Reviewer sign-ups, and not joined with this email address yet.",
@@ -3420,11 +2155,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_session_can": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_session_can",
-   "lines": [
-    141,
-    144
-   ],
-   "hash": "0ceef5207f",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_session_can",
    "pageHash": "0ceef5207f",
    "summary": "Says whether someone may act on a Review Session: its student, its Reviewer (by account or token), or staff.",
@@ -3433,11 +2163,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_set_profile",
-   "lines": [
-    576,
-    628
-   ],
-   "hash": "d5d66fd8b6",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile",
    "pageHash": "d5d66fd8b6",
    "summary": "Saves a change to a Reviewer's profile: name, organization, job title, bio, areas, whether they are listed, and their Reviewer Mode. The email address can't change.",
@@ -3446,11 +2171,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_slots": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_set_slots",
-   "lines": [
-    524,
-    569
-   ],
-   "hash": "26ba379747",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots",
    "pageHash": "26ba379747",
    "summary": "Saves the times a Reviewer offers. It keeps only real Slots of the Review Event, refuses to drop a time a student has booked, and tells the waitlist when a new time appears.",
@@ -3459,11 +2179,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_status": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_set_status",
-   "lines": [
-    453,
-    503
-   ],
-   "hash": "14fd4331eb",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status",
    "pageHash": "14fd4331eb",
    "summary": "Carries out staff's decision on a sign-up: approved, declined or pending. It refuses to decline a Reviewer who still has reviews booked, and emails the Reviewer when they are approved or declined.",
@@ -3472,11 +2187,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_signup",
-   "lines": [
-    175,
-    228
-   ],
-   "hash": "af89e093a7",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup",
    "pageHash": "af89e093a7",
    "summary": "Saves a new Reviewer at a Review Event, approved or pending, and hands back their ID.",
@@ -3485,11 +2195,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_signups_of": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_signups_of",
-   "lines": [
-    101,
-    110
-   ],
-   "hash": "36266c2ac8",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of",
    "pageHash": "36266c2ac8",
    "summary": "Reads one person's Reviewer sign-ups, found by their account or their email, at one Review Event or at all of them, oldest first.",
@@ -3498,11 +2203,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_ends": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_token_ends",
-   "lines": [
-    127,
-    130
-   ],
-   "hash": "0f5986e594",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ends",
    "pageHash": "0f5986e594",
    "summary": "Works out when a Review Event ends, for its Reviewers' private links: its own end, or the end of its last Slot when that is later.",
@@ -3511,11 +2211,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_live": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_token_live",
-   "lines": [
-    122,
-    124
-   ],
-   "hash": "6d61c9fe9c",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live",
    "pageHash": "6d61c9fe9c",
    "summary": "Says whether a sign-up's private link still works: it has no account, it is pending or approved, and its Review Event ended no more than 14 days ago.",
@@ -3524,11 +2219,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_ok": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_token_ok",
-   "lines": [
-    113,
-    115
-   ],
-   "hash": "8ba53f27f1",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ok",
    "pageHash": "8ba53f27f1",
    "summary": "Says whether a token someone sent is this sign-up's own token.",
@@ -3537,11 +2227,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_viewer_data",
-   "lines": [
-    829,
-    872
-   ],
-   "hash": "a13f505add",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data",
    "pageHash": "a13f505add",
    "summary": "Builds what only a signed-in person gets on a Review Event's page: the Reviewers they may see, best match first, and their own sign-up. A student also gets their Review Sessions, the times they could book with each Reviewer, and whether booking is open.",
@@ -3550,11 +2235,6 @@
   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_withdraw": {
    "file": "careers-industry-core/inc/reviews/reviewers.php",
    "name": "cic_rev_withdraw",
-   "lines": [
-    510,
-    517
-   ],
-   "hash": "c1365dc441",
    "page": "/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw",
    "pageHash": "c1365dc441",
    "summary": "A Reviewer withdraws from a Review Event: they can no longer be booked, their upcoming Review Sessions are cancelled, each student is told and can book again, and staff are told once.",
@@ -3563,11 +2243,6 @@
   "careers-industry-core/inc/reviews/schema.php#cic_rev_install_tables": {
    "file": "careers-industry-core/inc/reviews/schema.php",
    "name": "cic_rev_install_tables",
-   "lines": [
-    23,
-    133
-   ],
-   "hash": "44bbeeb4a6",
    "page": "/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_install_tables",
    "pageHash": "44bbeeb4a6",
    "summary": "Makes the five tables, or brings them up to the shape this file describes, then records the version it made.",
@@ -3576,11 +2251,6 @@
   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables": {
    "file": "careers-industry-core/inc/reviews/schema.php",
    "name": "cic_rev_tables",
-   "lines": [
-    12,
-    21
-   ],
-   "hash": "093a260b64",
    "page": "/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables",
    "pageHash": "093a260b64",
    "summary": "Gives the full names of the five Portfolio reviews tables, each under a short label like `reviewers`.",
@@ -3589,11 +2259,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_book": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_book",
-   "lines": [
-    198,
-    233
-   ],
-   "hash": "8b2f8c91c9",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book",
    "pageHash": "8b2f8c91c9",
    "summary": "Books a Slot with a Reviewer for a student. It checks who is booking and cleans what they share, then hands the booking to a Session Change, so two students choosing the same Slot at once get exactly one booking.",
@@ -3602,11 +2267,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_book_check": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_book_check",
-   "lines": [
-    67,
-    100
-   ],
-   "hash": "5bf7967344",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book_check",
    "pageHash": "5bf7967344",
    "summary": "Checks every rule for booking a Slot, in order, and names the first one broken. An empty answer means the booking may go ahead.",
@@ -3615,11 +2275,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_book_message": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_book_message",
-   "lines": [
-    105,
-    118
-   ],
-   "hash": "bf58bfb914",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book_message",
    "pageHash": "bf58bfb914",
    "summary": "Turns each answer of `cic_rev_book_check` into the sentence a student reads, like \"That time overlaps another review you booked.\"",
@@ -3628,11 +2283,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_can_view_portfolio": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_can_view_portfolio",
-   "lines": [
-    430,
-    445
-   ],
-   "hash": "8e3cea05b5",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio",
    "pageHash": "8e3cea05b5",
    "summary": "Says whether a signed-in Reviewer may open a student's portfolio: the student booked them, shared the PDF, the window is open, and the Reviewer agreed to the student information terms.",
@@ -3641,11 +2291,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_cancel": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_cancel",
-   "lines": [
-    268,
-    287
-   ],
-   "hash": "9e3a4df53d",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_cancel",
    "pageHash": "9e3a4df53d",
    "summary": "Cancels a Review Session for its student, its Reviewer or staff. It checks that the person asking is allowed, then hands the cancel to a Session Change.",
@@ -3654,11 +2299,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_has_portfolio_file": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_has_portfolio_file",
-   "lines": [
-    121,
-    123
-   ],
-   "hash": "8a74899414",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_has_portfolio_file",
    "pageHash": "8a74899414",
    "summary": "Says whether a student has a portfolio PDF uploaded to their account.",
@@ -3667,11 +2307,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_is_student",
-   "lines": [
-    184,
-    186
-   ],
-   "hash": "fca92e047c",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_is_student",
    "pageHash": "fca92e047c",
    "summary": "Says whether a person is an approved student, the only kind of account that books a Review Session.",
@@ -3680,11 +2315,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_move": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_move",
-   "lines": [
-    610,
-    620
-   ],
-   "hash": "09d03be532",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_move",
    "pageHash": "09d03be532",
    "summary": "Moves a booked session to another free cell of the staff grid: another time, another Reviewer, or both. A Session Change does the checking and the emails.",
@@ -3693,11 +2323,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_link": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_portfolio_link",
-   "lines": [
-    457,
-    467
-   ],
-   "hash": "2c718dca9b",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_portfolio_link",
    "pageHash": "2c718dca9b",
    "summary": "Makes a link, good for 10 minutes, that opens a session's student's portfolio for its Reviewer without an account.",
@@ -3706,11 +2331,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_open": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_portfolio_open",
-   "lines": [
-    405,
-    414
-   ],
-   "hash": "ac8a9c99d0",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_portfolio_open",
    "pageHash": "ac8a9c99d0",
    "summary": "Says whether a session still shares the student's portfolio PDF: it is booked, the student chose to share the PDF, and its Slot ended no more than 14 days ago or is still to come.",
@@ -3719,11 +2339,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_rank": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_rank",
-   "lines": [
-    47,
-    57
-   ],
-   "hash": "93be124c53",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_rank",
    "pageHash": "93be124c53",
    "summary": "Puts Reviewers in the order a student sees them: most matching Expertise Areas first, then most open times, then by name. Reviewers with no open time go last.",
@@ -3732,11 +2347,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_rebook_url": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_rebook_url",
-   "lines": [
-    290,
-    294
-   ],
-   "hash": "a3137ade89",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_rebook_url",
    "pageHash": "a3137ade89",
    "summary": "The link a student follows to book another time after their Reviewer cancelled: the Review Event's page, at its booking part.",
@@ -3745,11 +2355,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_reviewer_sessions",
-   "lines": [
-    565,
-    602
-   ],
-   "hash": "84195e45d0",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_reviewer_sessions",
    "pageHash": "84195e45d0",
    "summary": "The booked sessions of one Reviewer's sign-up, as the Reviewer sees them: each student's name, what they share, and a link to their portfolio when it is the Reviewer's to open.",
@@ -3758,11 +2363,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_session": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_session",
-   "lines": [
-    168,
-    173
-   ],
-   "hash": "45587ca315",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session",
    "pageHash": "45587ca315",
    "summary": "Reads one Review Session from the database by its ID.",
@@ -3771,11 +2371,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_session_update",
-   "lines": [
-    236,
-    261
-   ],
-   "hash": "c8f7444e7b",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session_update",
    "pageHash": "c8f7444e7b",
    "summary": "Changes what a student shares with their Reviewer in a booked session: areas, note, link and PDF. Only the session's own student may, and only until the Slot starts.",
@@ -3784,11 +2379,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_share_clean": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_share_clean",
-   "lines": [
-    129,
-    165
-   ],
-   "hash": "8d506d3b42",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_share_clean",
    "pageHash": "8d506d3b42",
    "summary": "Cleans and checks what a student shares with their Reviewer: their Expertise Areas, a note, a link to their portfolio, and whether to share their portfolio PDF.",
@@ -3797,11 +2387,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_slot_label",
-   "lines": [
-    485,
-    487
-   ],
-   "hash": "a2496d669c",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_label",
    "pageHash": "a2496d669c",
    "summary": "Writes a Slot's start as a short line in Chicago time, like `Thu, Dec 3 · 5:20 pm`.",
@@ -3810,11 +2395,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_opened": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_slot_opened",
-   "lines": [
-    362,
-    379
-   ],
-   "hash": "677b2e7333",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened",
    "pageHash": "677b2e7333",
    "summary": "When a time may have opened at a Review Event, tells the students on its waitlist, at most once an hour each.",
@@ -3823,11 +2403,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_slots": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_slots",
-   "lines": [
-    22,
-    37
-   ],
-   "hash": "e78e178532",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slots",
    "pageHash": "e78e178532",
    "summary": "Lists the start of every Slot in a Review Event: from its start, one Slot length plus the gap apart, keeping only Slots that end in time.",
@@ -3836,11 +2411,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_student_sessions",
-   "lines": [
-    509,
-    562
-   ],
-   "hash": "a4365de1a3",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions",
    "pageHash": "a4365de1a3",
    "summary": "A student's own Review Sessions, soonest first, as their pages show them: the booked ones, and the upcoming ones a Reviewer cancelled, so they can see why and book another time.",
@@ -3849,11 +2419,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_slots": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_student_slots",
-   "lines": [
-    176,
-    181
-   ],
-   "hash": "fa2563c13d",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_slots",
    "pageHash": "fa2563c13d",
    "summary": "Lists the Slot starts of a student's booked sessions at one Review Event.",
@@ -3862,11 +2427,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_terms_ok": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_terms_ok",
-   "lines": [
-    417,
-    422
-   ],
-   "hash": "d9c70abfe9",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok",
    "pageHash": "d9c70abfe9",
    "summary": "Says whether a Reviewer has agreed to the current version of the student information terms: through their account, or once on their sign-up when they have no account.",
@@ -3875,11 +2435,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_token_portfolio_ok": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_token_portfolio_ok",
-   "lines": [
-    425,
-    427
-   ],
-   "hash": "746ab086b0",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_token_portfolio_ok",
    "pageHash": "746ab086b0",
    "summary": "Says whether a Reviewer without an account may open the portfolio of a student booked with them.",
@@ -3888,11 +2443,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_has": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_wait_has",
-   "lines": [
-    299,
-    304
-   ],
-   "hash": "6163220ebb",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_wait_has",
    "pageHash": "6163220ebb",
    "summary": "Says whether a student is on a Review Event's waitlist.",
@@ -3901,11 +2451,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_join": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_wait_join",
-   "lines": [
-    310,
-    343
-   ],
-   "hash": "cc3c9fa6ce",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_wait_join",
    "pageHash": "cc3c9fa6ce",
    "summary": "Puts a student on a full Review Event's waitlist, so they hear when a time opens. Only while booking is open and no time is free.",
@@ -3914,11 +2459,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_leave": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_wait_leave",
-   "lines": [
-    346,
-    355
-   ],
-   "hash": "15403a2137",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_wait_leave",
    "pageHash": "15403a2137",
    "summary": "Takes a student off a Review Event's waitlist.",
@@ -3927,11 +2467,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_where_page": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_where_page",
-   "lines": [
-    493,
-    498
-   ],
-   "hash": "32721b1bbf",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_where_page",
    "pageHash": "32721b1bbf",
    "summary": "Says where a Review Session happens, as pages show it: on Zoom in the Reviewer's room, or at the Review Event's place. It never holds the Event Zoom Link.",
@@ -3940,11 +2475,6 @@
   "careers-industry-core/inc/reviews/sessions.php#cic_rev_zoom_for": {
    "file": "careers-industry-core/inc/reviews/sessions.php",
    "name": "cic_rev_zoom_for",
-   "lines": [
-    504,
-    506
-   ],
-   "hash": "70c1173091",
    "page": "/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_zoom_for",
    "pageHash": "70c1173091",
    "summary": "The Event Zoom Link for one person's own session on Zoom, or nothing for a session in the room.",
@@ -3953,11 +2483,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_builtin_id": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_builtin_id",
-   "lines": [
-    167,
-    174
-   ],
-   "hash": "5f5aa4fb23",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_builtin_id",
    "pageHash": "5f5aa4fb23",
    "summary": "Finds the ID of a built-in question, which is the name its answers are saved under.",
@@ -3966,11 +2491,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_do_survey": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_do_survey",
-   "lines": [
-    148,
-    161
-   ],
-   "hash": "4fd0d91869",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_do_survey",
    "pageHash": "4fd0d91869",
    "summary": "Saves staff's edits to the Session Survey, or keeps them for the screen and says what to fix.",
@@ -3979,11 +2499,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_noshows": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_noshows",
-   "lines": [
-    480,
-    522
-   ],
-   "hash": "9279b669e2",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_noshows",
    "pageHash": "9279b669e2",
    "summary": "Counts No-shows from the attendance answers: one student No-show each time a Reviewer says the student didn't come, and one Reviewer No-show each time a student says the Reviewer didn't. It counts for one Review Event or for one person.",
@@ -3992,11 +2507,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_notes_for": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_notes_for",
-   "lines": [
-    425,
-    439
-   ],
-   "hash": "13855b5151",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_notes_for",
    "pageHash": "13855b5151",
    "summary": "Finds the Review Notes Reviewers wrote for a list of Review Sessions, for the student's own account. Staff never see them.",
@@ -4005,11 +2515,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_str": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_str",
-   "lines": [
-    283,
-    285
-   ],
-   "hash": "2f654f61bd",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_str",
    "pageHash": "2f654f61bd",
    "summary": "Reads a value from a request as text. A list, sent where text was expected, counts as nothing.",
@@ -4018,11 +2523,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_clean": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_clean",
-   "lines": [
-    55,
-    127
-   ],
-   "hash": "72471b06bb",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_clean",
    "pageHash": "72471b06bb",
    "summary": "Checks and cleans a list of questions staff sent from the editor. It keeps the built-in questions safe, gives new questions their own IDs, and lists anything staff must fix.",
@@ -4031,11 +2531,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_defaults": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_defaults",
-   "lines": [
-    16,
-    37
-   ],
-   "hash": "78066f0042",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_defaults",
    "pageHash": "78066f0042",
    "summary": "The starting questions of the Session Survey, in order, used until staff save a change of their own.",
@@ -4044,11 +2539,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_done": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_done",
-   "lines": [
-    192,
-    197
-   ],
-   "hash": "7178115c80",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_done",
    "pageHash": "7178115c80",
    "summary": "Says whether one side of a Review Session has already sent its answers.",
@@ -4057,11 +2547,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_for": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_for",
-   "lines": [
-    294,
-    303
-   ],
-   "hash": "efdc3d4b4c",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_for",
    "pageHash": "efdc3d4b4c",
    "summary": "Picks the questions one side is asked, with `{other}` in their wording replaced by the other person's name.",
@@ -4070,11 +2555,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_from_post": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_from_post",
-   "lines": [
-    130,
-    145
-   ],
-   "hash": "24a44d0c57",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_from_post",
    "pageHash": "24a44d0c57",
    "summary": "Turns the editor's sent rows into the list of questions `cic_rev_survey_clean` takes, in the order they were sent.",
@@ -4083,11 +2563,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_link": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_link",
-   "lines": [
-    177,
-    189
-   ],
-   "hash": "85997eb819",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_link",
    "pageHash": "85997eb819",
    "summary": "Makes one person's survey link: the Review Event's page, with the session, the side and a signature added, like `…?survey=12&w=student&t=…`.",
@@ -4096,11 +2571,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_mail": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_mail",
-   "lines": [
-    200,
-    220
-   ],
-   "hash": "22c15508b2",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail",
    "pageHash": "22c15508b2",
    "summary": "Puts the survey email, or its reminder, to one side of a Review Session in the email waiting list.",
@@ -4109,11 +2579,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_ok",
-   "lines": [
-    288,
-    291
-   ],
-   "hash": "5fba2cd8d8",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok",
    "pageHash": "5fba2cd8d8",
    "summary": "Says whether a survey link is genuine: a booked Review Session, a real side, and the right signature for them.",
@@ -4122,11 +2587,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_other": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_other",
-   "lines": [
-    328,
-    333
-   ],
-   "hash": "5d838ed841",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_other",
    "pageHash": "5d838ed841",
    "summary": "The name the questions use for the other person: the Reviewer's name for a student, and the student's name for a Reviewer, or `a student` for one who may not see it yet.",
@@ -4135,11 +2595,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_questions": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_questions",
-   "lines": [
-    40,
-    49
-   ],
-   "hash": "813889e267",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_questions",
    "pageHash": "813889e267",
    "summary": "The questions in use now: the list staff saved, or the starting ones. The two attendance questions always come back required.",
@@ -4148,11 +2603,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_save",
-   "lines": [
-    357,
-    422
-   ],
-   "hash": "1e5626e8c7",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save",
    "pageHash": "1e5626e8c7",
    "summary": "Saves one side's answers: one row per question answered, with the question's wording and kind as they are now. Review Notes send the student an email.",
@@ -4161,11 +2611,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_tick",
-   "lines": [
-    227,
-    272
-   ],
-   "hash": "847ab27ca1",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_tick",
    "pageHash": "847ab27ca1",
    "summary": "Sends what is due each hour: the survey to both people an hour after a booked review ends, and a day later one reminder to whoever hasn't answered. Each goes out once.",
@@ -4174,11 +2619,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_value": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_value",
-   "lines": [
-    306,
-    325
-   ],
-   "hash": "be0a095ca9",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value",
    "pageHash": "be0a095ca9",
    "summary": "Cleans one answer to one question. It hands back the answer, or nothing when it is blank or not an answer that kind of question allows.",
@@ -4187,11 +2627,6 @@
   "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_view": {
    "file": "careers-industry-core/inc/reviews/survey.php",
    "name": "cic_rev_survey_view",
-   "lines": [
-    336,
-    351
-   ],
-   "hash": "3f8423f229",
    "page": "/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_view",
    "pageHash": "3f8423f229",
    "summary": "Gathers what the survey page shows: who is asking about whom, the Review Event and time, and the questions, or none once this side has answered.",
@@ -4200,11 +2635,6 @@
   "careers-industry/assets/js/sections/event-pages.js#revRows": {
    "file": "careers-industry/assets/js/sections/event-pages.js",
    "name": "revRows",
-   "lines": [
-    35,
-    42
-   ],
-   "hash": "96db02d799",
    "page": "/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows",
    "pageHash": "96db02d799",
    "summary": "Writes the Portfolio Reviews page's rows for Review Events: each date, time, title, place and description, with a button to the Review Event's own page.",
@@ -4213,11 +2643,6 @@
   "careers-industry/assets/js/sections/events.js#evSubscribe": {
    "file": "careers-industry/assets/js/sections/events.js",
    "name": "evSubscribe",
-   "lines": [
-    23,
-    27
-   ],
-   "hash": "e417dbdfe2",
    "page": "/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe",
    "pageHash": "e417dbdfe2",
    "summary": "Writes the Subscribe and Copy the address links for the Site calendar, or nothing when the page has no calendar address.",
@@ -4226,11 +2651,6 @@
   "careers-industry/inc/event-page.php#ci_event_default_img": {
    "file": "careers-industry/inc/event-page.php",
    "name": "ci_event_default_img",
-   "lines": [
-    93,
-    96
-   ],
-   "hash": "7ca62bf12f",
    "page": "/codebase/careers-industry/inc/event-page/#fn-ci_event_default_img",
    "pageHash": "7ca62bf12f",
    "summary": "Gives the address of the picture an Event with no photo shows: one for each Event Type, or a general one.",
@@ -4239,11 +2659,6 @@
   "careers-industry/inc/event-page.php#ci_event_html": {
    "file": "careers-industry/inc/event-page.php",
    "name": "ci_event_html",
-   "lines": [
-    12,
-    78
-   ],
-   "hash": "d5f3608f96",
    "page": "/codebase/careers-industry/inc/event-page/#fn-ci_event_html",
    "pageHash": "d5f3608f96",
    "summary": "Builds an Event page's HTML from the plugin's view of the Event and the free area's HTML. It reads nothing from WordPress, so it can be tested with made-up facts.",
@@ -4252,14 +2667,9 @@
   "careers-industry/inc/event-page.php#ci_render_event": {
    "file": "careers-industry/inc/event-page.php",
    "name": "ci_render_event",
-   "lines": [
-    81,
-    90
-   ],
-   "hash": "85924334fe",
    "page": "/codebase/careers-industry/inc/event-page/#fn-ci_render_event",
    "pageHash": "85924334fe",
-   "summary": "Draws an Event's whole page inside the same ` ` the other pages use: the facts and free area, or a password form, or only the title when the plugin is off.",
+   "summary": "Draws an Event's whole page inside the same `<main>` the other pages use: the facts and free area, or a password form, or only the title when the plugin is off.",
    "hasFacts": false
   }
  },
@@ -4272,8 +2682,7 @@
    "status": "open",
    "summary": "One check in `dev/checks.php` expects `window-x-1clinic-2027-02-09` for the title `<script>window.__x=1</script>Clinic`, but on a real site this function gives `window-x1clinic-2027-02-09`.",
    "detail": "The checks run without WordPress, against the simpler `sanitize_title` stand-in in `dev/wp_shim.php`, which turns `=` into a hyphen where WordPress removes it. The function is fine; only that check's expected value differs from what a real site makes.",
-   "found": "pilot (Events)",
-   "stale": false
+   "found": "pilot (Events)"
   }
  ]
 }

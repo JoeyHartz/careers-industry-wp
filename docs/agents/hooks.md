@@ -4,4 +4,4 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 ## test
 
-- `dev/checks.php`: `careers-industry-core/inc/events/rules.php#cic_event_slug` (the `event slug` checks call it with literal titles and dates)
+- `dev/checks.php`: `careers-industry-core/inc/events/rules.php#cic_event_slug` (several checks call it with literal titles and dates)

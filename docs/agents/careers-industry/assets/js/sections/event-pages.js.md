@@ -6,12 +6,11 @@ The site has a page for each of five Event Types: Workshops, Guest Speakers, Exh
 
 Page: `/codebase/careers-industry/assets/js/sections/event-pages/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/event-pages.mdx`)
 
-Functions: 1. Documented: 1. With facts: 0.
+Documented: 1. With facts: 0.
 
 ## `revRows`
 
 - Id: `careers-industry/assets/js/sections/event-pages.js#revRows`
-- Lines: 35–42, hash `96db02d799`
 - Page: `/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/event-pages.mdx`)
 
 Writes the Portfolio Reviews page's rows for Review Events: each date, time, title, place and description, with a button to the Review Event's own page.

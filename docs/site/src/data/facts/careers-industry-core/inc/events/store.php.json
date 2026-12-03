@@ -1,0 +1,21 @@
+{
+ "cic_event_upkeep_slug": {
+  "calls": [
+   "cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_slug",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/events/routes.php#cic_event_next_slugs"
+  ],
+  "reads": [
+   { "kind": "post", "name": "ci_event", "note": "the Event's status, title and current address (`post_name`)" },
+   { "kind": "post-meta", "name": "cic_ev_old_slugs", "note": "whether the Event has been addressed before" }
+  ],
+  "writes": [
+   { "kind": "table", "name": "wp_posts", "note": "`post_name`, written directly with `$wpdb->update` so `save_post` is not entered again" },
+   { "kind": "post-meta", "name": "cic_ev_old_slugs", "note": "the addresses it had, so old links keep arriving" }
+  ],
+  "assumes": [
+   "`$id` is an Event: it checks only that the post exists, is Published and has a start time."
+  ]
+ }
+}
