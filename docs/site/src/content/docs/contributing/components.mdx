@@ -1,6 +1,6 @@
 ---
 title: Components
-description: How to show real code from the repository on a page, and the template for a function's entry.
+description: How to show real code from the repository on a page, the template for a function's entry, and how to explain a technical word.
 ---
 
 import Code from '../../../components/Code.astro';
@@ -8,16 +8,17 @@ import Function from '../../../components/Function.astro';
 import Summary from '../../../components/Summary.astro';
 import Walkthrough from '../../../components/Walkthrough.astro';
 import Step from '../../../components/Step.astro';
+import Term from '../../../components/Term.astro';
 
-This page is for you if you write pages for this site. It shows the components that put real code from the repository on a page, and the template every function's entry follows.
+This page is for you if you write pages for this site. It shows the <Term k="component">components</Term> that put real <Term k="code">code</Term> from the <Term k="repository">repository</Term> on a page, the template every <Term k="function">function</Term>'s entry follows, and how to explain a technical word.
 
-Every example here uses one small function: `cic_event_slug` in `careers-industry-core/inc/events/rules.php`. It turns an event's title and date into the last part of the event's web address.
+Every example here uses one small function: `cic_event_slug` in `careers-industry-core/inc/events/rules.php`. It turns an [event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s title and date into the last part of the event's <Term k="url">web address</Term>, its <Term k="slug">slug</Term>.
 
 ## Where the code comes from
 
-You never paste code into a page. The components read it from the repository each time the site is built, so a page always shows the code as it is today.
+You never paste code into a page. The components read it from the repository each time the site is <Term k="build">built</Term>, so a page always shows the code as it is today.
 
-They find a function through the source index, a list the build makes of every file and function. A function is named by its file and its name, like `careers-industry-core/inc/events/rules.php` and `cic_event_slug`. To see every name the index knows, run `npm run index` in `docs/site` and open `src/generated/source-index.json`.
+They find a function through the source index, a list the build makes of every <Term k="file">file</Term> and function. A function is named by its file and its name, like `careers-industry-core/inc/events/rules.php` and `cic_event_slug`. To see every name the index knows, run the <Term k="command">command</Term> `npm run index` in the `docs/site` <Term k="folder">folder</Term> and open `src/generated/source-index.json`.
 
 If a function is renamed or removed, the build stops and tells you which one is missing:
 
@@ -75,7 +76,7 @@ Each function the site explains gets one `<Function>` entry. It gives the functi
 
 - `file`: the file's path from the top of the repository.
 - `name`: the function's name in the source index.
-- `hash`: a short code made from the function's lines. Copy it from the function's line in `src/generated/source-index.json`. When someone changes the function, its hash changes, and the coverage check tells you the entry needs another look. Read the entry again, update it, then copy the new hash.
+- `hash`: a short code made from the function's lines, called a <Term k="hash">hash</Term>. Copy it from the function's line in `src/generated/source-index.json`. When someone changes the function, its hash changes, and the coverage check tells you the entry needs another look. Read the entry again, update it, then copy the new hash.
 
 ### The template
 
@@ -106,9 +107,9 @@ Leave an empty line after `<Summary>…</Summary>` and around each labeled parag
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" hash="835ca16d64">
 <Summary>Makes the last part of an event's web address from its title and its start date, like `resume-clinic-2027-02-09`.</Summary>
 
-**When it runs.** Each time a Published event is saved, and when an event becomes Published, `cic_event_upkeep_slug` asks this function what the event's address should be.
+**When it runs.** Each time a Published event is saved in <Term k="wordpress">WordPress</Term>, and when an event becomes Published, `cic_event_upkeep_slug` asks this function what the event's address should be.
 
-**What goes in / what comes out.** It is given the event's title, its start time (as a number of seconds), and the time zone to read that time in, which is Chicago. It hands back the address as text: only lowercase letters, numbers and hyphens, then the date.
+**What goes in / what comes out.** It is given three <Term k="argument">arguments</Term>: the event's title, its start time (as a <Term k="timestamp">number of seconds</Term>), and the <Term k="time-zone">time zone</Term> to read that time in, which is Chicago. Its <Term k="return-value">return value</Term> is the address as text, a <Term k="string">string</Term>: only lowercase letters, numbers and hyphens, then the date.
 
 <Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
   <Step lines="1">The function's name, the three things it is given, and `: string`, which says it hands back text.</Step>
@@ -116,7 +117,7 @@ Leave an empty line after `<Summary>…</Summary>` and around each labeled parag
   <Step lines="3-4">If nothing is left (a title like `!!!`), it uses `event` instead. Then it adds a hyphen and the start date in Chicago, and hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** Published events would get a new address too, not only new events: the next time one is saved, `cic_event_upkeep_slug` works out its address again with your changed function. The address it had is kept in `cic_ev_old_slugs`, so links people have saved still arrive at the event. The checks in `dev/checks.php` test this function with a few titles: run them after any change.
+**If you changed this.** Published events would get a new address too, not only new events: the next time one is saved, `cic_event_upkeep_slug` works out its address again with your changed function. The address it had is kept in the <Term k="post-meta">post meta</Term> `cic_ev_old_slugs`, so links people have saved still arrive at the event. The checks in `dev/checks.php` <Term k="test">test</Term> this function with a few titles: run them after any change.
 
 **Related.** `cic_event_upkeep_slug` in `careers-industry-core/inc/events/store.php` is the only place the plugin uses it. The checks in `dev/checks.php` also call it.
 </Function>
@@ -124,3 +125,50 @@ Leave an empty line after `<Summary>…</Summary>` and around each labeled parag
 ## Summary
 
 `<Summary>` is the lead paragraph at the top of a `<Function>` entry. It sets the text a little larger, so a reader skimming the page can find what each function does. Use it once per entry, as the first thing inside `<Function>`.
+
+## Glossary
+
+Many readers have never coded before, so every technical word is explained where it appears. The explanations live in one place, the [glossary](/glossary/), and pages point to them with `<Term>`.
+
+### Term: explain a technical word
+
+Wrap a technical word in `<Term>` the first time it appears on a page. Do it once per page, at the first use, not every time. `k` is the word's key in the glossary, and the text inside is what the reader sees, so it can be a plural or another form of the word.
+
+```mdx
+import Term from '../../../components/Term.astro';
+
+WordPress runs your code at a <Term k="hook">hook</Term>.
+```
+
+WordPress runs your code at a <Term k="hook">hook</Term>.
+
+The word gets a dotted underline. Pointing at it, or moving to it with Tab, shows the entry's short meaning, and Escape hides it again. Choosing it opens the word's entry on the Glossary page.
+
+If the key isn't in the glossary, the build stops and names the key and the page:
+
+```text
+Unknown glossary term "hok" (on page /contributing/coverage/)
+```
+
+Words about the careers office itself, like Event, Member or Partner Organization, are not glossary words. Link them to [CONTEXT.md](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) instead, which defines them.
+
+### Add a glossary entry
+
+Every entry is in `docs/site/src/data/glossary.json`, under its key:
+
+```json
+"hook": {
+  "term": "hook",
+  "short": "A named moment in WordPress where your own code can join in.",
+  "long": "WordPress runs its own code in a fixed order ... There are two kinds: [[action|actions]] and [[filter|filters]].",
+  "see": ["action", "filter"]
+}
+```
+
+- **The key** is the word in lowercase, with hyphens between words, like `post-meta`. It is also the end of the entry's link: `/glossary/#post-meta`.
+- **`term`** is the word as it appears in the middle of a sentence: lowercase, unless it is a name like `WordPress` or `CSS`.
+- **`short`** is one sentence, shown in the tooltip. A reader who knows no other entry must be able to understand it.
+- **`long`** is one paragraph for the Glossary page. Write `[[key]]` to link another entry by its term, or `[[key|other words]]` to link it with other words. Put code in backticks.
+- **`see`** lists the keys of related entries.
+
+Keep each definition true in general, and add one example from this repository where it helps. If it says what the repository does, check the code first. Then run `npm run test`: it fails if a `[[key]]` or a `see` key has no entry.

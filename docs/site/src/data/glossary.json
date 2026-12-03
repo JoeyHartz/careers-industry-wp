@@ -1,0 +1,638 @@
+{
+  "action": {
+    "term": "action",
+    "short": "A kind of hook where WordPress announces that something has happened and runs the functions you attached to it.",
+    "long": "An action is a [[hook]] that marks a moment, like WordPress starting up or a post being saved. You attach a [[function]] to it with `add_action`, and WordPress runs your function at that moment. An action doesn't expect anything back. In this repository, the plugin attaches a function to the `init` action that adds the address `site-calendar.ics` as a [[rewrite-rule]].",
+    "see": [
+      "hook",
+      "filter"
+    ]
+  },
+  "argument": {
+    "term": "argument",
+    "short": "A value you hand to a function when you run it, so it has something to work on.",
+    "long": "When you run a [[function]], you put its arguments inside the brackets after its name. The function receives them under its own names, called parameters. For example, `cic_event_slug( $title, $start, $tz )` is given three arguments: the event's title, its start time and the [[time-zone]] to read that time in.",
+    "see": [
+      "function",
+      "return-value"
+    ]
+  },
+  "array": {
+    "term": "array",
+    "short": "One value that holds a list of other values, kept in order.",
+    "long": "An array lets you keep many values together under one name. Each item has a position, counted from 0, or a name of its own, called a key. In [[php]] you write one with square brackets: `[ 'a', 'b' ]` is a list, and `[ 'start' => 0 ]` gives each item a key. [[javascript|JavaScript]] has arrays too, and uses an object for named items.",
+    "see": [
+      "variable",
+      "loop"
+    ]
+  },
+  "automated-test": {
+    "term": "automated test",
+    "short": "A test that a computer runs for you, by running code that checks other code.",
+    "long": "An automated test is a small program that runs part of the [[code]] with known inputs and checks the result is what you expect. Because a computer runs it, you can run hundreds of them after every change. This repository has two kinds: the checks in `dev/checks.php`, which run [[function|functions]] directly, and end-to-end tests in `tests/e2e/`, which drive a real [[browser]] against a real [[wordpress|WordPress]] site. [[ci|CI]] runs them on every [[pull-request|pull request]].",
+    "see": [
+      "test",
+      "ci"
+    ]
+  },
+  "block": {
+    "term": "block",
+    "short": "One piece of content in the WordPress editor, like a paragraph, an image or a button.",
+    "long": "WordPress's editor builds every page out of blocks. Each block has a type, some settings and its content, and WordPress turns it into [[html|HTML]] when a visitor asks for the page. A [[theme]] or [[plugin]] can add its own block types: this theme registers its page sections as blocks with `register_block_type` in `careers-industry/inc/sections.php`.",
+    "see": [
+      "template",
+      "theme"
+    ]
+  },
+  "boolean": {
+    "term": "boolean",
+    "short": "A value that can only be true or false.",
+    "long": "A boolean answers a yes-or-no question, like \"is this person signed in?\". Code uses booleans to decide what to do next, usually in a [[condition]]. In [[php]] and [[javascript|JavaScript]] you write them as `true` and `false`.",
+    "see": [
+      "condition"
+    ]
+  },
+  "branch": {
+    "term": "branch",
+    "short": "A separate line of work in a Git repository, so you can change things without touching the main version.",
+    "long": "A branch is a named series of [[commit|commits]]. The main branch, `main`, holds the version everyone shares. You make a new branch for each change, commit to it, and open a [[pull-request|pull request]] to bring it into `main` once it is checked.",
+    "see": [
+      "git",
+      "commit",
+      "pull-request"
+    ]
+  },
+  "browser": {
+    "term": "browser",
+    "short": "The app you use to visit websites, like Chrome, Firefox, Safari or Edge.",
+    "long": "A browser sends a [[request]] to a [[server]] for a [[url|URL]], receives the [[response]], and draws the page from its [[html|HTML]], [[css|CSS]] and [[javascript|JavaScript]]. It also runs that JavaScript, so a page can change after it loads.",
+    "see": [
+      "server",
+      "web-page"
+    ]
+  },
+  "build": {
+    "term": "build",
+    "short": "A step where a program turns source files into the finished files that people use.",
+    "long": "Some projects can't be used as they are written. A build step reads the source files and writes out the finished result. This Learn site is built by running `npm run build` in `docs/site`: it reads the pages and the repository's [[code]], and writes a folder of [[web-page|web pages]]. If something is wrong, like a [[glossary]] word that doesn't exist, the build stops with a message.",
+    "see": [
+      "command",
+      "npm"
+    ]
+  },
+  "ci": {
+    "term": "CI",
+    "short": "Continuous integration: a service that runs a project's checks automatically each time someone proposes a change.",
+    "long": "CI stands for continuous integration. Each time a [[commit]] is pushed to a [[pull-request|pull request]], a computer somewhere else gets a fresh copy of the [[repository]] and runs its [[automated-test|automated tests]] and other checks. If one fails, the pull request shows it. This repository uses GitHub Actions: the checks are listed in `.github/workflows/ci.yml`, written in [[yaml|YAML]].",
+    "see": [
+      "automated-test",
+      "pull-request"
+    ]
+  },
+  "code": {
+    "term": "code",
+    "short": "Instructions written for a computer, in a language it can follow.",
+    "long": "Code is text written in a [[programming-language|programming language]]. A computer reads it and does what it says, one step at a time. The code in this [[repository]] is mostly [[php|PHP]], which runs on the [[server]], and [[javascript|JavaScript]], which runs in the [[browser]].",
+    "see": [
+      "programming-language",
+      "file"
+    ]
+  },
+  "command": {
+    "term": "command",
+    "short": "An instruction you type into a terminal to make the computer do something, like run a program.",
+    "long": "A command is one line you type into a [[shell]] and run by pressing Enter. It starts with the program's name, often followed by words that tell the program what to do. For example, `npm run build` runs the [[npm]] program and asks it to [[build]] the site.",
+    "see": [
+      "shell",
+      "npm"
+    ]
+  },
+  "commit": {
+    "term": "commit",
+    "short": "A saved snapshot of changes in a Git repository, with a message saying what changed and why.",
+    "long": "When you commit, [[git|Git]] records exactly which lines of which [[file|files]] you changed, who changed them, when, and your message. The [[repository]]'s history is a chain of commits, so you can always see when a line changed and go back to an earlier version.",
+    "see": [
+      "git",
+      "branch"
+    ]
+  },
+  "component": {
+    "term": "component",
+    "short": "A reusable piece of a web page, written once and used in many places by its name.",
+    "long": "A component is a small building block you put on a page by writing its name like an [[html|HTML]] tag, such as `<Code file=\"...\" />`. The component decides what [[html|HTML]] to make from what you give it. This Learn site's components live in `docs/site/src/components/`.",
+    "see": [
+      "mdx"
+    ]
+  },
+  "condition": {
+    "term": "condition",
+    "short": "A question in code that is either true or false, used to choose what the code does next.",
+    "long": "A condition is how code makes a decision. With `if`, the code inside runs only when the condition is true; with `else`, something else runs when it is false. For example, the theme gives the page a [[nonce]] only `if ( is_user_logged_in() )`. Every condition ends up as a [[boolean]].",
+    "see": [
+      "boolean",
+      "loop"
+    ]
+  },
+  "cron": {
+    "term": "cron",
+    "short": "A way to make code run on a schedule, like every ten minutes, without anyone clicking anything.",
+    "long": "Cron comes from a scheduler on Unix computers. [[wordpress|WordPress]] has its own version, WP-Cron: code asks for a [[hook]] to run at a time or on a repeating schedule, and WordPress runs it when a visit arrives after that time. This plugin schedules `cic_cron_feeds` to run every ten minutes with `wp_schedule_event`, in `careers-industry-core/careers-industry-core.php`.",
+    "see": [
+      "hook",
+      "timestamp"
+    ]
+  },
+  "css": {
+    "term": "CSS",
+    "short": "The language that sets how a web page looks: its colors, fonts, spacing and layout.",
+    "long": "CSS stands for Cascading Style Sheets. A CSS rule picks some parts of the [[html|HTML]], like every heading, and says how they look. The [[theme]]'s colors and fonts are set in CSS files under `careers-industry/assets/css/`.",
+    "see": [
+      "html",
+      "theme"
+    ]
+  },
+  "database": {
+    "term": "database",
+    "short": "An organized store of information that a program can search and change quickly.",
+    "long": "A database keeps information in [[table|tables]], so a program can find, add and change it without reading everything. [[wordpress|WordPress]] keeps its [[post|posts]], users, [[option|options]] and [[post-meta|post meta]] in a MySQL database. This plugin also adds tables of its own, set out in `careers-industry-core/inc/reviews/schema.php`.",
+    "see": [
+      "table",
+      "post"
+    ]
+  },
+  "docker": {
+    "term": "Docker",
+    "short": "A tool that runs programs in sealed-off boxes called containers, so they work the same on every computer.",
+    "long": "Docker packs a program with everything it needs, like the right version of [[php|PHP]], into a container. Anyone with Docker can start the same container and get the same setup. This repository uses Docker to start a real [[wordpress|WordPress]] site for its end-to-end [[automated-test|automated tests]]: the setup is in `tests/e2e/docker-compose.yml`.",
+    "see": [
+      "automated-test"
+    ]
+  },
+  "email": {
+    "term": "email",
+    "short": "A message sent from one address to another over the internet.",
+    "long": "A website can send email too, like a confirmation after you sign up. [[wordpress|WordPress]] sends it with its `wp_mail` [[function]], and the site's mail settings decide how it leaves the [[server]]. This plugin sends its messages through `wp_mail`, for example in `careers-industry-core/inc/helpers.php`.",
+    "see": [
+      "server"
+    ]
+  },
+  "escape": {
+    "term": "escape",
+    "short": "To make text safe before putting it on a page, so the browser shows it instead of running it.",
+    "long": "If a page showed text exactly as someone typed it, a person could type [[html|HTML]] or [[javascript|JavaScript]] that the [[browser]] would run. Escaping changes the characters that have a special meaning, like `<`, into a form that only displays. [[wordpress|WordPress]] has a [[function]] for each place text can go: `esc_html` for text on the page, `esc_attr` inside an HTML attribute, `esc_url` for a link. This repository escapes text with them right where it is printed.",
+    "see": [
+      "html"
+    ]
+  },
+  "file": {
+    "term": "file",
+    "short": "One named document saved on a computer, like a photo, a text document or a piece of code.",
+    "long": "Every file has a name and lives in a [[folder]]. The end of its name, after the last dot, usually says what kind of file it is: `.php` for [[php|PHP]] code, `.css` for [[css|CSS]], `.json` for [[json|JSON]]. A path, like `careers-industry/functions.php`, gives the folders to open and then the file's name.",
+    "see": [
+      "folder"
+    ]
+  },
+  "filter": {
+    "term": "filter",
+    "short": "A kind of hook where WordPress hands your function a value, and uses whatever your function hands back.",
+    "long": "A filter is a [[hook]] that lets you change a value before WordPress uses it. You attach a [[function]] with `add_filter`. WordPress passes the value in as an [[argument]], and your function must return it, changed or not, as its [[return-value|return value]]. In this repository, the plugin uses the `query_vars` filter to add `ci_calendar` to the list of [[query-variable|query variables]] WordPress accepts.",
+    "see": [
+      "hook",
+      "action"
+    ]
+  },
+  "folder": {
+    "term": "folder",
+    "short": "A named container on a computer that holds files and other folders.",
+    "long": "Folders, also called directories, keep [[file|files]] organized. A folder can hold other folders, so they form a tree. This [[repository]]'s top folder holds `careers-industry/` (the [[theme]]) and `careers-industry-core/` (the [[plugin]]), among others. In a path, a `/` separates one folder from the next.",
+    "see": [
+      "file",
+      "repository"
+    ]
+  },
+  "frontmatter": {
+    "term": "frontmatter",
+    "short": "A few settings at the very top of a page's file, between two lines of three dashes.",
+    "long": "Frontmatter is written in [[yaml|YAML]] at the start of a page's [[file]], fenced by `---` lines. It holds facts about the page rather than its text, like its `title` and `description`. On this Learn site, a Codebase page's frontmatter also says which file it explains, with `source`.",
+    "see": [
+      "yaml",
+      "mdx"
+    ]
+  },
+  "function": {
+    "term": "function",
+    "short": "A named set of instructions that does one job, which other code can run by its name.",
+    "long": "A function packages some [[code]] under a name, so you can run it whenever you need that job done, without writing the code again. It can be given [[argument|arguments]] and can hand back a [[return-value|return value]]. For example, `cic_event_slug` is given an event's title and start time and hands back the last part of its web address.",
+    "see": [
+      "argument",
+      "return-value"
+    ]
+  },
+  "git": {
+    "term": "Git",
+    "short": "A program that keeps the full history of a project's files, so you can see every change and undo any of them.",
+    "long": "Git tracks a [[repository]]. Each time you [[commit]], it saves what changed. [[branch|Branches]] let several people work on separate changes at once. GitHub is a website that stores Git repositories online and adds [[pull-request|pull requests]] on top.",
+    "see": [
+      "repository",
+      "commit",
+      "branch"
+    ]
+  },
+  "glob": {
+    "term": "glob",
+    "short": "A pattern that matches many file names at once, using * to stand for any characters.",
+    "long": "A glob is a short way to name a group of [[file|files]]. `*` matches any characters within one name, and `**` matches any number of [[folder|folders]]. For example, `careers-industry/assets/fonts/*.woff2` matches every `.woff2` font file in that folder.",
+    "see": [
+      "file",
+      "folder"
+    ]
+  },
+  "glossary": {
+    "term": "glossary",
+    "short": "A list of words and what they mean, like this one.",
+    "long": "This glossary explains the technical words used on this site. Wherever a page uses one for the first time, the word has a dotted underline: point at it or move to it with Tab to see a short meaning, or choose it to come here.",
+    "see": []
+  },
+  "hash": {
+    "term": "hash",
+    "short": "A short code worked out from some text, which changes completely if the text changes at all.",
+    "long": "A hash is made by running text through a fixed recipe. The same text always gives the same hash, and any change, even one character, gives a different one. That makes a hash a quick way to tell whether something changed. This Learn site keeps a hash of each [[function]]'s lines, so it can tell when the code changed after its page was written.",
+    "see": [
+      "function"
+    ]
+  },
+  "hook": {
+    "term": "hook",
+    "short": "A named moment in WordPress where your own code can join in.",
+    "long": "WordPress runs its own [[code]] in a fixed order, and at many points along the way it stops to ask, \"does anyone want to do something here?\". Each of those points is a hook, with a name like `init` or `save_post`. A [[theme]] or [[plugin]] attaches its [[function|functions]] to hooks, which is how it changes WordPress without editing WordPress itself. There are two kinds: [[action|actions]] and [[filter|filters]].",
+    "see": [
+      "action",
+      "filter"
+    ]
+  },
+  "html": {
+    "term": "HTML",
+    "short": "The language that gives a web page its content and structure: its headings, paragraphs, links and images.",
+    "long": "HTML stands for HyperText Markup Language. It wraps content in tags, like `<p>` for a paragraph or `<a>` for a link, so the [[browser]] knows what each part is. [[css|CSS]] then sets how it looks, and [[javascript|JavaScript]] makes it react. [[wordpress|WordPress]]'s [[php|PHP]] code writes the HTML for each page when someone asks for it.",
+    "see": [
+      "css",
+      "javascript",
+      "web-page"
+    ]
+  },
+  "javascript": {
+    "term": "JavaScript",
+    "short": "The programming language that runs inside the browser and makes web pages react to what you do.",
+    "long": "JavaScript can change a page after it loads: open a menu, check a form, or fetch new information from the [[server]] without loading a new page. This [[theme]]'s JavaScript lives in `careers-industry/assets/js/`. It isn't related to Java, despite the name.",
+    "see": [
+      "programming-language",
+      "browser"
+    ]
+  },
+  "json": {
+    "term": "JSON",
+    "short": "A plain-text way to write down information, like lists and labeled values, that programs can read easily.",
+    "long": "JSON stands for JavaScript Object Notation. It uses `{ }` for a group of named values, `[ ]` for a list, and quotation marks around text, like `{ \"title\": \"Resume clinic\" }`. Many programs use it to store settings or send information. The [[theme]]'s settings are in `careers-industry/theme.json`, and its [[rest-api|REST API]] answers in JSON.",
+    "see": [
+      "yaml"
+    ]
+  },
+  "loop": {
+    "term": "loop",
+    "short": "Code that repeats the same steps, usually once for each item in a list.",
+    "long": "A loop saves you writing the same steps again and again. The most common one goes through an [[array]] and runs its steps once for each item. In [[php|PHP]] that is often `foreach ( $items as $item ) { ... }`. A loop can also repeat while a [[condition]] stays true.",
+    "see": [
+      "array",
+      "condition"
+    ]
+  },
+  "mdx": {
+    "term": "MDX",
+    "short": "A way of writing web pages as plain text that can also hold components.",
+    "long": "MDX is Markdown, a plain-text format where `#` makes a heading and `**bold**` makes bold text, with room for [[component|components]] like `<Code>` in between. Every page of this Learn site is an `.mdx` [[file]] in `docs/site/src/content/docs/`.",
+    "see": [
+      "component",
+      "frontmatter"
+    ]
+  },
+  "nonce": {
+    "term": "nonce",
+    "short": "A secret code a website puts on a page, so it can tell that a later request really came from that page.",
+    "long": "Without a nonce, another website could trick your [[browser]] into sending a [[request]] to this site while you are signed in, and the site would think you meant it. A nonce stops that: the site makes a code that only it can make, puts it on the page, and accepts the request only if it comes back with that code. The name means \"number used once\", but a [[wordpress|WordPress]] nonce can be used again until it runs out, after 12 to 24 hours, and it only works for the person it was made for. In this repository, the theme makes one with `wp_create_nonce( 'wp_rest' )` for anyone signed in, and its [[javascript|JavaScript]] sends it in an `X-WP-Nonce` header with each call to the [[rest-api|REST API]].",
+    "see": [
+      "rest-api",
+      "request"
+    ]
+  },
+  "npm": {
+    "term": "npm",
+    "short": "A program that downloads the JavaScript tools a project needs and runs the project's named tasks.",
+    "long": "npm comes with Node.js, which runs [[javascript|JavaScript]] outside a [[browser]]. A project lists the tools it needs, and its tasks, in a `package.json` [[file]]. `npm install` downloads the tools, and `npm run <name>` runs a task: in `docs/site`, `npm run build` builds this Learn site.",
+    "see": [
+      "command",
+      "build"
+    ]
+  },
+  "number": {
+    "term": "number",
+    "short": "A value code can count and do arithmetic with, like 3, -1 or 2.5.",
+    "long": "Numbers in [[code]] are written without quotation marks: `42` is a number, but `'42'` is a [[string]]. Whole numbers are called integers. A [[timestamp]] is a number too, a count of seconds.",
+    "see": [
+      "string"
+    ]
+  },
+  "option": {
+    "term": "option",
+    "short": "One site-wide setting that WordPress saves by name in its database.",
+    "long": "Options are [[wordpress|WordPress]]'s settings, like the site's title or its [[time-zone|time zone]]. Code reads one with `get_option( 'name' )` and saves one with `update_option`. When this theme sets up the site's pages, it sets the `timezone_string` option to `America/Chicago` if no time zone is set yet.",
+    "see": [
+      "database"
+    ]
+  },
+  "php": {
+    "term": "PHP",
+    "short": "The programming language WordPress is written in, which runs on the server to build each page.",
+    "long": "PHP runs on the [[server]], not in the [[browser]]. When someone asks for a page, WordPress's PHP code gathers what it needs from the [[database]] and writes out the [[html|HTML]]. The [[theme]] and the [[plugin]] in this repository are mostly PHP, in `.php` [[file|files]].",
+    "see": [
+      "programming-language",
+      "wordpress"
+    ]
+  },
+  "plugin": {
+    "term": "plugin",
+    "short": "An add-on that gives a WordPress site new features.",
+    "long": "A plugin is a [[folder]] of [[code]] that WordPress loads alongside its own. It adds features through [[hook|hooks]], so you can turn it on or off without changing WordPress itself. This repository's plugin, `careers-industry-core/`, holds the site's features and information, like events and accounts, while the [[theme]] handles how the site looks.",
+    "see": [
+      "theme",
+      "hook"
+    ]
+  },
+  "post": {
+    "term": "post",
+    "short": "One item of content stored in WordPress, like a page, a blog post or an event.",
+    "long": "WordPress stores almost all content as posts, in one [[table]] of its [[database]]. A blog post is a post, but so is a page, and so is anything a [[post-type|post type]] adds. Each post has a title, content, a status like Published or Draft, and its own [[post-meta|post meta]].",
+    "see": [
+      "post-type",
+      "post-meta"
+    ]
+  },
+  "post-meta": {
+    "term": "post meta",
+    "short": "Extra named facts saved with one WordPress post, beyond its title and content.",
+    "long": "Post meta holds whatever else a [[post]] needs, one named value at a time. Code reads it with `get_post_meta` and saves it with `update_post_meta`. This plugin keeps each event's details as post meta with names that start `cic_ev_`, like `cic_ev_start` for its start time and `cic_ev_old_slugs` for the addresses it used to have.",
+    "see": [
+      "post",
+      "database"
+    ]
+  },
+  "post-type": {
+    "term": "post type",
+    "short": "A kind of WordPress content, like pages, blog posts, or a kind a plugin adds.",
+    "long": "Every [[post]] has a post type, which says what it is and how WordPress treats it. WordPress comes with `post` and `page`, and a [[plugin]] can add more with `register_post_type`. This plugin adds `ci_event` for events, in `careers-industry-core/inc/events/store.php`.",
+    "see": [
+      "post"
+    ]
+  },
+  "programming-language": {
+    "term": "programming language",
+    "short": "A language with strict rules for writing instructions a computer can follow.",
+    "long": "A programming language has its own words and punctuation, and a computer follows what you write exactly, so small slips matter. Each language suits some jobs better than others. This repository uses [[php|PHP]] on the [[server]] and [[javascript|JavaScript]] in the [[browser]], plus a little Python and [[shell]] for its tools.",
+    "see": [
+      "code",
+      "php",
+      "javascript"
+    ]
+  },
+  "pull-request": {
+    "term": "pull request",
+    "short": "A request, on GitHub, to bring the changes on one branch into another, so people can review them first.",
+    "long": "When your [[branch]] is ready, you open a pull request. It shows every changed line, lets others comment, and runs the [[ci|CI]] checks. Once it is approved and the checks pass, it is merged: its [[commit|commits]] become part of the other branch, usually `main`.",
+    "see": [
+      "branch",
+      "ci"
+    ]
+  },
+  "query-variable": {
+    "term": "query variable",
+    "short": "A named value WordPress reads from a request's address to decide what to show.",
+    "long": "When a [[request]] arrives, WordPress works out a set of query variables from its [[url|URL]], like which [[post]] or page to show. A [[rewrite-rule|rewrite rule]] can set them from a friendly address, and a [[plugin]] can add its own with the `query_vars` [[filter]]. This plugin adds `ci_calendar`, which its rewrite rule sets to `1` for the address `site-calendar.ics`.",
+    "see": [
+      "rewrite-rule",
+      "url"
+    ]
+  },
+  "redirect": {
+    "term": "redirect",
+    "short": "A response that tells the browser the page has moved, and sends it to the new address instead.",
+    "long": "A redirect is a [[response]] with no page in it, only a new [[url|URL]] and a code number. The [[browser]] goes to the new address by itself. Code 301 means \"moved for good\". In this repository, when an event's address changes, a visit to an old address gets a 301 redirect to the new one, so saved links keep working.",
+    "see": [
+      "response",
+      "url"
+    ]
+  },
+  "regular-expression": {
+    "term": "regular expression",
+    "short": "A pattern that describes text to look for, like \"any run of characters that aren't letters or digits\".",
+    "long": "A regular expression, or regex, is written in a compact code of its own. For example, `[^a-z0-9]+` means \"one or more characters that aren't a lowercase letter or a digit\". [[php|PHP]]'s `preg_replace` [[function]] finds every match of a pattern in a [[string]] and replaces it.",
+    "see": [
+      "string"
+    ]
+  },
+  "repository": {
+    "term": "repository",
+    "short": "A project's folder of files together with the full history of every change made to them.",
+    "long": "A repository, or repo, is what [[git|Git]] tracks: the project's [[file|files]] and [[folder|folders]] plus every [[commit]]. This repository holds the Careers & Industry [[theme]], its [[plugin]], their tests and tools, and this Learn site.",
+    "see": [
+      "git",
+      "commit"
+    ]
+  },
+  "request": {
+    "term": "request",
+    "short": "A message a browser sends to a server asking for something, like a page or a file.",
+    "long": "Every time you open a [[url|URL]], click a link or send a form, your [[browser]] sends a request to a [[server]]. It says which address it wants, what kind of request it is (`GET` to fetch, `POST` to send information), and extra lines called headers. The server answers with a [[response]].",
+    "see": [
+      "response",
+      "server"
+    ]
+  },
+  "response": {
+    "term": "response",
+    "short": "What a server sends back after a request: usually a page or some information, with a status code.",
+    "long": "A response starts with a status code, like 200 for \"here you go\", 404 for \"not found\" or 301 for a [[redirect]], then headers, then the content, such as a page's [[html|HTML]] or some [[json|JSON]]. The [[browser]] reads it and shows the result.",
+    "see": [
+      "request",
+      "redirect"
+    ]
+  },
+  "rest-api": {
+    "term": "REST API",
+    "short": "A set of web addresses a program can call to read or change a site's information, getting plain data back instead of a page.",
+    "long": "An API is a way for one program to ask another for things. A REST API does it over the web: each address does one job, and the answer comes back as [[json|JSON]]. [[wordpress|WordPress]] has one built in, and a [[plugin]] can add addresses with `register_rest_route`. This site's [[javascript|JavaScript]] calls the addresses under `/wp-json/ci/v1/`, which the theme and plugin add.",
+    "see": [
+      "json",
+      "request",
+      "nonce"
+    ]
+  },
+  "return-value": {
+    "term": "return value",
+    "short": "What a function hands back when it finishes, so the code that ran it can use the result.",
+    "long": "A [[function]] hands a value back with `return`, and stops there. The code that ran the function gets that value and can keep it in a [[variable]] or pass it on. `cic_event_slug` returns a [[string]], like `resume-clinic-2027-02-09`.",
+    "see": [
+      "function",
+      "argument"
+    ]
+  },
+  "rewrite-rule": {
+    "term": "rewrite rule",
+    "short": "A rule that tells WordPress what a friendly web address really means.",
+    "long": "Visitors see addresses like `/site-calendar.ics`, but WordPress needs to know what to show. A rewrite rule matches the address with a [[regular-expression|regular expression]] and turns it into [[query-variable|query variables]]. This plugin adds rules with `add_rewrite_rule`, like the one that turns `site-calendar.ics` into `ci_calendar=1`.",
+    "see": [
+      "query-variable",
+      "url"
+    ]
+  },
+  "server": {
+    "term": "server",
+    "short": "A computer that stays on and connected, waiting to send websites and information to anyone who asks.",
+    "long": "A server receives each [[request]], works out the answer, and sends a [[response]]. For a [[wordpress|WordPress]] site, the server runs [[php|PHP]], which reads the [[database]] and builds the page. The word also means the program doing that job, as well as the computer.",
+    "see": [
+      "request",
+      "response",
+      "browser"
+    ]
+  },
+  "shell": {
+    "term": "shell",
+    "short": "A program where you type commands as text and the computer runs them, also called the terminal or command line.",
+    "long": "Instead of clicking, you type a [[command]] and press Enter, and the shell runs it and prints the result. On a Mac you open it with the Terminal app; on Windows, with Terminal or PowerShell. A shell script is a [[file]] of commands run one after another, like `tools/build-assets.sh` in this repository.",
+    "see": [
+      "command"
+    ]
+  },
+  "slug": {
+    "term": "slug",
+    "short": "The last part of a web address, made from a title in lowercase letters, numbers and hyphens.",
+    "long": "In `example.com/events/resume-clinic-2027-02-09/`, the slug is `resume-clinic-2027-02-09`. [[wordpress|WordPress]] gives each [[post]] a slug, usually made from its title. This plugin makes each event's slug from its title and start date with `cic_event_slug`.",
+    "see": [
+      "url",
+      "post"
+    ]
+  },
+  "string": {
+    "term": "string",
+    "short": "A piece of text in code, written between quotation marks.",
+    "long": "A string is any text a program works with: a name, a sentence, a web address. You write it inside quotation marks, like `'Resume clinic'`, so the computer knows it is text and not [[code]]. Even `'42'` is a string, not a [[number]], because of the quotation marks.",
+    "see": [
+      "number",
+      "variable"
+    ]
+  },
+  "table": {
+    "term": "table",
+    "short": "One part of a database that stores one kind of thing in rows and columns, like a spreadsheet.",
+    "long": "Each row of a table is one item, and each column is one fact about it. [[wordpress|WordPress]]'s [[database]] has a table for [[post|posts]], one for [[post-meta|post meta]], one for users and more. This plugin adds tables of its own, made with `CREATE TABLE` in `careers-industry-core/inc/reviews/schema.php`.",
+    "see": [
+      "database"
+    ]
+  },
+  "template": {
+    "term": "template",
+    "short": "A layout file that decides which parts make up a kind of page, like a single post or the home page.",
+    "long": "A [[theme]]'s templates are the outlines WordPress fills in. This theme's are made of [[block|blocks]], in `.html` [[file|files]] under `careers-industry/templates/`: `front-page.html` for the home page, `single.html` for one [[post]], `404.html` for a page that isn't found, and so on. WordPress picks the template that best fits the page being asked for.",
+    "see": [
+      "theme",
+      "block"
+    ]
+  },
+  "test": {
+    "term": "test",
+    "short": "A check that some code does what it should, by trying it and comparing the result with what you expect.",
+    "long": "A test gives code a known input and checks the output. If the result is wrong, the test fails and says what it got instead. You can test by hand, by clicking through the site, or write an [[automated-test|automated test]] that a computer runs for you. This repository's tests are in `dev/checks.php` and `tests/e2e/`.",
+    "see": [
+      "automated-test"
+    ]
+  },
+  "theme": {
+    "term": "theme",
+    "short": "The part of a WordPress site that sets how it looks: its layout, colors, fonts and page designs.",
+    "long": "A theme is a [[folder]] of [[template|templates]], [[css|CSS]], [[javascript|JavaScript]] and [[php|PHP]] that WordPress uses to draw every page. A site uses one theme at a time. This repository's theme is `careers-industry/`. The site's features live in the [[plugin]] instead, so changing how the site looks never touches them.",
+    "see": [
+      "plugin",
+      "template"
+    ]
+  },
+  "time-zone": {
+    "term": "time zone",
+    "short": "A region of the world that keeps the same clock time, like US Central Time.",
+    "long": "The same moment reads as different clock times in different places: 3 p.m. in Chicago is 4 p.m. in New York. So code that shows a date or time has to say which time zone to read it in. This site reads times in `America/Chicago`, the name the computer uses for US Central Time, which also handles daylight saving time for you.",
+    "see": [
+      "timestamp"
+    ]
+  },
+  "timestamp": {
+    "term": "timestamp",
+    "short": "A moment in time stored as a number: the count of seconds since the start of January 1, 1970, UTC.",
+    "long": "A timestamp names one exact moment, the same everywhere in the world, so it is easy to store and compare: a bigger [[number]] is later. To show it as a date and clock time, code reads it in a [[time-zone|time zone]]. This plugin stores each event's start as a timestamp, in the [[post-meta|post meta]] `cic_ev_start`.",
+    "see": [
+      "time-zone",
+      "number"
+    ]
+  },
+  "url": {
+    "term": "URL",
+    "short": "A web address, like https://example.com/events/, that says where to find a page or file.",
+    "long": "URL stands for Uniform Resource Locator. It has parts: `https://` says how to connect, `example.com` names the [[server]], and `/events/` is the path to the page. Some addresses end with `?` and named values, like `?page=2`, which the server can read. Everything after a `#` points to one spot on the page.",
+    "see": [
+      "request",
+      "slug"
+    ]
+  },
+  "variable": {
+    "term": "variable",
+    "short": "A name that holds a value, so code can keep it and use it later.",
+    "long": "A variable is like a labeled box. You put a value in it, like a [[string]] or a [[number]], and use the name wherever you need the value. In [[php|PHP]], variable names start with `$`, like `$title`. In [[javascript|JavaScript]] you make one with `const` or `let`.",
+    "see": [
+      "string",
+      "number"
+    ]
+  },
+  "web-page": {
+    "term": "web page",
+    "short": "One page on the web, with its own address, that a browser shows you.",
+    "long": "A web page is made of [[html|HTML]] for its content, [[css|CSS]] for how it looks and often [[javascript|JavaScript]] to make it react. Each page has its own [[url|URL]]. On a [[wordpress|WordPress]] site, most pages are built fresh by the [[server]] each time someone asks for one.",
+    "see": [
+      "website",
+      "html"
+    ]
+  },
+  "website": {
+    "term": "website",
+    "short": "A group of web pages under one address, like illinois.edu, run by one person or organization.",
+    "long": "A website is many [[web-page|web pages]] that share a name, a look and a home address. Its [[file|files]] and [[code]] live on a [[server]], and a [[browser]] fetches each page when you ask for it. The Careers & Industry site is a [[wordpress|WordPress]] website.",
+    "see": [
+      "web-page",
+      "server"
+    ]
+  },
+  "wordpress": {
+    "term": "WordPress",
+    "short": "Free software for building and running websites, which lets people edit pages without writing code.",
+    "long": "WordPress is written in [[php|PHP]] and keeps its content in a [[database]]. People edit the site in its dashboard, while a [[theme]] sets how the site looks and [[plugin|plugins]] add features. A large share of the world's websites use it. The Careers & Industry site is a WordPress site, with this repository's theme and plugin.",
+    "see": [
+      "theme",
+      "plugin",
+      "hook"
+    ]
+  },
+  "yaml": {
+    "term": "YAML",
+    "short": "A plain-text way to write settings, using indented lines of name: value.",
+    "long": "YAML does the same job as [[json|JSON]] but is easier to read: each line is a name, a colon and a value, and indenting a line puts it inside the one above. Files end in `.yml` or `.yaml`. The [[ci|CI]] checks in `.github/workflows/` and every page's [[frontmatter]] are written in YAML.",
+    "see": [
+      "json",
+      "frontmatter"
+    ]
+  }
+}
