@@ -1,0 +1,27 @@
+{
+  "name": "careers-industry-learn",
+  "private": true,
+  "type": "module",
+  "description": "The Learn site: teaches beginners to code using this repository.",
+  "scripts": {
+    "copy-brand": "node scripts/copy-brand.mjs",
+    "index": "node -e \"\"",
+    "coverage": "node -e \"\"",
+    "prebuild": "npm run copy-brand && npm run index",
+    "dev": "npm run copy-brand && astro dev",
+    "build": "astro build",
+    "preview": "astro preview --port 4321 --ignore-lock",
+    "test": "vitest run --passWithNoTests",
+    "e2e": "playwright test",
+    "check": "npm run index && npm run coverage && npm run build && npm run test && npm run e2e"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "0.43.2",
+    "astro": "7.4.14",
+    "starlight-links-validator": "0.27.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "vitest": "5.1.2"
+  }
+}
