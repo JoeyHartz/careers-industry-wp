@@ -8,5 +8,555 @@
   "summary": "One check in `dev/checks.php` expects `window-x-1clinic-2027-02-09` for the title `<script>window.__x=1</script>Clinic`, but on a real site this function gives `window-x1clinic-2027-02-09`.",
   "detail": "The checks run without WordPress, against the simpler `sanitize_title` stand-in in `dev/wp_shim.php`, which turns `=` into a hyphen where WordPress removes it. The function is fine; only that check's expected value differs from what a real site makes.",
   "found": "pilot (Events)"
+ },
+ {
+  "id": "event-route-moved-ternary-no-effect",
+  "unit": "careers-industry-core/inc/events/routes.php#cic_event_route_vars",
+  "hash": "3eafe21919",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "Both branches of `$moved ? [ 'id' => $hit['id'], 'redirect' => $hit['redirect'] ] : $hit` give the same value, so `$moved` has no effect on the answer.",
+  "detail": "`$resolve` is `cic_event_resolve`, which returns only `id` and `redirect`, so the rebuilt array equals `$hit`. `$moved` is set to true only on the `ci_rev` branch (an Event's slug asked for under the Portfolio Reviews page), and is read nowhere else. Such a request gets `redirect` false when the slug is the Event's current one. The visitor is still sent on, because the `template_redirect` code compares paths in `cic_event_needs_redirect`. That function's docblock says `$moved` means \"an old one or under the wrong base\", but its only caller passes `$GLOBALS['cic_event_route']['redirect']`, which is true only for an old slug. When the first lookup finds an Event, the `ci_rev` branch also calls `$resolve` for the same slug a second time (lines 214 and 236), so the same slug queries run twice for one request. Either the ternary was meant to force `redirect` to true when moved, or it can go.\n\nEvidence: careers-industry-core/inc/events/routes.php:212-218, 236, 247-250; routes.php:78-91 (cic_event_resolve returns only id, redirect); routes.php:282, 363.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "events-v2-clear-ignores-failed-deletes",
+  "unit": "careers-industry-core/inc/events/store.php#cic_events_v2_clear",
+  "hash": "3e905e57ff",
+  "kind": "question",
+  "status": "open",
+  "summary": "The one-time clear sets `cic_events_v` to 2 whatever its deletes returned, so a failed delete is never tried again, unlike `cic_events_v3_reslug`, which counts failures and runs again on the next load.",
+  "detail": "The results of every `$wpdb->query` in `$gone`, and of the transient delete, are ignored, and `update_option( 'cic_events_v', 2, true )` runs at the end without a check. If one fails (a lock timeout, a missing table), what the Webtools calendar left behind stays for good, because the guard at the top then returns early. `cic_events_v3_reslug` does the opposite: it leaves the version alone when an update failed. Is leaving the leftovers acceptable here, or should the clear count failures the same way?\n\nEvidence: careers-industry-core/inc/events/store.php:427-429, 435-440, 442-457, 461; compare store.php:503-511.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-after-save-busy-set-keeps-new-time",
+  "unit": "careers-industry-core/inc/events/lifecycle.php#cic_event_after_save",
+  "hash": "21e2b32b1b",
+  "kind": "bug",
+  "status": "open",
+  "summary": "On the quiet `set` path a busy Review Event returns `cic_rev_busy` with no `time` or `place` data, so nothing is put back and the second `cic_event_rev_follow` call may apply the new times, yet the function returns -2 and staff read \"The time was not changed\".",
+  "detail": "In the `set` case, `cic_event_rev_follow` returns whatever `cic_rev_with_event` returns. When the lock is busy, that is a `cic_rev_busy` WP_Error whose data is only `{ status: 503 }`. In `cic_event_after_save`, `$time` and `$place` are then both false, so neither `cic_event_put_time_back` nor the place restore runs, and the Event keeps its new start, end, all day and place. The second `cic_event_rev_follow( $id, $old )` runs the `set` path again and its result is ignored. If the lock is free by then, the row takes the new times too. Either way the function returns -2, and staff read `CIC_EVENT_REV_BUSY` (\"The time was not changed…\") while the Event's time did change. The page entry describes the behaviour as it is.\n\nEvidence: careers-industry-core/inc/events/lifecycle.php:127-141; careers-industry-core/inc/events/booking.php:152-178; careers-industry-core/inc/reviews/change.php:50-52.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-cancel-review-cancelled-before-signups-close",
+  "unit": "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel",
+  "hash": "d56e2e8851",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The Review Event is cancelled and its people emailed (`cic_rev_change( 'event_cancelled' )`) before the sign-ups' UPDATE runs, so if that UPDATE fails the function says the Event was not cancelled while its Review Event stays cancelled and its people stay told.",
+  "detail": "At line 275 the Review Event is cancelled through a Session Change, which sends the reviews code's emails. At line 284 the UPDATE that closes the sign-ups can return false. The function then returns the WP_Error \"The sign-ups could not be closed, so the Event was not cancelled\" without setting `cic_ev_cancelled` or `cic_ev_cancel_mailed`. The Event is left Published, with a Cancelled Review Event whose people were told it was cancelled, and `cic_ev_cancel_mailed` records none of it, so Restore's check does not see them.\n\nEvidence: careers-industry-core/inc/events/lifecycle.php:272-290.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-rev-ensure-deletes-settings-on-failed-insert",
+  "unit": "careers-industry-core/inc/events/booking.php#cic_event_rev_ensure",
+  "hash": "b48fe39c20",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "`_cic_ev_rev_settings` is deleted after the insert even when the insert failed for a reason other than a duplicate key, so the comment's \"applied, or another save made the row first\" misses a case: a duplicate's carried booking settings can be lost.",
+  "detail": "`suppress_errors( true )` hides database errors so that a second insert of the same primary key fails quietly. Any other insert failure (a database error, for example) is just as quiet. Line 96 deletes the meta whatever `$ok` is, so the next save makes the row with `cic_rev_settings_defaults()` and not the original's settings. Deleting it only when `$ok` is true, or when `cic_event_rev()` finds the row, would match the comment.\n\nEvidence: careers-industry-core/inc/events/booking.php:77-101.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-rev-follow-set-update-unchecked",
+  "unit": "careers-industry-core/inc/events/booking.php#cic_event_rev_follow",
+  "hash": "ceeaa6748e",
+  "kind": "question",
+  "status": "open",
+  "summary": "On the `set` path the `$wpdb->update` result is never checked, so the function returns true and the save reports success even when the Review Event kept its old times.",
+  "detail": "A later save would probably catch up, because the times would still differ and `cic_event_rev_move_kind` would give `set` again. Is that self-healing enough, or should a failed write come back as a WP_Error with `time` set, so that `cic_event_after_save` puts the time back? The update of the copied words and the `moved` mark (line 199) is unchecked too: if it fails on a `move`, `event_moved` is still asked for a row that was never marked.\n\nEvidence: careers-industry-core/inc/events/booking.php:153-178, 198-206.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-pages-rev-label-not-escaped",
+  "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
+  "hash": "96db02d799",
+  "kind": "security",
+  "status": "open",
+  "summary": "The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `\"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x\" onfocus=\"…`).",
+  "detail": "`T` passes changed wording whose default has no markup through `plain`, which escapes only `<` and `>` (site.js:80, 87), and the server's `ci_text_plain` strips tags and decodes entities but keeps quotes (site-text.php:114-120). `evDetails` in site.js escapes the same label (`esc(... lab.replace(/<[^>]*>/g, ''))`, site.js:809), but `revRows` does not. Only people who can change the site's text can set it, so the risk is small. Wrapping the stripped label in `esc` would match `evDetails`.\n\nEvidence: careers-industry/assets/js/sections/event-pages.js:40; careers-industry/assets/js/site.js:80, 87, 801-804, 809; careers-industry/inc/site-text.php:114-120.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-pages-rev-rows-empty-branch-unused",
+  "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
+  "hash": "96db02d799",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "The empty-list branch (`if (!list.length) return evRows([])`) never runs, because its only caller, the `reviews.dates` section, calls `revRows` only when `revs.length` is non-zero.",
+  "detail": "Evidence: careers-industry/assets/js/sections/event-pages.js:36, 64.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "events-subscribe-webcal-swap-case-sensitive",
+  "unit": "careers-industry/assets/js/sections/events.js#evSubscribe",
+  "hash": "e417dbdfe2",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The scheme check ignores case (`/^https?:\\/\\//i`) but the `webcal://` swap does not (`/^https?:\\/\\//`), so an address starting `HTTPS://` would get a Subscribe link that still points to `HTTPS://`.",
+  "detail": "This does not happen today: the address comes from `cic_event_cal_url()` through `home_url()`, which gives a lowercase scheme. It only matters if the address ever comes from elsewhere. Adding `i` to the swap's pattern would fix it.\n\nEvidence: careers-industry/assets/js/sections/events.js:25-26; careers-industry-core/inc/events/calendar.php:131-133.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "event-default-img-ignores-earlier-filters",
+  "unit": "careers-industry/inc/event-page.php#ci_event_default_img",
+  "hash": "7ca62bf12f",
+  "kind": "question",
+  "status": "open",
+  "summary": "The theme's `cic_event_default_img` filter callback ignores the `$img` it is given and always returns the theme's picture, so a default picture chosen by a filter at an earlier priority is silently overridden: is that intended?",
+  "detail": "The plugin always starts the filter with `''`, so nothing breaks today. Returning `$img` when it is not empty would let other filters choose a picture.\n\nEvidence: careers-industry/inc/event-page.php:97-104; careers-industry-core/inc/events/store.php:112; careers-industry-core/inc/events.php:73.",
+  "found": "pilot (Events)"
+ },
+ {
+  "id": "rev-sync-modes-same-next-room",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes",
+  "hash": "a71fba4076",
+  "kind": "bug",
+  "status": "open",
+  "summary": "When a format change moves several Reviewers who have no room to Zoom, they can all be given the same Reviewer Room number.",
+  "detail": "`cic_rev_next_room` reads the database once for each Reviewer, but nothing is saved until `cic_rev_do_settings` runs the `reviewer_room_changed` Session Changes after the loop. So every Reviewer without a room gets the same 'next free' number. The Session Change does not work the room out again, because it only does that when `set['room']` is missing, and here it is always set.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:205-213, admin.php:266-274; careers-industry-core/inc/reviews/reviewers.php:157-166; careers-industry-core/inc/reviews/change.php:576-577.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-settings-save-always-saved",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings",
+  "hash": "49c6e4d3ab",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The settings save always answers \"Saved.\", even when the Event Zoom Link or a Reviewer's new mode or room was not saved.",
+  "detail": "`cic_rev_zoom_set` returns nothing, and it does not pass on what `cic_rev_change( 'zoom_changed' )` returns. The `reviewer_room_changed` results in the loop are ignored too. If the event is busy, or a change is refused, the link or the mode is not saved, but staff are told it was.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:266-277; careers-industry-core/inc/reviews/notify.php:828-842.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-status-message-says-emailed-when-unchanged",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_status",
+  "hash": "f332c502de",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "The message says \"They’ve been emailed.\" even when the status was already the one asked for and no email went out.",
+  "detail": "When the status does not change, `cic_rev_set_status` returns `true` and queues no email (its locked closure returns `null`). That is not a `WP_Error`, so the success message is still shown, for example after the same button is pressed twice in two tabs.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:335-342; careers-industry-core/inc/reviews/reviewers.php:467-468, reviewers.php:484-486.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-status-no-action-back-to-pending",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_status",
+  "hash": "f332c502de",
+  "kind": "question",
+  "status": "open",
+  "summary": "No staff action sets a Reviewer's sign-up back to pending, though `cic_rev_set_status` accepts `pending`.",
+  "detail": "Only `approve`, `reinstate` and `decline` are taken, and the Reviewers table only offers those buttons.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:327-342, admin.php:720-725; careers-industry-core/inc/reviews/reviewers.php:455.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-admin-actions-any-failure-says-busy",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
+  "hash": "250005e4b5",
+  "kind": "bug",
+  "status": "open",
+  "summary": "When a Shift or a Cancel this Review Event fails for any reason, staff are told the Review Event is busy.",
+  "detail": "`cic_rev_shift` and `cic_rev_cancel_event` return `false` for any `WP_Error` from the Session Change, including `cic_rev_none` and a rule refusal. Both cases show \"This Review Event is busy right now…\".\n\nEvidence: careers-industry-core/inc/reviews/admin.php:467-468, admin.php:476-477; careers-industry-core/inc/reviews/lifecycle.php:100-117.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reviewer-room-check-outside-lock",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer",
+  "hash": "41f01782ce",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The check that a Reviewer Room is not already taken runs outside the event's lock, and the Session Change does not check it again.",
+  "detail": "The room, or `cic_rev_next_room` when none is given, is picked before `cic_rev_change` takes the lock. It is then passed in as `set['room']`, which the Session Change uses as it is. So two saves at the same moment can give two Reviewers one room.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:294-305, admin.php:306-317; careers-industry-core/inc/reviews/change.php:576-577.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-do-reviewer-unused-wpdb",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer",
+  "hash": "41f01782ce",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "It declares `global $wpdb` but never uses it.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/admin.php:282.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-clock-never-called",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_clock",
+  "hash": "dddabb9f5a",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "Nothing in the repository calls `cic_rev_clock`.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/admin.php:85-87 (a repository-wide search finds only its definition).",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-admin-reviewers-reads-twice",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_reviewers",
+  "hash": "8b661bf5d2",
+  "kind": "performance",
+  "status": "open",
+  "summary": "It reads the Reviewers a second time only to see whether there are none.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/admin.php:700, admin.php:741.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-admin-alert-allday-new-time-as-clock",
+  "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert",
+  "hash": "833cfe480e",
+  "kind": "bug",
+  "status": "open",
+  "summary": "For an all-day Review Event marked moved, the alert shows the new time as clock times, not \"All day\".",
+  "detail": "The new time is built with `cic_rev_time` from an array that has only `start_ts` and `end_ts`. Without `allday`, `cic_rev_time` always formats times. The 'was' time beside it uses the full row and says \"All day\".\n\nEvidence: careers-industry-core/inc/reviews/admin.php:646-652; careers-industry-core/inc/reviews/events.php:252-253.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reviewer-sessions-portfolio-link-skips-route-checks",
+  "unit": "careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions",
+  "hash": "84195e45d0",
+  "kind": "bug",
+  "status": "open",
+  "summary": "A Reviewer with an account is shown a portfolio link without the checks the file route makes (sign-up `approved`, `cic_rev_account_ok`), so the link can be refused.",
+  "detail": "Here the link only needs the session to share its PDF (`cic_rev_portfolio_open`) and the account's terms to be agreed. The `cic_file_can_view` filter uses `cic_rev_can_view_portfolio`, which also needs `r.status = 'approved'` and `cic_rev_account_ok( $viewer )`.\n\nEvidence: careers-industry-core/inc/reviews/sessions.php:580-583, sessions.php:430-438, sessions.php:447-454.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reviewer-sessions-phpcs-ignore-misplaced",
+  "unit": "careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions",
+  "hash": "84195e45d0",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The `phpcs:ignore` for the direct database query is four lines above the query, on the `if` that comes before it.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/sessions.php:568-572.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-session-update-outside-lock",
+  "unit": "careers-industry-core/inc/reviews/sessions.php#cic_rev_session_update",
+  "hash": "c8f7444e7b",
+  "kind": "question",
+  "status": "open",
+  "summary": "Changing what a student shares writes to the sessions table outside the event's lock, and returns `true` whatever the update did.",
+  "detail": "The docblock of `cic_rev_with_event` calls it \"the one lock every change to a Review Event, its Reviewers' times or its sessions takes\". This update touches no time or status, so going without the lock may be on purpose. `$wpdb->update`'s result is not checked either.\n\nEvidence: careers-industry-core/inc/reviews/sessions.php:249-260; careers-industry-core/inc/reviews/change.php:36-37.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-slug-non-latin-percent-codes",
+  "unit": "careers-industry-core/inc/reviews/events.php#cic_rev_slug",
+  "hash": "5fd3c8b873",
+  "kind": "question",
+  "status": "open",
+  "summary": "Unconfirmed: a title with non-Latin letters keeps `sanitize_title`'s percent codes (like `%e4%b8%ad`), and the rewrite rule only matches `[a-z0-9-]+`, so that Review Event's address might never be reached.",
+  "detail": "The 119-byte cut can also split a percent code in half. This has not been tried on a running site.\n\nEvidence: careers-industry-core/inc/reviews/events.php:33, events.php:128.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-event-docblock-says-zoom-decoded",
+  "unit": "careers-industry-core/inc/reviews/events.php#cic_rev_event",
+  "hash": "bb32afcfbc",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The docblock says the Event Zoom Link is decoded, but only `settings` is decoded; `zoom` comes back as it is stored.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/events.php:55, events.php:64.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-front-comment-lists-callers-that-do-not-call",
+  "unit": "careers-industry-core/inc/reviews/events.php#cic_rev_front",
+  "hash": "7c0d2ac198",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment says the result is asked for by \"the page data, the section scripts and the no-cache check\", but only the page data (`ci_front_data`) calls it.",
+  "detail": "The no-cache check in this file uses `cic_rev_requested` and `is_singular( 'ci_event' )`. No section script calls this PHP function, and `ci_front_data` is called once per request (careers-industry/inc/setup.php:135).\n\nEvidence: careers-industry-core/inc/reviews/events.php:294, events.php:193; careers-industry/inc/setup.php:135, setup.php:260.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-requested-not-cached",
+  "unit": "careers-industry-core/inc/reviews/events.php#cic_rev_requested",
+  "hash": "6f7e8f92d0",
+  "kind": "performance",
+  "status": "open",
+  "summary": "It is not cached, so a Review Event page runs the same query up to five times in one request.",
+  "detail": "Each call reads the row again through `cic_rev_page_row` and `cic_rev_event`. It is called by three `template_redirect` closures, the `document_title_parts` filter and `cic_rev_front`.\n\nEvidence: careers-industry-core/inc/reviews/events.php:159-160, events.php:176, events.php:193, events.php:206, events.php:230, events.php:291.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-requested-live-check-always-true",
+  "unit": "careers-industry-core/inc/reviews/events.php#cic_rev_requested",
+  "hash": "6f7e8f92d0",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "The `cic_event_rev_live( $row )` check can never be false here.",
+  "detail": "`cic_rev_page_row` only returns rows that are not an Event's (`cic_event_rev_event_id(...) === 0`), and `cic_event_rev_live` returns `true` for every such row.\n\nEvidence: careers-industry-core/inc/reviews/events.php:160, events.php:170; careers-industry-core/inc/events/booking.php:340-344.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reviewer-added-action-has-no-listener",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup",
+  "hash": "af89e093a7",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`cic_rev_signup` fires the `cic_rev_reviewer_added` action, but nothing in the repository listens to it. So a sign-up made with an account gets no email, and staff get no email about any new sign-up.",
+  "detail": "The only email at sign-up is `rev_reviewer_received`, and the sign-up route queues it only when `! $uid` (no account). A person with an account who signs up and is left `pending` (because the Review Event's `approve_all` is on, or the account doesn't pass `cic_rev_account_ok`) hears nothing until staff decide. `git grep cic_rev_reviewer_added` finds only the `do_action`.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:226, careers-industry-core/inc/reviews/reviewers.php:929-935.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-received-email-has-no-manage-link",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup",
+  "hash": "af89e093a7",
+  "kind": "question",
+  "status": "open",
+  "summary": "The `rev_reviewer_received` email has no manage link, even though a pending no-account sign-up's private link already works.",
+  "detail": "`cic_rev_signup` gives a no-account sign-up its token at once, and `cic_rev_token_live` accepts `pending` as well as `approved`, so the Reviewer could already choose times (`PATCH /ci/v1/reviews/reviewer/<rid>`). The received email's body and vars carry only `event_url`, so the first link they get is in `rev_reviewer_approved`. Is waiting for approval meant?\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:211, careers-industry-core/inc/reviews/reviewers.php:122-124, careers-industry-core/inc/reviews/notify.php:12-35, careers-industry-core/inc/reviews/reviewers.php:929-935.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-approved-email-link-lifetime-wrong",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_token_live",
+  "hash": "6d61c9fe9c",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "The `rev_reviewer_approved` email says the link \"works until the event\", but a no-account Reviewer's link works until 14 days after the Review Event ends.",
+  "detail": "`cic_rev_token_live` allows `$now <= $ends + CIC_REV_PORTFOLIO_DAYS * DAY_IN_SECONDS` (14 days). `$ends` is the event's end, or its last Slot's end (`cic_rev_token_ends`). For an account holder the manage link is the plain page address, which never stops working.\n\nEvidence: careers-industry-core/inc/reviews/notify.php:44, careers-industry-core/inc/reviews/reviewers.php:122-124, careers-industry-core/inc/reviews/sessions.php:402.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-set-slots-declined-reviewer-can-save",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_slots",
+  "hash": "26ba379747",
+  "kind": "question",
+  "status": "open",
+  "summary": "A declined or withdrawn Reviewer with an account can still save their times: `cic_rev_reviewer_can` lets the owner through whatever the sign-up's status, and `cic_rev_set_slots` doesn't check it either.",
+  "detail": "Only the token path checks the status (`cic_rev_token_live`). Students can't book such a Reviewer, because the lists use `cic_rev_approved`. But the save still fires `cic_rev_slots_added`, which can email the waitlist when other approved Reviewers have open times.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:428, careers-industry-core/inc/reviews/reviewers.php:524-569, careers-industry-core/inc/reviews/rest.php:115-128.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-copy-slots-declined-reviewer-can-copy",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_copy_slots",
+  "hash": "5281b40cd1",
+  "kind": "question",
+  "status": "open",
+  "summary": "A declined or withdrawn Reviewer with an account can copy their sign-up to the Series' other dates. At any date where `approve_all` is off, the copy is approved at once.",
+  "detail": "Neither `cic_rev_reviewer_can` nor `cic_rev_copy_slots` checks the original sign-up's status. `cic_rev_signup` approves an account that passes `cic_rev_account_ok` whenever that date's `approve_all` is empty. The same person could also sign up at each date through the form and be approved the same way, so this may be acceptable: staff's decline applies to one Review Event only.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:740-781, careers-industry-core/inc/reviews/reviewers.php:192, careers-industry-core/inc/reviews/reviewers.php:428.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reviewer-can-claims-on-permission-check",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer_can",
+  "hash": "769a7515a5",
+  "kind": "question",
+  "status": "open",
+  "summary": "`cic_rev_reviewer_can` is a permission check, and it runs even for GET requests, but it can write to the database: through `cic_rev_claim` it links an unclaimed sign-up to the signed-in account and blanks its token.",
+  "detail": "It is the `permission_callback`, through `cic_rev_rest_can` and `cic_rev_rest_session_can`, of `GET /ci/v1/reviews/reviewer/(?P<rid>\\d+)` and the other sign-up and session routes. It is surprising for a permission check to change who owns a row and switch off the private link. `cic_rev_mine` and `cic_rev_reviewing` also claim when they only read.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:428, careers-industry-core/inc/reviews/reviewers.php:348-370, careers-industry-core/inc/reviews/rest.php:109.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-mine-shows-unverified-email-signups",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine",
+  "hash": "c3d1508703",
+  "kind": "security",
+  "status": "open",
+  "summary": "`cic_rev_mine` finds sign-ups by the account's email even when that email isn't verified, and returns the sign-up's card, email and status. This tells an unverified account whether that address signed up as a Reviewer.",
+  "detail": "`cic_rev_signups_of` matches `user_id` OR `email`. `cic_rev_claim` refuses an unverified email (its comment says \"An unverified email gains nothing\"), but `cic_rev_mine` still returns `cic_rev_manage_view( $r, false )`: name, title, org, bio, areas, mode, room, email, status and public. It runs for any signed-in visitor of `GET /ci/v1/reviews/<slug>` (through `cic_rev_viewer_data`). `cic_email_verified` is false only for an external account (`cic_ext`) whose address hasn't been confirmed. Such an account, opened with someone else's address, learns whether that address signed up and with what profile. S17's single answer for every duplicate exists to stop exactly this.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:331-342, careers-industry-core/inc/reviews/reviewers.php:345-352, careers-industry-core/inc/reviews/reviewers.php:377-386, careers-industry-core/inc/reviews/reviewers.php:153, careers-industry-core/inc/accounts/manage.php:28-37.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reviewing-lists-unverified-email-signups",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing",
+  "hash": "7398ee8e9c",
+  "kind": "security",
+  "status": "open",
+  "summary": "`cic_rev_reviewing` lists every sign-up made with the account's email, verified or not, with its Review Event, status and number of times. Only `sessions` are held back until the sign-up is claimed.",
+  "detail": "This is the same issue as in `cic_rev_mine`. The Portfolio reviews tab (`cic_account_tabs`, `cic_me_data`) asks for it only for an account that passes `cic_rev_account_ok`. So an approved external account whose address is unconfirmed sees the Reviewer sign-ups made with that address.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:784-820, careers-industry-core/inc/reviews/reviewers.php:101-110, careers-industry-core/inc/accounts/rest.php:77, careers-industry-core/inc/accounts/rest.php:159.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-set-profile-removed-areas-block-save",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
+  "hash": "d5d66fd8b6",
+  "kind": "bug",
+  "status": "open",
+  "summary": "`cic_rev_set_profile` re-checks the whole profile against today's Expertise Areas. A Reviewer whose areas were all removed from the list can't save any change, not even a name fix, until they pick a current area.",
+  "detail": "Fields not sent are filled from the saved row (`array_intersect_key( $in, $now ) + $now`). `cic_rev_reviewer_clean` keeps only areas that are in `cic_rev_areas()`, and having none left gives the error `Choose at least one area.`\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:583-596, careers-industry-core/inc/reviews/reviewers.php:39, careers-industry-core/inc/reviews/reviewers.php:57-59.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-patch-reviewer-times-saved-before-profile-error",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
+  "hash": "d5d66fd8b6",
+  "kind": "bug",
+  "status": "open",
+  "summary": "When one `PATCH /ci/v1/reviews/reviewer/<rid>` carries both `slots` and profile fields, the route saves the times first. A profile error then comes back after the times are already saved, and the answer doesn't say so.",
+  "detail": "The problem is in the route callback in `rest.php`, which is not a function of its own, so the note is attached to the profile save. `cic_rev_set_profile` itself says \"Your details were saved, but…\" when only its mode change fails. The route has no such message for the times.\n\nEvidence: careers-industry-core/inc/reviews/rest.php:123-135, careers-industry-core/inc/reviews/reviewers.php:623-625.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-event-offered-never-called",
+  "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_event_offered",
+  "hash": "dc4e6db35e",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`cic_rev_event_offered` is never called. The only other mention is a `dev/checks.php` check that `cic_rev_viewer_data` does not call it.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/reviewers.php:297-303, dev/checks.php:2587.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-change-docblock-omits-event",
+  "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change",
+  "hash": "437f960122",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "`cic_rev_change`'s docblock says it returns `[ 'sessions' => … ]`, but it also returns `event`: the Review Event's ID, or its new ID after a rekey.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/change.php:67-68, careers-industry-core/inc/reviews/change.php:114-117.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-change-write-transaction-unchecked",
+  "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change_write",
+  "hash": "41e42c0d49",
+  "kind": "question",
+  "status": "open",
+  "summary": "`cic_rev_change_write` doesn't check that `START TRANSACTION` worked, and it counts an update that matched no row (0) as success. Its rekey updates also don't set `updated`.",
+  "detail": "Each update is checked only for `false`. If the tables ever didn't support transactions, `ROLLBACK` would undo nothing. The four rekey updates set only `id` or `event_id`.\n\nEvidence: careers-industry-core/inc/reviews/change.php:691, careers-industry-core/inc/reviews/change.php:710-733.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-change-facts-reads-waitlist-for-every-cause",
+  "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change_facts",
+  "hash": "bb64a0d3a3",
+  "kind": "performance",
+  "status": "open",
+  "summary": "`cic_rev_change_facts` reads the waitlist for every event cause (`event_cancelled`, `event_moved`, `zoom_changed`, `event_place_changed`), but only `event_cancelled` uses `waiting`.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/change.php:173-177, careers-industry-core/inc/reviews/change.php:666-670.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-cancelled-email-to-text-misses-pending-and-waitlist",
+  "unit": "careers-industry-core/inc/reviews/change.php#cic_rev_change_plan",
+  "hash": "c7d9074b91",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "The `rev_event_cancelled` email's \"to\" text says \"Everyone booked, and the approved Reviewers\", but the plan also emails pending Reviewers and the students on the waitlist.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/notify.php:336, careers-industry-core/inc/reviews/change.php:661-670.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-lifecycle-only-file-comparing-status-untrue",
+  "unit": "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_takes_changes",
+  "hash": "68ac95b99f",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "lifecycle.php's top comment says \"Only this file compares a Review Event's status\", but other files compare it too.",
+  "detail": "For example: the `event_moved` plan in change.php (`'moved'`), `cic_rev_other_dates_pick` (`'active'`), admin.php (`'moved'`) and `events/booking.php` (`'moved'`).\n\nEvidence: careers-industry-core/inc/reviews/lifecycle.php:4-5, careers-industry-core/inc/reviews/change.php:457, careers-industry-core/inc/reviews/reviewers.php:649, careers-industry-core/inc/reviews/admin.php:636, careers-industry-core/inc/events/booking.php:180.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-shift-every-error-is-false",
+  "unit": "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_shift",
+  "hash": "7f1ac7a509",
+  "kind": "question",
+  "status": "open",
+  "summary": "`cic_rev_shift` turns every `WP_Error` from the Session Change into `false`, so staff's Shift action reports every failure as \"busy\".",
+  "detail": "This includes a clash or not-moved refusal that appeared after `cic_rev_shift_blocked` was checked outside the lock, and a failed save (`cic_rev_save`). The admin action checks `cic_rev_shift_blocked` first, so a rule refusal here needs a change to land between that check and the lock.\n\nEvidence: careers-industry-core/inc/reviews/lifecycle.php:100-108, careers-industry-core/inc/reviews/admin.php:458-469.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-cancel-event-docblock-says-busy-only",
+  "unit": "careers-industry-core/inc/reviews/lifecycle.php#cic_rev_cancel_event",
+  "hash": "2f6fef5486",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "`cic_rev_cancel_event`'s docblock says it \"Returns false when the event was busy\", but it returns false for any `WP_Error`, including `cic_rev_none` and `cic_rev_save`, and the admin action then reports each of them as busy.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/lifecycle.php:110-116, careers-industry-core/inc/reviews/change.php:67-68, careers-industry-core/inc/reviews/admin.php:476-478.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-rest-live-not-on-four-change-routes",
+  "unit": "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_live",
+  "hash": "f11f54d260",
+  "kind": "question",
+  "status": "open",
+  "summary": "`cic_rev_rest_live`'s comment says a route that books or changes something answers as if the Review Event did not exist when its Event isn't live (B7). Four change routes don't call it: DELETE `reviewer/<rid>`, DELETE `session/<sid>`, DELETE `waitlist` and POST `reviewer/<rid>/terms`.",
+  "detail": "DELETE `reviewer/<rid>` withdraws (through `cic_rev_withdraw` → `reviewer_withdrew`), and DELETE `session/<sid>` cancels (through `cic_rev_cancel`). Neither checks B7 on the way. Letting people cancel or withdraw while an Event is unpublished may be on purpose, but no comment says so. POST `waitlist` is covered inside `cic_rev_wait_join` (`cic_rev_is_bookable`), though it answers 400 `Booking for this event isn’t open.` rather than 404. The two GET routes only read, so the comment doesn't cover them.\n\nEvidence: careers-industry-core/inc/reviews/rest.php:83-91, careers-industry-core/inc/reviews/rest.php:139-155, careers-industry-core/inc/reviews/rest.php:266-277, careers-industry-core/inc/reviews/rest.php:311-328, careers-industry-core/inc/reviews/rest.php:333-353.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-rest-live-comment-omits-password",
+  "unit": "careers-industry-core/inc/reviews/rest.php#cic_rev_rest_live",
+  "hash": "f11f54d260",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "`cic_rev_rest_live`'s comment lists the conditions as Published, not Cancelled and not in the Trash, but `cic_event_rev_live` also refuses an Event that has a password.",
+  "detail": "Evidence: careers-industry-core/inc/reviews/rest.php:84-86, careers-industry-core/inc/events/booking.php:349.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-zoom-set-drops-change-result",
+  "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_zoom_set",
+  "hash": "4f615101af",
+  "kind": "bug",
+  "status": "open",
+  "summary": "`cic_rev_zoom_set` drops what `cic_rev_change` returns, so when the Review Event is busy (or the change fails) the new Event Zoom Link is not saved and nobody is emailed, but `cic_rev_do_settings` still tells staff \"Saved.\"",
+  "detail": "`cic_rev_change` returns a `WP_Error` (`cic_rev_busy` 503, `cic_rev_save` 500 and others) and changes nothing. `cic_rev_zoom_set` returns `void`. `cic_rev_do_settings` calls it after saving the other settings and always returns `[ true, 'Saved.' ]`. (A link that is not `https` is also dropped without a word inside `cic_rev_zoom_set`, but `cic_rev_do_settings` refuses such a link with an error before it gets there, so only the test route reaches that case.)\n\nEvidence: careers-industry-core/inc/reviews/notify.php:828-841; careers-industry-core/inc/reviews/admin.php:225-231,275-277; careers-industry-core/inc/reviews/change.php:39-51.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-survey-short-answer-byte-cut",
+  "unit": "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_value",
+  "hash": "be0a095ca9",
+  "kind": "bug",
+  "status": "open",
+  "summary": "A `short` answer is cut with byte-based `substr( $v, 0, 300 )`, which can split a multibyte character; use `mb_substr` as the long-answer branch does.",
+  "detail": "On the site's utf8mb4 tables, `$wpdb->insert` refuses a value with invalid UTF-8 (its charset check strips the broken bytes, sees the value changed and returns false). `cic_rev_survey_save` does not check its inserts, so that answer would be lost while the person is told their answers were sent. The Expo Survey uses the same function (`cic_expo_survey_save`), so its short answers are cut the same way.\n\nEvidence: careers-industry-core/inc/reviews/survey.php:318-320,390-401; careers-industry-core/inc/expo/survey.php:653.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-survey-tick-skipped-rows-block-limit",
+  "unit": "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick",
+  "hash": "847ab27ca1",
+  "kind": "question",
+  "status": "open",
+  "summary": "The first survey query takes at most 500 rows, lowest ID first, and rows skipped without a claim stay `survey = 0` forever. Example: a booked session at a cancelled event (the event cancel leaves past sessions `booked`). If more than 500 of these pile up, sessions that are due would never be surveyed.",
+  "detail": "Rows at a cancelled or missing event are `continue`d before the claim, so they are read again every hour and keep their place at the front of `ORDER BY id LIMIT 500`. `event_cancelled` only cancels sessions still to come, so a session that ended less than an hour before the cancel stays `booked` with `survey = 0`. Rows whose real end is later than the 5-minute bound are only skipped for a while.\n\nEvidence: careers-industry-core/inc/reviews/survey.php:236-242; careers-industry-core/inc/reviews/change.php:638-652.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-reminders-setting-label-omits-reviews",
+  "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run",
+  "hash": "77e9c6b0e8",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "The \"Event reminders\" setting (\"Email people the day before an event they signed up for\") also turns off the students' Portfolio review reminders and the Reviewers' schedules, but its label says nothing about Portfolio reviews.",
+  "detail": "`cic_rev_remind_run` returns at once when `cic_acct_opts()['reminders']` is empty. The Session Survey and its reminder (`cic_rev_survey_tick`) do not read the setting.\n\nEvidence: careers-industry-core/inc/reviews/notify.php:716-718; careers-industry-core/inc/accounts/admin.php:895; careers-industry-core/inc/reviews/survey.php:227-231.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-student-reminder-can-be-two-days-early",
+  "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run",
+  "hash": "77e9c6b0e8",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "When a Review Event's booking closes more than 24 hours before it starts, a student's reminder can go out up to 36 hours ahead, two calendar days early, but the email says \"Your portfolio review is tomorrow\".",
+  "detail": "`cic_rev_timing`'s `remind` is `now >= min( close, start - 86400 )`, so with `close_hours` over 24 (staff can set up to 168) it is true from close. The query then takes every booked session starting within `CIC_REV_REMIND_AHEAD` (36 hours), and the hourly run sends as soon as a session enters that window. Example: with `close_hours` 48, a 9 am Monday review is reminded at about 9 pm on Saturday. With the default `close_hours` of 24, the reminder waits until 24 hours before the event starts.\n\nEvidence: careers-industry-core/inc/reviews/notify.php:257-260,691,724,731; careers-industry-core/inc/reviews/lifecycle.php:36; careers-industry-core/inc/reviews/admin.php:36; careers-industry-core/inc/reviews/events.php:50.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-daily-lock-comment-reason-wrong",
+  "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_remind",
+  "hash": "d7c8eaaeeb",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment on the `rev_daily` lock says an overlapping run would send each Reviewer a partial schedule. But each Reviewer is claimed (`scheduled` 0 to 1) before their list is read, so only one run ever sends a given Reviewer's schedule, even without the lock.",
+  "detail": "Only the run whose `UPDATE ... SET scheduled = 1 WHERE ... scheduled = 0` changes the row goes on to read that Reviewer's booked sessions and send. Student reminders are claimed the same way. The lock still saves duplicate work, but the reason the comment gives does not hold.\n\nEvidence: careers-industry-core/inc/reviews/notify.php:702-705,766-772.",
+  "found": "batch 1 (Reviews)"
+ },
+ {
+  "id": "rev-ics-empty-reviewer-attendee",
+  "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_ics",
+  "hash": "828e045385",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The Reviewer's ATTENDEE line is always written, even when the Reviewer has no working email, which gives `...:mailto:` with no address in the invite.",
+  "detail": "`cic_rev_mail_ctx` sets `rv.email` to `''` when neither the sign-up's email nor the account's is an email, and `cic_rev_ics` adds the Reviewer's ATTENDEE line without checking it. The student's invite still carries it. An empty address after `mailto:` is not a valid iCalendar address.\n\nEvidence: careers-industry-core/inc/reviews/notify.php:522,572-579,593.",
+  "found": "batch 1 (Reviews)"
  }
 ]
