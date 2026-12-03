@@ -974,5 +974,50 @@
       "database",
       "lock"
     ]
+  },
+  "cookie": {
+    "term": "cookie",
+    "short": "A small piece of text a website asks your browser to keep and send back each time you visit, such as a note that you are signed in.",
+    "long": "A [[server]] sends a cookie with its [[response]], and the [[browser]] sends it back with every [[request]] to the same site. [[wordpress|WordPress]] keeps a person signed in with one. The theme's scripts send it with their requests to the [[rest-api|REST API]] (`credentials: 'same-origin'`), so the plugin knows who is asking, and add a [[nonce]] to prove the request came from the site's own page.",
+    "see": [
+      "request",
+      "nonce"
+    ]
+  },
+  "focus": {
+    "term": "focus",
+    "short": "Where the keys you press go right now, such as the text box you are typing in, or the button Enter would press.",
+    "long": "Only one thing on a page has focus at a time. Pressing Tab moves it to the next link, button or field, and a [[screen-reader|screen reader]] reads out whatever has it. When code replaces part of a page, the thing that had focus can disappear, and focus falls back to the top of the page. So code that redraws a form puts focus back on the matching field afterward, or moves it on purpose to a message or the first field with a problem. In [[javascript|JavaScript]], `el.focus()` gives an [[element]] focus, and `document.activeElement` is the one that has it.",
+    "see": [
+      "screen-reader",
+      "element"
+    ]
+  },
+  "object": {
+    "term": "object",
+    "short": "A bundle of named values kept together under one name, like a card with labeled boxes.",
+    "long": "In [[javascript|JavaScript]], an object holds values under names, called its [[property|properties]]: `{ note: '', url: '' }` has two. You read one with a dot, `RS.draft.note`. `review-event.js` keeps everything its booking area remembers in one object, `RS`, made by `fresh`.",
+    "see": [
+      "property",
+      "array"
+    ]
+  },
+  "promise": {
+    "term": "promise",
+    "short": "A stand-in for a value that will arrive later, such as the answer to a question sent over the internet.",
+    "long": "In [[javascript|JavaScript]], a promise stands for a result that isn't ready yet. Code says what to do when it arrives with `.then( … )`, and what to do if it fails with `.catch( … )`. `fetch` hands back a promise for a [[server]]'s [[response]]; `rest` in `review-event.js` hands back one for the answer's [[json|JSON]]. `Promise.all` waits for several at once.",
+    "see": [
+      "javascript",
+      "response"
+    ]
+  },
+  "user-meta": {
+    "term": "user meta",
+    "short": "A small named fact WordPress keeps about one account, beside its name and email.",
+    "long": "User meta is WordPress's store of extra facts about each account, one named value at a time, like `first_name` or `cic_expo_no_invites`. Code reads one with `get_user_meta` and changes it with `update_user_meta` or `delete_user_meta`. This plugin keeps things like an account's organization (`cic_org`) and the moment someone opted out of Return Invitations (`cic_expo_no_invites`) as user meta.",
+    "see": [
+      "post-meta",
+      "database"
+    ]
   }
 }
