@@ -41,6 +41,27 @@ describe('glossary', () => {
     }
   });
 
+  // A tooltip shows one short alone, so a short may not lean on another entry's word. Everyday words are fine,
+  // and so are the few places where a word is used in its everyday sense, listed by entry.
+  const EVERYDAY = ['website', 'web page', 'browser', 'code', 'file', 'folder', 'email', 'number', 'test', 'WordPress', 'glossary'];
+  const EVERYDAY_SENSE = {
+    php: ['build'], // "builds each page"
+    'post-type': ['post'], // "blog posts"
+    template: ['post'], // "a single blog post"
+    'pull-request': ['request'], // "a request to bring a set of changes"
+    shell: ['command'], // "also called the command line"
+  };
+  it("no short uses another entry's word, except everyday words", () => {
+    const word = (t) => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es)?\\b`, 'i');
+    const bad = keys.flatMap((k) =>
+      keys
+        .filter((o) => o !== k && !EVERYDAY.includes(glossary[o].term) && !(EVERYDAY_SENSE[k] ?? []).includes(o))
+        .filter((o) => word(glossary[o].term).test(glossary[k].short))
+        .map((o) => `${k} uses "${glossary[o].term}"`),
+    );
+    expect(bad).toEqual([]);
+  });
+
   it('no entry says simply, just or obviously', () => {
     const bad = keys.filter((k) => /\b(simply|just|obviously)\b/i.test(`${glossary[k].short} ${glossary[k].long}`));
     expect(bad).toEqual([]);
