@@ -107,7 +107,7 @@ Most of this file joins WordPress at its hooks. These run with no function of th
 <Function file="careers-industry-core/inc/events/routes.php" name="cic_event_next_slugs" hash="7ba2af0240">
 <Summary>Works out an Event's new address and its list of earlier ones, when its address may have changed.</Summary>
 
-**When it runs.** Inside [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug): when an Event becomes Published, and each time a Published Event's Details are saved.
+**When it runs.** Inside [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug): when an Event becomes Published, each time a Published Event's Details are saved, and when a save's new time could not be carried through to the people signed up, so `cic_event_put_time_back` in `lifecycle.php` puts the old time back.
 
 **What goes in / what comes out.** The address now (empty when it has never had one of its own), the address it should have, and the list of earlier ones. It hands back `[ 'slug' => the new address, 'old' => the earlier ones ]`.
 
@@ -161,7 +161,7 @@ Most of this file joins WordPress at its hooks. These run with no function of th
 <Function file="careers-industry-core/inc/events/routes.php" name="cic_event_route_vars" hash="3eafe21919">
 <Summary>Decides what an address means before WordPress looks anything up: a real page, an Event (by its current or old slug), or nothing to do with Events.</Summary>
 
-**When it runs.** On every visit to the site, at the `request` filter described above. It does nothing unless the address matched a rule for Events (`ci_event`) or for the Portfolio Reviews page's Review Events (`ci_rev`).
+**When it runs.** On every visit to the site, at the `request` filter described above. It does nothing unless the request names an Event (`ci_event`) or one of the Portfolio Reviews page's Review Events (`ci_rev`). A request names one when its address matched a rewrite rule, or when it asks for it plainly, as in `/?ci_event=` and a slug.
 
 **What goes in / what comes out.** The query variables WordPress read from the address (`$qv`), the address's path, and four callbacks: one finds a Published page at a path, one says whether a Review Event has a slug, one is [`cic_event_resolve`](#fn-cic_event_resolve), and one gives an Event's current slug. Handing these in lets `dev/checks.php` test it without WordPress. It hands back `[ 'qv' => the query variables to use, 'route' => the Event found or null ]`.
 

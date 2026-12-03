@@ -64,7 +64,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" hash="835ca16d64">
 <Summary>Makes the last part of an Event's <Term k="url">web address</Term> from its title and its start date, like `resume-clinic-2027-02-09`.</Summary>
 
-**When it runs.** Only [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) calls it. That happens when an Event becomes Published, and each time staff save the Details box of a Published Event.
+**When it runs.** Only [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) calls it. That happens when an Event becomes Published, each time staff save the Details box of a Published Event, and when a save's new time could not be carried through to the people signed up, so `cic_event_put_time_back` in `lifecycle.php` puts the old time back.
 
 **What goes in / what comes out.** The Event's title, its start time as a timestamp, and the time zone to read the date in (Chicago). It hands back the address as a string: lowercase letters, digits and hyphens, then a hyphen and the start date. This last part of an address is the Event's <Term k="slug">slug</Term>.
 
@@ -111,7 +111,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
   <Step lines="5-9">Otherwise the answer is true if any one of four things differs: the start, the end, all day, or the place. `||` means "or". The place is compared after `trim` cuts spaces off its ends, so ` Room 1 ` counts as the same place as `Room 1`. A new title or description emails nobody.</Step>
 </Walkthrough>
 
-**If you changed this.** People signed up would get more emails or fewer. Adding the title here, for example, would email everyone each time staff fix a typo in it. The emails go out through a queue, so they leave a little after the save. `dev/checks.php` tests each kind of change.
+**If you changed this.** People signed up would get more emails or fewer. Adding the title here, for example, would email everyone each time staff fix a typo in it. The emails are saved in a waiting list and sent from there, so they leave a little after the save. `dev/checks.php` tests each kind of change.
 
 **Related.** Called by `cic_event_after_save` and `cic_event_move_plan` in `lifecycle.php`. The state it is given comes from [`cic_event_state`](#fn-cic_event_state).
 </Function>
@@ -264,7 +264,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_form_values" hash="f34af7c734">
 <Summary>Turns an Event's saved start and end back into what the Details box shows: a date, an end date, a from time and a to time.</Summary>
 
-**When it runs.** When staff open an Event and the Details box is drawn (`cic_event_details_box` in `admin.php`), and when staff duplicate an Event, so the copy keeps the original's times of day (`cic_event_duplicate_times` in `series.php`).
+**When it runs.** When staff open an Event and the Details box is drawn (`cic_event_details_box` in `admin.php`), and when staff duplicate an Event, so the copy keeps the original's times of day (`cic_event_duplicate_times` in `series.php`). The end-to-end tests also call it, in `tests/e2e/mu-plugins/ci-e2e.php`, to fill in an Event's form.
 
 **What goes in / what comes out.** The Event's facts (only `start`, `end` and `allday` are read) and the time zone. It hands back an array of four strings: `date` and `end_date` like `2027-02-09`, and `from` and `to` like `16:00`. Each is empty where there is nothing to show.
 
@@ -291,7 +291,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 
 <Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_row">
   <Step lines="1-5">It reads the start, end and all day, and asks [`cic_event_when`](#fn-cic_event_when) for the words.</Step>
-  <Step lines="6-7">`$cut` finds the ` · ` in text like `Tue, Mar 16 · 4–5 pm`. Only a one-day Event with times has one.</Step>
+  <Step lines="6-7">`$cut` finds the ` · ` in text like `Tue, Mar 16 · 4–5 pm`. Only a one-day Event with times has one. `$type` keeps the Event's Event Type as text, or empty text when it has none.</Step>
   <Step lines="8-12">The first entries. `date` is the start's day, except for an Event that is on now: that one is dated today, so a list sorted by day shows it today. `ts` keeps the real start, so sign-up stays closed. `time` is the part after ` · `, or the whole text when there is none, like `On now, until Apr 11`.</Step>
   <Step lines="13-21">The words and links. WordPress's `wp_trim_words` cuts the description to 40 words and adds `…`. An unknown audience becomes `SP`. `page` holds the Event Type, and `type` stays empty: only the Expo's entry fills it, with `expo`.</Step>
   <Step lines="22-27">`rev` stays empty (the lists fill it for an Event with a Review Event). Then whether sign-up is on, the end, and whether it is on now.</Step>

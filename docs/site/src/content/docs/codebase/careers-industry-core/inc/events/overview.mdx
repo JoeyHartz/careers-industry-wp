@@ -55,7 +55,7 @@ Every call between the files, by file. "Uses" means the file calls at least one 
 | `calendar.php` | `events.php`, `store.php`, `routes.php` |
 | `admin.php` | `rules.php`, `events.php`, `store.php`, `routes.php`, `lifecycle.php`, `booking.php`, `series.php` |
 
-Two things to notice. `rules.php` uses nothing, and every file but `calendar.php` uses it: the rules sit at the bottom, where they are easy to <Term k="test">test</Term> on their own. And the files call each other in both directions, as `store.php` and `booking.php` do. That works because none of the files calls another's functions while it is loading. The calls happen later, at WordPress's <Term k="hook">hooks</Term>, by which time every file has loaded.
+Two things to notice. `rules.php` uses nothing, and every file but `calendar.php` uses it: the rules sit at the bottom, where they can be <Term k="test">tested</Term> on their own. And the files call each other in both directions, as `store.php` and `booking.php` do. That works because none of the files calls another's functions while it is loading. The calls happen later, at WordPress's <Term k="hook">hooks</Term>, by which time every file has loaded.
 
 ## Before reading the files
 

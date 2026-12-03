@@ -73,10 +73,10 @@ These parts sit outside the functions. They ask <Term k="wordpress">WordPress</T
 
 <Walkthrough file="careers-industry-core/inc/events.php" name="cic_ev_pages">
   <Step lines="1">The function's name. It needs nothing.</Step>
-  <Step lines="2-9">The five Event Types, in the order the menus show them. Each key is also the name the theme gives that Event Type's page.</Step>
+  <Step lines="2-9">The five Event Types, in the order the menus show them. Each key also names that Event Type's entry in the theme's list of pages, though the page's address can differ: `speakers` is the page at `guest-speakers`.</Step>
 </Walkthrough>
 
-**If you changed this.** A new key here would show up in the Details box, but Events of that type would have no page to sit under until the theme made one, so they would land under Fairs & Events. [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) keeps its own list of the five keys, so it would refuse the new one until that list changed too.
+**If you changed this.** A new key here would show up in the Details box, but Events of that type would have no page to sit under until the theme made one, so they would land under Fairs & Events. [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) keeps its own list of the five keys. Until that list changed too, it would quietly replace the new key with none: the save would go through with no message, and the Event would lose its Event Type and land under Fairs & Events.
 
 **Related.** Read by [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases), [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), and `cic_event_details_box` and `cic_events_admin_page` in `admin.php`.
 </Function>

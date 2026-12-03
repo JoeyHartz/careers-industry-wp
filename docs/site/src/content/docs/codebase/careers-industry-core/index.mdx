@@ -14,7 +14,7 @@ The plugin decides what is true. The <Term k="theme">theme</Term>, in the `caree
 
 ## How the folder is arranged
 
-- **`careers-industry-core.php`**, the main <Term k="file">file</Term>. WordPress reads the plugin's name and version from the comment at its top. Then it loads every other <Term k="php">PHP</Term> file in the plugin, in a fixed order, and says what happens when the plugin is turned on or off.
+- **`careers-industry-core.php`**, the main <Term k="file">file</Term>. WordPress reads the plugin's name and version from the comment at its top. Then it loads the plugin's <Term k="php">PHP</Term> code files, in a fixed order, and says what happens when the plugin is turned on or off.
 - **`uninstall.php`** runs when staff delete the plugin. It removes the plugin's information only if staff chose that in Settings › Personal data.
 - **`inc/`** holds the code, one file per feature. A feature too big for one file has a folder of its own:
   - **`inc/events/`**, Events: how each Event is kept, checked, addressed, changed, cancelled and duplicated. Next to it, `inc/events.php` makes the site's lists of upcoming Events.
