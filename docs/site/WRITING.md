@@ -153,6 +153,8 @@ Astro then makes the page's address by passing each part of that path through gi
 
 One exception: a folder's own overview page is `<folder>/index.mdx`, which Astro addresses as the folder itself (`/codebase/careers-industry/templates/`). So a **file** whose name comes out as `index` gets the page `index-<its extension>.mdx` instead: `careers-industry/templates/index.html` is explained on `codebase/careers-industry/templates/index-html.mdx`, at `/codebase/careers-industry/templates/index-html/`. `codebasePath` does this too.
 
+A second exception, for the overview page: when a folder has a file beside it with the same name, that file's page already sits at the folder's address. `careers-industry-core/inc/events.php` is explained on `codebase/careers-industry-core/inc/events.mdx`, at `/codebase/careers-industry-core/inc/events/`, the address `inc/events/index.mdx` would have. So that folder's overview page is `<folder>/overview.mdx` instead: `codebase/careers-industry-core/inc/events/overview.mdx`, at `/codebase/careers-industry-core/inc/events/overview/`. Every other folder's overview stays `<folder>/index.mdx`.
+
 Examples:
 
 | Source file | Page file | Address |

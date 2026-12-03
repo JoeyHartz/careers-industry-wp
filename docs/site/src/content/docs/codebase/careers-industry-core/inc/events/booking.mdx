@@ -1,0 +1,312 @@
+---
+title: booking.php
+description: Booking. The Review Event a Portfolio Reviews Event owns when students book Review Sessions, how it follows its Event, and when it is open to the public.
+source: careers-industry-core/inc/events/booking.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Most [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) take sign-ups: a student presses Sign up and has a place. A Portfolio Reviews Event can have booking on instead. Then students book a [Review Session](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) with a [Reviewer](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), in a [Slot](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) of its time.
+
+That booking is run by the Portfolio reviews part of the <Term k="plugin">plugin</Term>, in `careers-industry-core/inc/reviews/`, through a [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): one row of the <Term k="table">table</Term> `cic_rev_events`. This <Term k="file">file</Term> ties an Event to its own Review Event. It makes the row when the Event is [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), keeps the row's title, place and time in step with the Event, and removes it when booking is turned off with nobody attached.
+
+The row's ID is the Event's sign-up key, which never changes, and its name in the table (its `uid`) is `event-` and the Event's ID.
+
+## Where it fits
+
+- [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) asks [`cic_event_booking_refusal`](#fn-cic_event_booking_refusal) whether a save may change booking, then [`cic_event_rev_drop`](#fn-cic_event_rev_drop) and [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure) to remove or make the row.
+- [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) asks [`cic_event_rev_follow`](#fn-cic_event_rev_follow) to move the row after a save, counts its people with [`cic_event_rev_counts`](#fn-cic_event_rev_counts), and deletes it with [`cic_event_rev_delete`](#fn-cic_event_rev_delete).
+- [`store.php`](/codebase/careers-industry-core/inc/events/store/) and [`events.php`](/codebase/careers-industry-core/inc/events/) show the booking area on the Event's page and in the lists only while [`cic_event_rev_live`](#fn-cic_event_rev_live) says the row is open.
+- The reviews code in `careers-industry-core/inc/reviews/` asks [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) and `cic_event_rev_live` whether a row belongs to an Event, and does the real moving of Slots and Review Sessions (a [Session Change](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)).
+
+The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows the whole picture.
+
+## Before reading this
+
+Read [`store.php`](/codebase/careers-industry-core/inc/events/store/) first for how an Event's facts are kept, and [`rules.php`](/codebase/careers-industry-core/inc/events/rules/) for an Event's state. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## What runs when the file loads
+
+One <Term k="anonymous-function">anonymous function</Term>, at the <Term k="action">action</Term> `transition_post_status` (priority 20). <Term k="wordpress">WordPress</Term> fires it whenever a <Term k="post">post</Term>'s <Term k="post-status">post status</Term> changes. When a scheduled Event (status `future`) becomes Published, it calls [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure), so a scheduled Event with booking on gets its Review Event the moment it goes live. Nobody saves the Details box at that moment, so nothing else would make it.
+
+The file also holds one constant (a named value that never changes), `CIC_EVENT_REV_ALLDAY`: the sentence that refuses a change between all day and set times once the Review Event has Reviewers or Review Sessions.
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_uid" hash="72ea8eba1f">
+<Summary>Makes the name an Event's Review Event has in the table: `event-` and the Event's ID, like `event-7`.</Summary>
+
+**When it runs.** In [`cic_event_rev`](#fn-cic_event_rev), to check that a row is this Event's, and in [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure), to name a new row.
+
+**What goes in / what comes out.** The Event's ID. It hands back the name as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_uid">
+  <Step lines="1-3">It joins `event-` and the ID with PHP's `.`, which joins two strings.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Event would lose its Review Event: [`cic_event_rev`](#fn-cic_event_rev) would no longer match the rows already saved. [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) reads this form back, so the two must change together. `dev/checks.php` checks that Event 42's is `event-42`.
+
+**Related.** The reverse is [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_event_id" hash="8e4a135775">
+<Summary>Reads which Event a Review Event belongs to from its name: `event-7` gives 7, and the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s names give 0.</Summary>
+
+**When it runs.** Wherever the plugin must tell an Event's Review Event from the Expo's. Here, in [`cic_event_rev_live`](#fn-cic_event_rev_live). In `store.php`, in `cic_events_v3_slugs`. Most often in the reviews code: for example `cic_rev_url` and `cic_rev_for_site` in `reviews/events.php`, the staff screens in `reviews/admin.php`, and the other-dates helpers in `reviews/reviewers.php`.
+
+**What goes in / what comes out.** The `uid`. It hands back the Event's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_event_id">
+  <Step lines="1-3">The <Term k="regular-expression">regular expression</Term> `/^event-(\d+)$/` matches `event-` followed by digits and nothing else, and keeps the digits in `$m[1]`. With a match, it hands back those digits as a whole number. Otherwise 0.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's Review Event could be treated as the Expo's, so it would get its own address and be listed twice, or the other way round. `dev/checks.php` checks that `event-42` gives 42, and that `expo-3`, `event-` and `event-4x` give 0.
+
+**Related.** The reverse of [`cic_event_rev_uid`](#fn-cic_event_rev_uid).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev" hash="5ffe07a3f4">
+<Summary>Finds an Event's Review Event: its row, with its settings read, or `null` when it has none.</Summary>
+
+**When it runs.** Whenever the plugin needs to know whether an Event has a Review Event. For example:
+
+- `cic_event_view` and `cic_event_people` in [`store.php`](/codebase/careers-industry-core/inc/events/store/), and `cic_events_for_site_build` in [`events.php`](/codebase/careers-industry-core/inc/events/).
+- The Details box, its save, the All events list and the cancel screen in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/).
+- After a save, a cancel, a restore, a delete and every door out of Published, in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/).
+- Duplicate, in [`series.php`](/codebase/careers-industry-core/inc/events/series/).
+- `cic_rev_other_dates` in `reviews/reviewers.php`, and the end-to-end tests' helpers in `tests/e2e/mu-plugins/ci-e2e.php`.
+
+**What goes in / what comes out.** The Event's ID. It hands back the row as an <Term k="array">array</Term> (its `id`, `uid`, `title`, `start_ts` and so on), or `null`.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev">
+  <Step lines="1-4">An ID of 0 or less is no Event.</Step>
+  <Step lines="5-7">`cic_rev_event`, in `reviews/events.php`, reads the row whose ID is the Event's key ([`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key)). The row counts only when its `uid` is also this Event's, from [`cic_event_rev_uid`](#fn-cic_event_rev_uid).</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly everything about booking reads through here. If it found nothing, every Event with booking would look like one without: no booking area on its page and no Review Event moving with it.
+
+**Related.** Uses [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key) and [`cic_event_rev_uid`](#fn-cic_event_rev_uid). A row is made by [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_copy" hash="b3445e54bc">
+<Summary>Picks what a Review Event copies from its Event: the title, place, description, page address and whether it is all day, each cut to fit the table.</Summary>
+
+**When it runs.** In [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure), when the row is made, and in [`cic_event_rev_follow`](#fn-cic_event_rev_follow), after each save.
+
+**What goes in / what comes out.** The Event's title, its facts and its address. It hands back an array with `title`, `loc`, `descr`, `url` and `allday`.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_copy">
+  <Step lines="1-9">PHP's `mb_substr` cuts the title and place to 255 characters and the address to 500, the most the table's columns hold. It counts letters rather than bytes, so it never cuts a letter in half. All day is 1 or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** The Review Event's page, its emails and the invites its people get would show other words. A copy longer than the column would not fit in the <Term k="database">database</Term>. `dev/checks.php` checks a title of 300 letters and the all day value.
+
+**Related.** Called by [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure) and [`cic_event_rev_follow`](#fn-cic_event_rev_follow).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_ensure" hash="b48fe39c20">
+<Summary>Makes an Event's Review Event if it should have one and doesn't yet: a Published Event, not [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) or [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), with booking on.</Summary>
+
+**When it runs.** At the end of each save of the Details box that goes through (`cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply)), and when a scheduled Event becomes Published (the `transition_post_status` action above). A [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) has no Review Event yet.
+
+**What goes in / what comes out.** The Event's ID. It hands back the row, or `null` when the Event should have none yet. When it makes the row, it also writes a line to the audit log and throws away the saved lists.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_ensure">
+  <Step lines="1-5">It reads the post. Anything but an Event gets `null`.</Step>
+  <Step lines="6-9">It reads the facts with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts). Booking off: `null`.</Step>
+  <Step lines="10-13">An Event that has its row already gets it back.</Step>
+  <Step lines="14-16">Only a Published Event, not Past or Cancelled ([`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state)), goes on.</Step>
+  <Step lines="17-21">`$wpdb` is WordPress's connection to the database. The row's name, the time now in UTC, and its settings. A copy made by Duplicate carries the original's booking settings in the <Term k="post-meta">post meta</Term> `_cic_ev_rev_settings`, cleaned by [`cic_event_duplicate_rev_settings`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_rev_settings). Without them the row's settings are empty, so the defaults staff set on the Review Event screen apply.</Step>
+  <Step lines="22-38">`$wpdb->insert` adds the row: its ID (the Event's key), its name and address part (`event-7`), the Event's start and end, `active`, the settings as <Term k="json">JSON</Term> (WordPress's `wp_json_encode`), and the words from [`cic_event_rev_copy`](#fn-cic_event_rev_copy). Two saves at the same moment could both try. The row's ID must be unique in the table, so the second insert fails, and `suppress_errors` keeps that failure from being printed.</Step>
+  <Step lines="39">The carried settings are deleted: they were used, or another save made the row first.</Step>
+  <Step lines="40-43">When this insert made the row, `cic_log` writes a line to the audit log, and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists, so the Event shows its booking.</Step>
+  <Step lines="44-45">It hands back the row as it now is, whoever made it.</Step>
+</Walkthrough>
+
+**If you changed this.** Published Events with booking might have no Review Event, so students could not book and staff could not add Reviewers or Slots. The Details box would keep saying "Publish the Event to set up its Reviewers and Slots." The end-to-end test `35-review-events-on-events` checks that publishing makes the row and a Draft has none.
+
+**Related.** Uses [`cic_event_rev`](#fn-cic_event_rev), [`cic_event_rev_uid`](#fn-cic_event_rev_uid), [`cic_event_rev_copy`](#fn-cic_event_rev_copy), [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url) and [`cic_event_duplicate_rev_settings`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_rev_settings).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_place_told" hash="1866d97cb6">
+<Summary>Says whether a new place for an Event is told to the people booked on its Review Event, or only copied quietly.</Summary>
+
+**When it runs.** Only inside [`cic_event_rev_follow`](#fn-cic_event_rev_follow).
+
+**What goes in / what comes out.** The row's place, the Event's new place, the Event's state, and the row's status. It hands back a <Term k="boolean">boolean</Term>: true when the place, with spaces trimmed, really changed, the Event is Published (not a Draft, Past or Cancelled), and the row isn't Cancelled.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_place_told">
+  <Step lines="1-3">PHP's `trim` removes spaces at both ends, so a place that was only re-spaced tells nobody.</Step>
+</Walkthrough>
+
+**If you changed this.** People booked would get updated invites for a Draft, or none for a real change of place. `dev/checks.php` checks each case.
+
+**Related.** Called by [`cic_event_rev_follow`](#fn-cic_event_rev_follow).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_follow" hash="ceeaa6748e">
+<Summary>After a save, brings an Event's Review Event in step with it. New words are copied quietly. A new time moves its Slots and Review Sessions and sends updated invites, and a new place is told to the people booked.</Summary>
+
+**When it runs.** In [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), after each save of an Event with booking on that has a Review Event. When the move fails, `cic_event_after_save` puts the Event's time or place back and calls it a second time, so the row takes the words alone.
+
+**What goes in / what comes out.** The Event's ID, and its facts before the save, which this function does not need. It hands back `true`, or a `WP_Error`: WordPress's way of saying "something went wrong", with a code, a message and some data. The data says whether the time (`time`) or the place (`place`) could not be moved. It changes the row, and may ask the reviews code to move Review Sessions and email people.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_follow">
+  <Step lines="1-6">It reads the post and its Review Event. With either missing, there is nothing to follow.</Step>
+  <Step lines="7-11">The table's name, the facts as saved now, the words to copy from [`cic_event_rev_copy`](#fn-cic_event_rev_copy), and `$kind` from [`cic_event_rev_move_kind`](#fn-cic_event_rev_move_kind): `none` (same time), `set` (take the new time quietly) or `move`.</Step>
+  <Step lines="12-14">For a move, all day is the same before and after, and the reviews code builds the Slots from it, so it is left out of the copy.</Step>
+  <Step lines="15-19">`$told` asks [`cic_event_rev_place_told`](#fn-cic_event_rev_place_told) whether the people booked must hear about a new place. When they must, the place is left out of the copy, because the reviews code writes it with the invites.</Step>
+  <Step lines="20">PHP's `array_diff_assoc` keeps only the words that differ from the row's, so an unchanged row is not written.</Step>
+  <Step lines="21-48">For `set`: `cic_rev_with_event`, in `reviews/change.php`, holds the Review Event's <Term k="lock">lock</Term> while it counts again. If the row isn't Cancelled and anyone was added since the save's check, it refuses with the code `cic_event_allday`. Otherwise it writes the words, the new start and end, and clears a "moved" mark a stopped save may have left. Then [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists.</Step>
+  <Step lines="49-58">For `none` on a row still marked `moved`: an earlier save marked it and stopped before it finished. Under the lock, it clears the mark, but only if the row still has the times this save read. If the Review Event is busy, the mark stays and the next save clears it.</Step>
+  <Step lines="59-66">For `move`, the row is marked: `status` becomes `moved`, with the new start and end. That is how the reviews code knows where to move it, as it does for the Expo's.</Step>
+  <Step lines="67-70">The changed words (and the mark) are written with `$wpdb->update`, and the saved lists thrown away.</Step>
+  <Step lines="71-73">With no move and no place to tell, it is done.</Step>
+  <Step lines="74-75">`cic_rev_change`, in `reviews/change.php`, runs the Session Change: `event_moved` for a new time, or `event_place_changed` for a new place alone. When the place must be told, it goes with the change as `loc`. It moves each Reviewer's Slots and booked Review Sessions to the same Slot of the new day, and sends the people booked updated invites.</Step>
+  <Step lines="76-92">If the Session Change failed (the Review Event was busy, say), nothing moved. This save's mark is taken off, but only on a row that still carries this save's new times, so a change made in between is not undone. It writes the reason to the audit log and hands back a `WP_Error` that keeps the message and adds `time` and `place`.</Step>
+  <Step lines="93-95">It writes the move to the audit log and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** People booked could keep a Review Session at the old time while the Event's page shows the new one, or get no updated invite. Their invites, Reviewers' Slots and the booking area would all follow the change differently. The end-to-end test `35-review-events-on-events` checks new words, another day, all day changes, and a busy Review Event. `dev/checks.php` checks the order of its steps.
+
+**Related.** Uses [`cic_event_rev`](#fn-cic_event_rev), [`cic_event_rev_copy`](#fn-cic_event_rev_copy), [`cic_event_rev_move_kind`](#fn-cic_event_rev_move_kind), [`cic_event_rev_place_told`](#fn-cic_event_rev_place_told) and [`cic_event_rev_counts`](#fn-cic_event_rev_counts). Called by [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_counts" hash="594c4d720e">
+<Summary>Counts what hangs off a Review Event: its Reviewers, its Review Sessions, those still to come, its waitlist, and the people it has now.</Summary>
+
+**When it runs.** Whenever the plugin needs those numbers. For example:
+
+- `cic_event_people` in [`store.php`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people), for the Details box, the cancel screen and the doors out of Published.
+- `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), before a save may change booking or redate a Past Event.
+- [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) and [`cic_event_delete_counts`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_counts) in `lifecycle.php`.
+- [`cic_event_rev_follow`](#fn-cic_event_rev_follow) and [`cic_event_rev_drop`](#fn-cic_event_rev_drop) here, under the Review Event's lock.
+- The end-to-end tests' `/event-rev` helper.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back an array of whole numbers: `reviewers` (every Reviewer ever), `sessions` (every Review Session ever), `upcoming` (booked and still to come), `waitlist`, and `people`: the Reviewers not declined or withdrawn, plus `upcoming`, plus `waitlist`.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_counts">
+  <Step lines="1-3">The names of the reviews tables, from `cic_rev_tables` in `reviews/schema.php`.</Step>
+  <Step lines="4-5">One <Term k="sql">SQL</Term> <Term k="query">query</Term> asks for all five counts at once, each with `COUNT(*)`. `$wpdb->prepare` puts the ID and the time now in safely. `ARRAY_A` asks for the answer as an array.</Step>
+  <Step lines="6-14">`$n` is a short helper that reads one count as a whole number, or 0. Then it hands back the five numbers.</Step>
+</Walkthrough>
+
+**If you changed this.** Booking could be turned off with Reviewers attached, cancels could under-count who was told, and Events with booked students could leave Published.
+
+**Related.** Its counts go to [`cic_event_booking_refusal`](#fn-cic_event_booking_refusal) and [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_booking_refusal" hash="9964c11e8f">
+<Summary>Decides whether a save may change an Event's booking, and gives the sentence that refuses it if not.</Summary>
+
+**When it runs.** In `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), before each save goes through, and again in [`cic_event_rev_drop`](#fn-cic_event_rev_drop), under the Review Event's lock.
+
+**What goes in / what comes out.** The facts before the save, the cleaned facts after it, the counts from [`cic_event_rev_counts`](#fn-cic_event_rev_counts) (empty without a Review Event), and the live sign-ups. It hands back an empty string to allow the save, or the sentence.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_booking_refusal">
+  <Step lines="1-3">Whether booking was on before and is on after.</Step>
+  <Step lines="4-6">Turning booking off, or changing the [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), while the Review Event has any Reviewer, Review Session or waitlist entry, is refused: "…booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead."</Step>
+  <Step lines="7-9">Turning booking on while people are signed up is refused, because booking replaces sign-up.</Step>
+  <Step lines="10-12">Changing between all day and set times, with booking on, while there are Reviewers or Review Sessions, is refused with `CIC_EVENT_REV_ALLDAY`: their Slots would not line up. A waitlist has no Slots, so it doesn't count here.</Step>
+  <Step lines="13-14">Anything else is allowed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could strand booked students by turning booking off, or leave people signed up for an Event that no longer takes sign-ups. The refused save shows the sentence above the Details box. `dev/checks.php` checks each rule, and `35-review-events-on-events` tries them in the dashboard.
+
+**Related.** Called by `cic_event_apply` and [`cic_event_rev_drop`](#fn-cic_event_rev_drop).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_move_kind" hash="5cbfdc41f5">
+<Summary>Decides what a save does to a Review Event's time: nothing, take the new time quietly, or move its Slots and Review Sessions.</Summary>
+
+**When it runs.** Only inside [`cic_event_rev_follow`](#fn-cic_event_rev_follow).
+
+**What goes in / what comes out.** The row, the copy from [`cic_event_rev_copy`](#fn-cic_event_rev_copy), and the Event's new start and end. It hands back `none`, `set` or `move`.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_move_kind">
+  <Step lines="1-4">`none` when the Event has no start, or the row already has its start, end and all day.</Step>
+  <Step lines="5-6">`set` when the row is Cancelled, or the Event changed between all day and set times. [`cic_event_booking_refusal`](#fn-cic_event_booking_refusal) allows that change only with nobody attached, so there is nothing to move. Otherwise `move`.</Step>
+</Walkthrough>
+
+**If you changed this.** A Review Event with booked students could take a new time without moving their Review Sessions, or the reviews code could be asked to move Slots between all day and set times, which it can't. `dev/checks.php` checks each answer.
+
+**Related.** Called by [`cic_event_rev_follow`](#fn-cic_event_rev_follow).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_drop" hash="060331e2cf">
+<Summary>Deletes an Event's Review Event when staff turn booking off and nobody is attached to it.</Summary>
+
+**When it runs.** In `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), when a save that is otherwise allowed turns booking off on an Event that has a Review Event. Changing the Event Type away from Portfolio Reviews turns booking off too, because [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) keeps booking only for that type.
+
+**What goes in / what comes out.** The Event's ID, and its facts before and after. It hands back an empty string when the row is gone (or there was none), or the sentence that says why it stays, which the save then shows as its refusal.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_drop">
+  <Step lines="1-5">No Review Event: nothing to delete.</Step>
+  <Step lines="6-19">Under the Review Event's lock, it asks [`cic_event_booking_refusal`](#fn-cic_event_booking_refusal) again with fresh counts, so nobody who booked a moment ago is lost. If it is still allowed, `$wpdb->delete` removes the row's waitlist entries (none, by then) and the row.</Step>
+  <Step lines="20-22">If the lock could not be had, `cic_rev_with_event` hands back a `WP_Error`, and its message is the refusal.</Step>
+  <Step lines="23-26">When the row was deleted, the audit log gets a line and the saved lists are thrown away.</Step>
+  <Step lines="27-28">It hands back the sentence, or an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** A Review Event could be left behind, still open for booking on an Event that no longer offers it, or one with people could be deleted. The end-to-end test `35-review-events-on-events` checks that turning booking off with nobody attached removes the row.
+
+**Related.** Uses [`cic_event_rev`](#fn-cic_event_rev), [`cic_event_booking_refusal`](#fn-cic_event_booking_refusal) and [`cic_event_rev_counts`](#fn-cic_event_rev_counts).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_live_for" hash="f6ec19e44f">
+<Summary>Decides whether a Review Event is open to the public, from its Event's facts: only while the Event is Published, not Cancelled and has no password.</Summary>
+
+**When it runs.** Only inside [`cic_event_rev_live`](#fn-cic_event_rev_live).
+
+**What goes in / what comes out.** The Event's ID (0 for a row that isn't an Event's), its post status, whether it is Cancelled, and whether it has a password. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_live_for">
+  <Step lines="1-3">A row that isn't an Event's, like the Expo's, is always open. An Event's is open while it is Published, not Cancelled and has no password. A Past Event still counts as Published, so its surveys and people's own sessions stay.</Step>
+</Walkthrough>
+
+**If you changed this.** Students could book a Draft's or a Cancelled Event's Review Sessions, or lose access to a live one. `dev/checks.php` checks each case.
+
+**Related.** Called by [`cic_event_rev_live`](#fn-cic_event_rev_live).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_live" hash="682cc11445">
+<Summary>Says whether a Review Event is open to the public now, reading its Event each time.</Summary>
+
+**When it runs.** Wherever a Review Event is shown or booked. In Events: `cic_events_for_site_build` in [`events.php`](/codebase/careers-industry-core/inc/events/) and `cic_event_view` in [`store.php`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view). In the reviews code: `cic_rev_requested` in `reviews/events.php`, `cic_rev_is_bookable` and `cic_rev_is_listed` in `reviews/lifecycle.php`, the REST routes in `reviews/rest.php`, and `cic_rev_series_targets` and `cic_rev_copy_slots` in `reviews/reviewers.php`. The end-to-end tests' `/event-rev` helper too.
+
+**What goes in / what comes out.** A row of `cic_rev_events`. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_live">
+  <Step lines="1-5">[`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) reads the Event's ID from the row. A row that isn't an Event's is open.</Step>
+  <Step lines="6-9">If the Event is gone, or isn't an Event, the row is closed.</Step>
+  <Step lines="10-11">Otherwise [`cic_event_rev_live_for`](#fn-cic_event_rev_live_for) decides, from the post's status, its saved `cic_ev_cancelled` and its password. The password is the Event's own, not whether this visitor typed it in, because <Term k="cron">cron</Term> and links in emails ask too.</Step>
+</Walkthrough>
+
+**If you changed this.** It is worked out from the Event every time, so restoring an Event from the Trash, or a Cancelled one, opens its Review Event again. If it were saved instead, it could fall out of step. The end-to-end tests `33-site-events` (a password) and `35-review-events-on-events` (Cancelled, Draft and trashed Events) check it.
+
+**Related.** Uses [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) and [`cic_event_rev_live_for`](#fn-cic_event_rev_live_for).
+</Function>
+
+<Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_delete" hash="12dde59fda">
+<Summary>Deletes a Review Event and everything of it: survey answers, Review Sessions, Reviewers, waitlist, and the row itself.</Summary>
+
+**When it runs.** When an Event is deleted for good: the `before_delete_post` action in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) calls it.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back an array of how many rows went from each table: `answers`, `sessions`, `reviewers`, `waitlist` and `events`.
+
+<Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_delete">
+  <Step lines="1-19">Under the Review Event's lock, it deletes in order: the survey answers of its Review Sessions (one SQL `DELETE` that finds them through the sessions), then the sessions, the Reviewers, the waitlist and the row. Each delete hands back how many rows it removed. `'force' => true` means it waits for the lock and then goes ahead even without it, because a permanent delete can't be tried again.</Step>
+  <Step lines="20">The saved lists are thrown away.</Step>
+  <Step lines="21-28">It hands back the counts, or zeros if `cic_rev_with_event` handed back anything else.</Step>
+</Walkthrough>
+
+**If you changed this.** Records of people could be left behind after their Event is gone, with nothing to show them. No uploaded file belongs to a Review Event, so none is deleted: a student's portfolio file is their account's. The end-to-end test `35-review-events-on-events` checks that nothing of the Review Event remains.
+
+**Related.** Called by the `before_delete_post` action in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/), which writes its counts to the audit log.
+</Function>

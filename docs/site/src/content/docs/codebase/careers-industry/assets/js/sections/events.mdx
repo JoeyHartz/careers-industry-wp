@@ -1,0 +1,60 @@
+---
+title: events.js
+description: The sections of the Fairs & Events page, drawn in the browser, and the Subscribe and Copy the address links that end its list of Events.
+source: careers-industry/assets/js/sections/events.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The Fairs & Events page is drawn in the <Term k="browser">browser</Term> by the theme's <Term k="javascript">JavaScript</Term>. This <Term k="file">file</Term> holds that page's four sections: the page heading, the spring fair with its countdown, the Chicago [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), and the season, which is the list of [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) with its audience buttons.
+
+The list ends with two links to the [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): Subscribe, which opens it in the visitor's calendar app, and Copy the address, for apps that ask for the address instead. [`evSubscribe`](#fn-evSubscribe) writes them.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in `careers-industry/inc/sections.php` picks them, from the list `CI_SECTION_FILES`, where `events` is this file and the Fairs & Events page. `careers-industry/inc/setup.php` loads them before `site.js`.
+- Each section file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here: the `SECTION` function that registers a section, wording helpers such as `T`, which reads text staff can change, and the site's facts. Facts like `A.CI` are read at the moment they are used, so a section always sees the current ones.
+- `SECTION( id, title, draw )` stores a section under a name like `events.season`. When `site.js` draws the page, it calls each section's `draw` function and puts the HTML it hands back on the page.
+- The Events themselves are put into the empty list `#ev-list` afterwards, by `renderEvents` in `site.js`, and again each time an audience button is pressed.
+- The Site calendar's address comes from the plugin's [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url). `ci_front_data` in `careers-industry/inc/setup.php` hands it to the page as `CI.calendar`, on the pages that list Events.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) explains the Site calendar these links lead to.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it:
+
+- registers four sections with `SECTION`:
+  - `events.head`, the page heading.
+  - `events.fair`, the spring fair: its date, a countdown (`#cd-d` and its neighbours, which `site.js` updates every second) and the For students and For partners tabs.
+  - `events.expo`, the Expo, with a link to its page.
+  - `events.season`, the list: its audience buttons, the empty `#ev-list`, and [`evSubscribe`](#fn-evSubscribe)'s links at the end. Its `core` version is the one shown when the list is placed on a page built from blocks: the buttons, the list and the links, without the heading.
+- adds an <Term k="event-listener">event listener</Term> for clicks anywhere on the page. A click on Copy the address puts the address on the clipboard with `navigator.clipboard.writeText` and says "Address copied." beside it. It leaves the click alone when another script has handled it, or when a key like Ctrl or Shift is held, so opening the link in a new tab still works. A browser that has no clipboard, or refuses, gets the link's own behavior: the address opens.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/events.js" name="evSubscribe" hash="e417dbdfe2">
+<Summary>Writes the Subscribe and Copy the address links for the Site calendar, or nothing when the page has no calendar address.</Summary>
+
+**When it runs.** Each time the `events.season` section is drawn, in its full and its `core` version. `site.js` draws it when the Fairs & Events page opens, or when a page built from blocks holds the section.
+
+**What goes in / what comes out.** Nothing goes in; it reads `A.CI.calendar`. It hands back the links' <Term k="html">HTML</Term> as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/sections/events.js" name="evSubscribe">
+  <Step lines="1-2">It reads the address. `||` gives `''` when there is none: without the plugin, the page's facts have no calendar.</Step>
+  <Step lines="3">A <Term k="regular-expression">regular expression</Term> checks that the address starts `http://` or `https://`. Anything else gets no links, so only the site's own address is ever used.</Step>
+  <Step lines="4-5">Subscribe swaps `https://` for `webcal://`, which tells the computer to open the address in its calendar app. Copy the address is an ordinary link to the address, so it still works without JavaScript, and the listener above turns it into a copy. The empty `role="status"` place beside them is where "Address copied." appears, and a <Term k="screen-reader">screen reader</Term> reads it out. `esc` <Term k="escape">escapes</Term> the address, and `T` gives each label, which staff can change.</Step>
+</Walkthrough>
+
+**If you changed this.** The end of Fairs & Events would change. Dropping the check could put any address the page's facts held into a link. The end-to-end test `36-series-and-site-calendar` checks both links, the copy and its message, and the page without a clipboard.
+
+**Related.** Its address comes from [`cic_event_cal_url`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_url), and the calendar there is sent by [`cic_event_cal_send`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_send).
+</Function>

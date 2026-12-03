@@ -849,5 +849,50 @@
       "table",
       "query"
     ]
+  },
+  "calendar-file": {
+    "term": "calendar file",
+    "short": "A plain-text file in a shared layout that calendar apps read to add events, ending in .ics.",
+    "long": "A calendar file (also called iCalendar, after the standard it follows) is lines of text like `SUMMARY:Portfolio Night` and `DTSTART:20270316T230000Z`. Each event sits between `BEGIN:VEVENT` and `END:VEVENT`, and has a UID, a name that never changes, so an app can tell an event it already has from a new one. A [[website]] can offer one as a download, or at an address that calendar apps subscribe to and fetch again from time to time. This plugin does both: the Site calendar at `site-calendar.ics`, and each Event's Add to calendar download.",
+    "see": [
+      "url",
+      "encoding"
+    ]
+  },
+  "encoding": {
+    "term": "encoding",
+    "short": "The rule that turns each letter into the numbers a computer stores, like UTF-8.",
+    "long": "A computer stores text as numbers, and an encoding says which numbers mean which letters. UTF-8, the one the web uses, writes `a` as one byte and `é` or `✨` as two to four. A byte that fits no letter is broken, and code that reads text letter by letter can trip on it. PHP's `mb_scrub` replaces each broken byte with `?`, and the plugin uses it before writing a [[calendar-file|calendar file]].",
+    "see": [
+      "string",
+      "calendar-file"
+    ]
+  },
+  "form": {
+    "term": "form",
+    "short": "The part of a web page where people type or choose things, then press a button to send them.",
+    "long": "In [[html|HTML]] a form is a `<form>` [[element]] holding fields and buttons. Pressing a button sends the fields to the address in the form's `action`, as a [[request]]: a GET puts them in the [[url|URL]], a POST sends them out of sight. A form can also be hidden, with only its fields saved inside, so a button elsewhere on the page can send it. WordPress's dashboard pages are mostly forms, and this plugin's Duplicate, Cancel and Restore buttons each send one.",
+    "see": [
+      "html",
+      "request",
+      "nonce"
+    ]
+  },
+  "header": {
+    "term": "header",
+    "short": "A named line of information sent ahead of a web page or file, like what kind of content follows.",
+    "long": "Before a [[server]] sends a page or a file, it sends headers: lines like `Content-Type: text/calendar` (what follows is a calendar) or `Cache-Control: max-age=900` (keep a copy for 15 minutes). The [[browser]] reads them before the content. In [[php|PHP]], `header()` adds one, and only before anything else is printed. This plugin's calendar sends its headers that way, and a download's `Content-Disposition` header gives the [[file]] its name.",
+    "see": [
+      "request",
+      "response"
+    ]
+  },
+  "lock": {
+    "term": "lock",
+    "short": "A named marker that lets only one piece of work at a time change something, while others wait their turn.",
+    "long": "Two people can press the same button at the same moment, and the code runs twice at once. If both copies read, then both write, the second can undo the first, or the same email goes out twice. A lock stops that: code takes a lock under a name before the work and lets it go after, and a second copy asking for the same name waits until it is free, or gives up. This plugin's `cic_lock`, in `helpers.php`, asks the [[database]] for one (MySQL's `GET_LOCK`), and falls back to an [[option]] only one copy can add.",
+    "see": [
+      "database"
+    ]
   }
 }

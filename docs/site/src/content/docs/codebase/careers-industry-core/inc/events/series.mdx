@@ -1,0 +1,267 @@
+---
+title: series.php
+description: Duplicate and the Series. How staff copy an Event to run it again, and how the original and its copies are kept together as one Series.
+source: careers-industry-core/inc/events/series.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Staff often run the same [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) again: a Resume Clinic every few weeks, say. This <Term k="file">file</Term> gives them a Duplicate button. It makes a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) copy with the same title, description, place and settings, but no date, and its Details box already has the original's time of day filled in.
+
+The original and its copies share a [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): a name like `s412`, saved on each as the <Term k="post-meta">post meta</Term> `cic_ev_series`. The site's lists fold a Series into one entry, an Event's page lists its other dates, and staff can take one Event out of its Series with Unlink.
+
+## Where it fits
+
+- [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) shows this file's buttons: [`cic_event_series_box`](#fn-cic_event_series_box) in the Details box, and [`cic_event_duplicate_button`](#fn-cic_event_duplicate_button) and [`cic_event_series_cell`](#fn-cic_event_series_cell) on the All events list. Its save uses [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times) and [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form) for a Draft with no date.
+- [`store.php`](/codebase/careers-industry-core/inc/events/store/) asks [`cic_event_series_members`](#fn-cic_event_series_members) for an Event's other dates, and saves a copy's facts with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
+- [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) uses [`cic_event_duplicate_rev_settings`](#fn-cic_event_duplicate_rev_settings) when a copy with booking gets its [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+- The lists that fold a Series are made in [`events.php`](/codebase/careers-industry-core/inc/events/) with [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded).
+
+## Before reading this
+
+Read [`store.php`](/codebase/careers-industry-core/inc/events/store/) first for how an Event's facts are kept. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## What runs when the file loads
+
+Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wordpress">WordPress</Term>'s <Term k="hook">hooks</Term>:
+
+- **At the <Term k="action">action</Term> `admin_footer`**, at the bottom of each <Term k="dashboard">dashboard</Term> page, it prints the hidden <Term k="form">forms</Term> the Details box's Duplicate and Unlink buttons send. The Details box sits inside the editor's own form, and a form can't hold another form, so the buttons point at forms printed here instead.
+- **At the action `admin_post_cic_event_duplicate`**, which WordPress runs when a form is sent to `admin-post.php` with `action` set to `cic_event_duplicate`, it duplicates the Event. It accepts only a POST (a form being sent, never a link being opened), checks the form's <Term k="nonce">nonce</Term> with `check_admin_referer`, and checks that the person is staff who can manage the site (`current_user_can( 'manage_options' )`). Then it calls [`cic_event_duplicate`](#fn-cic_event_duplicate), leaves a message with [`cic_event_flash`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_flash), and sends staff to the copy's editing screen with a <Term k="redirect">redirect</Term>.
+- **At the action `admin_post_cic_event_unlink`**, the same checks, then [`cic_event_series_unlink`](#fn-cic_event_series_unlink), a message, and back to the Event's editing screen.
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_id" hash="cf340b86f6">
+<Summary>Picks the Series a copy joins: the original's, or a new one named after the original, like `s412`.</Summary>
+
+**When it runs.** Only inside [`cic_event_duplicate`](#fn-cic_event_duplicate), once per Duplicate.
+
+**What goes in / what comes out.** The original's ID, its Series now (empty when none), whether `s` and its ID is already taken by another Event, and the copy's ID. It hands back the Series as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_id">
+  <Step lines="1-4">An Event already in a Series keeps it, and so does its copy.</Step>
+  <Step lines="5-6">Otherwise a new Series is named `s` and the original's ID. That name may already be taken: the original once started a Series, was unlinked from it, and the others still carry it. Then the new Series is named after the copy instead, which nothing can carry yet.</Step>
+</Walkthrough>
+
+**If you changed this.** Copies could join an old Series they don't belong to, and the lists would fold unrelated Events together. `dev/checks.php` checks `s412` for Event 412, a Series kept, and the taken case giving `s900`.
+
+**Related.** Uses the answer of [`cic_event_series_taken`](#fn-cic_event_series_taken). Called by [`cic_event_duplicate`](#fn-cic_event_duplicate).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_taken" hash="710dbb2c46">
+<Summary>Says whether any Event but one, in any state, the Trash included, carries a given Series.</Summary>
+
+**When it runs.** Only inside [`cic_event_duplicate`](#fn-cic_event_duplicate), when the original is in no Series yet.
+
+**What goes in / what comes out.** The Series, like `s412`, and the ID to leave out. It hands back a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_taken">
+  <Step lines="1-5">One <Term k="sql">SQL</Term> <Term k="query">query</Term> joins the post meta <Term k="table">table</Term> to the posts table and asks for any Event, other than `$except`, whose `cic_ev_series` is this Series. It asks the <Term k="database">database</Term> directly, with `$wpdb`, so no Event is skipped for its status. `LIMIT 1` stops at the first.</Step>
+</Walkthrough>
+
+**If you changed this.** If it missed trashed Events, restoring one from the Trash could bring it back into a Series made after it left. `dev/checks.php` checks that Duplicate asks it.
+
+**Related.** Its answer goes to [`cic_event_series_id`](#fn-cic_event_series_id).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_times" hash="66e526802b">
+<Summary>Works out the time of day a copy's Details box shows: from, to and all day.</Summary>
+
+**When it runs.** In [`cic_event_duplicate`](#fn-cic_event_duplicate), for the copy. In `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), when staff save a Draft with no date but with times, so the box keeps those times until it has a date.
+
+**What goes in / what comes out.** The Event's facts, the fields its form kept (`$typed`, from the post meta `_cic_ev_refused_in`), the message of a refused save (`$refused`), and the <Term k="time-zone">time zone</Term>. It hands back an <Term k="array">array</Term>: `from` and `to` as `16:00`-style text (empty for none), and `allday`.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_times">
+  <Step lines="1-9">An Event with a date gives its own times, from [`cic_event_form_values`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_form_values). So does one whose kept form came from a refused save, or one with no kept form: a refused form isn't a fact.</Step>
+  <Step lines="10-11">Otherwise the times come from the kept form. `$hm` reads one field and keeps it only when it is exactly two digits, a colon and two digits. A <Term k="regular-expression">regular expression</Term> checks that. All day is on unless the field is missing, empty or `0`.</Step>
+  <Step lines="12-17">All day has no times. Otherwise the two times as read.</Step>
+</Walkthrough>
+
+**If you changed this.** Copies would open with other times in their Details box. Nothing is saved until staff save the copy, so Events already made keep what they have. `dev/checks.php` checks an original with a date, a kept form, a refused form, no form, all day, and a time like `4pm<script>` that is not `HH:MM`.
+
+**Related.** Uses [`cic_event_form_values`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_form_values). Its answer goes to [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_meta" hash="96523cad88">
+<Summary>Picks the facts a copy gets from its original: everything staff set, but no date, and the Series.</Summary>
+
+**When it runs.** Only inside [`cic_event_duplicate`](#fn-cic_event_duplicate), whose answer goes to [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
+
+**What goes in / what comes out.** The original's facts (from [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)) and the Series. It hands back the copy's facts.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_meta">
+  <Step lines="1-17">The start and end are 0: the copy has no date yet. All day, place, description, [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), audience, sign-up, limit, link, label and booking are copied, each turned into its kind of value. The list is written out in full, so nothing else of the original (its key, a Cancelled mark, its earlier addresses, a refusal) can reach the copy.</Step>
+</Walkthrough>
+
+**If you changed this.** A copy would start with different facts. Adding a fact here that belongs to one Event only, like its key, would make two Events share it. `dev/checks.php` checks what is copied and what isn't, and that Duplicate never copies all the original's meta.
+
+**Related.** Called by [`cic_event_duplicate`](#fn-cic_event_duplicate).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_form" hash="3f6a53f2b1">
+<Summary>Fills in a copy's Details box as if staff had typed it: no date, the original's time of day, and its other facts.</Summary>
+
+**When it runs.** In [`cic_event_duplicate`](#fn-cic_event_duplicate), for the copy, and in `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply) for a Draft saved with no date. The result is saved as `_cic_ev_refused_in`, with no message beside it, so [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box) shows it and says nothing is wrong.
+
+**What goes in / what comes out.** The facts and the times from [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times). It hands back the box's fields, all as text, the way the form sends them.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_form">
+  <Step lines="1-2">`$on` turns a true-or-false fact into `1` or empty, as a ticked or unticked box sends it.</Step>
+  <Step lines="3-19">The dates are empty. The times, all day and the other facts come next. A limit of 0 is left empty, and the link's label is kept only when there is a link.</Step>
+</Walkthrough>
+
+**If you changed this.** A copy's Details box would open with different fields filled in, and staff could publish something they did not mean to. `dev/checks.php` checks an all-day copy and a copy with no link.
+
+**Related.** Read by [`cic_event_form_typed`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_form_typed) when the box is drawn.
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_rev_settings" hash="3a431cddc2">
+<Summary>Picks the booking settings a copy carries from its original's Review Event, until the copy gets its own: Slot length, gap, [Event Format](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), reviews per student, when booking opens and closes, and approval.</Summary>
+
+**When it runs.** In [`cic_event_duplicate`](#fn-cic_event_duplicate), to pick the settings, and in [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure), to clean them again before they become the new Review Event's.
+
+**What goes in / what comes out.** The settings as an array. It hands back only the seven it knows, each as its kind of value.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_rev_settings">
+  <Step lines="1-2">An empty array to fill.</Step>
+  <Step lines="3-14">For each of the seven names: a setting that isn't there is skipped, so the defaults apply. The format is text, approval is true or false, and the rest are whole numbers.</Step>
+  <Step lines="15-16">It hands back what it found. The [Event Zoom Link](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is never among them, because each Review Event has its own.</Step>
+</Walkthrough>
+
+**If you changed this.** A copy's Review Event would start with other settings. Letting the Zoom link through would send students of one date to another date's meeting. `dev/checks.php` checks that the Zoom link is left out and missing settings stay missing.
+
+**Related.** Called by [`cic_event_duplicate`](#fn-cic_event_duplicate) and [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_cell" hash="aff56ee080">
+<Summary>What the Series column of All events says: "3 dates", or a dash for an Event in no Series or alone in one.</Summary>
+
+**When it runs.** For each row of the All events list, in [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), for an Event in a Series.
+
+**What goes in / what comes out.** How many Events the Series has. It hands back the words.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_cell">
+  <Step lines="1-3">More than one: the count and "dates". Otherwise "—".</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read different words in that column. `cic_events_admin_page` links the words to a view of that Series only, unless they are the dash. `dev/checks.php` checks 0, 1, 2 and 3.
+
+**Related.** Called by [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), which counts the Series with [`cic_event_series_members`](#fn-cic_event_series_members).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate" hash="b41a79fc10">
+<Summary>Makes a Draft copy of an Event, with its title, free area, photo and facts but no date, its own sign-up key, and in the original's Series.</Summary>
+
+**When it runs.** When staff press Duplicate, in the Details box or on the All events list: the `admin_post_cic_event_duplicate` action above calls it. The end-to-end tests' `/event-duplicate` helper in `tests/e2e/mu-plugins/ci-e2e.php` calls it too.
+
+**What goes in / what comes out.** The original's ID. It hands back the copy's ID, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message). It saves a new post with its facts, Series, key, filled-in form, photo and booking settings, may give the original a Series, writes the audit log and throws away the saved lists.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate">
+  <Step lines="1-8">An ID that isn't an Event, or one in the Trash or never saved (`auto-draft`), is refused. So is anyone who isn't staff who can manage the site.</Step>
+  <Step lines="9-24">It reads the facts, then WordPress's `wp_insert_post` makes the copy: an Event, a Draft, with the same title and free area, by the person duplicating. `wp_slash` adds the backslashes WordPress expects to strip from what it is given, so the text arrives unchanged. If that fails, it stops with a message.</Step>
+  <Step lines="25-27">Now the copy has an ID, [`cic_event_series_id`](#fn-cic_event_series_id) picks the Series (asking [`cic_event_series_taken`](#fn-cic_event_series_taken) whether the original's name is taken), and [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times) picks the time of day.</Step>
+  <Step lines="28-31">It saves the facts from [`cic_event_duplicate_meta`](#fn-cic_event_duplicate_meta) with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts), then the Series, the copy's own key from [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key), and the filled-in form from [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form).</Step>
+  <Step lines="32-35">The photo is shared, not copied: `set_post_thumbnail` points the copy at the same picture.</Step>
+  <Step lines="36-43">With booking on, the settings of the original's Review Event ([`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev)) are kept on the copy as `_cic_ev_rev_settings`. An original not yet Published has no Review Event, so it passes on the settings it carries itself.</Step>
+  <Step lines="44-46">An original that was in no Series joins the new one.</Step>
+  <Step lines="47-50">`cic_log` writes a line to the audit log, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists so the original's Series shows, and it hands back the copy's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would get different copies. A copy that shared the original's key would share its sign-ups. Copies are Drafts, so visitors see nothing until staff give one a date and publish it. The end-to-end test `36-series-and-site-calendar` checks a copy's facts, photo, times, Series and booking settings.
+
+**Related.** Uses [`cic_event_series_id`](#fn-cic_event_series_id), [`cic_event_series_taken`](#fn-cic_event_series_taken), [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times), [`cic_event_duplicate_meta`](#fn-cic_event_duplicate_meta), [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form) and [`cic_event_duplicate_rev_settings`](#fn-cic_event_duplicate_rev_settings).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_unlink" hash="62bf76304f">
+<Summary>Takes one Event out of its Series. The others stay together.</Summary>
+
+**When it runs.** When staff press Unlink from this Series in the Details box: the `admin_post_cic_event_unlink` action above calls it.
+
+**What goes in / what comes out.** The Event's ID. It hands back nothing. It deletes `cic_ev_series` and throws away the saved lists.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_unlink">
+  <Step lines="1-4">Anything that isn't an Event is left alone.</Step>
+  <Step lines="5-7">WordPress's `delete_post_meta` removes its Series, and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists, so it shows as its own entry at once.</Step>
+</Walkthrough>
+
+**If you changed this.** The Event would stay folded with the others in the lists, or the others would come apart too. A Series left with one Event shows as that Event alone. The end-to-end test `36-series-and-site-calendar` checks Unlink.
+
+**Related.** Called by the `admin_post_cic_event_unlink` action.
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_members" hash="8b8ef6b95c">
+<Summary>Finds the Events of a Series, in any state but the Trash, earliest first, with those that have no date yet last.</Summary>
+
+**When it runs.** For an Event's page, to list its other dates ([`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view)). For the Series row of the Details box ([`cic_event_series_box`](#fn-cic_event_series_box)). To count a Series on All events ([`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page)). And in `cic_rev_other_dates` in `careers-industry-core/inc/reviews/reviewers.php`, for a Reviewer's other dates.
+
+**What goes in / what comes out.** The Series and, optionally, an ID to leave out (`$except`). It hands back a list of Event <Term k="post">posts</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_members">
+  <Step lines="1-4">A Series that isn't `s` followed by digits is no Series: an empty list.</Step>
+  <Step lines="5-15">WordPress's `get_posts` finds every Event with this Series in any status but the Trash (`-1` means no limit), leaving out `$except`. `no_found_rows` tells WordPress not to count the total.</Step>
+  <Step lines="16-19">`usort` sorts the list with a comparison. Each Event is compared by three things in turn: whether it has no start (those go last), its start, then its ID. PHP's `<=>` compares two lists item by item.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows a Series would change together: an Event's Other dates, the Details box and the counts on All events. Most callers check each member's own state, so a Draft member is listed in the Details box but not on the public page. The end-to-end test `36-series-and-site-calendar` checks Other dates and the counts.
+
+**Related.** Called by [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), [`cic_event_series_box`](#fn-cic_event_series_box), [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page) and `cic_rev_other_dates`.
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_fields" hash="1fc5e1ea61">
+<Summary>Writes the hidden fields of a Duplicate or Unlink form: which action, which Event, and its nonce.</Summary>
+
+**When it runs.** In [`cic_event_duplicate_button`](#fn-cic_event_duplicate_button), and in the `admin_footer` action above for the Details box's forms.
+
+**What goes in / what comes out.** `duplicate` or `unlink`, and the Event's ID. It hands back three hidden <Term k="html">HTML</Term> fields as a string.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_fields">
+  <Step lines="1-3">`action` tells `admin-post.php` which action to run, like `cic_event_duplicate`. `id` is the Event. `_wpnonce` holds a nonce from WordPress's `wp_create_nonce`, made for this action and this Event alone. It is written by hand because `wp_nonce_field` would give it the `id` `_wpnonce`, which the editor's own form already uses. `esc_attr` <Term k="escape">escapes</Term> text put inside an attribute.</Step>
+</Walkthrough>
+
+**If you changed this.** The buttons would stop working if the action or nonce no longer matched what the `admin_post_` actions check: they would end in an error page instead. The end-to-end test `36-series-and-site-calendar` checks that each needs its own Event's nonce.
+
+**Related.** Used by [`cic_event_duplicate_button`](#fn-cic_event_duplicate_button) and the `admin_footer` action.
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_button" hash="d4609a01bc">
+<Summary>Writes a Duplicate button in a small form of its own, for a row of the All events list.</Summary>
+
+**When it runs.** For each row of All events, in [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page).
+
+**What goes in / what comes out.** The Event's ID and the button's <Term k="css">CSS</Term> class. It hands back the form's HTML.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_button">
+  <Step lines="1-3">A form that posts to `admin-post.php` (WordPress's `admin_url` gives its address, `esc_url` makes it safe), holding the fields from [`cic_event_series_fields`](#fn-cic_event_series_fields) and the button. `display:inline` keeps it on the row's line of links.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different button on each row. The Details box has its own button, printed by [`cic_event_series_box`](#fn-cic_event_series_box).
+
+**Related.** Uses [`cic_event_series_fields`](#fn-cic_event_series_fields).
+</Function>
+
+<Function file="careers-industry-core/inc/events/series.php" name="cic_event_series_box" hash="8720df057e">
+<Summary>Draws this file's part of the Details box: the Duplicate button, and, for an Event in a Series, a row listing the Series' other Events with Unlink from this Series.</Summary>
+
+**When it runs.** Twice each time staff open an Event's editing screen: [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box) calls it with `button` near the top of the box, and with `series` at the bottom of its table.
+
+**What goes in / what comes out.** The Event's post and which part to draw. It hands back nothing: it prints the HTML with `echo`, and notes in `$GLOBALS['cic_event_series_forms']` which forms the footer must print.
+
+<Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_series_box">
+  <Step lines="1-5">An Event never saved, or in the Trash, gets nothing.</Step>
+  <Step lines="6-10">The `button` part notes that the footer must print a Duplicate form for this Event, and prints a button tied to it by its `form` attribute, with "A Draft copy with no date, in the same Series."</Step>
+  <Step lines="11-14">The `series` part reads the Event's Series. An Event in none gets nothing.</Step>
+  <Step lines="15-18">It notes the Unlink form, and gets ready: the time zone, the time now and an empty list.</Step>
+  <Step lines="19-25">For each other Event of the Series ([`cic_event_series_members`](#fn-cic_event_series_members)): when it is ([`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when)) or "No date yet", its title only when it differs from this one's, and its state ([`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state)) with a capital letter. Each becomes a list item linking to its editing screen (`get_edit_post_link`). `esc_html` escapes the words.</Step>
+  <Step lines="26-29">It prints a table row named Series with the list, or "No other Events are in this Series.", and the Unlink button.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different Details box. If the forms were no longer noted, the buttons would point at forms that aren't on the page, and pressing them would do nothing.
+
+**Related.** Uses [`cic_event_series_members`](#fn-cic_event_series_members). Called by [`cic_event_details_box`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_details_box).
+</Function>

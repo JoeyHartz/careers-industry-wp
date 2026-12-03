@@ -22,11 +22,11 @@ Each file has one job. The plugin's main file, `careers-industry-core.php`, load
 | [`events.php`](/codebase/careers-industry-core/inc/events/) (beside the folder) | The site's lists of upcoming Events, their saved copy, the Chicago <Term k="time-zone">time zone</Term> and the list of [Event Types](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md). |
 | [`store.php`](/codebase/careers-industry-core/inc/events/store/) | The record: the Events <Term k="post-type">post type</Term>, the facts saved with each Event, and the lookups everyone else uses. |
 | [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) | Each Event's address, and how old addresses keep working. |
-| `lifecycle.php` | What a save does to the people signed up: moving their sign-ups and emailing them. Cancelling and restoring. Stopping an Event with people from being taken off the site. |
-| `booking.php` | The [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) of a Portfolio Reviews Event with booking on, which follows its Event when it changes. |
-| `series.php` | Duplicate, and the [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) an Event and its copies share. |
-| `calendar.php` | The [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) people subscribe to, and each Event's Add to calendar download. |
-| `admin.php` | The staff side: the Details box and its save, and the All events screen. |
+| [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) | What a save does to the people signed up: moving their sign-ups and emailing them. Cancelling and restoring. Stopping an Event with people from being taken off the site. |
+| [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) | The [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) of a Portfolio Reviews Event with booking on, which follows its Event when it changes. |
+| [`series.php`](/codebase/careers-industry-core/inc/events/series/) | Duplicate, and the [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) an Event and its copies share. |
+| [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) | The [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) people subscribe to, and each Event's Add to calendar download. |
+| [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) | The staff side: the Details box and its save, and the All events screen. |
 
 ## How they call each other
 
@@ -34,10 +34,10 @@ A save of an Event's Details box passes through most of the files. Choose Next t
 
 <Flow title="One save of an Event's Details box">
   <Stage label="Save" who="wordpress">Staff press Update. <Term k="wordpress">WordPress</Term> saves the <Term k="post">post</Term> and fires the <Term k="action">action</Term> `save_post_ci_event`.</Stage>
-  <Stage label="admin.php" who="plugin">`cic_event_apply` reads the Event's facts as they were, with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) from `store.php`.</Stage>
+  <Stage label="admin.php" who="plugin">[`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply) reads the Event's facts as they were, with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) from `store.php`.</Stage>
   <Stage label="rules.php" who="plugin">[`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) checks and cleans what staff typed. Other rules, some in `booking.php`, check that the change is allowed.</Stage>
   <Stage label="store.php" who="database">[`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts) saves the facts in the <Term k="database">database</Term>. [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug) brings the address up to date, with help from `rules.php` and `routes.php`.</Stage>
-  <Stage label="lifecycle.php" who="plugin">`cic_event_after_save` moves the sign-ups to the new time and emails the people signed up if a [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event's time or place changed. For an Event with booking, `booking.php` moves its Review Event instead.</Stage>
+  <Stage label="lifecycle.php" who="plugin">[`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) moves the sign-ups to the new time and emails the people signed up if a [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event's time or place changed. For an Event with booking, `booking.php` moves its Review Event instead.</Stage>
   <Stage label="events.php" who="plugin">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists and the Site calendar, so the next visitor sees the change.</Stage>
 </Flow>
 

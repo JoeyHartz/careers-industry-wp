@@ -1,0 +1,353 @@
+---
+title: calendar.php
+description: The Site calendar that people subscribe to in their calendar app, and each Event's Add to calendar download. How a calendar file is written, line by line.
+source: careers-industry-core/inc/events/calendar.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+People can follow the site's [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) in their own calendar app. This <Term k="file">file</Term> answers two addresses with a <Term k="calendar-file">calendar file</Term>:
+
+- The [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), at `site-calendar.ics`. It holds every [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event from the last 30 days on, and the current [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md). A calendar app that subscribes to it asks again every hour, so changes reach people's calendars by themselves.
+- Each Event's Add to calendar download: the Event's own address with `?ics=1` on the end. It holds that one Event, and adding it puts the Event in the person's calendar.
+
+A calendar file is plain text. Each Event is a block of lines from `BEGIN:VEVENT` to `END:VEVENT`, with lines like `SUMMARY:Portfolio Night` for its title. The calendar is public, so it holds only what an Event's page shows: no sign-ups and no people.
+
+## Where it fits
+
+- It reads Events with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and their addresses with [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), and the current Expo from `careers-industry-core/inc/expo/`.
+- `cic_ics_escape` and `cic_ics_fold`, which make text safe for a calendar file and cut long lines, live in `careers-industry-core/inc/advising.php`, because the advising invites use them too.
+- The built calendar is kept for an hour as the <Term k="transient">transient</Term> `cic_ev_cal`. [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) in `events.php` throws it away whenever an Event changes.
+- The <Term k="theme">theme</Term> puts the Site calendar's address, from [`cic_event_cal_url`](#fn-cic_event_cal_url), at the end of Fairs & Events as a Subscribe button ([`evSubscribe`](/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe)). [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) gives an Event's page its Add to calendar address.
+
+## Before reading this
+
+Read [`store.php`](/codebase/careers-industry-core/inc/events/store/) and [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) first, for an Event's facts and address. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## What runs when the file loads
+
+Four <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wordpress">WordPress</Term>'s <Term k="hook">hooks</Term>:
+
+- **At the <Term k="filter">filter</Term> `query_vars`**, it adds `ci_calendar` to the <Term k="query-variable">query variables</Term> WordPress reads from an address.
+- **At the <Term k="action">action</Term> `init`** (priority 19), it adds the <Term k="rewrite-rule">rewrite rule</Term> that says `site-calendar.ics` means `ci_calendar=1`. It runs right before [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) checks whether the rules need saving again (priority 21), so that check saves this one too.
+- **At the action `parse_request`**, as soon as WordPress has read the address, it answers the Site calendar when `ci_calendar` is `1`. It checks the address with [`cic_event_cal_path_ok`](#fn-cic_event_cal_path_ok). At any other address it drops `ci_calendar`, and the page there is shown. At the right address it builds the calendar with [`cic_event_cal_entries`](#fn-cic_event_cal_entries), [`cic_event_cal_entry`](#fn-cic_event_cal_entry) and [`cic_event_cal_text`](#fn-cic_event_cal_text), and sends it with [`cic_event_cal_send`](#fn-cic_event_cal_send).
+- **At the action `template_redirect`** (priority 2, after `routes.php` has sent an old address on to the new one), it answers `?ics=1` on an Event's page. For a Published Event with a date and no password, it sends that one Event as a download named by [`cic_event_cal_filename`](#fn-cic_event_cal_filename). For any other (a Draft a member of staff could preview, a scheduled, private or password-protected one, or one with no date), it answers "not found" and sends headers that stop anyone keeping a copy (WordPress's `nocache_headers`).
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_plain" hash="53fc914a1a">
+<Summary>Turns text into plain text a calendar can show: no <Term k="html">HTML</Term> tags, no script or style inside them, and codes like `&amp;` turned back into the letters they stand for.</Summary>
+
+**When it runs.** In [`cic_event_cal_entry`](#fn-cic_event_cal_entry), for each entry's title, place and description. In [`cic_event_cal_text`](#fn-cic_event_cal_text), for the calendar's name. And in [`cic_event_cal_name`](#fn-cic_event_cal_name), for the site's name.
+
+**What goes in / what comes out.** Any value. It hands back a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_plain">
+  <Step lines="1-3">It makes the value a string, then [`cic_event_cal_utf8`](#fn-cic_event_cal_utf8) replaces any broken byte, so nothing later trips on it.</Step>
+  <Step lines="4">A <Term k="regular-expression">regular expression</Term> removes each `<script>` or `<style>` and everything inside it, so its code never shows as text.</Step>
+  <Step lines="5-6">PHP's `strip_tags` removes the other tags, and `html_entity_decode` turns codes like `&amp;` and `&#8217;` back into `&` and `’`.</Step>
+</Walkthrough>
+
+**If you changed this.** People's calendars would show tags or codes in Event titles and descriptions. `dev/checks.php` checks a title with markup.
+
+**Related.** Uses [`cic_event_cal_utf8`](#fn-cic_event_cal_utf8).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_utf8" hash="3417a3596b">
+<Summary>Makes sure text is valid UTF-8, the <Term k="encoding">character encoding</Term> calendar files use, by replacing each broken byte with "?".</Summary>
+
+**When it runs.** In [`cic_event_cal_plain`](#fn-cic_event_cal_plain), and in [`cic_event_cal_entry`](#fn-cic_event_cal_entry) for the UID and the address.
+
+**What goes in / what comes out.** Any value. It hands back a string.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_utf8">
+  <Step lines="1-3">PHP's `mb_scrub` does the replacing. `cic_ics_fold`, which cuts long lines, steps back over the bytes of a letter so it never cuts one in half. A run of broken bytes would make it step back for ever, and this stops that.</Step>
+</Walkthrough>
+
+**If you changed this.** One Event title with a broken byte could make the whole Site calendar never finish building. `dev/checks.php` checks text with broken bytes.
+
+**Related.** Called by [`cic_event_cal_plain`](#fn-cic_event_cal_plain) and [`cic_event_cal_entry`](#fn-cic_event_cal_entry).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_stamp" hash="fbcd2b37f5">
+<Summary>Works out when an Event's calendar entry last changed: the latest of its last edit, its cancel and its last Cancel or Restore.</Summary>
+
+**When it runs.** Only inside [`cic_event_cal_input`](#fn-cic_event_cal_input).
+
+**What goes in / what comes out.** Three <Term k="timestamp">timestamps</Term>: the post's last change, when it was cancelled (0 if not), and the post meta `_cic_ev_touched`, which [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) and [`cic_event_restore`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_restore) set. It hands back the latest.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_stamp">
+  <Step lines="1-3">PHP's `max` picks the latest.</Step>
+</Walkthrough>
+
+**If you changed this.** A calendar app keeps the entry with the latest change. If a Restore were not later than the cancel it undoes, people's calendars could keep the Event marked cancelled. `dev/checks.php` checks that a Restore is newer than the cancel.
+
+**Related.** Called by [`cic_event_cal_input`](#fn-cic_event_cal_input).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_entry" hash="30d4de4d9e">
+<Summary>Writes one entry of a calendar file, from `BEGIN:VEVENT` to `END:VEVENT`: its UID, times, title, place, description, address and whether it is cancelled.</Summary>
+
+**When it runs.** For each entry of the Site calendar (the `parse_request` action above), and for the one Event of an Add to calendar download (the `template_redirect` action).
+
+**What goes in / what comes out.** An <Term k="array">array</Term> `$e` with `uid` (a name that never changes, which is how a calendar app knows an entry it already has), `title`, `start`, `end`, `allday`, `loc`, `desc`, `url`, `modified`, `cancelled` and `tz` (the <Term k="time-zone">time zone</Term> an all-day Event's days are in). It hands back the entry's lines as a list, not yet cut to length.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_entry">
+  <Step lines="1-8">It gets ready. The time zone (Chicago when none was given), the start, an end no earlier than the start, and the last change (the start when there is none). The address keeps no spaces, line breaks or other invisible characters. `$utc` writes a moment as `20270316T230000Z`: UTC, the clock the world's computers share. `$day` finds an all-day Event's day in the time zone, at noon, so a change of the clocks can't move it to the day before.</Step>
+  <Step lines="9-14">The first lines: `BEGIN:VEVENT`, the UID made safe by `cic_ics_escape`, and the last change twice, as `DTSTAMP` and `LAST-MODIFIED`.</Step>
+  <Step lines="15-23">An all-day Event is written as dates (`DTSTART;VALUE=DATE:20270316`). Its end is the day after its last day, because calendar files count the end date as the first day not included. An Event with times is written in UTC, and gets a `DTEND` only when its end is after its start: the rules for calendar files say the end must be later.</Step>
+  <Step lines="24-28">The title as `SUMMARY`, made plain by [`cic_event_cal_plain`](#fn-cic_event_cal_plain) and escaped. The place as `LOCATION`, only when there is one.</Step>
+  <Step lines="29-33">The `DESCRIPTION` is the first 300 characters of the Details box's description, then an empty line and the Event's address. The address also gets its own `URL` line.</Step>
+  <Step lines="34-37">`STATUS:CANCELLED` for a Cancelled Event, and `STATUS:CONFIRMED` otherwise, so a Restore puts it back. Then `END:VEVENT`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every calendar that follows the site would show the change within the hour, and new downloads at once. Changing how the UID is made would give every Event a second copy in people's calendars. `dev/checks.php` checks this function more than any other here, including all-day ends, times in UTC and hostile titles. The end-to-end test `36-series-and-site-calendar` reads the real file.
+
+**Related.** Uses [`cic_event_cal_utf8`](#fn-cic_event_cal_utf8) and [`cic_event_cal_plain`](#fn-cic_event_cal_plain). Its lines go to [`cic_event_cal_text`](#fn-cic_event_cal_text).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_text" hash="f16ce941ff">
+<Summary>Writes a whole calendar file: its header, every entry's lines, each line cut to the allowed length, and each ended the way calendar files need.</Summary>
+
+**When it runs.** In the `parse_request` action above for the Site calendar, and in the `template_redirect` action for a download.
+
+**What goes in / what comes out.** The entries (each a list of lines from [`cic_event_cal_entry`](#fn-cic_event_cal_entry)), the calendar's name, and `$subscribe`: true for the Site calendar, false for a one-Event download. It hands back the file as one string.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_text">
+  <Step lines="1-2">The lines every calendar file starts with: `BEGIN:VCALENDAR`, the version, who made it, the kind of calendar (`GREGORIAN`, the everyday one), and `METHOD:PUBLISH`.</Step>
+  <Step lines="3-7">The Site calendar also gets its name, and asks apps to fetch it again every hour (`PT1H`), once in the standard way and once the way Outlook reads it. A download gets neither, so importing it adds the Event and makes no new calendar.</Step>
+  <Step lines="8-12">Every entry's lines are added in order.</Step>
+  <Step lines="13-15">`END:VCALENDAR`. `cic_ics_fold` cuts each line at 75 bytes, carrying the rest on a line that starts with a space, and the lines are joined with `\r\n`, the line ending calendar files require. The file ends with one too.</Step>
+</Walkthrough>
+
+**If you changed this.** Calendar apps could refuse the file, or refresh it at another pace. `dev/checks.php` checks the header, the folding and the line endings, and the end-to-end test `36-series-and-site-calendar` checks that no line is longer than 75 bytes.
+
+**Related.** Its result goes to [`cic_event_cal_send`](#fn-cic_event_cal_send).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_window" hash="b176bc3e29">
+<Summary>Says whether an Event belongs in the Site calendar: still to come or ended in the last 30 days, and, if Cancelled, cancelled in the last 30 days.</Summary>
+
+**When it runs.** In [`cic_event_cal_events`](#fn-cic_event_cal_events) for each Published Event, and in [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) and [`cic_event_cal_expo`](#fn-cic_event_cal_expo) for the Expo and its [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+
+**What goes in / what comes out.** The end, when it was cancelled (0 if not), and the time now. It hands back a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_window">
+  <Step lines="1-4">`$from` is 30 days ago (`DAY_IN_SECONDS` is WordPress's name for the seconds in a day). A Cancelled Event is in while its cancel is newer than that, so people's calendars hear about the cancel. Any other is in while its end is.</Step>
+</Walkthrough>
+
+**If you changed this.** Old Events would stay in people's calendars longer, or vanish sooner. A Cancelled Event that dropped out at once would stay in people's calendars, never marked cancelled. `dev/checks.php` checks the edges.
+
+**Related.** Its 30 days are also used by the query in [`cic_event_cal_events`](#fn-cic_event_cal_events), which this function then checks.
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo_shown" hash="6b75ffb360">
+<Summary>Says whether the current Expo belongs in the Site calendar: public, with a date, and not over more than 30 days ago.</Summary>
+
+**When it runs.** Only inside [`cic_event_cal_expo`](#fn-cic_event_cal_expo).
+
+**What goes in / what comes out.** The current Expo's row (or `null`) and the time now. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo_shown">
+  <Step lines="1-6">There must be an Expo, its status must be `published` or `past`, it must have a start, and [`cic_event_cal_window`](#fn-cic_event_cal_window) must say its end is recent enough. `&&` means every one must be true.</Step>
+</Walkthrough>
+
+**If you changed this.** An Expo still being planned could appear in people's calendars, or a public one could be missing. `dev/checks.php` checks each condition.
+
+**Related.** Called by [`cic_event_cal_expo`](#fn-cic_event_cal_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_path_ok" hash="8551273d44">
+<Summary>Says whether an address is one the Site calendar answers at: `site-calendar.ics`, or the home address with `?ci_calendar=1`.</Summary>
+
+**When it runs.** In the `parse_request` action above, whenever `ci_calendar` is `1`.
+
+**What goes in / what comes out.** The address's <Term k="path">path</Term> as WordPress reads it, after the home address. It hands back a boolean.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_path_ok">
+  <Step lines="1-3">`trim` cuts the slashes at each end, and `in_array` asks whether what is left is empty (the home address) or `site-calendar.ics`.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding `?ci_calendar=1` to any page's address would answer with the calendar instead of the page. `dev/checks.php` checks the allowed paths and some that aren't.
+
+**Related.** Called by the `parse_request` action.
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_filename" hash="09e7c6286f">
+<Summary>Names an Add to calendar download after the Event's address, like `portfolio-night-2027-03-16.ics`.</Summary>
+
+**When it runs.** In the `template_redirect` action above, for each download.
+
+**What goes in / what comes out.** The Event's <Term k="slug">slug</Term>. It hands back the file name.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_filename">
+  <Step lines="1-4">Read from the inside out: it deletes `%` codes (letters written as codes in an address), makes the rest lowercase, keeps only letters, digits and hyphens, and trims hyphens off the ends. With nothing left, the name is `event`. Then `.ics`.</Step>
+</Walkthrough>
+
+**If you changed this.** Downloads would be named differently. The name goes inside a <Term k="header">header</Term>, so letting quotes or line breaks through could break it. `dev/checks.php` checks a slug with `%` codes and an empty one.
+
+**Related.** Its name goes to [`cic_event_cal_send`](#fn-cic_event_cal_send).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_url" hash="c819b52aed">
+<Summary>Gives the Site calendar's address: the home address and `/site-calendar.ics`, or `/?ci_calendar=1` on a site without friendly addresses.</Summary>
+
+**When it runs.** In the theme's `ci_front_data` in `careers-industry/inc/setup.php`, which hands it to the page's <Term k="javascript">JavaScript</Term> as `calendar` for the Subscribe button. And in the plugin's help text, in `careers-industry-core/inc/admin-help.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the address.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_url">
+  <Step lines="1-3">The <Term k="option">option</Term> `permalink_structure` is empty when the site uses plain addresses, where a rewrite rule can't work. WordPress's `home_url` puts the site's address in front.</Step>
+</Walkthrough>
+
+**If you changed this.** The Subscribe button and the help text would point somewhere else, while the calendar still answers only where the rules above say.
+
+**Related.** Read by [`evSubscribe`](/codebase/careers-industry/assets/js/sections/events/#fn-evSubscribe) through the page's data.
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_host" hash="e2bddbb42b">
+<Summary>Gives the site's host name, like `careers.illinois.edu`, which every UID ends with.</Summary>
+
+**When it runs.** In [`cic_event_cal_input`](#fn-cic_event_cal_input) and [`cic_event_cal_expo`](#fn-cic_event_cal_expo), to make UIDs.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the host, or `careers.local` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_host">
+  <Step lines="1-3">WordPress's `wp_parse_url` takes the host out of the home address. `?:` uses `careers.local` when the answer is empty.</Step>
+</Walkthrough>
+
+**If you changed this.** Every UID would change, so every calendar that follows the site would get a second copy of each Event.
+
+**Related.** Used with [`cic_event_cal_expo_uids`](#fn-cic_event_cal_expo_uids).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_name" hash="4e7c43b74b">
+<Summary>Names the Site calendar: the site's name and " events".</Summary>
+
+**When it runs.** In the `parse_request` and `template_redirect` actions above, for [`cic_event_cal_text`](#fn-cic_event_cal_text). Only the Site calendar prints it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the name.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_name">
+  <Step lines="1-3">WordPress's `get_bloginfo( 'name' )` gives the site's name, made plain by [`cic_event_cal_plain`](#fn-cic_event_cal_plain).</Step>
+</Walkthrough>
+
+**If you changed this.** The name the Site calendar has in people's calendar apps would change. A one-Event download is not affected, since it carries no name.
+
+**Related.** Uses [`cic_event_cal_plain`](#fn-cic_event_cal_plain).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_input" hash="9ba2b00ab6">
+<Summary>Gathers one Published Event's facts in the form [`cic_event_cal_entry`](#fn-cic_event_cal_entry) takes.</Summary>
+
+**When it runs.** In [`cic_event_cal_events`](#fn-cic_event_cal_events), for each Event of the Site calendar, and in the `template_redirect` action above, for a download.
+
+**What goes in / what comes out.** The Event's <Term k="post">post</Term> and its facts. It hands back the entry's array, without `tz`.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_input">
+  <Step lines="1-2">The last change from [`cic_event_cal_stamp`](#fn-cic_event_cal_stamp): the post's last edit in UTC (`post_modified_gmt`), its cancel and `_cic_ev_touched`.</Step>
+  <Step lines="3-15">The UID is the Event's sign-up key, `@` and the host from [`cic_event_cal_host`](#fn-cic_event_cal_host). The key never changes, so the entry is updated in people's calendars rather than doubled. Then the title, times, place, the Details box's description (never the free area below it), the address from [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), and whether it is Cancelled.</Step>
+</Walkthrough>
+
+**If you changed this.** What people's calendars show of each Event would change. Adding anything private here would publish it to everyone, because the calendar is public.
+
+**Related.** Uses [`cic_event_cal_stamp`](#fn-cic_event_cal_stamp), [`cic_event_cal_host`](#fn-cic_event_cal_host) and [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_events" hash="567611f7f9">
+<Summary>Finds the Events of the Site calendar, earliest first: Published Events with no password, from the last 30 days on. It keeps the answer for an hour.</Summary>
+
+**When it runs.** Only inside [`cic_event_cal_entries`](#fn-cic_event_cal_entries), when someone asks for the Site calendar.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of entries from [`cic_event_cal_input`](#fn-cic_event_cal_input). It saves the transient `cic_ev_cal`.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_events">
+  <Step lines="1-5">If `cic_ev_cal` is saved, it hands that back at once.</Step>
+  <Step lines="6-7">The time now, and 30 days ago.</Step>
+  <Step lines="8-37">WordPress's `get_posts` asks for every Published Event with no password, ordered by its start and then its ID. The `meta_query` keeps Events that ended in the last 30 days or later, or were cancelled in that time. `OR` means either will do. `suppress_filters` stops other code from changing this <Term k="query">query</Term>.</Step>
+  <Step lines="38-47">For each Event, it checks once more that it is Published with no password, reads its facts, and keeps it when it has a start and [`cic_event_cal_window`](#fn-cic_event_cal_window) agrees.</Step>
+  <Step lines="48-50">It saves the list as `cic_ev_cal` for an hour (`HOUR_IN_SECONDS`) and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Site calendar would hold other Events. Because of the saved copy, a change to the rules here shows within an hour, or as soon as an Event is saved: [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) deletes `cic_ev_cal`. The end-to-end test `36-series-and-site-calendar` checks that each Published Event is in once and a Draft isn't.
+
+**Related.** Uses [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_cal_window`](#fn-cic_event_cal_window) and [`cic_event_cal_input`](#fn-cic_event_cal_input).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo_uids" hash="805653792a">
+<Summary>Makes the UIDs of the current Expo's two entries: the Expo's own and its Review Event's, both from the Expo's ID.</Summary>
+
+**When it runs.** Only inside [`cic_event_cal_expo`](#fn-cic_event_cal_expo).
+
+**What goes in / what comes out.** The Expo's ID and the host. It hands back `expo` (like `site-expo-3@careers.illinois.edu`) and `review` (`site-expo-3-review@…`).
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo_uids">
+  <Step lines="1-6">Both come from the Expo's ID, which never changes. The Review Event's own row ID changes when the Expo's date moves, so it can't be used. `site-expo-` differs from `expo-`, the UID of the invite an [Expo Attendee](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is emailed, so the two never replace each other in someone's calendar.</Step>
+</Walkthrough>
+
+**If you changed this.** People who follow the Site calendar would get a second Expo entry, or their emailed invite would be overwritten. `dev/checks.php` checks both UIDs.
+
+**Related.** Uses the host from [`cic_event_cal_host`](#fn-cic_event_cal_host).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo" hash="5011bce865">
+<Summary>Makes the current Expo's entries: the Expo as one all-day entry linking to the Expo page, and its Review Event at its own times.</Summary>
+
+**When it runs.** Only inside [`cic_event_cal_entries`](#fn-cic_event_cal_entries). It reads the Expo afresh each time, because saving an Expo doesn't throw away `cic_ev_cal`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of zero, one or two entries.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo">
+  <Step lines="1-5">`cic_expo_current`, in `careers-industry-core/inc/expo/expos.php`, gives the current Expo, if the Expo code is loaded (`function_exists`). If [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) says no, there are no entries.</Step>
+  <Step lines="6">The two UIDs from [`cic_event_cal_expo_uids`](#fn-cic_event_cal_expo_uids).</Step>
+  <Step lines="7-20">The Expo's entry: all day, its venue and intro, the Expo page's address, and its last change.</Step>
+  <Step lines="21-35">`cic_expo_review` gives the Expo's Review Event. When there is one that isn't Cancelled, has a start and is recent enough, it gets an entry at its own times, with the address `cic_rev_url` gives.</Step>
+  <Step lines="36-37">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo would show differently in people's calendars. The end-to-end test `36-series-and-site-calendar` checks both entries and that their UIDs stay when the Expo moves.
+
+**Related.** Uses [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown), [`cic_event_cal_expo_uids`](#fn-cic_event_cal_expo_uids) and [`cic_event_cal_window`](#fn-cic_event_cal_window).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_entries" hash="128ec10aec">
+<Summary>Puts all the Site calendar's entries together, earliest first: the Events and the Expo, each with the time zone its days are in.</Summary>
+
+**When it runs.** In the `parse_request` action above, each time someone asks for the Site calendar.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list of entries, ready for [`cic_event_cal_entry`](#fn-cic_event_cal_entry).
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_entries">
+  <Step lines="1-2">`array_merge` joins the Events from [`cic_event_cal_events`](#fn-cic_event_cal_events) and the Expo's from [`cic_event_cal_expo`](#fn-cic_event_cal_expo).</Step>
+  <Step lines="3">`usort` sorts them by start. Two with the same start keep the order they had, so the Events stay in their own order.</Step>
+  <Step lines="4-5">`array_map` adds `tz`, the Chicago time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), to each.</Step>
+</Walkthrough>
+
+**If you changed this.** The order or the days of all-day entries could change in the file. Calendar apps sort entries by date themselves, so the order matters less than the time zone.
+
+**Related.** Uses [`cic_event_cal_events`](#fn-cic_event_cal_events) and [`cic_event_cal_expo`](#fn-cic_event_cal_expo).
+</Function>
+
+<Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_send" hash="55f1004c62">
+<Summary>Sends a calendar file to whoever asked, with the right <Term k="header">headers</Term>, and stops there.</Summary>
+
+**When it runs.** In the `parse_request` action above for the Site calendar, and in the `template_redirect` action for a download.
+
+**What goes in / what comes out.** The file's text and, for a download, its name. It hands back nothing, because it ends the <Term k="request">request</Term> with `exit`: WordPress draws no page after it.
+
+<Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_send">
+  <Step lines="1-6">WordPress's `status_header` says 200, all went well. Then PHP's `header` sends four headers: the content is a calendar in UTF-8, anyone may keep a copy for 15 minutes (900 seconds), search engines must not list it, and the <Term k="browser">browser</Term> must not guess another kind of content.</Step>
+  <Step lines="7-9">For a download, `Content-Disposition: attachment` asks the browser to save it under that name.</Step>
+  <Step lines="10-13">The length, then the file itself with `echo`, and `exit`.</Step>
+</Walkthrough>
+
+**If you changed this.** Calendar apps and browsers would treat the file differently: a missing content type could show it as text, and a longer cache time would slow how fast changes reach people. The end-to-end test `36-series-and-site-calendar` checks the type and cache headers.
+
+**Related.** Sends the text from [`cic_event_cal_text`](#fn-cic_event_cal_text), with a name from [`cic_event_cal_filename`](#fn-cic_event_cal_filename).
+</Function>
