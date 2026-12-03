@@ -282,7 +282,7 @@ What a developer must now know, from [the audit](audit-2026-11-22.md):
 
 ## Docs site
 
-The Learn site lives in `docs/site/` (see its [README](site/README.md)). Its code tours quote functions from the theme and plugin and store a hash of each one, so a code change can leave a page entry stale. Run `npm run check` in `docs/site` to find them: it names the page, file and function. After you confirm the page's prose still matches the code, `node scripts/stamp.mjs <page.mdx>` refreshes the hashes. CI runs the same check in the `docs` job (coverage problems are warnings for now), and the Docs site workflow deploys it to Cloudflare Pages (setup: [DEPLOY.md](site/DEPLOY.md)).
+The Learn site lives in `docs/site/` (see its [README](site/README.md)). Its code tours quote functions from the theme and plugin and store a hash of each one, so a code change can leave a page entry stale. Run `npm run check` in `docs/site` to find them: it names the page, file and function. After you confirm the page's prose still matches the code, `node scripts/stamp.mjs <page.mdx>` refreshes the hashes. CI runs the same check in the `docs` job on pull requests (coverage problems are warnings for now; the Release workflow skips it, so a docs problem never holds a release back), and the Docs site workflow deploys it to Cloudflare Pages (setup: [DEPLOY.md](site/DEPLOY.md)).
 
 ## Build, test, release
 
