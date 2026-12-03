@@ -29,7 +29,13 @@ export function globToRegExp(glob) {
 export function parsePage(path, text) {
   let data = {};
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (m) data = YAML.parse(m[1]) ?? {};
+  if (m) {
+    try {
+      data = YAML.parse(m[1]) ?? {};
+    } catch (e) {
+      throw new Error(`${path}: frontmatter is not valid YAML: ${e.message}`);
+    }
+  }
   const functions = findFunctionTags(text)
     .filter((t) => t.attrs.file && t.attrs.name)
     .map((t) => ({ file: t.attrs.file.value, name: t.attrs.name.value, hash: t.attrs.hash?.value ?? '' }));
@@ -116,8 +122,8 @@ export function loadPages(siteDir) {
   let files = [];
   try {
     files = walk(resolve(docs, 'codebase'));
-  } catch {
-    // no codebase folder yet
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e; // no codebase folder yet is fine
   }
   return files.sort().map((f) => parsePage(relative(docs, f).split('\\').join('/'), readFileSync(f, 'utf8')));
 }
@@ -127,18 +133,29 @@ function main() {
   const i = argv.indexOf('--site');
   const siteDir = i >= 0 ? resolve(argv[i + 1]) : resolve(here, '..');
   const index = JSON.parse(readFileSync(resolve(siteDir, 'src/generated/source-index.json'), 'utf8'));
+  const report = argv.includes('--report');
   const { strict } = JSON.parse(readFileSync(resolve(siteDir, 'coverage.config.json'), 'utf8'));
+  if (typeof strict !== 'boolean') {
+    throw new Error('coverage.config.json: "strict" must be true or false');
+  }
   const r = checkCoverage(index, loadPages(siteDir));
-  const problems = formatProblems(r, strict === true);
-  for (const line of problems) console.log(line);
+  const problems = formatProblems(r, strict);
+  if (!report) for (const line of problems) console.log(line);
   console.log(`coverage: ${r.percent}% of ${r.total} files and functions`);
   const out = resolve(siteDir, 'src/generated/coverage.json');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(
     out,
-    `${JSON.stringify({ percent: r.percent, total: r.total, covered: r.covered, strict: strict === true, folders: byFolder(index, r) }, null, 1)}\n`,
+    `${JSON.stringify({ percent: r.percent, total: r.total, covered: r.covered, strict, folders: byFolder(index, r) }, null, 1)}\n`,
   );
-  if (strict === true && problems.length > 0) process.exit(1);
+  if (!report && strict && problems.length > 0) process.exit(1);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (e) {
+    console.error(e.message);
+    process.exit(1);
+  }
+}

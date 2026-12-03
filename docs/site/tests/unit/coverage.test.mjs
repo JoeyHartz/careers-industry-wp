@@ -87,21 +87,24 @@ describe('parsePage', () => {
   });
 });
 
-describe('CLI exit codes', () => {
-  const run = (strict) => {
+const cliRun = (strict, extra = [], pages = {}) => {
     const dir = mkdtempSync(resolve(tmpdir(), 'cov-'));
     mkdirSync(resolve(dir, 'src/generated'), { recursive: true });
     mkdirSync(resolve(dir, 'src/content/docs/codebase'), { recursive: true });
     writeFileSync(resolve(dir, 'src/generated/source-index.json'), JSON.stringify(index));
-    writeFileSync(resolve(dir, 'coverage.config.json'), JSON.stringify({ strict }));
+    writeFileSync(resolve(dir, 'coverage.config.json'), typeof strict === 'string' && strict.startsWith('RAW:') ? strict.slice(4) : JSON.stringify({ strict }));
+    for (const [n, t] of Object.entries(pages)) writeFileSync(resolve(dir, 'src/content/docs/codebase', n), t);
     const script = resolve(here, '../../scripts/coverage.mjs');
     try {
-      const out = execFileSync('node', [script, '--site', dir], { encoding: 'utf8' });
-      return { code: 0, out };
+      const out = execFileSync('node', [script, '--site', dir, ...extra], { encoding: 'utf8' });
+      return { code: 0, out, dir };
     } catch (e) {
-      return { code: e.status, out: String(e.stdout) };
+      return { code: e.status, out: String(e.stdout), err: String(e.stderr), dir };
     }
-  };
+};
+
+describe('CLI exit codes', () => {
+  const run = cliRun;
 
   it('strict:false exits 0 with ::warning lines; strict:true exits 1 with ::error lines', () => {
     const soft = run(false);
@@ -111,6 +114,26 @@ describe('CLI exit codes', () => {
     const hard = run(true);
     expect(hard.code).toBe(1);
     expect(hard.out).toContain('::error::missing file a/one.php');
+  });
+});
+
+describe('CLI report mode and errors', () => {
+  const run = (...a) => cliRun(...a);
+  it('--report exits 0, prints only the summary and writes coverage.json even when strict', () => {
+    const r = run(true, ['--report']);
+    expect(r.code).toBe(0);
+    expect(r.out.trim().split('\n')).toEqual([expect.stringMatching(/^coverage: 0% of/)]);
+    expect(JSON.parse(readFileSync(resolve(r.dir, 'src/generated/coverage.json'), 'utf8')).strict).toBe(true);
+  });
+  it('a non-boolean strict fails with a clear message', () => {
+    const r = run('RAW:{"strict":"yes"}');
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('"strict" must be true or false');
+  });
+  it('bad frontmatter names the page', () => {
+    const r = run(false, [], { 'bad.mdx': '---\ntitle: [oops\n---\n' });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain('codebase/bad.mdx');
   });
 });
 
