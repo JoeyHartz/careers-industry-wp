@@ -261,7 +261,7 @@ npm run agents       # regenerate the agent reference in docs/agents/ (commit it
 - **Orphan entry** (its function was renamed or removed). Delete the entry, or point `name` at the new name and check it as a new entry.
 - **Missing.** Write the entry.
 - **Facts and notes** have their own warnings (`no-facts`, `stale-note`, `orphan-note`, `orphan-facts`). They never count toward the percentage and never fail the check, even when strict. Section 10 says what to do about each.
-- **The agent reference** (`docs/agents/`) is made from the pages, facts and notes, and records each function's lines and hash. After any change to them, or to the code, run `npm run agents` and commit the result: `npm run check` and CI run `npm run agents -- --check`, which fails while the committed copy is out of date.
+- **The agent reference** (`docs/agents/`) is made from the pages, facts and notes only, with no line numbers or hashes, so a code change alone leaves it as it is. After any change to a page, facts or a note, run `npm run agents` and commit the result: `npm run check` and CI run `npm run agents -- --check`, which fails while the committed copy is out of date. To see what a code change made stale, run `npm run index && npm run coverage`.
 
 Only pages under `codebase/` count. Learn and Contributing pages are never counted, so a `<Function>` on a lesson page covers nothing.
 

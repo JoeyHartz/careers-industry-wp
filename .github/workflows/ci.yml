@@ -112,7 +112,7 @@ jobs:
       - name: Install the docs site's tools (versions from its package-lock.json)
         run: cd docs/site && npm ci --no-audit --no-fund
       - name: Check the agent reference (docs/agents) is up to date
-        # fails when a code or docs change was not followed by `cd docs/site && npm run agents` (AGENTS.md)
+        # fails when a change to the docs pages, facts or code notes was not followed by `cd docs/site && npm run agents`
         run: cd docs/site && npm run agents -- --check
       - name: Install the browser the tests use
         run: cd docs/site && npx playwright install --with-deps chromium

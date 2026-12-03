@@ -25,7 +25,7 @@ Only pages under Codebase count. The Learn and Contributing sections are never c
 
 ## Facts and code notes
 
-The check also looks at each function's facts and code notes (components.mdx's "At a glance and Known quirk" section, and `WRITING.md`, section 10). These are warnings only: they don't change the percentage, and they never fail the check, even when it is strict.
+The check also looks at each function's facts and code notes (components.mdx's "At a glance and Known quirk" section, and `WRITING.md`, section 10). The problems below are warnings only: they don't change the percentage, and they never fail the check, even when it is strict. A mistake in the files themselves is different: a facts entry or note that breaks the rules (a kind or field that doesn't exist, a missing summary), or a `calls` that names a function the source index doesn't have, makes `npm run coverage` stop with an error that names the file, the function and the field.
 
 - **No facts** means a function has an entry but no facts yet. Add its facts.
 - **Stale note** means a function changed after a code note about it was written. Read the function again. If the note still holds, run `npm run stamp-notes -- <note id>` to record the function's new hash. If the change fixed it, mark the note `fixed`, then run the same command.

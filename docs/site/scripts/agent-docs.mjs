@@ -20,7 +20,6 @@ const STATUS_ORDER = ['open', 'intended', 'fixed'];
 const STATUS_LABEL = { open: 'Open', intended: 'Intended (kept on purpose)', fixed: 'Fixed' };
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const code = (s) => `\`${s}\``;
-const range = (u) => (u.start === u.end ? `${u.start}` : `${u.start}–${u.end}`);
 const named = (it) => `${it.kind} ${code(it.name)}${it.note ? `: ${it.note}` : ''}`;
 const sublist = (label, items) => (items.length ? [`- ${label}:`, ...items.map((i) => `  - ${i}`)] : []);
 const indent = (text, pad) => text.split('\n').map((l) => (l ? pad + l : l)).join('\n');
@@ -33,7 +32,8 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
   const unitsById = new Map(index.units.map((u) => [u.id, u]));
   const filesInIndex = new Set(index.files.map((f) => f.path));
 
-  // The page entry of each function (the first page, by path, that has one), and each file's own page.
+  // The page entry of each function (the first page, by path, that has one), in page then tag order, and each file's
+  // own page. Nothing here reads a unit's lines or hash: the output changes only when pages, facts or notes do.
   const entries = new Map();
   const filePages = new Map();
   for (const page of [...pages].sort((a, b) => cmp(a.path, b.path))) {
@@ -60,36 +60,31 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
   const out = new Map();
 
   // One file per documented source file.
-  const noteLine = (n) => {
-    const unit = unitsById.get(n.unit);
-    const stale = unit && unit.hash !== n.hash ? `; written for hash ${code(n.hash)}, the code has changed since` : '';
-    return `- **${n.kind}, ${n.status}** (${code(n.id)}, found ${n.found}${stale}): ${n.summary}${n.detail ? `\n\n${indent(n.detail, '  ')}` : ''}`;
+  const noteLine = (n) => `- **${n.kind}, ${n.status}** (${code(n.id)}, found ${n.found}): ${n.summary}${n.detail ? `\n\n${indent(n.detail, '  ')}` : ''}`;
+  // The units a file lists: those with a page entry, in page order, then those with only facts or notes, by name.
+  const entryOrder = [...entries.keys()];
+  const listed = (file) => {
+    const ids = new Set([...entryOrder, ...[...facts.keys()].sort(cmp), ...notes.map((n) => n.unit).sort(cmp)]);
+    return [...ids].filter((id) => fileOf(id) === file && unitsById.has(id));
   };
   for (const file of documentedFiles) {
     const fp = filePages.get(file);
-    const units = index.units.filter((u) => u.file === file).sort((a, b) => a.start - b.start || cmp(a.name, b.name));
-    const documented = units.filter((u) => entries.has(u.id)).length;
-    const withFacts = units.filter((u) => facts.has(u.id)).length;
+    const ids = listed(file);
+    const documented = ids.filter((id) => entries.has(id)).length;
+    const withFacts = ids.filter((id) => facts.has(id)).length;
     const lines = [`# ${file}`, ''];
     if (fp?.description) lines.push(fp.description, '');
     if (fp?.purpose) lines.push(fp.purpose, '');
     if (fp) lines.push(`Page: ${code(pageUrl(fp.path))} (${code(`docs/site/src/content/docs/${fp.path}`)})`, '');
-    lines.push(`Functions: ${units.length}. Documented: ${documented}. With facts: ${withFacts}.`);
-    for (const u of units) {
-      const e = entries.get(u.id);
-      const f = facts.get(u.id);
-      const by = calledBy.get(u.id) ?? [];
-      const open = (notesByUnit.get(u.id) ?? []).filter((n) => n.status !== 'fixed');
-      lines.push('', `## ${code(u.name)}`, '');
-      if (!e && !f && !by.length && !open.length) {
-        lines.push(`Lines ${range(u)}. Not documented yet.`);
-        continue;
-      }
-      lines.push(`- Id: ${code(u.id)}`, `- Lines: ${range(u)}, hash ${code(u.hash)}`);
-      if (e) {
-        lines.push(`- Page: ${code(e.url)} (${code(`docs/site/src/content/docs/${e.page}`)})`);
-        if (e.hash !== u.hash) lines.push(`- Stale: the page entry was written for hash ${code(e.hash)}; the code has changed since, so check the summary against the code.`);
-      } else lines.push('- Page: not documented yet.');
+    lines.push(`Documented: ${documented}. With facts: ${withFacts}.`);
+    for (const id of ids) {
+      const e = entries.get(id);
+      const f = facts.get(id);
+      const by = calledBy.get(id) ?? [];
+      const open = (notesByUnit.get(id) ?? []).filter((n) => n.status !== 'fixed');
+      lines.push('', `## ${code(id.split('#')[1])}`, '', `- Id: ${code(id)}`);
+      if (e) lines.push(`- Page: ${code(e.url)} (${code(`docs/site/src/content/docs/${e.page}`)})`);
+      else lines.push('- Page: not documented yet.');
       if (e?.summary) lines.push('', e.summary, '');
       else lines.push('');
       if (f) {
@@ -98,7 +93,8 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
           ...sublist('Calls', (f.calls ?? []).map(code)),
         );
       }
-      lines.push(...sublist('Called by', by.map(code)));
+      if (by.length) lines.push(...sublist('Called by', by.map(code)));
+      else if (f) lines.push('- Called by: none recorded (only callers that have facts are listed; grep for the name)');
       if (f) {
         lines.push(
           ...sublist('Reads', (f.reads ?? []).map(named)),
@@ -106,7 +102,7 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
           ...sublist('Sends', (f.sends ?? []).map(named)),
           ...sublist('Assumes', f.assumes ?? []),
         );
-        if (!FIELDS.some((k) => f[k]?.length) && !by.length) lines.push('- Facts: checked, nothing to record.');
+        if (!FIELDS.some((k) => f[k]?.length)) lines.push('- Facts: checked, nothing to record.');
       } else lines.push('- Facts: none recorded yet.');
       if (open.length) lines.push('', 'Known quirks:', '', ...open.map(noteLine));
       while (lines.at(-1) === '') lines.pop();
@@ -197,21 +193,19 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
   const recorded = [...new Set([...entries.keys(), ...facts.keys(), ...calledBy.keys(), ...notesByUnit.keys()])].filter((id) => unitsById.has(id)).sort(cmp);
   const units = {};
   for (const id of recorded) {
-    const u = unitsById.get(id);
     const e = entries.get(id);
     const f = facts.get(id);
-    const entry = { file: u.file, name: u.name, lines: [u.start, u.end], hash: u.hash };
+    const entry = { file: fileOf(id), name: id.split('#')[1] };
     if (e) Object.assign(entry, { page: e.url, pageHash: e.hash, summary: e.summary });
     entry.hasFacts = Boolean(f);
     for (const k of FIELDS) if (f?.[k]?.length) entry[k] = f[k];
     if (calledBy.get(id)?.length) entry.calledBy = calledBy.get(id);
     units[id] = entry;
   }
-  const allNotes = [...notes].sort((a, b) => cmp(a.id, b.id)).map((n) => ({ ...n, stale: unitsById.has(n.unit) && unitsById.get(n.unit).hash !== n.hash }));
+  const allNotes = [...notes].sort((a, b) => cmp(a.id, b.id));
   out.set('facts.json', `${JSON.stringify({ units, notes: allNotes }, null, 1)}\n`);
 
   // README.
-  const total = index.units.length;
   const readme = [
     '# Agent reference',
     '',
@@ -219,16 +213,16 @@ export function buildAgentDocs({ index, pages, facts, calledBy, notes }) {
     '',
     '## How it is made',
     '',
-    'Generated by `cd docs/site && npm run agents` (`scripts/agent-docs.mjs`) from the pages under `docs/site/src/content/docs/codebase/`, the facts in `docs/site/src/data/facts/` and the notes in `docs/site/src/data/code-notes.json`. Do not edit these files by hand: edit those sources and run the command again. CI runs `npm run agents -- --check` and fails when this copy is out of date, and line numbers and hashes come from the code, so run it after changing product code too.',
+    'Generated by `cd docs/site && npm run agents` (`scripts/agent-docs.mjs`) from the pages under `docs/site/src/content/docs/codebase/`, the facts in `docs/site/src/data/facts/` and the notes in `docs/site/src/data/code-notes.json`. Do not edit these files by hand: edit those sources and run the command again. CI runs `npm run agents -- --check` and fails when this copy is out of date, so run it after changing pages, facts or notes. It holds no line numbers or hashes of the code, so a code change alone leaves it as it is; to see which entries, facts and notes a code change made stale, run `cd docs/site && npm run index && npm run coverage`.',
     '',
     '## Coverage is partial',
     '',
-    `The site documents ${entries.size} of the ${total} functions in its scope, and ${facts.size} ${facts.size === 1 ? 'has' : 'have'} facts. A function missing here is not documented yet: it does not mean nothing calls it or that it does nothing. "Called by" is worked out from the callers' facts, so it lists only callers that have facts. Always confirm with the code (grep) before relying on an absence.`,
+    `The site documents ${entries.size} functions, and ${facts.size} ${facts.size === 1 ? 'has' : 'have'} facts; \`npm run coverage\` in \`docs/site\` gives the totals and the stale entries. A function missing here is not documented yet: it does not mean nothing calls it or that it does nothing. "Called by" is worked out from the callers' facts, so it lists only callers that have facts. Always confirm with the code (grep) before relying on an absence.`,
     '',
     '## How to look things up',
     '',
     '- A file: open `<path of the source file>.md` here, for example `careers-industry-core/inc/events/rules.php.md`.',
-    '- A function: search for `#<name>` here, or open its file. Each entry gives its id, line range, hash, the page that explains it, its summary, facts, callers and known quirks. A "Stale" line means the code changed after the entry was written.',
+    '- A function: search for `#<name>` here, or open its file. Each entry gives its id, the page that explains it, its summary, facts, callers and known quirks. Find its lines with grep; \`npm run coverage\` says whether its entry is stale.',
     '- A hook, filter, REST route, cron event, admin action, browser event or command: `hooks.md`.',
     '- A table, option, meta key, transient or other stored data: `data.md`.',
     '- Who calls a function: `callers.md`.',
@@ -276,7 +270,7 @@ function main() {
     const problems = [];
     for (const [path, text] of files) {
       if (!existing.has(path)) problems.push(`missing ${path}`);
-      else if (readFileSync(join(outDir, path), 'utf8') !== text) problems.push(`out of date ${path}`);
+      else if (readFileSync(join(outDir, path), 'utf8').replace(/\r\n/g, '\n') !== text) problems.push(`out of date ${path}`);
     }
     for (const path of existing) if (!files.has(path)) problems.push(`not generated (delete it) ${path}`);
     if (problems.length) {

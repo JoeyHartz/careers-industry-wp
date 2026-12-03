@@ -51,15 +51,18 @@ const rawNotes = [
   { id: 'gamma-fixed', unit: 'a/two.php#gamma', hash: '0000000000', kind: 'dead-code', status: 'fixed', summary: 'Was unused.', found: 'batch 1 (Reviews)' },
 ];
 
-function build() {
-  const f = checkFacts(rawFacts, index);
-  const n = checkNotes(rawNotes, index);
+const pages = [
+  { path: 'codebase/a/one.mdx', text: onePage },
+  { path: 'codebase/a/two.mdx', text: twoPage },
+];
+const reversedKeys = (o) => Object.fromEntries(Object.entries(o).reverse().map(([k, v]) => [k, v && typeof v === 'object' && !Array.isArray(v) ? reversedKeys(v) : v]));
+
+function build({ idx = index, shuffle = false } = {}) {
+  const f = checkFacts(shuffle ? reversedKeys(rawFacts) : rawFacts, idx);
+  const n = checkNotes(shuffle ? [...rawNotes].reverse() : rawNotes, idx);
   return buildAgentDocs({
-    index,
-    pages: [
-      { path: 'codebase/a/one.mdx', text: onePage },
-      { path: 'codebase/a/two.mdx', text: twoPage },
-    ],
+    index: idx,
+    pages: shuffle ? [...pages].reverse() : pages,
     facts: f.units,
     calledBy: calledBy(f.units),
     notes: n.notes,
@@ -80,7 +83,7 @@ describe('buildAgentDocs', () => {
     expect(md).toContain('It holds functions.');
     expect(md).toContain('## `alpha`');
     expect(md).toContain('- Id: `a/one.php#alpha`');
-    expect(md).toContain('- Lines: 1–3');
+    expect(md).not.toMatch(/Lines|hash `aaaaaaaaaa`/);
     expect(md).toContain('- Page: `/codebase/a/one/#fn-alpha` (`docs/site/src/content/docs/codebase/a/one.mdx`)');
     expect(md).toContain('Saves the Event now.');
     expect(md).toContain('  - hook `save_post`: Events only');
@@ -91,12 +94,21 @@ describe('buildAgentDocs', () => {
     expect(md).not.toContain('Prose.');
   });
 
-  it('marks a stale page entry, a function with no facts, and derived callers', () => {
+  it('marks a function with no facts, derived callers, and facts with no recorded callers', () => {
     const md = out.get('a/one.php.md');
     const beta = md.slice(md.indexOf('## `beta`'));
-    expect(beta).toContain('page entry was written for hash `0000000000`');
+    expect(beta).not.toContain('0000000000');
     expect(beta).toContain('- Facts: none recorded yet.');
     expect(beta).toContain('- Called by:\n  - `a/one.php#alpha`');
+    const alpha = md.slice(md.indexOf('## `alpha`'), md.indexOf('## `beta`'));
+    expect(alpha).toContain('- Called by: none recorded (only callers that have facts are listed; grep for the name)');
+  });
+
+  it('lists only units with an entry, facts or a note, in the order of the page, with per-file counts', () => {
+    const md = out.get('a/one.php.md');
+    expect(md).toContain('Documented: 2. With facts: 1.');
+    expect(md).not.toMatch(/Functions: |Not documented yet/);
+    expect(md.indexOf('## `alpha`')).toBeLessThan(md.indexOf('## `beta`'));
   });
 
   it('indexes triggers, data and callers', () => {
@@ -118,10 +130,12 @@ describe('buildAgentDocs', () => {
 
   it('facts.json has every recorded unit, machine-readable', () => {
     const json = JSON.parse(out.get('facts.json'));
-    expect(json.units['a/one.php#alpha']).toMatchObject({ file: 'a/one.php', name: 'alpha', lines: [1, 3], summary: 'Saves the Event now.', calls: ['a/one.php#beta', 'a/two.php#gamma'] });
+    expect(json.units['a/one.php#alpha']).toMatchObject({ file: 'a/one.php', name: 'alpha', summary: 'Saves the Event now.', calls: ['a/one.php#beta', 'a/two.php#gamma'] });
+    expect(json.units['a/one.php#alpha']).not.toHaveProperty('lines');
+    expect(json.units['a/one.php#alpha']).not.toHaveProperty('hash');
     expect(json.units['a/one.php#beta'].calledBy).toEqual(['a/one.php#alpha']);
     expect(json.notes.map((n) => n.id)).toEqual(['alpha-bug', 'gamma-fixed']);
-    expect(json.notes[1].stale).toBe(true);
+    expect(json.notes[1]).not.toHaveProperty('stale');
   });
 
   it('the README says it is partial and lists the documented files', () => {
@@ -130,10 +144,25 @@ describe('buildAgentDocs', () => {
     expect(md).toContain('npm run agents');
     expect(md).toContain('[a/one.php](a/one.php.md)');
     expect(md).not.toContain('b/other.php');
+    expect(md).toContain('documents 3 functions');
+    expect(md).toContain('npm run coverage');
+    expect(md).not.toContain(' of the 4 ');
   });
 
-  it('is the same every time', () => {
-    expect([...build()]).toEqual([...out]);
+  it('is the same every time, whatever order the pages, facts and notes come in', () => {
+    expect([...build({ shuffle: true })]).toEqual([...out]);
+  });
+
+  it('does not change when only the code changes: a documented function edited, or a function added to an undocumented file', () => {
+    const changed = {
+      files: index.files,
+      units: [
+        { ...index.units[0], start: 5, end: 9, hash: 'eeeeeeeeee' },
+        ...index.units.slice(1),
+        { id: 'b/other.php#added', file: 'b/other.php', name: 'added', start: 3, end: 4, hash: 'ffffffffff' },
+      ],
+    };
+    expect([...build({ idx: changed })]).toEqual([...out]);
   });
 });
 
@@ -159,6 +188,9 @@ describe('the CLI', () => {
     expect(run().code).toBe(0);
     expect(existsSync(resolve(outDir, 'a/one.php.md'))).toBe(true);
     expect(run('--check').code).toBe(0);
+    const lf = readFileSync(resolve(outDir, 'a/one.php.md'), 'utf8');
+    writeFileSync(resolve(outDir, 'a/one.php.md'), lf.replace(/\n/g, '\r\n'));
+    expect(run('--check').code).toBe(0); // a checkout with CRLF line endings still matches
     writeFileSync(resolve(outDir, 'a/one.php.md'), 'edited by hand');
     writeFileSync(resolve(outDir, 'extra.md'), 'not generated');
     const r = run('--check');
