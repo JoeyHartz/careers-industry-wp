@@ -137,7 +137,7 @@ From now on the account is the way in. An old approval email's link still opens 
 
 <Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_manage_link">
   <Step lines="1-2">The Review Event's page, from `cic_rev_url` in `events.php`.</Step>
-  <Step lines="3-10">A sign-up with no token (one with an account) gets the page as it is: they sign in to manage it. Otherwise WordPress's `add_query_arg` adds `?r=` and the sign-up's ID, and `&t=` and the token. The page's <Term k="javascript">JavaScript</Term>, in `careers-industry/assets/js/sections/review-event.js`, reads them and sends them with each request.</Step>
+  <Step lines="3-10">A sign-up with no token (one with an account) gets the page as it is: they sign in to manage it. Otherwise WordPress's `add_query_arg` adds `?r=` and the sign-up's ID, and `&t=` and the token. The page's <Term k="javascript">JavaScript</Term>, in [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/), reads them and sends them with each request.</Step>
 </Walkthrough>
 
 **If you changed this.** Every email with a Reviewer's link would carry the new form from the next one sent. Links already in inboxes keep the old form, so the page must still understand it. `dev/checks.php` checks that the booking email to a Reviewer who hasn't agreed to the terms carries this link. The end-to-end tests' helper, `tests/e2e/mu-plugins/ci-e2e.php`, makes a Reviewer's link with this function, as their emails carry it.

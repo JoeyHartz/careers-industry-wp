@@ -61,7 +61,7 @@ Only the usual first lines: the file stops if <Term k="wordpress">WordPress</Ter
 <Function file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_session_end" hash="8578cba541">
 <Summary>Works out when a [Review Session](/domain-words/#review-session) ends: one [Slot](/domain-words/#slot) after it starts.</Summary>
 
-**When it runs.** Wherever the end of a Review Session matters: `cic_rev_student_sessions` and the portfolio check `cic_rev_portfolio_open` in `sessions.php`, the [Session Survey](/domain-words/#session-survey) run `cic_rev_survey_tick` in `survey.php`, [`cic_rev_token_ends`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ends) in `reviewers.php`, and `cic_expo_my_reviews` in `inc/expo/myexpo.php`.
+**When it runs.** Wherever the end of a Review Session matters: `cic_rev_student_sessions` and the portfolio check `cic_rev_portfolio_open` in `sessions.php`, the [Session Survey](/domain-words/#session-survey) run `cic_rev_survey_tick` in `survey.php`, [`cic_rev_token_ends`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_ends) in `reviewers.php`, and `cic_expo_my_reviews` in [`inc/expo/myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
 
 **What goes in / what comes out.** The Review Event's row, for its Slot length `len` in minutes, and the session's start as a timestamp. It hands back the end as a timestamp.
 
@@ -129,7 +129,7 @@ Only the usual first lines: the file stops if <Term k="wordpress">WordPress</Ter
 <Function file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_is_listed" hash="e7fd033958">
 <Summary>Says whether a Review Event shows in the lists: while it is `active` or waiting on a move, and an Event's only while its Event is open to the public.</Summary>
 
-**When it runs.** When the lists of upcoming Review Events are built (`cic_rev_upcoming_rows` in `reviews/events.php` keeps only the rows this says yes to), before the Reviewer sign-up address in `reviewers.php` takes a sign-up, and for the Expo's Review Event in `inc/expo/review.php` and `inc/expo/admin.php`.
+**When it runs.** When the lists of upcoming Review Events are built (`cic_rev_upcoming_rows` in `reviews/events.php` keeps only the rows this says yes to), before the Reviewer sign-up address in `reviewers.php` takes a sign-up, and for the Expo's Review Event in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/) and [`inc/expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/).
 
 **What goes in / what comes out.** The Review Event's row. It hands back `true` or `false`.
 

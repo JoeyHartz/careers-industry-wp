@@ -51,7 +51,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
 
 **If you changed this.** The conditions in the `WHERE` part are what make check-in safe when two staff press at once: the first changes the row, and the second finds nothing to change and is told "Nothing changed." Without them, both would write. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "the grid moves a session and adds a walk-in", checks in a student and undoes it.
 
-**Related.** Called by [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions). The grid in [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid) shows the check-in time. The [Expo](/domain-words/#expo)'s check-in, in `careers-industry-core/inc/expo/day.php`, follows the same pattern.
+**Related.** Called by [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions). The grid in [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid) shows the check-in time. The [Expo](/domain-words/#expo)'s check-in, in [`careers-industry-core/inc/expo/day.php`](/codebase/careers-industry-core/inc/expo/day/), follows the same pattern.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sync_modes" hash="a71fba4076">

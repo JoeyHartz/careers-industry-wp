@@ -75,7 +75,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [
   <Step lines="39-40">It closes the row and hands back the HTML.</Step>
 </Walkthrough>
 
-**If you changed this.** The editor would change. `admin.js` finds the rows and buttons by their `data-` attributes, so renaming one here would break it there. A disabled field isn't sent with the form, which is why the save, `cic_rev_survey_clean` in `reviews/survey.php`, keeps a built-in question's type and audience itself. The [Expo](/domain-words/#expo)'s survey editor, in `careers-industry-core/inc/expo/survey.php`, copies this markup so the same script works it. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "admins add, reword, reorder and delete questions", uses the editor.
+**If you changed this.** The editor would change. `admin.js` finds the rows and buttons by their `data-` attributes, so renaming one here would break it there. A disabled field isn't sent with the form, which is why the save, `cic_rev_survey_clean` in `reviews/survey.php`, keeps a built-in question's type and audience itself. The [Expo](/domain-words/#expo)'s survey editor, in [`careers-industry-core/inc/expo/survey.php`](/codebase/careers-industry-core/inc/expo/survey/), copies this markup so the same script works it. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "admins add, reword, reorder and delete questions", uses the editor.
 
 **Related.** Called by [`cic_rev_survey_page`](#fn-cic_rev_survey_page).
 </Function>

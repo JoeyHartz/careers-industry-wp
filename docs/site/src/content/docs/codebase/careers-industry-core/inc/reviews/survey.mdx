@@ -262,7 +262,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_str" hash="2f654f61bd">
 <Summary>Reads a value from a <Term k="request">request</Term> as text. A list, sent where text was expected, counts as nothing.</Summary>
 
-**When it runs.** When the survey address reads `w` and `t` from the link. The Expo's survey and opt-out addresses, in `careers-industry-core/inc/expo/rest.php`, use it the same way.
+**When it runs.** When the survey address reads `w` and `t` from the link. The Expo's survey and opt-out addresses, in [`careers-industry-core/inc/expo/rest.php`](/codebase/careers-industry-core/inc/expo/rest/), use it the same way.
 
 **What goes in / what comes out.** Any value. It hands back a string: the value as text, or empty.
 
@@ -313,7 +313,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value" hash="be0a095ca9">
 <Summary>Cleans one answer to one question. It hands back the answer, or nothing when it is blank or not an answer that kind of question allows.</Summary>
 
-**When it runs.** For each question in [`cic_rev_survey_save`](#fn-cic_rev_survey_save). The Expo's survey, in `careers-industry-core/inc/expo/survey.php`, uses it for its own answers and ratings.
+**When it runs.** For each question in [`cic_rev_survey_save`](#fn-cic_rev_survey_save). The Expo's survey, in [`careers-industry-core/inc/expo/survey.php`](/codebase/careers-industry-core/inc/expo/survey/), uses it for its own answers and ratings.
 
 **What goes in / what comes out.** The question (it reads its `type` and `options`) and the answer as it arrived. It hands back the clean answer as text, or `null`.
 
@@ -358,7 +358,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
   <Step lines="5-16">The array. Once answered, `questions` is empty and the page says thank you. Otherwise each question is cut down to five parts with `array_intersect_key`: its ID, type, wording, options and whether it is required. Who it is for and whether it is built in stay on the server.</Step>
 </Walkthrough>
 
-**If you changed this.** The survey page in `review-event.js` reads these exact parts, so renaming one would break the page. Anything added here reaches whoever holds the link, so add only what that person may see.
+**If you changed this.** The survey page in [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) reads these exact parts, so renaming one would break the page. Anything added here reaches whoever holds the link, so add only what that person may see.
 
 **Related.** Uses [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_survey_other`](#fn-cic_rev_survey_other), [`cic_rev_survey_done`](#fn-cic_rev_survey_done) and [`cic_rev_survey_for`](#fn-cic_rev_survey_for). Called by the survey address.
 </Function>

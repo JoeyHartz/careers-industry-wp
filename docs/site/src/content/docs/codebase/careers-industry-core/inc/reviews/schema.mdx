@@ -18,7 +18,7 @@ This <Term k="file">file</Term> sets those five tables out: their names, their c
 
 ## Where it fits
 
-Most of the other files in `careers-industry-core/inc/reviews/` read and write these tables, and ask [`cic_rev_tables`](#fn-cic_rev_tables) for their names. Two, `lifecycle.php` and `rest.php`, never touch a table themselves: they call the other files' functions. So do parts of the plugin outside that <Term k="folder">folder</Term>: the Review Event of an Event in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), the [Expo](/domain-words/#expo)'s Review Event in `inc/expo/review.php`, and the export and erasing of a person's data in `inc/privacy.php`.
+Most of the other files in `careers-industry-core/inc/reviews/` read and write these tables, and ask [`cic_rev_tables`](#fn-cic_rev_tables) for their names. Two, `lifecycle.php` and `rest.php`, never touch a table themselves: they call the other files' functions. So do parts of the plugin outside that <Term k="folder">folder</Term>: the Review Event of an Event in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), the [Expo](/domain-words/#expo)'s Review Event in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), and the export and erasing of a person's data in `inc/privacy.php`.
 
 The plugin's main file, `careers-industry-core.php`, loads this file first of the reviews files, so the names are ready before anything asks for them.
 

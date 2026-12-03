@@ -14,7 +14,7 @@ import Step from '../../../../../../components/Step.astro';
 
 A [Review Event](/domain-words/#review-event) is one row in the <Term k="plugin">plugin</Term>'s own Review Events <Term k="table">table</Term>. This <Term k="file">file</Term> is about that row: how its ID and its address are made, what its settings are when staff haven't changed them, and how the rest of the code reads it.
 
-There are two kinds of Review Event. A Portfolio Reviews [Event](/domain-words/#event) with booking on has one, made by [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), and its page is the Event's own page. The [Expo](/domain-words/#expo) can have one too, made by `inc/expo/review.php`, and its page lives under the Portfolio Reviews page, at an address like `/events/portfolio-reviews/portfolio-night-2027-02-09/`. Most of the code at the top level of this file makes that second kind of page work. The end of the file hands the <Term k="theme">theme</Term> the details it shows on the Reviews page and on a Review Event's page.
+There are two kinds of Review Event. A Portfolio Reviews [Event](/domain-words/#event) with booking on has one, made by [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), and its page is the Event's own page. The [Expo](/domain-words/#expo) can have one too, made by [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), and its page lives under the Portfolio Reviews page, at an address like `/events/portfolio-reviews/portfolio-night-2027-02-09/`. Most of the code at the top level of this file makes that second kind of page work. The end of the file hands the <Term k="theme">theme</Term> the details it shows on the Reviews page and on a Review Event's page.
 
 ## Where it fits
 
@@ -321,7 +321,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 <Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_front" hash="7c0d2ac198">
 <Summary>The details of the one Review Event this page shows, for the theme: the Expo's on its page under Portfolio Reviews, or an Event's own on the Event's page while it is open to the public.</Summary>
 
-**When it runs.** As the theme builds any page. `ci_front_data` in `careers-industry/inc/setup.php` calls it, and puts its answer in the page's data as `revEvent`, which `careers-industry/assets/js/sections/review-event.js` draws. On the Expo's Review Event page `ci_front_data` also sets `rev` to the answer's `slug`, the address part, which tells the theme's `site.js` to show the Review Event in place of the Reviews page's lists.
+**When it runs.** As the theme builds any page. `ci_front_data` in `careers-industry/inc/setup.php` calls it, and puts its answer in the page's data as `revEvent`, which [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) draws. On the Expo's Review Event page `ci_front_data` also sets `rev` to the answer's `slug`, the address part, which tells the theme's `site.js` to show the Review Event in place of the Reviews page's lists.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the public details of a Review Event, as [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public) makes them, plus `date` and `time`. On any other page it hands back `null`.
 

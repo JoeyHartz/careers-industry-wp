@@ -48,7 +48,7 @@ Every caller names a cause and what it touches. These are the callers today:
 | Cause | Who asks for it |
 |---|---|
 | `student_booked` | `cic_rev_book` in `sessions.php`: a student booking on the page, or staff adding a walk-in |
-| `student_cancelled`, `reviewer_cancelled`, `staff_cancelled` | `cic_rev_cancel` in `sessions.php`, for whichever of the three is asking. `student_cancelled` also comes from `cic_expo_review_cancel_for` in `inc/expo/review.php`, when an [Expo Attendee](/domain-words/#expo-attendee) cancels |
+| `student_cancelled`, `reviewer_cancelled`, `staff_cancelled` | `cic_rev_cancel` in `sessions.php`, for whichever of the three is asking. `student_cancelled` also comes from `cic_expo_review_cancel_for` in [`inc/expo/review.php`](/codebase/careers-industry-core/inc/expo/review/), when an [Expo Attendee](/domain-words/#expo-attendee) cancels |
 | `staff_moved` | `cic_rev_move` in `sessions.php`, from the staff grid |
 | `reviewer_withdrew` | [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) in `reviewers.php` |
 | `reviewer_erased`, `student_erased` | the erasers in `inc/privacy.php`, when someone's data is erased |

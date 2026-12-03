@@ -43,7 +43,7 @@ Notice that Reviewer sign-up and booking close at the same moment. [`cic_rev_tim
 
 ## A Reviewer signs up
 
-The booking area on an Event's page is drawn by the <Term k="theme">theme</Term>'s `review-event.js`. A visitor who isn't signed in sees two boxes: one for students, who must sign in to book, and one for faculty, partners and alumni, with a Volunteer to review button.
+The booking area on an Event's page is drawn by the <Term k="theme">theme</Term>'s [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/). A visitor who isn't signed in sees two boxes: one for students, who must sign in to book, and one for faculty, partners and alumni, with a Volunteer to review button.
 
 1. **The form.** The Reviewer gives a name, an email address, an organization and job title, a short bio, and the [Expertise Areas](/domain-words/#expertise-area) they can give feedback on. At a hybrid Review Event they also choose their [Reviewer Mode](/domain-words/#reviewer-mode): in the room or on Zoom.
 2. **The guards.** The <Term k="form">form</Term> goes to the plugin's address `ci/v1/reviews/<id>/reviewers`, part of its <Term k="rest-api">REST API</Term>. For someone who isn't signed in, the plugin quietly ignores a form that fills in a hidden trap field, allows at most five sign-ups an hour from one connection, and, once staff have set it up, asks for a check that the person isn't a robot. Sign-up is refused once booking has closed.
@@ -135,4 +135,4 @@ The live site from earlier lessons can't show this feature. Its three made-up Ev
 
 ## Next
 
-This is the end of the portfolio reviews tour. To read any part in full, start with [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) and [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), then the [change files](/codebase/careers-industry-core/inc/reviews/change/). The Expo's own Review Event is covered in the Expo tour, which isn't written yet.
+This is the end of the portfolio reviews tour. To read any part in full, start with [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) and [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), then the [change files](/codebase/careers-industry-core/inc/reviews/change/). The Expo's own Review Event is covered in the [Expo tour](/learn/05-features/02-expo/).

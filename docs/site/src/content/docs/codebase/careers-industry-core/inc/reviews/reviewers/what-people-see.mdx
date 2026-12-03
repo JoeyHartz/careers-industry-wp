@@ -23,7 +23,7 @@ Neither result may be kept in a <Term k="cache">cache</Term>, because each is ab
 
 - `careers-industry-core/inc/accounts/rest.php` builds a person's account page. It shows the Portfolio reviews tab when [`cic_rev_reviewing`](#fn-cic_rev_reviewing) finds any sign-up, and sends the list with the page's data.
 - `careers-industry-core/inc/reviews/rest.php` answers a GET to `/wp-json/ci/v1/reviews/<slug>`, the facts of one Review Event. For someone signed in, it adds [`cic_rev_viewer_data`](#fn-cic_rev_viewer_data) to the facts everyone gets.
-- The <Term k="theme">theme</Term>'s `careers-industry/assets/js/sections/review-event.js` draws the page from that answer.
+- The <Term k="theme">theme</Term>'s [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) draws the page from that answer.
 
 ## Before reading this
 
