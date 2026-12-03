@@ -9,6 +9,11 @@ import Summary from '../../../components/Summary.astro';
 import Walkthrough from '../../../components/Walkthrough.astro';
 import Step from '../../../components/Step.astro';
 import Term from '../../../components/Term.astro';
+import Sandbox from '../../../components/Sandbox.astro';
+import Flow from '../../../components/Flow.astro';
+import Stage from '../../../components/Stage.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Choice from '../../../components/Choice.astro';
 
 This page is for you if you write pages for this site. It shows the <Term k="component">components</Term> that put real <Term k="code">code</Term> from the <Term k="repository">repository</Term> on a page, the template every <Term k="function">function</Term>'s entry follows, and how to explain a technical word.
 
@@ -172,3 +177,82 @@ Every entry is in `docs/site/src/data/glossary.json`, under its key:
 - **`see`** lists the keys of related entries.
 
 Keep each definition true in general, and add one example from this repository where it helps. If it says what the repository does, check the code first. Then run `npm run test`: it fails if a `[[key]]` or a `see` key has no entry.
+
+## Sandbox: let the reader try code
+
+`<Sandbox>` shows editable panes for the <Term k="html">HTML</Term>, <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> you give it, and a preview that rebuilds 300 milliseconds after the reader stops typing. A pane appears only if you give it text. Reset puts every pane back to its starting text.
+
+The preview runs in its own frame that has no way to reach the rest of the page, so whatever the reader types cannot harm the site. The panes are plain text boxes: Tab indents, and Escape then Tab moves on to the next control.
+
+In MDX, pass the text as a template literal, so the quotes and line breaks need no care:
+
+```mdx
+<Sandbox
+  html={`<h1>Hello</h1>\n<button class="chip">Hi</button>`}
+  css={`h1 { color: rebeccapurple; }`}
+  js={`document.querySelector('.chip').onclick = () => alert('Hi');`}
+  height="10rem"
+/>
+```
+
+To start the CSS pane with a rule from the <Term k="repository">repository</Term>, give a `from` <Term k="file">file</Term> and the rule's selector as `css-rule`. The pane then holds that rule's real text, and anything you pass in `css` comes after it. The build finds the first rule whose selector is exactly the one you give, and stops if the file has none:
+
+```text
+Sandbox: careers-industry/assets/css/site.css has no rule with the selector ".chipp" (on page /contributing/components/)
+```
+
+```mdx
+<Sandbox from="careers-industry/assets/css/site.css" css-rule=".chip" html={`<button class="chip">Hi</button>`} />
+```
+
+Try it. Change `border-radius` or the colors, then press Reset.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".chip"
+  html={`<h1>Chips</h1>\n<button class="chip">Resumes</button>\n<button class="chip" aria-pressed="true">Events</button>`}
+  css={`/* The real rule uses these values from the theme. */\n:root { --touch: 44px; --radius-pill: 999px; --ink: #13294b; --paper: #f8f6f2; --card: #fff; --sans: system-ui, sans-serif; }`}
+  js={`document.querySelectorAll('.chip').forEach((chip) => {\n  chip.addEventListener('click', () => chip.toggleAttribute('aria-pressed'));\n});`}
+/>
+
+## Flow and Stage: follow a request step by step
+
+`<Flow>` shows a journey as boxes joined by arrows, one `<Stage>` per box. Next and Back light one box at a time, and under the boxes the reader sees only the text of the lit stage. Without scripts, every stage's text is shown. A screen reader hears "Stage 2 of 4" each time the stage changes.
+
+`who` says which part of the system acts in that stage: `browser`, `server`, `wordpress`, `plugin`, `theme` or `database`. Each has its own color and shape, and its name is always printed in the box, so color is never the only clue.
+
+```mdx
+<Flow title="A visit to the events page">
+  <Stage label="Ask" who="browser">The <Term k="browser">browser</Term> asks for the page.</Stage>
+  <Stage label="Look up" who="wordpress">WordPress looks up which page the address means.</Stage>
+</Flow>
+```
+
+<Flow title="A visit to the events page">
+  <Stage label="Ask" who="browser">You type the events page's <Term k="url">web address</Term>, and the <Term k="browser">browser</Term> sends a <Term k="request">request</Term> to the <Term k="server">server</Term>.</Stage>
+  <Stage label="Look up" who="wordpress">The server runs <Term k="wordpress">WordPress</Term>, which looks up which page the address means.</Stage>
+  <Stage label="Fetch" who="database">The events are read from the <Term k="database">database</Term>, where WordPress keeps all of its content.</Stage>
+  <Stage label="Show" who="theme">The <Term k="theme">theme</Term> turns the events into a page, and the browser draws it.</Stage>
+</Flow>
+
+## Quiz and Choice: check what the reader took in
+
+`<Quiz>` asks one question. Each `<Choice>` is an answer: mark the right one with `correct`, and put the explanation in `<span slot="why">`. When the reader chooses an answer, it is marked "Correct" or "Not quite" in words and color, and its explanation appears. The reader can then try another answer. Put one question in each `<Quiz>`; a page can hold several.
+
+```mdx
+<Quiz question="Which one runs in the reader's browser?">
+  <Choice>PHP<span slot="why">PHP runs on the server.</span></Choice>
+  <Choice correct>JavaScript<span slot="why">Yes: the browser runs it after the page arrives.</span></Choice>
+</Quiz>
+```
+
+<Quiz question="Where does PHP code run?">
+  <Choice>In the reader's browser<span slot="why">The browser runs JavaScript. PHP never reaches it: only the page PHP builds does.</span></Choice>
+  <Choice correct>On the server<span slot="why">The server runs the PHP and sends the finished page to the browser.</span></Choice>
+  <Choice>Inside the database<span slot="why">The database only stores and returns information. It does not run the site's code.</span></Choice>
+</Quiz>
+
+<Quiz question="What does CSS control?">
+  <Choice correct>How a page looks<span slot="why">Colors, sizes and spacing are CSS.</span></Choice>
+  <Choice>Where the events are stored<span slot="why">Storing is the database's job.</span></Choice>
+</Quiz>

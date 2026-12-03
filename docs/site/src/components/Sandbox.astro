@@ -1,0 +1,131 @@
+---
+// Editable HTML, CSS and JavaScript panes with a live preview. The preview is a sandboxed iframe with no
+// access to this page. `from` + `css-rule` starts the CSS pane with a rule's real text from the repository.
+import { getCode } from '../lib/source.mjs';
+import { findCssRule } from '../lib/css-rule.mjs';
+
+interface Props {
+  html?: string;
+  css?: string;
+  js?: string;
+  from?: string;
+  'css-rule'?: string;
+  height?: string;
+}
+
+const { html, from, js, height = '12rem' } = Astro.props;
+let css = Astro.props.css;
+const rule = Astro.props['css-rule'];
+const where = `on page ${Astro.url.pathname}`;
+
+if (from || rule) {
+  if (!from || !rule) throw new Error(`Sandbox needs both from and css-rule together (${where})`);
+  let text: string;
+  try {
+    text = findCssRule(getCode(from).code, rule, from);
+  } catch (err) {
+    throw new Error(`${(err as Error).message} (${where})`, { cause: err });
+  }
+  css = css ? `${text}\n\n${css}` : text;
+}
+
+const panes = [
+  { key: 'html', label: 'HTML', text: html },
+  { key: 'css', label: 'CSS', text: css },
+  { key: 'js', label: 'JavaScript', text: js },
+].filter((p): p is { key: string; label: string; text: string } => typeof p.text === 'string');
+if (!panes.length) throw new Error(`Sandbox has no html, css, js or from (${where})`);
+---
+
+<div class="sandbox" style={`--sb-height: ${height}`}>
+  <div class="sb-panes">
+    {panes.map((p) => (
+      <label class="sb-pane">
+        <span class="sb-label">{p.label}</span>
+        <textarea
+          data-pane={p.key}
+          rows={Math.min(14, Math.max(3, p.text.split('\n').length + 1))}
+          spellcheck="false"
+          autocapitalize="off"
+          autocomplete="off"
+          set:text={p.text}
+        />
+      </label>
+    ))}
+  </div>
+  <p class="sb-hint">Press Tab to indent. To move on to the next control, press Escape, then Tab.</p>
+  <div class="sb-bar">
+    <span class="sb-label">Preview</span>
+    <button type="button" data-sb="reset">Reset</button>
+  </div>
+  <iframe class="sb-preview" title="Preview of your code" sandbox="allow-scripts" srcdoc=""></iframe>
+</div>
+
+<script>
+  function setUp(box: HTMLElement) {
+    const area = (k: string) => box.querySelector<HTMLTextAreaElement>(`textarea[data-pane="${k}"]`);
+    const frame = box.querySelector<HTMLIFrameElement>('iframe')!;
+    const areas = [...box.querySelectorAll<HTMLTextAreaElement>('textarea')];
+    let timer = 0;
+
+    function render() {
+      const js = (area('js')?.value ?? '').replace(/<\/script/gi, '<\\/script');
+      const css = (area('css')?.value ?? '').replace(/<\/style/gi, '<\\/style');
+      frame.srcdoc =
+        '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">' +
+        '<style>body{font-family:system-ui,sans-serif;color:#13294b;margin:12px}</style>' +
+        `<style>${css}</style></head><body>${area('html')?.value ?? ''}<script>${js}<\/script></body></html>`;
+    }
+    const later = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(render, 300);
+    };
+
+    areas.forEach((ta) => {
+      let release = false; // Escape lets the next Tab leave the box instead of indenting
+      ta.addEventListener('input', later);
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') release = true;
+        else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !release) {
+          e.preventDefault();
+          ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end');
+          later();
+        } else release = false;
+      });
+      ta.addEventListener('blur', () => (release = false));
+    });
+    box.querySelector('[data-sb="reset"]')!.addEventListener('click', () => {
+      areas.forEach((ta) => (ta.value = ta.defaultValue));
+      clearTimeout(timer);
+      render();
+    });
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>('.sandbox').forEach(setUp);
+</script>
+
+<style is:global>
+  .sandbox { margin-top: 1.5rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.5rem; padding: 0.75rem; }
+  .sandbox .sb-panes { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .sandbox .sb-pane { display: block; min-width: 0; }
+  .sandbox .sb-label { display: block; font-size: var(--sl-text-sm); font-weight: 600; color: var(--sl-color-gray-2); margin-bottom: 0.25rem; }
+  .sandbox textarea {
+    display: block; width: 100%; box-sizing: border-box; resize: vertical; tab-size: 2;
+    font-family: var(--sl-font-mono); font-size: var(--sl-text-sm); line-height: 1.5; white-space: pre; overflow: auto;
+    padding: 0.5rem 0.75rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.375rem;
+    background: var(--sl-color-bg-inline-code, var(--sl-color-bg)); color: var(--sl-color-text);
+  }
+  .sandbox textarea:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; }
+  .sandbox .sb-hint { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); margin: 0.5rem 0 0; }
+  .sandbox .sb-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.75rem; }
+  .sandbox .sb-bar .sb-label { margin: 0; }
+  .sandbox .sb-bar button {
+    font: inherit; padding: 0.3rem 1rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--sl-color-accent); background: var(--sl-color-bg); color: var(--sl-color-text);
+  }
+  .sandbox .sb-preview {
+    display: block; width: 100%; box-sizing: border-box; height: var(--sb-height); margin-top: 0.25rem;
+    border: 1px solid var(--sl-color-hairline); border-radius: 0.375rem; background: #fff;
+  }
+</style>
