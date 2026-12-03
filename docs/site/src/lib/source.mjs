@@ -49,10 +49,8 @@ export function checkStep(file, name, lines) {
   return [from, to];
 }
 
-/** The anchor of a Function entry: fn-<name>, with "." as "-" and "::" as "--". */
-export function fnAnchor(name) {
-  return `fn-${name.replaceAll('::', '--').replaceAll('.', '-')}`;
-}
+/** The anchor of a Function entry (defined with the remark plugin that writes it into the page's source). */
+export { fnAnchor } from './fn-anchor.mjs';
 
 const PACKAGES = ['careers-industry/', 'careers-industry-core/'];
 

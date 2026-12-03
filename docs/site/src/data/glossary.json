@@ -767,5 +767,87 @@
       "file",
       "folder"
     ]
+  },
+  "pure-function": {
+    "term": "pure function",
+    "short": "Code that works only with the values it is handed and changes nothing else, so the same values always give the same result.",
+    "long": "A pure [[function]] reads nothing but its [[argument|arguments]] and changes nothing outside itself: it looks nothing up in the [[database]], saves nothing and sends nothing. Like a calculator, the same arguments always give the same [[return-value|return value]]. That makes it easy to [[test]]. `careers-industry-core/inc/events/rules.php` holds only pure functions about Events, and `dev/checks.php` runs them with real inputs.",
+    "see": [
+      "function",
+      "test"
+    ]
+  },
+  "anonymous-function": {
+    "term": "anonymous function",
+    "short": "A small piece of code with no name of its own, written where it is needed and handed over to be run later.",
+    "long": "An anonymous [[function]] is written in place, without a name after `function`, or with PHP's shorter `fn( $x ) => …`. It is usually kept in a [[variable]] or handed straight to other code, like WordPress's `add_action`, which runs it at the right moment. In this repository many [[hook|hooks]] are joined this way: `add_action( init, function () { … } )`.",
+    "see": [
+      "function",
+      "callback",
+      "hook"
+    ]
+  },
+  "callback": {
+    "term": "callback",
+    "short": "A piece of code handed to other code, which runs it whenever it needs to.",
+    "long": "When you give one [[function]] another function to run later, the one you hand over is a callback. WordPress runs callbacks at its [[hook|hooks]]. The plugin uses them too: `cic_event_resolve` is handed two callbacks, one that finds the Event with a given address now and one that finds the Event that had it before, so it can be tested with made-up lookups.",
+    "see": [
+      "function",
+      "anonymous-function",
+      "hook"
+    ]
+  },
+  "transient": {
+    "term": "transient",
+    "short": "A saved copy of a result that WordPress keeps under a name for a set time, then forgets.",
+    "long": "A transient is a kind of [[cache]] that [[wordpress|WordPress]] keeps for you. Code saves one with `set_transient( name, value, seconds )`, reads it with `get_transient`, and throws it away early with `delete_transient`. Once its time is up, reading it gives nothing, and the code works the result out again. The plugin keeps the list of upcoming Events as the transient `cic_ev_site` for 10 minutes, and throws it away whenever an Event changes.",
+    "see": [
+      "cache",
+      "option"
+    ]
+  },
+  "cache": {
+    "term": "cache",
+    "short": "A saved copy of something that took work to make, kept so it can be handed out again quickly.",
+    "long": "Working something out can be slow, like searching every Event in the [[database]]. A cache keeps the answer, so the next visitor gets the same answer at once. The cost is that the copy can fall behind the real thing, so code must throw the copy away when the real thing changes. In WordPress, a [[transient]] is one kind of cache.",
+    "see": [
+      "transient"
+    ]
+  },
+  "post-status": {
+    "term": "post status",
+    "short": "The stage an item of WordPress content is at, such as draft, scheduled, published or in the trash.",
+    "long": "Every [[post]] has a status, saved with it as a word: `draft`, `pending` (waiting for review), `future` (scheduled), `private`, `publish` or `trash`. WordPress shows a post to visitors only when its status is `publish`. The plugin turns an Event's post status, its end and whether it is Cancelled into one of four states with `cic_event_state`.",
+    "see": [
+      "post"
+    ]
+  },
+  "query": {
+    "term": "query",
+    "short": "A question put to a store of saved information, such as every upcoming event soonest first, which gives back the matching items.",
+    "long": "A query names what you want and in what order, and the [[database]] gives back what matches. WordPress lets code ask in [[php|PHP]] with `get_posts` or `WP_Query`, handing it a list of conditions, and writes the database's own query for you. `cic_events_query` asks for Events that way: their [[post-type|post type]], their [[post-status|status]] and conditions on their [[post-meta|post meta]].",
+    "see": [
+      "database",
+      "post"
+    ]
+  },
+  "meta-box": {
+    "term": "meta box",
+    "short": "A box of extra fields on the screen where staff edit one item, like an event's Details box.",
+    "long": "WordPress's editing screen shows the title and content of a [[post]]. A [[plugin]] can add its own boxes beside them with `add_meta_box`. Each box prints its fields, and the plugin saves them when staff save the post. The plugin's Details box, where staff type an Event's date, time and place, is a meta box.",
+    "see": [
+      "post",
+      "post-meta"
+    ]
+  },
+  "sql": {
+    "term": "SQL",
+    "short": "The language programs use to read, add, change and delete stored information, row by row.",
+    "long": "SQL (often said \"sequel\") is how a program talks to a [[database]]. `SELECT ID FROM wp_posts WHERE post_type = …` reads rows; `DELETE FROM … WHERE …` removes them. WordPress usually writes SQL for you, but code can send its own through WordPress's `$wpdb`. The plugin does that for its own [[table|tables]] and for one-time clean-ups.",
+    "see": [
+      "database",
+      "table",
+      "query"
+    ]
   }
 }

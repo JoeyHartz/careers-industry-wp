@@ -1,0 +1,156 @@
+---
+title: events.php
+description: The site's lists of Events. Builds the list of upcoming Published Events the theme shows, keeps a saved copy of it, throws the copy away when an Event changes, and serves it at /wp-json/ci/v1/events.
+source: careers-industry-core/inc/events.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The home page, Fairs & Events and each [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s page list the [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) still to come. This <Term k="file">file</Term> builds that list: every upcoming [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event that isn't [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), shaped the way the <Term k="theme">theme</Term> reads it.
+
+Building the list means searching every Event, which is slow, so the file keeps a saved copy for 10 minutes and throws it away whenever an Event changes. It also holds two small <Term k="function">functions</Term> the rest of Events leans on: the Chicago <Term k="time-zone">time zone</Term> and the list of Event Types.
+
+## Where it fits
+
+Choose Next to follow a visit to Fairs & Events.
+
+<Flow title="How a list of Events is made">
+  <Stage label="Ask" who="browser">A visitor's <Term k="browser">browser</Term> asks for Fairs & Events.</Stage>
+  <Stage label="Gather" who="theme">While it builds the page, the theme gathers the data the page's <Term k="javascript">JavaScript</Term> will need, and asks [`cic_events_for_lists`](#fn-cic_events_for_lists) for the Events.</Stage>
+  <Stage label="Copy" who="plugin">[`cic_events_for_site`](#fn-cic_events_for_site) looks for the saved copy of the list, the <Term k="transient">transient</Term> `cic_ev_site`.</Stage>
+  <Stage label="Build" who="database">With no saved copy, [`cic_events_for_site_build`](#fn-cic_events_for_site_build) asks the <Term k="database">database</Term> for the upcoming Events and shapes each one. The result is saved for 10 minutes.</Stage>
+  <Stage label="Fold" who="plugin">[`cic_events_for_lists`](#fn-cic_events_for_lists) adds the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) while it is still to come, and shows each [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) once.</Stage>
+  <Stage label="Show" who="theme">The page arrives with the list inside it, and the theme's JavaScript draws the Events.</Stage>
+</Flow>
+
+The rules that shape each entry are in [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), and the search is in [`store.php`](/codebase/careers-industry-core/inc/events/store/). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows how the files fit together.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) how to read a function.
+
+## What runs when the file loads
+
+These parts sit outside the functions. They ask <Term k="wordpress">WordPress</Term> to run code later.
+
+- **Throwing away the saved copy.** [`cic_ev_site_bust`](#fn-cic_ev_site_bust) is joined to the <Term k="action">action</Term> `save_post_ci_event`, which WordPress fires each time an Event is saved, at priority 99 so it runs after the Details box has saved the facts. Small <Term k="anonymous-function">anonymous functions</Term> call it too when an Event is deleted, trashed or brought back from the Trash, and when an Event's photo is added, changed or removed (its <Term k="post-meta">post meta</Term> `_thumbnail_id`).
+- **The list for scripts.** At the action `rest_api_init`, the file adds the address `/wp-json/ci/v1/events` to the site's <Term k="rest-api">REST API</Term>. Anyone may read it, and it answers with [`cic_events_for_lists`](#fn-cic_events_for_lists). For a visitor who isn't signed in, it tells browsers they may keep the answer for 5 minutes (`max-age=300`). For someone signed in, it tells them to keep nothing (`no-store`), because the list may hold a test event shown only to them.
+
+## Functions
+
+<Function file="careers-industry-core/inc/events.php" name="cic_ev_tz" hash="f9da64925f">
+<Summary>Hands back the time zone every Event is entered and shown in: Chicago.</Summary>
+
+**When it runs.** Whenever the plugin turns an Event's time into words or the other way round: in the lists, on Event pages, in the Details box, in sign-up emails, in the [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and across the Expo and Portfolio reviews code.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a PHP `DateTimeZone` for `America/Chicago`.
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_ev_tz">
+  <Step lines="1-2">`static $tz` is a <Term k="variable">variable</Term> that keeps its value from one call of the function to the next. It starts as `null`, meaning nothing.</Step>
+  <Step lines="3-5">The first time, it makes the time zone. Every later call skips this.</Step>
+  <Step lines="6-7">It hands back the same time zone each time.</Step>
+</Walkthrough>
+
+**If you changed this.** Every time on the site would be read in the new zone. Events are saved as <Term k="timestamp">timestamps</Term>, which are the same everywhere, so their real moments wouldn't move. What would change is how they read: a 4 pm Event in Chicago would show 5 pm in New York time, and its date (and so its address) could change near midnight. The site doesn't use WordPress's own time zone setting for this, because that is often left at UTC.
+
+**Related.** Handed to most functions in [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), such as [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when) and [`cic_event_slug`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug).
+</Function>
+
+<Function file="careers-industry-core/inc/events.php" name="cic_ev_pages" hash="6452121e66">
+<Summary>Lists the Event Types: the key the code uses for each, and the name visitors and staff see.</Summary>
+
+**When it runs.** When the Details box draws its Event Type menu, when the All events screen draws its filter, when [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases) finds the pages Events sit under, and when [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) names an Event Type in a breadcrumb.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> from each key to its name, like `'speakers' => 'Guest Speakers'`.
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_ev_pages">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2-9">The five Event Types, in the order the menus show them. Each key is also the name the theme gives that Event Type's page.</Step>
+</Walkthrough>
+
+**If you changed this.** A new key here would show up in the Details box, but Events of that type would have no page to sit under until the theme made one, so they would land under Fairs & Events. [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) keeps its own list of the five keys, so it would refuse the new one until that list changed too.
+
+**Related.** Read by [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases), [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), and `cic_event_details_box` and `cic_events_admin_page` in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/events.php" name="cic_events_for_site" hash="90fc619f5a">
+<Summary>Hands out the list of upcoming Events, one entry per Event, from the saved copy when there is one.</Summary>
+
+**When it runs.** When [`cic_events_for_lists`](#fn-cic_events_for_lists) builds the site's lists. Sign-ups use it too, to find an Event by its key and start (`cic_signup_event` in `careers-industry-core/inc/accounts/signups.php`), and so does a person's account page, for the Events they can sign up for. Staff's Sign-ups and check-in screen asks for it with `$staff` true.
+
+**What goes in / what comes out.** `$staff`, true to include Events with a password, for staff screens (false when left out). It hands back a list of entries, each shaped by [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row).
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site">
+  <Step lines="1-3">For staff, it builds the list fresh, with Events that have a password. That list is never saved.</Step>
+  <Step lines="4-10">For everyone else, WordPress's `get_transient` reads the saved copy, `cic_ev_site`. When there is none, or its 10 minutes are up, it builds the list and saves it with `set_transient` for 10 minutes. `MINUTE_IN_SECONDS` is WordPress's name for 60.</Step>
+  <Step lines="11-12">[`cic_event_rows_live`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_live) drops Events that have ended since the copy was saved. Then WordPress's `apply_filters` hands the list to any code joined to the <Term k="filter">filter</Term> `cic_events_for_site`, and uses what it hands back. `signups.php` joins it to add a pretend test event, shown only to administrators and test accounts while staff have it turned on.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list of Events on the site would change, and so would what sign-ups and the account page see. The filter runs after the copy is read, so anything that depends on who is looking, like the test event, must be added there and not in the saved copy.
+
+**Related.** Uses [`cic_events_for_site_build`](#fn-cic_events_for_site_build) and [`cic_event_rows_live`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_live). The copy is thrown away by [`cic_ev_site_bust`](#fn-cic_ev_site_bust).
+</Function>
+
+<Function file="careers-industry-core/inc/events.php" name="cic_events_for_site_build" hash="104310b3a2">
+<Summary>Builds the list of upcoming Events from the database: each Published Event that hasn't ended and isn't Cancelled, soonest first, shaped for the theme.</Summary>
+
+**When it runs.** From [`cic_events_for_site`](#fn-cic_events_for_site): when the saved copy is missing or out of date, and each time staff open a screen that asks for Events with a password.
+
+**What goes in / what comes out.** `$public`, true (the default) to leave out Events with a password. It hands back a list of entries.
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site_build">
+  <Step lines="1-4">It gets the time zone and the time now, and an empty list to fill.</Step>
+  <Step lines="5-10">[`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query) finds the upcoming Events, without those that have a password when `$public` is true.</Step>
+  <Step lines="11-13">WordPress's `update_post_thumbnail_cache` loads every Event's photo in one go, instead of asking the database once per Event.</Step>
+  <Step lines="14-18">For each Event, [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) reads its facts. An Event with no date, or a Cancelled one, is skipped.</Step>
+  <Step lines="19-29">[`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row) shapes the entry from its key, title, address and photo. With no photo of its own, the filter `cic_event_default_img` asks the theme for its default picture for that Event Type.</Step>
+  <Step lines="30-36">An Event with booking whose [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is open and not Cancelled gets `rev`, its own address (booking happens on its page), and `format`, its [Event Format](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): in person, virtual or hybrid.</Step>
+  <Step lines="37-40">The entry joins the list, and the list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The lists would show different Events or different details, but only once the saved copy is thrown away: at the next change to any Event, or within 10 minutes.
+
+**Related.** Uses [`cic_events_query`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_query), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key), [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row), and `cic_event_rev` and `cic_event_rev_live` in `booking.php`. Called by [`cic_events_for_site`](#fn-cic_events_for_site).
+</Function>
+
+<Function file="careers-industry-core/inc/events.php" name="cic_events_for_lists" hash="70d6316c04">
+<Summary>Makes the list the site's pages show: the upcoming Events with the Expo added and each Series shown once.</Summary>
+
+**When it runs.** When the theme builds a page that lists Events (`ci_front_data` in `careers-industry/inc/setup.php`, for the home page, Fairs & Events, each Event Type's page and a few others), when staff open the block editor, and when anything reads `/wp-json/ci/v1/events`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list of entries, each with `dates` and `more` added.
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_lists">
+  <Step lines="1-3">It asks for the current Expo and its page's address. `function_exists` checks that the Expo code is there first.</Step>
+  <Step lines="4">[`cic_event_rows_with_expo`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_with_expo) adds the Expo to the list from [`cic_events_for_site`](#fn-cic_events_for_site) while it is public and still to come.</Step>
+  <Step lines="5-6">[`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded) shows each Series once, and the list goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list on the site would change, and so would `/wp-json/ci/v1/events`. Sign-ups, the account page and the staff screens are not affected: they read [`cic_events_for_site`](#fn-cic_events_for_site), one entry per Event.
+
+**Related.** Uses [`cic_events_for_site`](#fn-cic_events_for_site), [`cic_event_rows_with_expo`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_with_expo) and [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded).
+</Function>
+
+<Function file="careers-industry-core/inc/events.php" name="cic_ev_site_bust" hash="0c4a76072a">
+<Summary>Throws away three saved copies after an Event changes: the list of Events, the Site calendar, and the slugs recently not found.</Summary>
+
+**When it runs.** Each time an Event is saved (the action `save_post_ci_event`), deleted, trashed, brought back, or given a new photo, through the hooks described above. Many functions also call it after changing Events directly: among them `cic_event_apply` in `admin.php`, `cic_event_cancel` and `cic_event_restore` in `lifecycle.php`, the `init` code in `routes.php` when the pages Events sit under change, and [`cic_events_v3_reslug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_reslug).
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_ev_site_bust">
+  <Step lines="1-5">WordPress's `delete_transient` throws away three <Term k="cache">caches</Term>: `cic_ev_site` (the list of Events), `cic_ev_cal` (the Site calendar, built in `calendar.php`) and `cic_ev_old_miss` (the slugs [`cic_event_id_by_old_slug`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_id_by_old_slug) recently failed to find). Each is built again the next time it is asked for.</Step>
+</Walkthrough>
+
+**If you changed this.** If a copy weren't thrown away here, visitors would keep seeing the old version of it after staff change an Event, until it ran out: the list after up to 10 minutes, the Site calendar after up to an hour.
+
+**Related.** Its copies are made by [`cic_events_for_site`](#fn-cic_events_for_site), `cic_event_cal_events` in `calendar.php` and [`cic_event_id_by_old_slug`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_id_by_old_slug).
+</Function>

@@ -1,0 +1,238 @@
+---
+title: routes.php
+description: Event addresses. How each Event gets its address under its Event Type's page, how WordPress finds the Event an address names, and how old addresses keep working.
+source: careers-industry-core/inc/events/routes.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Every [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) has its own page, at an address like `/events/workshops/resume-clinic-2027-02-09/`: the page of its [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), then its <Term k="slug">slug</Term>. This <Term k="file">file</Term> builds those addresses, and teaches <Term k="wordpress">WordPress</Term> what they mean.
+
+It also keeps old addresses working. When an Event's title or date changes, so does its address. A visitor with the old one, from a saved link or an email, is sent on to the new one.
+
+## Where it fits
+
+Choose Next to follow one visit to an Event's address through this file.
+
+<Flow title="A visit to an Event's address">
+  <Stage label="Ask" who="browser">The visitor's <Term k="browser">browser</Term> asks for `/events/workshops/resume-clinic-2027-02-09/`.</Stage>
+  <Stage label="Match" who="wordpress">WordPress compares the address with its <Term k="rewrite-rule">rewrite rules</Term>. One that this file added for the Workshops page matches, and turns the slug into the <Term k="query-variable">query variable</Term> `ci_event`.</Stage>
+  <Stage label="Find" who="plugin">Before WordPress looks anything up, [`cic_event_route_vars`](#fn-cic_event_route_vars) decides which Event the slug names, through [`cic_event_resolve`](#fn-cic_event_resolve). An old slug names the Event too, and is marked to be sent on.</Stage>
+  <Stage label="Check" who="plugin">Once WordPress has found the Event, [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect) compares the address asked for with the Event's own. If they differ, the visitor is sent to the right one.</Stage>
+  <Stage label="Show" who="theme">At the right address, the <Term k="theme">theme</Term> draws the Event's page.</Stage>
+</Flow>
+
+The file uses [`cic_event_path`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_path) from `rules.php` and [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages) from `events.php`. [`store.php`](/codebase/careers-industry-core/inc/events/store/) uses it to keep each address up to date, and many parts of the <Term k="plugin">plugin</Term> call [`cic_event_url`](#fn-cic_event_url) to link to an Event. The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows the whole picture.
+
+## Before reading this
+
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains what happens when you visit an address, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 4, WordPress, will cover rewrite rules and query variables in full.
+
+## What runs when the file loads
+
+Most of this file joins WordPress at its hooks. These run with no function of their own:
+
+- **At the <Term k="action">action</Term> `clean_post_cache`** (WordPress runs it when a page is saved, trashed or deleted) and when the <Term k="option">option</Term> `ci_pages` is saved, an <Term k="anonymous-function">anonymous function</Term> forgets the pages Events sit under, so [`cic_event_bases`](#fn-cic_event_bases) looks them up again.
+- **At the <Term k="filter">filter</Term> `post_type_link`**, WordPress's own link to a [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event becomes [`cic_event_url`](#fn-cic_event_url).
+- **At the action `init`**, one function adds a rewrite rule for each page Events sit under: the page's path, a slash and a slug of lowercase letters, digits and hyphens means `ci_event=` that slug. A second one, a little later, keeps a short summary of those pages in the option `cic_event_rewrite`. When the summary changes, it asks WordPress to rebuild its rules (`flush_rewrite_rules`) and throws away the saved lists of Events, whose addresses changed with the pages.
+- **At the filter `request`**, which hands over the query variables WordPress read from the address before it looks anything up, [`cic_event_route_vars`](#fn-cic_event_route_vars) decides which Event the address names. Its answer is kept in `$GLOBALS['cic_event_route']`, a value every part of the plugin can read for the rest of that visit.
+- **At the action `template_redirect`**, which runs once WordPress knows what the page is and before it is drawn, a Published Event asked for at the wrong address is sent to its own. [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect) decides, [`cic_event_redirect_to`](#fn-cic_event_redirect_to) builds the new address, and WordPress's `wp_safe_redirect` sends the visitor there with the code 301, a <Term k="redirect">redirect</Term> that says the page has moved for good.
+- **At the filter `redirect_canonical`**, WordPress is stopped from guessing a different address for an Event on its own.
+
+## Functions
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_bases" hash="c97dfb9627">
+<Summary>Finds the pages Events sit under: Fairs & Events, and one page for each Event Type. It hands back the path of each.</Summary>
+
+**When it runs.** Every time an Event's address is built ([`cic_event_url`](#fn-cic_event_url)), when an Event's page builds its breadcrumb ([`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view)), and at `init` when the rewrite rules are added. It works the answer out once per visit, and again if a page or `ci_pages` changes during that visit.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> from each Event Type's key to its page's path, with `''` for Fairs & Events: for example `'' => 'events'` and `'workshops' => 'events/workshops'`. A page that doesn't exist or isn't Published is left out.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_bases">
+  <Step lines="1-4">If this visit already worked the answer out, it hands back that copy, kept in `$GLOBALS`, the values the whole visit can see.</Step>
+  <Step lines="5-7">The option `ci_pages`, which the theme saves when it makes the site's pages, maps each of the site's pages to its ID. `$views` lists the ones Events can sit under: `events` (Fairs & Events) and the key of each Event Type.</Step>
+  <Step lines="8-17">For each, it finds the page's ID, skips a page that is missing or not Published, and asks WordPress's `get_page_uri` for its path, which includes the pages above it, like `events/workshops`.</Step>
+  <Step lines="18-20">It keeps the answer for the rest of the visit and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Events would move under other pages, and so would their addresses. A change to the pages also changes the rewrite rules, which the `init` code above rebuilds, and clears the saved lists of Events. `dev/checks.php` checks that the answer is kept for the visit and worked out again after a page changes.
+
+**Related.** Uses [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages). Called by [`cic_event_url`](#fn-cic_event_url), [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) and the two `init` functions above.
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_url" hash="f418c8711f">
+<Summary>Builds an Event's full web address, like `https://…/events/workshops/resume-clinic-2027-02-09/`.</Summary>
+
+**When it runs.** Whenever anything links to an Event: the lists ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), an Event's page and its other dates ([`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view)), the View link on the All events screen, the [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), a [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s copy of its Event, the redirect check in this file, and WordPress's own links through the `post_type_link` filter.
+
+**What goes in / what comes out.** An Event's post or its ID. It hands back the address as a <Term k="string">string</Term>. For anything that isn't an Event, it hands back the home page's address.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_url">
+  <Step lines="1-5">WordPress's `get_post` finds the post. If it isn't an Event, the answer is the home page.</Step>
+  <Step lines="6-8">It reads the Event's slug, its Event Type (from the <Term k="post-meta">post meta</Term> `cic_ev_type`), and the pages Events sit under.</Step>
+  <Step lines="9-11">The plain form, `/?ci_event=` and the slug, in four cases: the Event has no slug, it isn't Published, the site doesn't use friendly addresses (its option `permalink_structure` is empty), or there is no page to put it under. PHP's `rawurlencode` makes the slug safe to put in an address.</Step>
+  <Step lines="12-13">Otherwise [`cic_event_path`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_path) joins the page and the slug, and WordPress's `home_url` puts the site's address in front.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to an Event would change: on the lists, in the Site calendar and in emails sent from then on. The lists and the calendar keep saved copies, which catch up when they are thrown away. Links sent before keep their old form, so the routing in this file must still understand them.
+
+**Related.** Uses [`cic_event_bases`](#fn-cic_event_bases) and [`cic_event_path`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_path). Called from all over the plugin, including [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) and [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build).
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_resolve" hash="e8061ea518">
+<Summary>Says which Event a slug names, and whether the visitor used an old address and must be sent on.</Summary>
+
+**When it runs.** On every visit to an Event's address, from inside [`cic_event_route_vars`](#fn-cic_event_route_vars), which the `request` filter runs.
+
+**What goes in / what comes out.** The slug, and two <Term k="callback">callbacks</Term>: functions it is handed to run. The first finds the Published Event with that slug now, and the second finds the one that had it before. Each hands back an ID, or 0. In real use they are [`cic_event_id_by_slug`](#fn-cic_event_id_by_slug) and [`cic_event_id_by_old_slug`](#fn-cic_event_id_by_old_slug). It hands back `[ 'id' => …, 'redirect' => … ]`.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_resolve">
+  <Step lines="1-8">The current address wins: when an Event has the slug now, that is the answer, with no redirect.</Step>
+  <Step lines="9-14">Otherwise it asks for an Event that had the slug before. If one did, the answer is that Event and `redirect` is true. If none did, the ID is 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Old addresses could stop arriving, or an old address could win over an Event that has it now. Because the lookups are handed in, `dev/checks.php` can test it with made-up ones: a current slug, an old one and an unknown one.
+
+**Related.** Called by [`cic_event_route_vars`](#fn-cic_event_route_vars), through the `request` filter.
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_next_slugs" hash="7ba2af0240">
+<Summary>Works out an Event's new address and its list of earlier ones, when its address may have changed.</Summary>
+
+**When it runs.** Inside [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug): when an Event becomes Published, and each time a Published Event's Details are saved.
+
+**What goes in / what comes out.** The address now (empty when it has never had one of its own), the address it should have, and the list of earlier ones. It hands back `[ 'slug' => the new address, 'old' => the earlier ones ]`.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_next_slugs">
+  <Step lines="1-2">It tidies the list of earlier addresses, dropping any empty ones.</Step>
+  <Step lines="3-8">Only when the address changes: the new one comes off the list of earlier ones (an Event can go back to an old title), and the one it had goes on, unless it was empty or already there.</Step>
+  <Step lines="9-13">It hands back the new address and the list.</Step>
+</Walkthrough>
+
+**If you changed this.** If the address it had weren't added, its old links would stop arriving after a change of title. If the new one weren't taken off, the Event could be both its own address and an old one. `dev/checks.php` checks a retitle, going back to an old title, and no change.
+
+**Related.** Called by [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug). Its list is read by [`cic_event_id_by_old_slug`](#fn-cic_event_id_by_old_slug).
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_id_by_slug" hash="9fb23f59e4">
+<Summary>Finds the Published Event whose address is this slug now, and hands back its ID, or 0.</Summary>
+
+**When it runs.** On a visit to an Event's address, as the first lookup [`cic_event_resolve`](#fn-cic_event_resolve) is handed by the `request` filter.
+
+**What goes in / what comes out.** The slug. It hands back a whole number: the Event's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_id_by_slug">
+  <Step lines="1-12">WordPress's `get_posts` asks the <Term k="database">database</Term> for one Published Event with that slug (`name`), and only its ID (`'fields' => 'ids'`). This kind of request is a <Term k="query">query</Term>.</Step>
+  <Step lines="13-14">It hands back the ID it found, or 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Asking for other statuses here would let visitors reach a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s page by its slug. The end-to-end test `33-site-events` visits Events at their addresses.
+
+**Related.** Handed to [`cic_event_resolve`](#fn-cic_event_resolve). Its partner for old addresses is [`cic_event_id_by_old_slug`](#fn-cic_event_id_by_old_slug).
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_id_by_old_slug" hash="a792d48e12">
+<Summary>Finds the Published Event that once had this slug, and hands back its ID, or 0. It remembers slugs no Event had for a few minutes, so the search isn't repeated.</Summary>
+
+**When it runs.** On a visit to an address that no Event has now, as the second lookup [`cic_event_resolve`](#fn-cic_event_resolve) is handed by the `request` filter.
+
+**What goes in / what comes out.** The slug. It hands back the Event's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_id_by_old_slug">
+  <Step lines="1-6">The <Term k="transient">transient</Term> `cic_ev_old_miss` holds the slugs recently looked for and not found. A slug on it gets 0 at once.</Step>
+  <Step lines="7-23">It asks the database for up to 20 Published Events whose list of earlier addresses holds the slug. WordPress saves a list as text, with each address in quotes, so it searches that text for the slug in quotes (`LIKE`).</Step>
+  <Step lines="24-28">A text search can match more than it should, so it reads each Event's list and checks the slug is really on it. The first that has it is the answer.</Step>
+  <Step lines="29-34">No Event had it. The slug goes on the list of misses for five minutes, unless the list already holds 500 or the slug is over 200 characters, and the answer is 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Old links would arrive or not. The list of misses means a slug that starts working (because an Event is saved with it) could still get 0 for up to five minutes, except that [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws the list away whenever an Event changes.
+
+**Related.** Handed to [`cic_event_resolve`](#fn-cic_event_resolve). The list it searches is kept by [`cic_event_next_slugs`](#fn-cic_event_next_slugs) and [`cic_event_upkeep_slug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_upkeep_slug).
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_route_vars" hash="3eafe21919">
+<Summary>Decides what an address means before WordPress looks anything up: a real page, an Event (by its current or old slug), or nothing to do with Events.</Summary>
+
+**When it runs.** On every visit to the site, at the `request` filter described above. It does nothing unless the address matched a rule for Events (`ci_event`) or for the Portfolio Reviews page's Review Events (`ci_rev`).
+
+**What goes in / what comes out.** The query variables WordPress read from the address (`$qv`), the address's path, and four callbacks: one finds a Published page at a path, one says whether a Review Event has a slug, one is [`cic_event_resolve`](#fn-cic_event_resolve), and one gives an Event's current slug. Handing these in lets `dev/checks.php` test it without WordPress. It hands back `[ 'qv' => the query variables to use, 'route' => the Event found or null ]`.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_route_vars">
+  <Step lines="1-7">`$same` is the answer that changes nothing.</Step>
+  <Step lines="8-13">The address matched the Portfolio Reviews page's rule for a Review Event. If it is one, or no Event has that slug, nothing changes. Otherwise it is an Event under Portfolio Reviews, and the slug is read from there.</Step>
+  <Step lines="14-18">The address matched an Event rule, so the slug is `ci_event`. Anything else is none of this file's business.</Step>
+  <Step lines="19-27">`$rest` is the variables without the ones about routing. A real Published page at that path wins over an Event, so it asks for that page instead.</Step>
+  <Step lines="28-34">A preview is left alone. Then [`cic_event_resolve`](#fn-cic_event_resolve) finds the Event, and when there is none, nothing changes: WordPress goes on as if this file weren't there.</Step>
+  <Step lines="35-47">It asks for the Event by its current slug: `ci_event`, `post_type` and `name`, because WordPress's lookup reads the last two. The `route` part says which Event it was and whether the address was an old one.</Step>
+</Walkthrough>
+
+**If you changed this.** Visitors could reach the wrong page, or a page could stop being found. A mistake here can reach every visit, not only visits to Events. `dev/checks.php` checks the main cases: a current slug, an old one, a page at the same path, a preview and a Review Event.
+
+**Related.** Uses [`cic_event_resolve`](#fn-cic_event_resolve). Its `route` is read by the `template_redirect` code, which asks [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect).
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_needs_redirect" hash="6e98d60cda">
+<Summary>Says whether a visitor who reached a Published Event must be sent to the Event's own address.</Summary>
+
+**When it runs.** On every visit to a Published Event's page, at the action `template_redirect`, before the page is drawn.
+
+**What goes in / what comes out.** The path asked for, as WordPress read it (`$have`); the Event's own address (`$to`); the path of the site's home address (`/` for most sites, `/careers/` for a site in a folder); and whether the address used was an old one (`$moved`). It hands back true to send the visitor on.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_needs_redirect">
+  <Step lines="1-4">An old address always goes on.</Step>
+  <Step lines="5-7">It trims slashes off the path asked for and the home path, and WordPress's `wp_parse_url` takes the path out of the Event's own address.</Step>
+  <Step lines="8-10">For a site in a folder, the folder is taken off the front of the Event's path, so the two paths are compared the same way.</Step>
+  <Step lines="11-13">When a path was asked for, the visitor is sent on if it differs from the Event's own, for example under the wrong Event Type's page.</Step>
+  <Step lines="14-15">When none was (the plain `/?ci_event=` form), the visitor is sent on to the friendly address, unless the Event's own address is itself the plain form.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending on too eagerly could send a visitor round in a loop, and too rarely could leave one Event at two addresses. `dev/checks.php` checks sites at the top of their domain and in a folder.
+
+**Related.** Called by the `template_redirect` code, which then asks [`cic_event_redirect_to`](#fn-cic_event_redirect_to) where to go.
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_query_key_name" hash="0ea37f978f">
+<Summary>Gives the name PHP would read from one part of an address's query, like `r=12`, using PHP's own rules.</Summary>
+
+**When it runs.** Inside [`cic_event_redirect_to`](#fn-cic_event_redirect_to), once for each part of the query, when a visitor is about to be sent to an Event's own address.
+
+**What goes in / what comes out.** One part of the query, like `r=12` or `ci.event=old`. It hands back its name as PHP reads it (`r`, `ci_event`), or an empty string when it names nothing.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_query_key_name">
+  <Step lines="1-4">A name with a hidden "nothing" character (a NUL, written `%00`) is answered with empty text: PHP's parsers disagree about those, and no real link has one.</Step>
+  <Step lines="5-6">PHP's `parse_str` reads the part the way PHP reads any address. It turns `ci.event` into `ci_event`, for example, and `a[b]` into `a`.</Step>
+  <Step lines="7-8">When it read exactly one name, that is the answer. Otherwise, nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** A routing name written oddly, like `ci.event`, could slip through [`cic_event_redirect_to`](#fn-cic_event_redirect_to) and send the visitor round in a loop. `dev/checks.php` checks many spellings.
+
+**Related.** Called by [`cic_event_redirect_to`](#fn-cic_event_redirect_to).
+</Function>
+
+<Function file="careers-industry-core/inc/events/routes.php" name="cic_event_redirect_to" hash="80897da32c">
+<Summary>Builds the address a visitor is sent to: the Event's own address, with the visitor's own query kept, like a [Reviewer](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s `?r=12&t=abc`.</Summary>
+
+**When it runs.** At the action `template_redirect`, when [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect) says the visitor must be sent on.
+
+**What goes in / what comes out.** The Event's own address and the query the visitor asked with, exactly as it arrived. It hands back the address to send them to.
+
+<Walkthrough file="careers-industry-core/inc/events/routes.php" name="cic_event_redirect_to">
+  <Step lines="1-3">`$internal` lists the names this site uses for routing, such as `ci_event` and `preview`. The new address already names the Event, so these are dropped.</Step>
+  <Step lines="4-15">It splits the query at each `&`. Each part whose name, read by [`cic_query_key_name`](#fn-cic_query_key_name), isn't a routing name is kept exactly as it was typed. Carrying `ci_event` on would make the new address name the old slug again, and send the visitor round for ever.</Step>
+  <Step lines="16-18">Nothing kept: the Event's own address is the answer.</Step>
+  <Step lines="19-23">A part after `#` is set aside, because it must stay at the very end.</Step>
+  <Step lines="24-25">It joins the address, a `?` (or `&` when the address already has a `?`), the parts it kept, and the `#` part.</Step>
+</Walkthrough>
+
+**If you changed this.** People with personal links, like a Reviewer's or a survey's, would arrive without their codes after an Event's address changed. The address may carry such a code, so the `template_redirect` code tells browsers not to keep a copy of the redirect (`cic_no_store`). `dev/checks.php` checks a long list of queries.
+
+**Related.** Uses [`cic_query_key_name`](#fn-cic_query_key_name). Called by the `template_redirect` code after [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect).
+</Function>
