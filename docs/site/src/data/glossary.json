@@ -678,5 +678,94 @@
       "file",
       "folder"
     ]
+  },
+  "path": {
+    "term": "path",
+    "short": "The route to a file, naming each folder you open on the way, like Documents/photos/cat.jpg.",
+    "long": "A path lists [[folder|folders]] from the outside in, with a `/` between each, and ends with the [[file|file's]] name. In this [[repository]], `careers-industry/assets/css/tokens.css` means: open `careers-industry`, then `assets`, then `css`, and the file is `tokens.css`. Paths on this site always start from the top of the repository.",
+    "see": [
+      "file",
+      "folder",
+      "repository"
+    ]
+  },
+  "file-extension": {
+    "term": "file extension",
+    "short": "The letters after the last dot in a file's name, like jpg in cat.jpg, which say what kind of file it is.",
+    "long": "A computer uses the extension to choose which app opens a [[file]]. In this [[repository]], `.php` files hold [[php|PHP]], `.js` files hold [[javascript|JavaScript]], `.css` files hold [[css|CSS]], `.html` files hold [[html|HTML]] and `.json` files hold [[json|JSON]].",
+    "see": [
+      "file"
+    ]
+  },
+  "code-editor": {
+    "term": "code editor",
+    "short": "An app for reading and writing code, which colors its parts and numbers its lines.",
+    "long": "A code editor is like a word processor made for [[code]]. It shows the [[folder|folders]] and [[file|files]] of a project down one side, colors each kind of word so you can tell them apart, and numbers every line, so \"line 92 of `rules.php`\" leads you to one exact place. Visual Studio Code is a popular free one.",
+    "see": [
+      "code",
+      "file"
+    ]
+  },
+  "design-token": {
+    "term": "design token",
+    "short": "A named value, like a brand color or a spacing size, that a whole site's styles share, so changing it in one place changes it everywhere.",
+    "long": "In [[css|CSS]], a design token is written as a custom property whose name starts with two hyphens, like `--ink: #13294b;`, and used with `var(--ink)`. This site's tokens are all in `careers-industry/assets/css/tokens.css`, which gives dark mode its own values for the colors.",
+    "see": [
+      "css",
+      "property"
+    ]
+  },
+  "element": {
+    "term": "element",
+    "short": "One part of a web page, such as a heading, a paragraph, a link or a button.",
+    "long": "In [[html|HTML]], an element is written with tags: `<button>Sign up</button>` is a button element, with an opening tag, its content and a closing tag. Elements sit inside other elements, so a page is a tree of them. [[css|CSS]] picks elements with a [[selector]], and [[javascript|JavaScript]] can find, change, add or remove them.",
+    "see": [
+      "html",
+      "selector"
+    ]
+  },
+  "property": {
+    "term": "property",
+    "short": "One named setting of something, like the color of a heading or the size of its text, with a value.",
+    "long": "In [[css|CSS]], a property and its value are written `color: red;`: the property's name, a colon, the value and a semicolon. A rule holds several of them between braces, after its [[selector]]. In [[javascript|JavaScript]], a property is a named value that belongs to something, like `button.textContent`, the text inside a button.",
+    "see": [
+      "css",
+      "selector"
+    ]
+  },
+  "event-listener": {
+    "term": "event listener",
+    "short": "Code that waits for something to happen on a web page, like a click, and runs each time it does.",
+    "long": "In [[javascript|JavaScript]], `button.addEventListener('click', ...)` asks the [[browser]] to run some [[code]] every time that button is clicked. The word \"event\" here means anything that happens on the page, such as a click, a key press or a page finishing loading; it has nothing to do with the careers office's Events.",
+    "see": [
+      "javascript"
+    ]
+  },
+  "data-type": {
+    "term": "data type",
+    "short": "The kind a value is, such as text, a whole number, or true or false, which decides what code can do with it.",
+    "long": "[[php|PHP]] lets a [[function]] say the type of each thing it is given and of what it hands back. `function cic_event_slug( string $title, int $start, DateTimeZone $tz ): string` says the title is a [[string]] (text), the start is an `int` (a whole number), the time zone is a `DateTimeZone`, and the function hands back a string. PHP turns a value into the declared kind when it sensibly can, like the text `\"42\"` into the number 42. When it can't, like a list where text is expected, it stops with an error instead of carrying on with a mistake.",
+    "see": [
+      "string",
+      "number",
+      "boolean"
+    ]
+  },
+  "dashboard": {
+    "term": "dashboard",
+    "short": "The private area of a WordPress site where signed-in staff write content and change settings.",
+    "long": "[[wordpress|WordPress]]'s dashboard lives under `/wp-admin/` on the site's address. Visitors never see it. From it, staff write pages, add Events, install [[theme|themes]] and [[plugin|plugins]], and change the site's settings. This site's [[plugin]] adds its own screens to it, like the list of Events.",
+    "see": [
+      "wordpress"
+    ]
+  },
+  "console": {
+    "term": "console",
+    "short": "A hidden panel in a web browser where the messages from a page's code appear, including its error messages, for the people who write it.",
+    "long": "Every [[browser]] has one, among its tools for developers (in most browsers, press F12, or right-click the page and choose Inspect, then pick Console). When [[javascript|JavaScript]] meets a line it can't run, it stops and writes an error there, naming the [[file]] and line. Visitors never see it, so a page whose script has failed often looks as if a button does nothing.",
+    "see": [
+      "browser",
+      "javascript"
+    ]
   }
 }

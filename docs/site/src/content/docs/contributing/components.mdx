@@ -15,6 +15,7 @@ import Stage from '../../../components/Stage.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Choice from '../../../components/Choice.astro';
 import Playground from '../../../components/Playground.astro';
+import RepoTree from '../../../components/RepoTree.astro';
 
 This page is for you if you write pages for this site. It shows the <Term k="component">components</Term> that put real <Term k="code">code</Term> from the <Term k="repository">repository</Term> on a page, the template every <Term k="function">function</Term>'s entry follows, and how to explain a technical word.
 
@@ -179,6 +180,22 @@ Every entry is in `docs/site/src/data/glossary.json`, under its key:
 
 Keep each definition true in general, and add one example from this repository where it helps. If it says what the repository does, check the code first. Then run `npm run test`: it fails if a `[[key]]` or a `see` key has no entry.
 
+## RepoTree: the top of the repository
+
+`<RepoTree>` shows the folders and files at the top of the repository, read from the source index when the site is built. Each folder shows how many files of the codebase it holds. It never shows `docs/`, the lockfiles or anything else the index leaves out.
+
+`notes` adds a few words to an entry, by its name. A note for a name that isn't at the top of the repository stops the build, so a folder that is renamed or removed can't keep a description it no longer deserves:
+
+```text
+RepoTree: "tool" is not at the top of the repository (on page /contributing/components/)
+```
+
+```mdx
+<RepoTree notes={{ 'careers-industry': 'The theme.', 'careers-industry-core': 'The plugin.' }} />
+```
+
+<RepoTree notes={{ 'careers-industry': 'The theme.', 'careers-industry-core': 'The plugin.' }} />
+
 ## Sandbox: let the reader try code
 
 `<Sandbox>` shows editable panes for the <Term k="html">HTML</Term>, <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> you give it, and a preview that rebuilds 300 milliseconds after the reader stops typing. A pane appears only if you give it text. Reset puts every pane back to its starting text.
@@ -205,6 +222,8 @@ Sandbox: careers-industry/assets/css/site.css has no rule with the selector ".ch
 ```mdx
 <Sandbox from="careers-industry/assets/css/site.css" css-rule=".chip" html={`<button class="chip">Hi</button>`} />
 ```
+
+To use the theme's own values instead of typing them, import `tokenRule` and `cssRule` from `src/lib/real-css.mjs`. `tokenRule(['--ink', '--paper'])` makes a `:root` rule holding those <Term k="design-token">design tokens</Term> with their values from `careers-industry/assets/css/tokens.css`, and `cssRule(file, selector)` gives any other real rule's text. Both are read when the site is built, and a name that isn't there stops the build. [What code is](/learn/00-foundations/04-what-is-code/) uses both.
 
 Try it. Change `border-radius` or the colors, then press Reset.
 

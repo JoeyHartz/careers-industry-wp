@@ -1,0 +1,101 @@
+---
+title: Reading a function
+description: Read your first real PHP function, the one that makes each Event's web address, one line at a time, and predict what it gives back.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+Most of the careers site's <Term k="code">code</Term> is split into small named pieces, each with one job. This lesson reads one of them, line by line: the piece that makes the end of each [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s web address. It is only four lines long, but it uses many of the ideas you need to read the rest.
+
+## What you'll learn
+
+- Say what a <Term k="function">function</Term> is, and what goes in and comes out of one.
+- Read a function's first line: its name, what it needs, and what it hands back.
+- Follow a function's code in the order it runs.
+- Predict what this function gives back for a title and a date.
+
+## A function is a named job
+
+A function is a named set of instructions that does one job. Other code runs it by its name, whenever it needs that job done.
+
+Think of a recipe card. It has a name ("pancakes"), a list of what you need (flour, eggs, milk), and the steps. Follow them and you get one thing back: the pancakes. A function is the same:
+
+- What it needs are its <Term k="argument">arguments</Term>.
+- What it hands back when it is done is its <Term k="return-value">return value</Term>.
+
+The function in this lesson is called `cic_event_slug`. Its job: given an Event's title and the moment it starts, make the last part of the Event's <Term k="url">web address</Term>, its <Term k="slug">slug</Term>. For an Event called Resume Clinic on February 9, 2027, that is `resume-clinic-2027-02-09`.
+
+## Where it lives
+
+It is in `careers-industry-core/inc/events/rules.php`. From its <Term k="path">path</Term> you can tell it is in the <Term k="plugin">plugin</Term>, among the Events <Term k="file">files</Term>, and written in <Term k="php">PHP</Term>. The file's own description, at its top, says what kind of functions it holds: "the rules. Pure functions of their arguments, no <Term k="database">database</Term>." That means each one works only with what it is given, like a calculator, and looks nothing up.
+
+Here is the whole function. The numbers down the side are its line numbers in that file.
+
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" />
+
+## Reading it line by line
+
+Choose each step in turn, or use Next and Back. The lines that step explains light up in the code.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The first line says what the function is. `function` starts it, and `cic_event_slug` is its name. Inside the brackets are the three things it needs, separated by commas. Each one has a kind and a name. `string $title` is the Event's title, as text. `int $start` is the moment it starts, as a whole number. `DateTimeZone $tz` is the <Term k="time-zone">time zone</Term> to read that moment in. The `: string` after the brackets says what it hands back: text. The `{` opens the function's body, the steps it follows.</Step>
+  <Step lines="2">This line cleans the title. It is easiest read from the inside out, which is the order PHP does it in. First, <Term k="wordpress">WordPress</Term>'s own `sanitize_title` turns the title into lowercase, with hyphens for spaces, and drops most punctuation. Next, the inner `preg_replace` deletes any `%` codes: `sanitize_title` writes each letter outside a to z (like a Chinese one) as a `%` followed by two characters. Then the outer `preg_replace` turns each run of anything that isn't a letter from a to z or a digit into one hyphen. Last, `trim` cuts any hyphens off the two ends. The result is kept under the name `$base`.</Step>
+  <Step lines="3">This line builds the answer and hands it back. `return` means "this is the result." The part in brackets asks a question and picks an answer. `'' !== $base` asks "is `$base` something other than empty text?" The answer after `?` is used when it is, and the one after `:` when it isn't. So it uses `$base`, unless nothing was left of the title (as with `!!!`), and then it uses the word `event`. Each `.` joins two pieces of text, so next comes a hyphen, then the start date, written year-month-day, as it was in Chicago.</Step>
+  <Step lines="4">The `}` closes the function's body. PHP has already handed back the result on the line before.</Step>
+</Walkthrough>
+
+## The words in it
+
+A few words from the walkthrough, now that you have seen them at work:
+
+- **`$title`, `$start`, `$tz` and `$base` are <Term k="variable">variables</Term>**: names that hold a value. In PHP every variable's name starts with `$`. `$base` is made on line 2 and used on line 3.
+- **`string`, `int` and `DateTimeZone` are <Term k="data-type">data types</Term>**: the kind of value each one is. A <Term k="string">string</Term> is text. An `int` is a whole number.
+- **The start is a <Term k="timestamp">timestamp</Term>**: the moment written as a count of seconds since the start of 1970. That number is the same all over the world, which is why the function needs a time zone too. It is the time zone that decides which day it was.
+- **`preg_replace` uses <Term k="regular-expression">regular expressions</Term>**, the patterns between the `/` marks. `[^a-z0-9]+` means "one or more characters that aren't a to z or 0 to 9."
+- **`sanitize_title`, `preg_replace`, `trim` and `wp_date` are functions too.** `preg_replace` and `trim` come with PHP. `sanitize_title` and `wp_date` come with WordPress. A function can run other functions, the way a recipe can say "make the sauce on card 12."
+
+## What goes in, what comes out
+
+These examples come from the plugin's own <Term k="test">tests</Term>, the checks in `dev/checks.php`, which run the function and compare what it hands back with what it should. Each Event starts at 4 pm, Chicago time, on February 9, 2027.
+
+| Title | What comes back |
+|---|---|
+| `Resume Clinic` | `resume-clinic-2027-02-09` |
+| `中文 Night_Owls` | `night-owls-2027-02-09` |
+| `!!!` | `event-2027-02-09` |
+
+In the second, the Chinese letters become `%` codes, which line 2 deletes. The underscore and the hyphen left at the front go too. In the third, nothing is left of the title, so line 3 uses `event`.
+
+## Who runs it, and when
+
+A function does nothing until something runs it. This one is run by another function in the plugin, `cic_event_upkeep_slug`, in `careers-industry-core/inc/events/store.php`. Each time a [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event is saved, and at the moment an Event becomes Published, that function asks `cic_event_slug` what the Event's address should be. If another Event already has that address, WordPress adds a number to the end to keep the two apart.
+
+So if staff change a Published Event's title, its address changes to match the next time it is saved. The plugin also remembers the address it had, so links people saved before still arrive at the Event.
+
+## Check your understanding
+
+<Quiz question="An Event called 'Spring Portfolio Review!' starts on April 15, 2027, in Chicago. What does cic_event_slug hand back?">
+  <Choice>Spring-Portfolio-Review!-2027-04-15<span slot="why">That keeps the title as it was typed. Line 2 changes it: everything becomes lowercase, and anything that isn't a letter or a digit, like the spaces and the !, becomes a hyphen or disappears.</span></Choice>
+  <Choice correct>spring-portfolio-review-2027-04-15<span slot="why">Yes. Lowercase, spaces turned into hyphens, the ! dropped, and the Chicago date added after one more hyphen.</span></Choice>
+  <Choice>spring-portfolio-review<span slot="why">Close, and that is what line 2 makes. But line 3 always adds a hyphen and the date, so two Events with the same title get different addresses.</span></Choice>
+</Quiz>
+
+<Quiz question="An Event starts at 11:30 pm Chicago time on February 9, 2027. In London it is already February 10. Which date ends its address?">
+  <Choice correct>2027-02-09<span slot="why">Yes. The timestamp is one moment, the same everywhere, but the date depends on where you read it. Line 3 reads it in the time zone it is given, which is Chicago, where it is still February 9. The plugin's checks test exactly this case.</span></Choice>
+  <Choice>2027-02-10<span slot="why">A fair guess, because the timestamp counts from a fixed point and London's clock is often used for that point. But the function doesn't read the date in London: it reads it in the time zone it is given, Chicago, where it is still February 9.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone changes line 3 so it always uses $base, even when $base is empty. What does it hand back now for an Event titled '!!!' on February 9, 2027?">
+  <Choice>event-2027-02-09, as before<span slot="why">The word event came only from the question about an empty $base, which is gone now. Without it, nothing takes the empty title's place.</span></Choice>
+  <Choice correct>-2027-02-09, starting with a hyphen<span slot="why">Yes. $base is empty for '!!!', so all that is left is a hyphen and the date. That is why the check for an empty $base is there, and why dev/checks.php tests a title like '!!!'.</span></Choice>
+  <Choice>PHP stops with an error<span slot="why">Joining empty text to more text is allowed in PHP, so nothing stops it. The code runs and gives an address nobody meant, which is harder to notice than an error.</span></Choice>
+</Quiz>
+
+## Next
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) shows the system this function lives in: what WordPress does for the careers site, and what the <Term k="theme">theme</Term> and the plugin add to it.

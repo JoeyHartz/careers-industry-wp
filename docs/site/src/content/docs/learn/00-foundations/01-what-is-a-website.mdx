@@ -1,0 +1,98 @@
+---
+title: What a website is
+description: What websites, web pages and web addresses are, and the three languages every web page is written in.
+---
+
+import Term from '../../../../components/Term.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+You use <Term k="website">websites</Term> every day. This lesson looks at what one is made of, using the careers site as the example. By the end, a <Term k="web-page">web page</Term> will stop being a picture on a screen and become something you can read and change.
+
+## What you'll learn
+
+- Say what a website, a web page and a <Term k="url">web address</Term> are.
+- Read a web address and say which page it points to.
+- Name the three languages a web page is written in, and what each one does.
+
+## A website is a group of pages
+
+A website is a group of web pages under one address, run by one person or organization.
+
+The careers site is one website. Its pages include Home, Jobs & Internships, Career Advising, Fairs & Events, and one page for each [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) the careers office runs. All of them share one header, one footer and one look, so you can tell you are still on the same site as you move between them.
+
+## Every page has its own address
+
+Each page has a web address, also called a URL. You see it in the bar at the top of your <Term k="browser">browser</Term>, the app you use to visit websites.
+
+A web address reads from the general to the specific, like a postal address read backward. Take the address of one Event's page on the careers site. It ends like this:
+
+```text
+/events/workshops/resume-clinic-2027-02-09/
+```
+
+- `/events/` is the Fairs & Events page.
+- `/workshops/` is the Workshops page, which sits under Fairs & Events.
+- `resume-clinic-2027-02-09` is this one Event: its title and its date. This last part of an address is called the <Term k="slug">slug</Term>. In the lesson [Reading a function](/learn/00-foundations/05-reading-a-function/), you'll read the real <Term k="code">code</Term> that makes it.
+
+Before all of that comes the site's own name, like `example.com`: the part that says which website to visit. Every page on one site starts with the same name.
+
+## A page is text
+
+Here is the surprise: a web page is not a picture. It arrives at your browser as plain text, a set of instructions written in three languages. Your browser reads them and draws what you see.
+
+- <Term k="html">HTML</Term> says what is on the page and how it is organized: this is a heading, this is a paragraph, this is a button. Think of it as the words of a document and its outline.
+- <Term k="css">CSS</Term> says how it looks: colors, fonts, sizes and spacing. Think of it as the document's formatting.
+- <Term k="javascript">JavaScript</Term> says what the page does when you use it: what happens when you click a button or type in a box.
+
+Every page of the careers site, and nearly every page on the web, is made of these three.
+
+## Try it: one small page
+
+Here is a tiny page about a made-up workshop, in the three languages. Each pane (a box of text) holds one language, and the preview beside or below them shows what a browser draws from all three. You can type in the panes, and the preview changes a moment after you stop.
+
+Try these, one at a time:
+
+1. In the HTML pane, change the words "Resume Clinic" to a title of your own.
+2. In the CSS pane, change `navy` to `orange`.
+3. Press the Sign up button in the preview. Then, in the JavaScript pane, change the words `See you there.` to some of your own, keeping the `'` marks on either side, and press the button again.
+4. Press Reset to put everything back.
+
+<Sandbox
+  html={`<h1>Resume Clinic</h1>\n<p>A drop-in session for questions about your resume.</p>\n<button>Sign up</button>\n<p id="said"></p>`}
+  css={`h1 { color: navy; font-family: Georgia, serif; }\nbutton { padding: 8px 16px; border-radius: 999px; }`}
+  js={`document.querySelector('button').addEventListener('click', () => {\n  document.querySelector('#said').textContent = 'See you there.';\n});`}
+  height="14rem"
+/>
+
+Notice what each change did. The HTML changed what the page says. The CSS changed only how it looks. The JavaScript changed what happens when you act. That split is the same on every page of the careers site, only much bigger.
+
+You don't need to understand every symbol in the panes yet. Part 1 teaches HTML and CSS, and Part 2 teaches JavaScript.
+
+## Where pages come from
+
+When you visit a page, the text you played with has to come from somewhere. It comes from a computer somewhere else that keeps the website and sends its pages to anyone who asks. The next lesson follows that trip.
+
+## Check your understanding
+
+<Quiz question="You change a page's CSS so every heading is orange. What else changes on the page?">
+  <Choice>The headings say different words<span slot="why">It's easy to think of the page as one thing, but the words are in the HTML. CSS changes only how things look, so the headings say exactly what they said before.</span></Choice>
+  <Choice correct>Nothing else: only how the headings look<span slot="why">Yes. CSS sets the look. The words (HTML) and what the page does (JavaScript) stay the same.</span></Choice>
+  <Choice>The page's buttons stop working<span slot="why">What a button does is set by JavaScript, which you didn't touch. Changing colors can't stop a button from working.</span></Choice>
+</Quiz>
+
+<Quiz question="An Event's page address ends in /events/workshops/portfolio-night-2027-03-04/. What can you tell from it?">
+  <Choice correct>It is an Event called something like Portfolio Night, on March 4, 2027, whose page sits under Workshops<span slot="why">Yes. The address reads from the general (Fairs & Events, then Workshops) to the specific: this one Event, named by its title and date.</span></Choice>
+  <Choice>It is the Workshops page itself<span slot="why">The Workshops page's address ends at /events/workshops/. Anything after that is a page under it, here one Event.</span></Choice>
+  <Choice>Nothing: an address is a random code<span slot="why">Some sites use random codes, but this one builds its addresses from words you can read. Each part, read left to right, narrows down where you are.</span></Choice>
+</Quiz>
+
+<Quiz question="Why does the browser need to read a page before it can show it to you?">
+  <Choice>Because the page arrives as a picture that needs unpacking<span slot="why">A common guess, since a page looks like a picture. In fact it arrives as text: instructions in HTML, CSS and JavaScript.</span></Choice>
+  <Choice correct>Because the page arrives as text, and the browser draws what that text describes<span slot="why">Yes. The browser follows the HTML, CSS and JavaScript and draws the result. That is why changing the text changed the preview above.</span></Choice>
+</Quiz>
+
+## Next
+
+The next lesson, [The browser and the server](/learn/00-foundations/02-browser-and-server/), follows what happens between typing an address and seeing the page.

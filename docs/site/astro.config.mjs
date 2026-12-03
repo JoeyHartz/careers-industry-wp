@@ -14,17 +14,17 @@ export default defineConfig({
       customCss: ['./src/styles/tokens.generated.css', './src/styles/brand.css'],
       plugins: [starlightLinksValidator()],
       sidebar: [
-        { label: 'Start here', items: [{ slug: 'index' }] },
+        { label: 'Start here', items: [{ slug: 'start-here' }] },
         {
           label: 'Learn',
           items: [
             group('Part 0: Foundations', 'learn/00-foundations'),
-            group('Part 1', 'learn/01-part-1'),
-            group('Part 2', 'learn/02-part-2'),
-            group('Part 3', 'learn/03-part-3'),
-            group('Part 4', 'learn/04-part-4'),
-            group('Part 5', 'learn/05-part-5'),
-            group('Part 6', 'learn/06-part-6'),
+            group('Part 1: HTML & CSS', 'learn/01-html-and-css'),
+            group('Part 2: JavaScript', 'learn/02-javascript'),
+            group('Part 3: PHP basics', 'learn/03-php-basics'),
+            group('Part 4: WordPress', 'learn/04-wordpress'),
+            group("Part 5: How this site's features work", 'learn/05-features'),
+            group('Part 6: Checking & shipping', 'learn/06-checking-and-shipping'),
           ],
         },
         {
