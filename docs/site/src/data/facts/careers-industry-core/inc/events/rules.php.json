@@ -1,0 +1,11 @@
+{
+ "cic_event_slug": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "the `event slug` checks call it with literal titles and dates" }
+  ],
+  "assumes": [
+   "The caller makes the result unique: two Events with the same title and start date get the same string here. `cic_event_upkeep_slug` passes it through WordPress's `wp_unique_post_slug`.",
+   "The caller chooses the time zone: the date at the end is the start's calendar date in `$tz`."
+  ]
+ }
+}

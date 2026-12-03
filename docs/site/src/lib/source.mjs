@@ -10,7 +10,7 @@ const files = new Map(index.files.map((f) => [f.path, f]));
 
 // The repo root: the folder above the one holding docs/site. Found from the working directory, because
 // Astro bundles this module into dist/ where import.meta.url no longer points at src/.
-function repoRoot() {
+export function repoRoot() {
   for (let dir = process.cwd(); ; dir = dirname(dir)) {
     if (existsSync(join(dir, 'docs', 'site', 'package.json'))) return dir;
     if (dirname(dir) === dir) throw new Error(`Cannot find the repository root from ${process.cwd()}`);

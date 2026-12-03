@@ -1,0 +1,12 @@
+[
+ {
+  "id": "event-slug-check-expects-stand-in-output",
+  "unit": "careers-industry-core/inc/events/rules.php#cic_event_slug",
+  "hash": "835ca16d64",
+  "kind": "question",
+  "status": "open",
+  "summary": "One check in `dev/checks.php` expects `window-x-1clinic-2027-02-09` for the title `<script>window.__x=1</script>Clinic`, but on a real site this function gives `window-x1clinic-2027-02-09`.",
+  "detail": "The checks run without WordPress, against the simpler `sanitize_title` stand-in in `dev/wp_shim.php`, which turns `=` into a hyphen where WordPress removes it. The function is fine; only that check's expected value differs from what a real site makes.",
+  "found": "pilot (Events)"
+ }
+]
