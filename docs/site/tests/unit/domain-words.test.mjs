@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -123,5 +123,15 @@ describe('the real CONTEXT.md', () => {
 
   it('every word has a definition', () => {
     for (const w of domainWordList(real)) expect(w.definition.join(' ').length, w.term).toBeGreaterThan(10);
+  });
+});
+
+describe('the pages', () => {
+  it('never link to CONTEXT.md on GitHub (the repository is private): they link to /domain-words/', () => {
+    const root = resolve(here, '../../src');
+    const hits = readdirSync(root, { recursive: true })
+      .filter((f) => /\.(mdx?|astro|mjs|json)$/.test(f))
+      .filter((f) => /github\.com\/[^)\s]*\/CONTEXT\.md/.test(readFileSync(resolve(root, f), 'utf8')));
+    expect(hits).toEqual([]);
   });
 });

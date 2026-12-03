@@ -6,7 +6,7 @@ Read these first:
 
 - [`src/content/docs/contributing/components.mdx`](src/content/docs/contributing/components.mdx): how every component works (`<Code>`, `<Walkthrough>`/`<Step>`, `<Function>`, `<Summary>`, `<Term>`, `<Sandbox>`, `<Flow>`/`<Stage>`, `<Quiz>`/`<Choice>`, `<Playground>`, `<RepoTree>`). Use them exactly as it shows.
 - [`src/content/docs/contributing/coverage.mdx`](src/content/docs/contributing/coverage.mdx): what the coverage check counts.
-- [`../../CONTEXT.md`](../../CONTEXT.md): the careers office's own words (Event, Partner Organization, Published, and so on).
+- [`../../CONTEXT.md`](../../CONTEXT.md): the careers office's own words (Event, Partner Organization, Published, and so on). The site shows them on its [Domain words](src/content/docs/domain-words/index.mdx) page, made from this file at build time.
 - The lessons in `src/content/docs/learn/00-foundations/`: worked examples of everything below.
 
 ## 1. Who you are writing for
@@ -40,7 +40,7 @@ When you finish a page, read it as the reader: someone who knows only the earlie
 
 Links are checked when the site is built (`starlight-links-validator`), and a broken one stops the build. Link only to pages that are in `src/content/docs/` now. If a later lesson or a Codebase page isn't written yet, name it in words ("Part 3 covers PHP"), with no link, and leave the linking to whoever writes that page. `<Code>` and `<Walkthrough>` link a file name to its Codebase page by themselves, and only once that page exists.
 
-Links to `CONTEXT.md` go to `https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md`.
+Never link to `CONTEXT.md` itself (on GitHub or anywhere else): the repository is private, so a reader would get an error page. Link a careers office word to its heading on the Domain words page instead (section 4). The links checker checks the part after `#` too, so a word that isn't in `CONTEXT.md` stops the build.
 
 ## 4. Technical words: `<Term>`
 
@@ -55,11 +55,13 @@ The <Term k="browser">browser</Term> sends a <Term k="request">request</Term>.
 - `k` is the key in `src/data/glossary.json`. The text inside can be any form of the word (`<Term k="function">functions</Term>`).
 - An unknown key stops the build and names the key and the page.
 - If the word has no entry, add one (components.mdx, "Add a glossary entry", says how). Its `short` must make sense to someone who knows no other entry: a unit test fails if a short uses another entry's word, except a few everyday ones. Then run `npm run test`.
-- The careers office's own words (Event, Member, Partner Organization, Expo, Published, Draft, Cancelled, Past, Series…) are **not** glossary words. Link the first use on a page to CONTEXT.md:
+- The careers office's own words (Event, Member, Partner Organization, Expo, Published, Draft, Cancelled, Past, Series…) are **not** glossary words, and pages don't define them again. Link the first use on a page to the word's heading on the Domain words page (`/domain-words/`), which is made from `CONTEXT.md` at build time:
 
 ```mdx
-an [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)
+an [Event](/domain-words/#event), two [Review Sessions](/domain-words/#review-session)
 ```
+
+  The part after `#` is the word as `CONTEXT.md` writes it, lowercase, with spaces as dashes (github-slugger, as for page addresses), and always the word's own form, whatever form the link text takes. A word missing from `CONTEXT.md` stops the build. If a page needs a word `CONTEXT.md` doesn't have, ask the owner to add it there; don't define it on the page. components.mdx, "Domain words", has the details.
 
 - Code in backticks (`cic_event_slug`) is not a Term. Explain it in the sentence.
 
@@ -262,7 +264,7 @@ Only pages under `codebase/` count. Learn and Contributing pages are never count
 
 1. Read it as the beginner (section 2) and fix every word they would stumble on.
 2. Every claim about the repository: opened and checked (section 5).
-3. Every technical word: a `<Term>` at its first use on the page. Every CONTEXT.md word: linked at its first use.
+3. Every technical word: a `<Term>` at its first use on the page. Every CONTEXT.md word: linked to its Domain words heading at its first use.
 4. No link to a page that doesn't exist yet.
 5. No "simply", "just", "obviously". `grep -nwiE 'simply|just|obviously' <page>` prints nothing.
 6. Run `npm run check` in `docs/site`. It rebuilds the index, runs coverage, builds the site (which fails on a broken link, an unknown Term, a missing function or a walkthrough step past the end), and runs the unit and browser tests. It must pass.

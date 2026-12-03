@@ -19,7 +19,7 @@ import RepoTree from '../../../components/RepoTree.astro';
 
 This page is for you if you write pages for this site. It shows the <Term k="component">components</Term> that put real <Term k="code">code</Term> from the <Term k="repository">repository</Term> on a page, the template every <Term k="function">function</Term>'s entry follows, and how to explain a technical word.
 
-Every example here uses one small function: `cic_event_slug` in `careers-industry-core/inc/events/rules.php`. It turns an [event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s title and date into the last part of the event's <Term k="url">web address</Term>, its <Term k="slug">slug</Term>.
+Every example here uses one small function: `cic_event_slug` in `careers-industry-core/inc/events/rules.php`. It turns an [event](/domain-words/#event)'s title and date into the last part of the event's <Term k="url">web address</Term>, its <Term k="slug">slug</Term>.
 
 ## Where the code comes from
 
@@ -157,7 +157,7 @@ If the key isn't in the glossary, the build stops and names the key and the page
 Unknown glossary term "hok" (on page /contributing/coverage/)
 ```
 
-Words about the careers office itself, like Event, Member or Partner Organization, are not glossary words. Link them to [CONTEXT.md](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) instead, which defines them.
+Words about the careers office itself, like Event, Member or Partner Organization, are not glossary words. Link them to the [Domain words](/domain-words/) page instead, which defines them (see the next section).
 
 ### Add a glossary entry
 
@@ -179,6 +179,33 @@ Every entry is in `docs/site/src/data/glossary.json`, under its key:
 - **`see`** lists the keys of related entries.
 
 Keep each definition true in general, and add one example from this repository where it helps. If it says what the repository does, check the code first. Then run `npm run test`: it fails if a `[[key]]` or a `see` key has no entry.
+
+## Domain words
+
+The careers office's own words (Event, Member, Partner Organization, Published, Series…) are defined in the repository's `CONTEXT.md`. The [Domain words](/domain-words/) page shows them. It is made from `CONTEXT.md` each time the site is built, so never copy a definition into a page: change `CONTEXT.md`, and the page follows.
+
+### Link a domain word
+
+Link a domain word the first time it appears on each page, with an ordinary Markdown link to its heading on the Domain words page:
+
+```mdx
+Staff create an [Event](/domain-words/#event) for each date.
+Each [Partner Organization](/domain-words/#partner-organization) has [Members](/domain-words/#member).
+```
+
+Staff create an [Event](/domain-words/#event) for each date.
+Each [Partner Organization](/domain-words/#partner-organization) has [Members](/domain-words/#member).
+
+- The part after `#` is the word's anchor: the word as `CONTEXT.md` writes it, in lowercase, with spaces as dashes and most punctuation dropped (`Site calendar` is `#site-calendar`, `No-show` is `#no-show`). It is the same for every form of the word, so `[Events]` and `[Review Sessions]` link to `#event` and `#review-session`.
+- The link text can be any form of the word: plural, singular, or lowercase in the middle of a sentence.
+- If the anchor isn't a word on the page, the build stops and names the page and the link, because the links checker (`starlight-links-validator`) checks anchors too. When a word is renamed in `CONTEXT.md`, the build lists every link to fix.
+- To point at the whole list rather than one word, link to `/domain-words/`.
+
+### How the page is made
+
+`src/lib/domain-words.mjs` reads `CONTEXT.md`: each `## ` heading is a section, and each word is written `**Word**:`, then its definition, then an optional `_Avoid_:` line. The page shows each section and each word as a heading, with the definition and, under it, "Words we avoid for this". The list under `## Distinctions` is shown as a list, with each bold word linked to its heading. The title and the paragraph before the first section are left out.
+
+If `CONTEXT.md` has something the reader doesn't understand (a word with no definition, a word without its colon, an unknown `_Field_:` line, text after `_Avoid_:`, a word defined twice), the build stops and names the line, so no word is left out without anyone noticing. `npm run dev` watches `CONTEXT.md` and remakes the page when it changes.
 
 ## RepoTree: the top of the repository
 
