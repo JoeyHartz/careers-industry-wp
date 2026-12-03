@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { getUnit, getCode, checkStep } from '../../src/lib/source.mjs';
+import { getUnit, getCode, checkStep, codebasePath } from '../../src/lib/source.mjs';
 
 const RULES = 'careers-industry-core/inc/events/rules.php';
 const repoFile = (p) => readFileSync(fileURLToPath(new URL(`../../../../${p}`, import.meta.url)), 'utf8');
@@ -40,5 +40,19 @@ describe('source', () => {
     expect(checkStep(RULES, 'cic_event_slug', '2')).toEqual([2, 2]);
     expect(checkStep(RULES, 'cic_event_slug', `1-${n}`)).toEqual([1, n]);
     expect(() => checkStep(RULES, 'cic_event_slug', '0')).toThrow('is outside the function');
+  });
+});
+
+describe('codebasePath', () => {
+  it('puts theme and plugin files under /codebase/<path>/', () => {
+    expect(codebasePath('careers-industry-core/inc/events/rules.php')).toBe('/codebase/careers-industry-core/inc/events/rules/');
+    expect(codebasePath('careers-industry/style.css')).toBe('/codebase/careers-industry/style/');
+  });
+  it('puts everything else under checking-and-shipping, dropping a leading dot from each segment', () => {
+    expect(codebasePath('.github/workflows/ci.yml')).toBe('/codebase/checking-and-shipping/github/workflows/ci/');
+    expect(codebasePath('.gitignore')).toBe('/codebase/checking-and-shipping/gitignore/');
+    expect(codebasePath('.phpcs.xml.dist')).toBe('/codebase/checking-and-shipping/phpcs.xml/');
+    expect(codebasePath('tests/e2e/helpers.js')).toBe('/codebase/checking-and-shipping/tests/e2e/helpers/');
+    expect(codebasePath('VERSION')).toBe('/codebase/checking-and-shipping/VERSION/');
   });
 });

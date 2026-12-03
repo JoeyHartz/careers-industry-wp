@@ -98,6 +98,15 @@
       "file"
     ]
   },
+  "code-editor": {
+    "term": "code editor",
+    "short": "An app for reading and writing code, which colors its parts and numbers its lines.",
+    "long": "A code editor is like a word processor made for [[code]]. It shows the [[folder|folders]] and [[file|files]] of a project down one side, colors each kind of word so you can tell them apart, and numbers every line, so a line number in a file leads you to one exact place. Visual Studio Code is a popular free one.",
+    "see": [
+      "code",
+      "file"
+    ]
+  },
   "command": {
     "term": "command",
     "short": "An instruction you type as a line of text to make the computer do something, like run a program.",
@@ -133,6 +142,15 @@
       "loop"
     ]
   },
+  "console": {
+    "term": "console",
+    "short": "A hidden panel in a web browser where the messages from a page's code appear, including its error messages, for the people who write it.",
+    "long": "Every [[browser]] has one, among its tools for developers (in most browsers, press F12, or right-click the page and choose Inspect, then pick Console). When [[javascript|JavaScript]] meets a line it can't run, it stops and writes an error there, naming the [[file]] and line. Visitors never see it, so a page whose script has failed often looks as if a button does nothing.",
+    "see": [
+      "browser",
+      "javascript"
+    ]
+  },
   "cron": {
     "term": "cron",
     "short": "A way to make code run on a schedule, like every ten minutes, without anyone clicking anything.",
@@ -151,6 +169,24 @@
       "theme"
     ]
   },
+  "dashboard": {
+    "term": "dashboard",
+    "short": "The private area of a WordPress site where signed-in staff write content and change settings.",
+    "long": "[[wordpress|WordPress]]'s dashboard lives under `/wp-admin/` on the site's address. Visitors never see it. From it, staff write pages, add Events, install [[theme|themes]] and [[plugin|plugins]], and change the site's settings. This site's [[plugin]] adds its own screens to it, like the list of Events.",
+    "see": [
+      "wordpress"
+    ]
+  },
+  "data-type": {
+    "term": "data type",
+    "short": "The kind a value is, such as text, a whole number, or true or false, which decides what code can do with it.",
+    "long": "[[php|PHP]] lets a [[function]] say the type of each thing it is given and of what it hands back. `function cic_event_slug( string $title, int $start, DateTimeZone $tz ): string` says the title is a [[string]] (text), the start is an `int` (a whole number), the time zone is a `DateTimeZone`, and the function hands back a string. PHP turns a value into the declared kind when it sensibly can, like the text `\"42\"` into the number 42. When it can't, like a list where text is expected, it stops with an error instead of carrying on with a mistake.",
+    "see": [
+      "string",
+      "number",
+      "boolean"
+    ]
+  },
   "database": {
     "term": "database",
     "short": "An organized store of information that a program can search and change quickly.",
@@ -160,12 +196,30 @@
       "post"
     ]
   },
+  "design-token": {
+    "term": "design token",
+    "short": "A named value, like a brand color or a spacing size, that a whole site's styles share, so changing it in one place changes it everywhere.",
+    "long": "In [[css|CSS]], a design token is written as a custom property whose name starts with two hyphens, like `--ink`, given its value once and used everywhere with `var(--ink)`. This site's tokens are all in `careers-industry/assets/css/tokens.css`, which gives dark mode its own values for the colors.",
+    "see": [
+      "css",
+      "property"
+    ]
+  },
   "docker": {
     "term": "Docker",
     "short": "A tool that runs programs in sealed-off boxes called containers, so they work the same on every computer.",
     "long": "Docker packs a program with everything it needs, like the right version of [[php|PHP]], into a container. Anyone with Docker can start the same container and get the same setup. This repository uses Docker to start a real [[wordpress|WordPress]] site for its end-to-end [[automated-test|automated tests]]: the setup is in `tests/e2e/docker-compose.yml`.",
     "see": [
       "automated-test"
+    ]
+  },
+  "element": {
+    "term": "element",
+    "short": "One part of a web page, such as a heading, a paragraph, a link or a button.",
+    "long": "In [[html|HTML]], an element is written with tags: `<button>Sign up</button>` is a button element, with an opening tag, its content and a closing tag. Elements sit inside other elements, so a page is a tree of them. [[css|CSS]] picks elements with a [[selector]], and [[javascript|JavaScript]] can find, change, add or remove them.",
+    "see": [
+      "html",
+      "selector"
     ]
   },
   "email": {
@@ -184,12 +238,28 @@
       "html"
     ]
   },
+  "event-listener": {
+    "term": "event listener",
+    "short": "Code that waits for something to happen on a web page, like a click, and runs each time it does.",
+    "long": "In [[javascript|JavaScript]], `button.addEventListener('click', ...)` asks the [[browser]] to run some [[code]] every time that button is clicked. The word \"event\" here means anything that happens on the page, such as a click, a key press or a page finishing loading; it has nothing to do with the careers office's Events.",
+    "see": [
+      "javascript"
+    ]
+  },
   "file": {
     "term": "file",
     "short": "One named document saved on a computer, like a photo, a text document or a piece of code.",
     "long": "Every file has a name and lives in a [[folder]]. The end of its name, after the last dot, usually says what kind of file it is: `.php` for [[php|PHP]] code, `.css` for [[css|CSS]], `.json` for [[json|JSON]]. A path, like `careers-industry/functions.php`, gives the folders to open and then the file's name.",
     "see": [
       "folder"
+    ]
+  },
+  "file-extension": {
+    "term": "file extension",
+    "short": "The letters after the last dot in a file's name, like jpg in cat.jpg, which say what kind of file it is.",
+    "long": "A computer uses the extension to choose which app opens a [[file]]. In this [[repository]], `.php` files hold [[php|PHP]], `.js` files hold [[javascript|JavaScript]], `.css` files hold [[css|CSS]], `.html` files hold [[html|HTML]] and `.json` files hold [[json|JSON]].",
+    "see": [
+      "file"
     ]
   },
   "filter": {
@@ -349,6 +419,16 @@
       "database"
     ]
   },
+  "path": {
+    "term": "path",
+    "short": "The route to a file, naming each folder you open on the way, like Documents/photos/cat.jpg.",
+    "long": "A path lists [[folder|folders]] from the outside in, with a `/` between each, and ends with the [[file|file's]] name. In this [[repository]], `careers-industry/assets/css/tokens.css` means: open `careers-industry`, then `assets`, then `css`, and the file is `tokens.css`. Paths on this site always start from the top of the repository.",
+    "see": [
+      "file",
+      "folder",
+      "repository"
+    ]
+  },
   "php": {
     "term": "PHP",
     "short": "The language WordPress is written in, whose code runs on the computer that hosts the site and builds each page.",
@@ -401,6 +481,15 @@
       "code",
       "php",
       "javascript"
+    ]
+  },
+  "property": {
+    "term": "property",
+    "short": "One named setting of something, like the color of a heading or the size of its text, with a value.",
+    "long": "In [[css|CSS]], a property and its value are written `color: red;`: the property's name, a colon, the value and a semicolon. A rule holds several of them between braces, after its [[selector]]. In [[javascript|JavaScript]], a property is a named value that belongs to something, like `button.textContent`, the text inside a button.",
+    "see": [
+      "css",
+      "selector"
     ]
   },
   "pull-request": {
@@ -493,6 +582,23 @@
       "url"
     ]
   },
+  "screen-reader": {
+    "term": "screen reader",
+    "short": "Software that reads a page aloud, or shows it in braille, for people who cannot see the screen.",
+    "long": "A screen reader tells its user what is on the page and announces changes. A page works with one only if its controls have names and its changes are announced, which is why the interactive [[component|components]] on this site announce each step.",
+    "see": [
+      "component"
+    ]
+  },
+  "selector": {
+    "term": "selector",
+    "short": "The part of a style rule that says which parts of a page the rule applies to.",
+    "long": "In [[css|CSS]], the selector comes before the braces. `.chip` picks every part of the [[html|HTML]] that has the class `chip`, and `h1` picks every top heading.",
+    "see": [
+      "css",
+      "html"
+    ]
+  },
   "server": {
     "term": "server",
     "short": "A computer that stays on and connected, waiting to send websites and information to anyone who asks.",
@@ -544,6 +650,15 @@
     "see": [
       "theme",
       "block"
+    ]
+  },
+  "template-literal": {
+    "term": "template literal",
+    "short": "A piece of text written between backticks that can run over several lines and hold any kind of quote.",
+    "long": "In [[javascript|JavaScript]], text between backticks can span several lines and holds both `'` and `\"` without care. On this site, [[mdx|MDX]] pages pass code to a Sandbox as a template literal for that reason.",
+    "see": [
+      "javascript",
+      "mdx"
     ]
   },
   "test": {
@@ -607,6 +722,15 @@
       "html"
     ]
   },
+  "webassembly": {
+    "term": "WebAssembly",
+    "short": "A way for a web browser to run large programs, such as a whole website's software, inside a web page at nearly full speed.",
+    "long": "WebAssembly (often shortened to Wasm) is a compact form that programs can be turned into so a [[browser]] can run them almost as fast as the computer itself would. Programs written for computers, not for web pages, can be turned into WebAssembly. WordPress Playground uses it to run [[php]], a small [[database]] and all of [[wordpress]] inside your browser, so a whole [[website]] runs on your own computer with no [[server]] doing the work.",
+    "see": [
+      "browser",
+      "php"
+    ]
+  },
   "website": {
     "term": "website",
     "short": "A group of web pages under one address, like illinois.edu, run by one person or organization.",
@@ -635,41 +759,6 @@
       "frontmatter"
     ]
   },
-  "template-literal": {
-    "term": "template literal",
-    "short": "A piece of text written between backticks that can run over several lines and hold any kind of quote.",
-    "long": "In [[javascript|JavaScript]], text between backticks can span several lines and holds both `'` and `\"` without care. On this site, [[mdx|MDX]] pages pass code to a Sandbox as a template literal for that reason.",
-    "see": [
-      "javascript",
-      "mdx"
-    ]
-  },
-  "selector": {
-    "term": "selector",
-    "short": "The part of a style rule that says which parts of a page the rule applies to.",
-    "long": "In [[css|CSS]], the selector comes before the braces. `.chip` picks every part of the [[html|HTML]] that has the class `chip`, and `h1` picks every top heading.",
-    "see": [
-      "css",
-      "html"
-    ]
-  },
-  "screen-reader": {
-    "term": "screen reader",
-    "short": "Software that reads a page aloud, or shows it in braille, for people who cannot see the screen.",
-    "long": "A screen reader tells its user what is on the page and announces changes. A page works with one only if its controls have names and its changes are announced, which is why the interactive [[component|components]] on this site announce each step.",
-    "see": [
-      "component"
-    ]
-  },
-  "webassembly": {
-    "term": "WebAssembly",
-    "short": "A way for a web browser to run large programs, such as a whole website's software, inside a web page at nearly full speed.",
-    "long": "WebAssembly (often shortened to Wasm) is a compact form that programs can be turned into so a [[browser]] can run them almost as fast as the computer itself would. Programs written for computers, not for web pages, can be turned into WebAssembly. WordPress Playground uses it to run [[php]], a small [[database]] and all of [[wordpress]] inside your browser, so a whole [[website]] runs on your own computer with no [[server]] doing the work.",
-    "see": [
-      "browser",
-      "php"
-    ]
-  },
   "zip": {
     "term": "zip file",
     "short": "One file that holds many files and folders packed together, often made smaller, so they can be downloaded or sent as one.",
@@ -677,95 +766,6 @@
     "see": [
       "file",
       "folder"
-    ]
-  },
-  "path": {
-    "term": "path",
-    "short": "The route to a file, naming each folder you open on the way, like Documents/photos/cat.jpg.",
-    "long": "A path lists [[folder|folders]] from the outside in, with a `/` between each, and ends with the [[file|file's]] name. In this [[repository]], `careers-industry/assets/css/tokens.css` means: open `careers-industry`, then `assets`, then `css`, and the file is `tokens.css`. Paths on this site always start from the top of the repository.",
-    "see": [
-      "file",
-      "folder",
-      "repository"
-    ]
-  },
-  "file-extension": {
-    "term": "file extension",
-    "short": "The letters after the last dot in a file's name, like jpg in cat.jpg, which say what kind of file it is.",
-    "long": "A computer uses the extension to choose which app opens a [[file]]. In this [[repository]], `.php` files hold [[php|PHP]], `.js` files hold [[javascript|JavaScript]], `.css` files hold [[css|CSS]], `.html` files hold [[html|HTML]] and `.json` files hold [[json|JSON]].",
-    "see": [
-      "file"
-    ]
-  },
-  "code-editor": {
-    "term": "code editor",
-    "short": "An app for reading and writing code, which colors its parts and numbers its lines.",
-    "long": "A code editor is like a word processor made for [[code]]. It shows the [[folder|folders]] and [[file|files]] of a project down one side, colors each kind of word so you can tell them apart, and numbers every line, so \"line 92 of `rules.php`\" leads you to one exact place. Visual Studio Code is a popular free one.",
-    "see": [
-      "code",
-      "file"
-    ]
-  },
-  "design-token": {
-    "term": "design token",
-    "short": "A named value, like a brand color or a spacing size, that a whole site's styles share, so changing it in one place changes it everywhere.",
-    "long": "In [[css|CSS]], a design token is written as a custom property whose name starts with two hyphens, like `--ink: #13294b;`, and used with `var(--ink)`. This site's tokens are all in `careers-industry/assets/css/tokens.css`, which gives dark mode its own values for the colors.",
-    "see": [
-      "css",
-      "property"
-    ]
-  },
-  "element": {
-    "term": "element",
-    "short": "One part of a web page, such as a heading, a paragraph, a link or a button.",
-    "long": "In [[html|HTML]], an element is written with tags: `<button>Sign up</button>` is a button element, with an opening tag, its content and a closing tag. Elements sit inside other elements, so a page is a tree of them. [[css|CSS]] picks elements with a [[selector]], and [[javascript|JavaScript]] can find, change, add or remove them.",
-    "see": [
-      "html",
-      "selector"
-    ]
-  },
-  "property": {
-    "term": "property",
-    "short": "One named setting of something, like the color of a heading or the size of its text, with a value.",
-    "long": "In [[css|CSS]], a property and its value are written `color: red;`: the property's name, a colon, the value and a semicolon. A rule holds several of them between braces, after its [[selector]]. In [[javascript|JavaScript]], a property is a named value that belongs to something, like `button.textContent`, the text inside a button.",
-    "see": [
-      "css",
-      "selector"
-    ]
-  },
-  "event-listener": {
-    "term": "event listener",
-    "short": "Code that waits for something to happen on a web page, like a click, and runs each time it does.",
-    "long": "In [[javascript|JavaScript]], `button.addEventListener('click', ...)` asks the [[browser]] to run some [[code]] every time that button is clicked. The word \"event\" here means anything that happens on the page, such as a click, a key press or a page finishing loading; it has nothing to do with the careers office's Events.",
-    "see": [
-      "javascript"
-    ]
-  },
-  "data-type": {
-    "term": "data type",
-    "short": "The kind a value is, such as text, a whole number, or true or false, which decides what code can do with it.",
-    "long": "[[php|PHP]] lets a [[function]] say the type of each thing it is given and of what it hands back. `function cic_event_slug( string $title, int $start, DateTimeZone $tz ): string` says the title is a [[string]] (text), the start is an `int` (a whole number), the time zone is a `DateTimeZone`, and the function hands back a string. PHP turns a value into the declared kind when it sensibly can, like the text `\"42\"` into the number 42. When it can't, like a list where text is expected, it stops with an error instead of carrying on with a mistake.",
-    "see": [
-      "string",
-      "number",
-      "boolean"
-    ]
-  },
-  "dashboard": {
-    "term": "dashboard",
-    "short": "The private area of a WordPress site where signed-in staff write content and change settings.",
-    "long": "[[wordpress|WordPress]]'s dashboard lives under `/wp-admin/` on the site's address. Visitors never see it. From it, staff write pages, add Events, install [[theme|themes]] and [[plugin|plugins]], and change the site's settings. This site's [[plugin]] adds its own screens to it, like the list of Events.",
-    "see": [
-      "wordpress"
-    ]
-  },
-  "console": {
-    "term": "console",
-    "short": "A hidden panel in a web browser where the messages from a page's code appear, including its error messages, for the people who write it.",
-    "long": "Every [[browser]] has one, among its tools for developers (in most browsers, press F12, or right-click the page and choose Inspect, then pick Console). When [[javascript|JavaScript]] meets a line it can't run, it stops and writes an error there, naming the [[file]] and line. Visitors never see it, so a page whose script has failed often looks as if a button does nothing.",
-    "see": [
-      "browser",
-      "javascript"
     ]
   }
 }

@@ -21,19 +21,19 @@ The last lesson said the careers site lives on a <Term k="server">server</Term>.
 
 A file is one named document saved on a computer: a photo, a letter, or a piece of <Term k="code">code</Term>. A folder holds files and other folders, so you can keep related things together.
 
-Code is kept in files too. A <Term k="website">website</Term>'s code is usually spread over many files, each with one job, kept in folders by what they are for. The careers site's repository holds a few hundred.
+Code is kept in files too. A <Term k="website">website</Term>'s code is usually spread over many files, each with one job, kept in folders by what they are for.
 
 ## The end of a name says what is inside
 
 The letters after the last dot in a file's name are its <Term k="file-extension">file extension</Term>. They tell you, and your computer, what kind of file it is. You'll meet these most:
 
-| Ends in | Holds | Used where |
+| Ends in | Holds | In this repository |
 |---|---|---|
-| `.php` | <Term k="php">PHP</Term> code | on the server |
-| `.js` | <Term k="javascript">JavaScript</Term> code | in the <Term k="browser">browser</Term> |
-| `.css` | <Term k="css">CSS</Term>: how pages look | in the browser |
-| `.html` | <Term k="html">HTML</Term>: what is on a page | in the browser |
-| `.json` | <Term k="json">JSON</Term>: information written down so programs can read it | nowhere: programs read it |
+| `.php` | <Term k="php">PHP</Term> code | the theme's and the plugin's code, which runs on the server |
+| `.js` | <Term k="javascript">JavaScript</Term> code | mostly the theme's code that runs in the visitor's <Term k="browser">browser</Term>; the ones in `tools/` and `tests/` run on the computer of whoever works on the site |
+| `.css` | <Term k="css">CSS</Term>: how pages look | the theme's styles, which the browser reads |
+| `.html` | <Term k="html">HTML</Term>: what is on a page | the theme's page layouts, in `careers-industry/templates/` and `careers-industry/parts/`. WordPress reads them on the server and builds each page from them; they are never sent to the browser as they are |
+| `.json` | <Term k="json">JSON</Term>: information written down so programs can read it | read by the theme's PHP, fetched by its JavaScript, or read by the tools |
 
 Some files, like `VERSION`, have no extension at all. Their name says enough.
 
@@ -64,7 +64,7 @@ Here is the whole top of the careers site's repository. This list is made from t
     'careers-industry': 'The theme: how every page looks, and the code that draws it.',
     'careers-industry-core': "The plugin: the site's features, such as Events, jobs, accounts and advising.",
     tests: 'Tests that start the real site and use it in a browser, the way a visitor would, to check that it works.',
-    dev: "Quick checks of the plugin's rules that run without WordPress, in checks.php.",
+    dev: "Quick checks of the theme's and the plugin's logic that run without WordPress, in checks.php.",
     tools: "Small programs that make or tidy some of the theme's files, such as the smaller copies of its code that a release ships.",
     '.github': 'Instructions for GitHub, the website that keeps this repository: the checks it runs on every proposed change, and how a new version is released.',
     '.git-blame-ignore-revs': 'Tells Git which past changes only reformatted code, so they can be skipped when you ask who wrote a line.',
@@ -72,7 +72,7 @@ Here is the whole top of the careers site's repository. This list is made from t
     '.phpcs.xml.dist': 'The formatting rules the PHP code is checked against.',
     VERSION: 'The release version number. Changing it starts a new release, stamped with that number.',
     'composer.json': 'Lists the tools that check how the PHP code is formatted.',
-    'package.json': 'Lists the tools that build and test the site, and names the tasks that run them.',
+    'package.json': 'Lists the tools that build and test the careers site, and names the tasks that run them.',
   }}
 />
 
@@ -99,7 +99,7 @@ On your own computer you would open files like these in a <Term k="code-editor">
 <Quiz question="A lesson mentions careers-industry-core/inc/events/rules.php. What can you tell before opening it?">
   <Choice correct>It is PHP code in the plugin, in a folder of files about Events<span slot="why">Yes. The first folder, careers-industry-core, is the plugin. The folders inside narrow it down to Events, and .php says it is PHP, which runs on the server.</span></Choice>
   <Choice>It is part of the theme, because it says careers-industry<span slot="why">The names are close, which makes this easy to mix up. The theme's folder is exactly careers-industry. This path starts with careers-industry-core, the plugin's folder.</span></Choice>
-  <Choice>It runs in the visitor's browser<span slot="why">The extension .php says it is PHP, and PHP runs on the server. Files that run in the browser end in .js, .css or .html.</span></Choice>
+  <Choice>It runs in the visitor's browser<span slot="why">The extension .php says it is PHP, and PHP runs on the server. What reaches the browser is the page PHP builds, and the theme's .js and .css files.</span></Choice>
 </Quiz>
 
 <Quiz question="Someone changes a file in the repository and the site breaks. What does Git let you do?">

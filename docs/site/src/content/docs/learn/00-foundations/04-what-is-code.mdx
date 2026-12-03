@@ -59,11 +59,11 @@ So `--ink` is the site's dark blue text color, and every rule that wants that bl
 
 The CSS pane below starts with the real `.btn` rule, copied from `careers-industry/assets/css/site.css` when this site was built. After it come the real `.btn:hover` rule, which says how the button looks while you point at it ("hover" over it), and the values of the tokens those rules use, read from `tokens.css`. The HTML and the JavaScript are written for this example.
 
-The button's font, Inter Tight, isn't loaded inside the preview, so it shows the next font listed in `--font-sans` instead.
+The button's font, Inter Tight, isn't loaded inside the preview, so it shows the first of the other fonts listed in `--font-sans` that your device has.
 
 Try these, one at a time, and press Reset between them:
 
-1. Press the button a few times. Point at it: the `.btn:hover` rule fills it with `--ink`.
+1. Press the button a few times. Point at it with your mouse (on a touch screen, tap it): the `.btn:hover` rule fills it with `--ink`.
 2. In the CSS pane, find `--radius-pill: 999px;` near the bottom and change `999px` to `0`. The corners go square.
 3. Change the value of `--ink` to `orange`. The border, the text and the hover color all change, because all three use the one token.
 4. In the JavaScript pane, change `addEventListener` to `addEventListner` (one letter missing), then press the button.

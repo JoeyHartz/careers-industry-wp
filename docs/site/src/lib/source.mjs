@@ -53,7 +53,16 @@ export function fnAnchor(name) {
   return `fn-${name.replaceAll('::', '--').replaceAll('.', '-')}`;
 }
 
-/** The Codebase page path for a file: /codebase/<path without its extension>/. */
+const PACKAGES = ['careers-industry/', 'careers-industry-core/'];
+
+/**
+ * The Codebase page path for a file. Theme and plugin files: /codebase/<path without its extension>/. Everything else
+ * (tests, tools, dev, workflows, root files): /codebase/checking-and-shipping/<path without its extension>/, with a
+ * leading dot dropped from each segment, so .github/workflows/ci.yml is /codebase/checking-and-shipping/github/workflows/ci/.
+ */
 export function codebasePath(file) {
-  return `/codebase/${file.replace(/\.[^./]+$/, '')}/`;
+  const bare = file.replace(/\.[^./]+$/, '');
+  if (PACKAGES.some((p) => file.startsWith(p))) return `/codebase/${bare}/`;
+  const path = file.split('/').map((seg) => seg.replace(/^\./, '')).join('/').replace(/(.)\.[^./]+$/, '$1');
+  return `/codebase/checking-and-shipping/${path}/`;
 }

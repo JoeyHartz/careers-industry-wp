@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const TOKENS = readFileSync(new URL('../../../../careers-industry/assets/css/tokens.css', import.meta.url), 'utf8');
 const DARK_PAPER = /:root\[data-theme="dark"\] \{[^}]*--paper: (#[0-9a-f]{6});/.exec(TOKENS)[1];
 
-test('home page renders with the site\'s fonts and colours', async ({ page }) => {
+test('home page renders with the site\'s fonts and colors', async ({ page }) => {
   await page.goto('/');
   // check() is also true when no Fraunces face exists at all, so the face itself must be there and loaded.
   const loaded = await page.evaluate(async () => {
@@ -31,7 +31,7 @@ test('no horizontal scroll at 375px', async ({ page }) => {
 
 test.describe('dark mode', () => {
   test.use({ colorScheme: 'dark' });
-  test('the page background is the dark --paper colour', async ({ page }) => {
+  test('the page background is the dark --paper color', async ({ page }) => {
     await page.goto('/');
     const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const probe = await page.evaluate((c) => { const d = document.createElement('i'); d.style.color = c; document.body.append(d); return getComputedStyle(d).color; }, DARK_PAPER);

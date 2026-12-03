@@ -73,7 +73,7 @@ A page is only useful if it is true. Before you write a sentence about this repo
 - **"When it runs" must name the real trigger**: the `add_action`/`add_filter` line and its hook name, the JavaScript event, the workflow's `on:`, or the functions that call it. Find it with grep, don't guess from the name.
 - **"If you changed this" must follow the change to what a visitor or staff member would see.** Check whether anything stores or caches the result (post meta, options, transients like `cic_ev_site`), because then the change reaches some things only later.
 - **Numbers and lists** (how many files, which pages, which hooks) come from the code or from a component that reads it (`<RepoTree>` reads the source index). Never count by hand into prose.
-- **Behavior you describe should match a test where one exists.** `dev/checks.php` checks many pure functions with real inputs (for example `cic_event_slug( 'Resume Clinic', … ) === 'resume-clinic-2027-02-09'`). Quote those inputs and outputs: they are known to be true.
+- **Behavior you describe should match a test where one exists.** `dev/checks.php` checks many pure functions with real inputs (for example `cic_event_slug( 'Resume Clinic', … ) === 'resume-clinic-2027-02-09'`). Quote those inputs and outputs, with one caveat. `dev/checks.php` runs without WordPress, against stand-ins in `dev/wp_shim.php`, and some stand-ins behave differently from WordPress (its `sanitize_title` is simpler than the real one: `checks.php` expects `window-x-1clinic-…` where real WordPress gives `window-x1clinic-…`). So when the function calls WordPress, confirm the output against WordPress's real behavior (read WordPress's code, or find an end-to-end test in `tests/e2e/`) before you quote it.
 - **Comments in the code are claims too.** If a comment and the code disagree, the code wins; mention it to the owner.
 - **Never say a line number in prose.** Lines move. Say "the first line of the function" or point to a `<Step>`.
 - If you can't confirm something, leave it out, or say plainly that you're not sure and ask.
@@ -140,10 +140,16 @@ The Codebase section explains **every file and every function** in the codebase.
 |---|---|
 | `careers-industry-core/inc/events/rules.php` | `src/content/docs/codebase/careers-industry-core/inc/events/rules.mdx` |
 | `careers-industry/assets/js/sections/events.js` | `src/content/docs/codebase/careers-industry/assets/js/sections/events.mdx` |
+| `tests/e2e/helpers.js` | `src/content/docs/codebase/checking-and-shipping/tests/e2e/helpers.mdx` |
+| `.github/workflows/ci.yml` | `src/content/docs/codebase/checking-and-shipping/github/workflows/ci.mdx` |
+| `.gitignore` | `src/content/docs/codebase/checking-and-shipping/gitignore.mdx` |
 
-`<Code>` and `<Walkthrough>` link a file's name to `/codebase/<the file's path without its extension>/`, so a page must sit exactly there to be linked.
+The rule, in one place (`codebasePath` in `src/lib/source.mjs`):
 
-**Not settled yet:** pages for `tests/`, `tools/`, `dev/`, `.github/workflows/` and the root files. The sidebar's Checking & shipping group reads `codebase/checking-and-shipping/`, but `<Code>` would link those files to `/codebase/tests/…`, `/codebase/.github/…` and so on. Ask the owner before writing the first of them.
+- Theme and plugin files (`careers-industry/…`, `careers-industry-core/…`): `/codebase/<path without its extension>/`.
+- Everything else (`tests/`, `tools/`, `dev/`, `.github/workflows/` and the root files): `/codebase/checking-and-shipping/<path without its extension>/`, with a leading dot dropped from each part of the path.
+
+`<Code>` and `<Walkthrough>` link a file's name to that path once a page exists there, so put the page exactly there.
 
 A file over about 800 lines is split into sub-pages, one per section of the file, in a folder named after the file (`…/site/` with `index.mdx` for the file as a whole).
 
