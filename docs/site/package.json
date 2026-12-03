@@ -5,7 +5,7 @@
   "description": "The Learn site: teaches beginners to code using this repository.",
   "scripts": {
     "copy-brand": "node scripts/copy-brand.mjs",
-    "index": "node -e \"\"",
+    "index": "node scripts/index-source.mjs",
     "coverage": "node -e \"\"",
     "prebuild": "npm run copy-brand && npm run index",
     "dev": "npm run copy-brand && astro dev",
@@ -17,8 +17,10 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.2",
+    "acorn": "8.15.0",
     "astro": "7.4.14",
-    "starlight-links-validator": "0.27.1"
+    "starlight-links-validator": "0.27.1",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
