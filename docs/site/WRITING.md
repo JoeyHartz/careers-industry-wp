@@ -132,7 +132,7 @@ Rules for the parts:
 - **Quizzes test understanding, not trivia.** Ask the reader to predict, explain or choose ("What would the address be if the title were empty?"), never to recall a name or a number ("What line is the function on?"). Ideally one question asks "what happens if…".
 - **Every `<Choice>` has a `why`**, the right one included. A wrong answer's `why` names the misunderstanding kindly and gives the correct picture ("That's a common guess, because… In fact…"). Never "Wrong." or "No."
 - **Next** names what follows. If the next lesson doesn't exist yet, name it in words, with no link (section 3).
-- Keep a lesson to roughly 800 to 1,500 words. If it grows past that, it is two lessons.
+- Keep a lesson to roughly 800 to 1,500 words. If it grows past that, it is two lessons. The one exception is a feature tour (Part 5), which follows a whole feature through the code and may run to about 2,500 words.
 
 ## 7. The reference template (Codebase)
 
@@ -239,6 +239,7 @@ Exactly this markup, in this order, with these labels. The three attributes on `
 - Leave an empty line after `</Summary>` and around each bold-labeled paragraph, or the paragraphs run together.
 - Walkthrough steps: in the order the code runs, every line covered once, one idea per step. `lines` count from 1 at the function's first line.
 - The entry's link is `#fn-` and the name, with `.` as `-` and `::` as `--` (`#fn-cic_event_slug`). Use it in "Related".
+- Every entry also gets a **facts entry**, and any findings get **code notes** (section 10). They are not written in the page: `<Function>` reads them and shows an "At a glance" box and any "Known quirk" under the heading.
 
 The filled-in example is on components.mdx, under "The template, filled in".
 
@@ -250,6 +251,8 @@ Run these in `docs/site`:
 npm run index        # rebuild src/generated/source-index.json from the repository
 npm run coverage     # list every missing, orphan and stale entry; the last line gives the percentage
 node scripts/stamp.mjs src/content/docs/codebase/careers-industry-core/inc/events/rules.mdx
+npm run stamp-notes -- event-slug-check-expects-stand-in-output   # a code note's hash (section 10)
+npm run agents       # regenerate the agent reference in docs/agents/ (commit it)
 ```
 
 - **New file.** The index lists only files git tracks, so `git add` a new file before `npm run index`; until then it has no units, and every `<Function>` for it is an orphan.
@@ -257,6 +260,8 @@ node scripts/stamp.mjs src/content/docs/codebase/careers-industry-core/inc/event
 - **Stale entry** (`npm run coverage` says the function changed since the entry was written). Read the function again and compare it with the entry, line by line. Update the prose and the walkthrough steps. Then look for lessons that walk through the same function: `grep -rn 'name="cic_event_slug"' src/content/docs/learn` (with the function's name). A `<Walkthrough>` there counts its steps from the function's first line too, so check each step still points at the lines it describes. Only then run `stamp.mjs`. Never stamp without reading: the hash is your promise that the prose matches the code.
 - **Orphan entry** (its function was renamed or removed). Delete the entry, or point `name` at the new name and check it as a new entry.
 - **Missing.** Write the entry.
+- **Facts and notes** have their own warnings (`no-facts`, `stale-note`, `orphan-note`, `orphan-facts`). They never count toward the percentage and never fail the check, even when strict. Section 10 says what to do about each.
+- **The agent reference** (`docs/agents/`) is made from the pages, facts and notes, and records each function's lines and hash. After any change to them, or to the code, run `npm run agents` and commit the result: `npm run check` and CI run `npm run agents -- --check`, which fails while the committed copy is out of date.
 
 Only pages under `codebase/` count. Learn and Contributing pages are never counted, so a `<Function>` on a lesson page covers nothing.
 
@@ -267,4 +272,89 @@ Only pages under `codebase/` count. Learn and Contributing pages are never count
 3. Every technical word: a `<Term>` at its first use on the page. Every CONTEXT.md word: linked to its Domain words heading at its first use.
 4. No link to a page that doesn't exist yet.
 5. No "simply", "just", "obviously". `grep -nwiE 'simply|just|obviously' <page>` prints nothing.
-6. Run `npm run check` in `docs/site`. It rebuilds the index, runs coverage, builds the site (which fails on a broken link, an unknown Term, a missing function or a walkthrough step past the end), and runs the unit and browser tests. It must pass.
+6. Every `<Function>` entry has a facts entry, every fact checked against the code, and every finding is a code note (section 10).
+7. Run `npm run agents` in `docs/site` and commit `docs/agents/`.
+8. Run `npm run check` in `docs/site`. It rebuilds the index, runs coverage, builds the site (which fails on a broken link, an unknown Term, a missing function or a walkthrough step past the end), and runs the unit and browser tests. It must pass.
+
+## 10. Facts and code notes
+
+Each function's entry has two companions kept outside the page, so that a build can check them and the agent reference (`docs/agents/`, read by coding agents) can list them.
+
+### The facts entry
+
+One JSON file per source file, at the source file's path under `src/data/facts/` with `.json` added: the facts of `careers-industry-core/inc/events/rules.php` are in `src/data/facts/careers-industry-core/inc/events/rules.php.json`. The file is an object keyed by function name (the `name` of its `<Function>`). Every field is optional:
+
+```json
+{
+ "cic_event_slug": {
+  "triggers": [{ "kind": "test", "name": "dev/checks.php", "note": "the `event slug` checks" }],
+  "calls": ["cic_event_times", "careers-industry-core/inc/events/store.php#cic_event_facts"],
+  "reads": [{ "kind": "post-meta", "name": "cic_ev_old_slugs" }],
+  "writes": [{ "kind": "option", "name": "cic_ev_site" }],
+  "sends": [{ "kind": "email", "name": "Event changed" }],
+  "assumes": ["The caller makes the result unique."]
+ }
+}
+```
+
+(An illustration of the shape: `cic_event_slug`'s real entry has only `triggers` and `assumes`.) What goes where:
+
+- **`triggers`**: what makes it run. Each is `{ kind, name, note? }`. The kinds:
+
+  | kind | name |
+  |---|---|
+  | `hook` | a WordPress action (`init`, `save_post_ci_event`), or the activation hook |
+  | `filter` | a WordPress filter (`the_content`) |
+  | `rest` | a REST route, method first (`POST /cic/v1/events/(?P<id>\d+)/book`) |
+  | `cron` | a WordPress cron event's hook |
+  | `admin` | an admin screen, menu page, meta box or `admin_post_` action |
+  | `block` | a block's render callback (the block's name) |
+  | `shortcode`, `ajax` | the shortcode or `wp_ajax_` action |
+  | `page-load` | a page or section being drawn, or a script starting on a page |
+  | `file-load` | the file being loaded (top-level code) |
+  | `js-event` | a browser event (`click on .ev-book`, `submit`, an observer) |
+  | `timer` | `setTimeout` or `setInterval` |
+  | `cli` | a command line (`python3 tools/patterns.py`, an npm script, WP-CLI) |
+  | `workflow` | a GitHub Actions trigger (`on: pull_request`, `needs: jobs.checks`) |
+  | `test` | a test runner: a Playwright spec, `dev/checks.php` |
+  | `call` | code that is not a function in the source index calls it directly: the **file**'s path |
+
+- **`calls`**: the functions in this repository it calls, as unit ids (`file#name`), or a bare name for one in the same file. WordPress's and PHP's own functions are not listed. A name the source index doesn't have stops the build.
+- **Called by is never written.** The build works it out from every other function's `calls`. A function called by another function is recorded in the caller's `calls`, never as a trigger here, and it shows once the caller has facts.
+- **`reads`** and **`writes`**: data, as `{ kind, name, note? }`. Kinds: `table` (a database table), `post` (posts of a post type, by name), `option`, `user-meta`, `post-meta`, `transient`, `file`, `request` (a query or form field, a REST parameter), `cookie`, `session`, `dom` (the page in the browser), `storage` (`localStorage`, `sessionStorage`), `env` (an environment variable or workflow secret), `global`, `other`. Name it exactly as the code does (`cic_ev_old_slugs`).
+- **`sends`**: what leaves the function, as `{ kind, name, note? }`. Kinds: `email` (name the email), `http` (an outgoing request), `redirect`, `response` (what a route or action answers), `header`, `output` (printed HTML or text), `event` (a browser event or WordPress action it fires), `log`, `other`.
+- **`assumes`**: what it takes as always true and does not check (one sentence each): "The caller has checked the nonce."
+
+Rules:
+
+- Every fact is checked against the code, like prose (section 5). Leave out what you can't confirm.
+- An empty entry, `{}`, means "checked, nothing to record". A function with no entry is reported as `no-facts` by the coverage check.
+- Notes in `note` and `assumes` may use `` `code` ``, `**bold**` and links.
+- The build checks every entry against this list: a misspelled kind or field, or a call to a function that doesn't exist, stops it and names the file, the function and the field. `npm run coverage` reports the same.
+- **Orphan facts** (`orphan-facts`): the function was renamed or removed. Move the entry to the new name, or delete it. The build stops until you do.
+- Facts carry no hash. When a page entry goes stale, check its facts with it.
+
+### Code notes
+
+A code note records something you found that the reader or the next developer should know, and that the page should not paper over: a possible bug, a security worry, words on the site or a comment that disagree with the code, code that never runs, a slow spot, or a question for the owner. Notes live in one list, `src/data/code-notes.json`:
+
+```json
+{
+ "id": "event-slug-check-expects-stand-in-output",
+ "unit": "careers-industry-core/inc/events/rules.php#cic_event_slug",
+ "hash": "835ca16d64",
+ "kind": "question",
+ "status": "open",
+ "summary": "One sentence saying what is wrong or odd.",
+ "detail": "Optional Markdown: why, and how you know.",
+ "found": "pilot (Events)"
+}
+```
+
+- `id` is a short slug that never changes. `unit` is the function's id, and `hash` its hash when you wrote the note (from the source index).
+- `kind`: `bug`, `security`, `text-mismatch` (words on the site), `comment-mismatch` (a comment in the code), `dead-code`, `performance` or `question`.
+- `status`: `open` (not decided), `intended` (the owner says it is meant), or `fixed`. Open and intended notes show on the function's page as **Known quirk**. Fixed ones are kept in the agent reference's `notes.md` as history.
+- `found` names the batch or piece of work that found it ("batch 1 (Reviews)").
+- **Describe the code as it is.** When the code and what it seems meant to do disagree, the page says what the code does, and the note says what looks wrong. Never write the page to match the intent.
+- **Stale note** (`stale-note`): the function changed after the note was written. Read it again: if the note still holds, run `npm run stamp-notes -- <id>`; if the change fixed it, set `status` to `fixed`, then stamp it.
+- **Orphan note** (`orphan-note`): the function is gone. Point `unit` at its new name and stamp, or, if it went away with the problem, point it at the closest function and mark it `fixed`. The build stops until you do.

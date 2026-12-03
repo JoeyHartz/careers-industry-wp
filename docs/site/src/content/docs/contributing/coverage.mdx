@@ -23,6 +23,14 @@ The numbers come from the coverage check. Every <Term k="build">build</Term> and
 
 Only pages under Codebase count. The Learn and Contributing sections are never checked.
 
+## Facts and code notes
+
+The check also looks at each function's facts and code notes (components.mdx's "At a glance and Known quirk" section, and `WRITING.md`, section 10). These are warnings only: they don't change the percentage, and they never fail the check, even when it is strict.
+
+- **No facts** means a function has an entry but no facts yet. Add its facts.
+- **Stale note** means a function changed after a code note about it was written. Read the function again. If the note still holds, run `npm run stamp-notes -- <note id>` to record the function's new hash. If the change fixed it, mark the note `fixed`, then run the same command.
+- **Orphan note** and **orphan facts** mean the function they are about is gone. Move them to its new name, or remove them. The site won't build until you do.
+
 ## Running it
 
 Run `npm run coverage` in `docs/site`. Each problem prints on its own line, and the last line gives the percentage:
@@ -30,9 +38,11 @@ Run `npm run coverage` in `docs/site`. Each problem prints on its own line, and 
 ```text
 ::warning::orphan codebase/careers-industry-core/inc/events/rules.mdx: careers-industry-core/inc/events/rules.php#cic_old_name no longer exists
 ::warning::stale codebase/careers-industry-core/inc/events/rules.mdx: careers-industry-core/inc/events/rules.php#cic_event_slug changed (was 835ca16d64, now 1f2e3d4c5b)
+::warning::stale-note event-slug-check-expects-stand-in-output: careers-industry-core/inc/events/rules.php#cic_event_slug changed since the note was written (was 835ca16d64, now 1f2e3d4c5b)
 ::warning::missing file careers-industry/foo.php
 ::warning::missing careers-industry/foo.php#bar
+::warning::no-facts careers-industry-core/inc/events/rules.php#cic_event_clean
 coverage: 4% of 3369 files and functions
 ```
 
-The `::warning::` at the start makes GitHub show the line as a warning on the run. Orphan and stale lines come first, because there are few of them and each needs fixing, and GitHub shows only the first few warnings of a step. In GitHub, the run's summary page also gets a short table: the percentage, how many of each problem, and every orphan and stale line. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check, and its lines start with `::error::` instead.
+The `::warning::` at the start makes GitHub show the line as a warning on the run. Orphan and stale lines come first, then stale notes and orphan facts and notes, because there are few of them and each needs fixing, and GitHub shows only the first few warnings of a step. No-facts lines come last. In GitHub, the run's summary page also gets a short table: the percentage, how many of each problem, and every orphan and stale line. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check, and its lines start with `::error::` instead.

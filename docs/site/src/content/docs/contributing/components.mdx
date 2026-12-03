@@ -129,6 +129,19 @@ Leave an empty line after `<Summary>…</Summary>` and around each labeled parag
 **Related.** `cic_event_upkeep_slug` in `careers-industry-core/inc/events/store.php` is the only place the plugin uses it. The checks in `dev/checks.php` also call it.
 </Function>
 
+### At a glance and Known quirk
+
+You don't write these in the page. `<Function>` builds them under the heading from two files the build checks:
+
+- The function's **facts**, in `src/data/facts/`, in a file named after the source file (`src/data/facts/careers-industry-core/inc/events/rules.php.json`). They say what makes the function run, which functions it calls, what it reads, writes and sends, and what it takes for granted. "Called by" is worked out from the other functions' facts, so you never write it. The entry shows them in a small **At a glance** box, closed until the reader opens it, with each function it calls or is called by linked to its entry when that entry exists.
+- Its **code notes**, in `src/data/code-notes.json`: a possible bug, a comment that disagrees with the code, and the like. Each open or intended note shows as a **Known quirk**.
+
+The entry above has both: open its At a glance box. A function with neither shows nothing extra. `WRITING.md`, section 10, lists every kind of fact and note and how to fill them in. A mistake in either file, such as a kind that doesn't exist or a call to a function that isn't in the source index, stops the build and names the file, the function and the field:
+
+```text
+src/data/facts/careers-industry-core/inc/events/rules.php.json: cic_event_slug: calls[0]: careers-industry-core/inc/events/rules.php#cic_event_slugs is not in the source index (renamed or removed?)
+```
+
 ## Summary
 
 `<Summary>` is the lead paragraph at the top of a `<Function>` entry. It sets the text a little larger, so a reader skimming the page can find what each function does. Use it once per entry, as the first thing inside `<Function>`.
