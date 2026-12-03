@@ -1,0 +1,59 @@
+// Reads the real repository code the docs show, using the source index (scripts/index-source.mjs).
+// Runs at build time only: in Astro components and in unit tests.
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import index from '../generated/source-index.json' with { type: 'json' };
+
+const units = new Map(index.units.map((u) => [u.id, u]));
+const files = new Map(index.files.map((f) => [f.path, f]));
+
+// The repo root: the folder above the one holding docs/site. Found from the working directory, because
+// Astro bundles this module into dist/ where import.meta.url no longer points at src/.
+function repoRoot() {
+  for (let dir = process.cwd(); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, 'docs', 'site', 'package.json'))) return dir;
+    if (dirname(dir) === dir) throw new Error(`Cannot find the repository root from ${process.cwd()}`);
+  }
+}
+
+const missing = (id) => new Error(`${id} is not in the source index (renamed or removed?)`);
+
+/** The index entry for file#name. Throws when the index has no such unit. */
+export function getUnit(file, name) {
+  const unit = units.get(`${file}#${name}`);
+  if (!unit) throw missing(`${file}#${name}`);
+  return unit;
+}
+
+/** The code of file#name, or of the whole file when name is left out, with its 1-based start and end lines. */
+export function getCode(file, name) {
+  const entry = files.get(file);
+  if (!entry) throw missing(name ? `${file}#${name}` : file);
+  const { start, end } = name ? getUnit(file, name) : { start: 1, end: entry.lines };
+  if (entry.lang === 'binary') throw new Error(`${file} is a binary file and has no code to show`);
+  const lines = readFileSync(join(repoRoot(), file), 'utf8').split('\n');
+  return { code: lines.slice(start - 1, end).join('\n'), lang: entry.lang, start, end };
+}
+
+/** Checks a walkthrough step's lines ("3" or "2-5", counted from 1 at the unit's first line) and returns [from, to]. */
+export function checkStep(file, name, lines) {
+  const unit = getUnit(file, name);
+  const n = unit.end - unit.start + 1;
+  const m = /^\s*(\d+)\s*(?:[-–]\s*(\d+)\s*)?$/.exec(String(lines ?? ''));
+  const from = m ? Number(m[1]) : NaN;
+  const to = m ? Number(m[2] ?? m[1]) : NaN;
+  if (!(from >= 1 && to >= from && to <= n)) {
+    throw new Error(`Walkthrough ${file}#${name}: step "${lines}" is outside the function's ${n} lines`);
+  }
+  return [from, to];
+}
+
+/** The anchor of a Function entry: fn-<name>, with "." as "-" and "::" as "--". */
+export function fnAnchor(name) {
+  return `fn-${name.replaceAll('::', '--').replaceAll('.', '-')}`;
+}
+
+/** The Codebase page path for a file: /codebase/<path without its extension>/. */
+export function codebasePath(file) {
+  return `/codebase/${file.replace(/\.[^./]+$/, '')}/`;
+}

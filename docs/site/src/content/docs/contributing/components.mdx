@@ -1,0 +1,126 @@
+---
+title: Components
+description: How to show real code from the repository on a page, and the template for a function's entry.
+---
+
+import Code from '../../../components/Code.astro';
+import Function from '../../../components/Function.astro';
+import Summary from '../../../components/Summary.astro';
+import Walkthrough from '../../../components/Walkthrough.astro';
+import Step from '../../../components/Step.astro';
+
+This page is for you if you write pages for this site. It shows the components that put real code from the repository on a page, and the template every function's entry follows.
+
+Every example here uses one small function: `cic_event_slug` in `careers-industry-core/inc/events/rules.php`. It turns an event's title and date into the last part of the event's web address.
+
+## Where the code comes from
+
+You never paste code into a page. The components read it from the repository each time the site is built, so a page always shows the code as it is today.
+
+They find a function through the source index, a list the build makes of every file and function. A function is named by its file and its name, like `careers-industry-core/inc/events/rules.php` and `cic_event_slug`. To see every name the index knows, run `npm run index` in `docs/site` and open `src/generated/source-index.json`.
+
+If a function is renamed or removed, the build stops and tells you which one is missing:
+
+```text
+careers-industry-core/inc/events/rules.php#cic_event_slug is not in the source index (renamed or removed?)
+```
+
+## Code: show some code
+
+`<Code>` shows a function, or a whole file if you leave out `name`. The line numbers are the file's own, so a reader can find the same lines in their editor. Once the file has its own page under Codebase, the file name above the code links to that page.
+
+```mdx
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" />
+```
+
+<Code file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" />
+
+Use `<Code>` when you want the reader to see the code but not go through it line by line.
+
+## Walkthrough and Step: go through code one step at a time
+
+`<Walkthrough>` shows the same code with numbered steps under it. Each `<Step>` explains a few lines. When the reader chooses a step, by clicking it, by pressing Enter or Space on it, or with the Next and Back buttons, those lines light up in the code.
+
+The `lines` on a step count from 1 at the function's first line, not from the top of the file. Use one number for one line (`lines="2"`) or a range (`lines="3-4"`). The button on each step shows the file's real line numbers for you.
+
+```mdx
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, and the three things it needs: the title, the start time and the time zone.</Step>
+  <Step lines="2">Turns the title into lowercase letters, numbers and hyphens.</Step>
+  <Step lines="3-4">Adds the date to the end and hands back the result.</Step>
+</Walkthrough>
+```
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, and the three things it needs: the title, the start time and the time zone.</Step>
+  <Step lines="2">Turns the title into lowercase letters, numbers and hyphens.</Step>
+  <Step lines="3-4">Adds the date to the end and hands back the result.</Step>
+</Walkthrough>
+
+A few rules keep walkthroughs useful:
+
+- Put the steps in the order the code runs, and cover every line once.
+- Keep each step to one idea. If a step needs three sentences, split its lines into two steps.
+- If the function gets shorter and a step now points past its end, the build stops and names the step, so you can fix it:
+
+```text
+Walkthrough careers-industry-core/inc/events/rules.php#cic_event_slug: step "3-9" is outside the function's 4 lines
+```
+
+## Function: one function's entry
+
+Each function the site explains gets one `<Function>` entry. It gives the function a heading with its name and a link you can share. The link ends in `#fn-` and the name, so this one is `#fn-cic_event_slug`. In a name, a `.` becomes `-` and `::` becomes `--`.
+
+`<Function>` needs three things, written exactly like this, because the coverage check reads them:
+
+- `file`: the file's path from the top of the repository.
+- `name`: the function's name in the source index.
+- `hash`: a short code made from the function's lines. Copy it from the function's line in `src/generated/source-index.json`. When someone changes the function, its hash changes, and the coverage check tells you the entry needs another look. Read the entry again, update it, then copy the new hash.
+
+### The template
+
+Copy this into a page and fill in each part. Keep the parts in this order, and keep their labels, so every entry reads the same way.
+
+```mdx
+<Function file="path/to/the/file.php" name="the_function" hash="0123456789">
+<Summary>One or two sentences: what the function does, in everyday words.</Summary>
+
+**When it runs.** What makes this function run: a page loading, a button, another function.
+
+**What goes in / what comes out.** Each thing it is given, and what it hands back.
+
+<Walkthrough file="path/to/the/file.php" name="the_function">
+  <Step lines="1">What the first line does.</Step>
+</Walkthrough>
+
+**If you changed this.** What would change for the people who use the site, and what to check.
+
+**Related.** Links to the functions it uses and the ones that use it.
+</Function>
+```
+
+Leave an empty line after `<Summary>…</Summary>` and around each labeled paragraph. Without it the paragraphs run together.
+
+### The template, filled in
+
+<Function file="careers-industry-core/inc/events/rules.php" name="cic_event_slug" hash="835ca16d64">
+<Summary>Makes the last part of an event's web address from its title and its start date, like `resume-clinic-2027-02-09`.</Summary>
+
+**When it runs.** When someone publishes an event, the plugin asks this function for the event's address.
+
+**What goes in / what comes out.** It is given the event's title, its start time (as a number of seconds), and the time zone to read that time in, which is Chicago. It hands back the address as text: only lowercase letters, numbers and hyphens, then the date.
+
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_slug">
+  <Step lines="1">The function's name, the three things it is given, and `: string`, which says it hands back text.</Step>
+  <Step lines="2">WordPress turns the title into a lowercase address. Then two replacements remove the leftover symbols: anything that isn't a letter or a number becomes one hyphen, and `trim` cuts the hyphens off both ends.</Step>
+  <Step lines="3-4">If nothing is left (a title like `!!!`), it uses `event` instead. Then it adds a hyphen and the start date in Chicago, and hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new event would get a different address. Old events keep theirs, so links people have saved still work. The checks in `dev/checks.php` test this function with a few titles: run them after any change.
+
+**Related.** It is used when an event is published, in `careers-industry-core/inc/events/store.php`.
+</Function>
+
+## Summary
+
+`<Summary>` is the lead paragraph at the top of a `<Function>` entry. It sets the text a little larger, so a reader skimming the page can find what each function does. Use it once per entry, as the first thing inside `<Function>`.
