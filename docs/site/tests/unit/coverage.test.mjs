@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkCoverage, parsePage, formatProblems } from '../../scripts/coverage.mjs';
+import { checkCoverage, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
 import { stampText } from '../../scripts/stamp.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -79,6 +79,50 @@ describe('checkCoverage', () => {
   });
 });
 
+describe('formatProblems order and the step summary', () => {
+  // one orphan, one stale, and everything in two.php missing
+  const pages = [page('codebase/one.mdx', 'a/one.php', [fn('a/one.php', 'alpha', 'oldoldoldo'), fn('a/one.php', 'gone', 'x')], ['a/*.png'])];
+  const r = checkCoverage(index, pages);
+
+  it('prints orphan and stale before missing, so they survive a cap on annotations', () => {
+    const lines = formatProblems(r, false);
+    expect(lines[0]).toBe('::warning::orphan codebase/one.mdx: a/one.php#gone no longer exists');
+    expect(lines[1]).toBe('::warning::stale codebase/one.mdx: a/one.php#alpha changed (was oldoldoldo, now aaaaaaaaaa)');
+    expect(lines.slice(2).every((l) => l.startsWith('::warning::missing '))).toBe(true);
+  });
+
+  it('formatSummary gives the percentage, the counts and every orphan and stale line', () => {
+    const md = formatSummary(r, false);
+    expect(md).toContain(`## Docs coverage: ${r.percent}%`);
+    expect(md).toContain('| Missing files | 1 |');
+    expect(md).toContain('| Missing functions | 2 |');
+    expect(md).toContain('| Orphan | 1 |');
+    expect(md).toContain('| Stale | 1 |');
+    expect(md).toContain('- orphan codebase/one.mdx: a/one.php#gone no longer exists');
+    expect(md).toContain('- stale codebase/one.mdx: a/one.php#alpha changed (was oldoldoldo, now aaaaaaaaaa)');
+    expect(md).not.toContain('::warning::');
+  });
+
+  it('the CLI appends the summary to $GITHUB_STEP_SUMMARY when it is set', () => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'sum-'));
+    const file = resolve(dir, 'summary.md');
+    writeFileSync(file, 'earlier step\n');
+    const r = cliRun(false, [], {}, file);
+    expect(r.code).toBe(0);
+    const md = readFileSync(file, 'utf8');
+    expect(md.startsWith('earlier step\n')).toBe(true);
+    expect(md).toContain('## Docs coverage: 0%');
+  });
+
+  it('the CLI writes no summary in --report mode', () => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'sum-'));
+    const file = resolve(dir, 'summary.md');
+    writeFileSync(file, '');
+    cliRun(false, ['--report'], {}, file);
+    expect(readFileSync(file, 'utf8')).toBe('');
+  });
+});
+
 describe('parsePage', () => {
   it('ignores fenced and inline code and reads frontmatter', () => {
     const p = parsePage('codebase/page.mdx', fixture);
@@ -87,7 +131,7 @@ describe('parsePage', () => {
   });
 });
 
-const cliRun = (strict, extra = [], pages = {}) => {
+const cliRun = (strict, extra = [], pages = {}, summary) => {
     const dir = mkdtempSync(resolve(tmpdir(), 'cov-'));
     mkdirSync(resolve(dir, 'src/generated'), { recursive: true });
     mkdirSync(resolve(dir, 'src/content/docs/codebase'), { recursive: true });
@@ -96,7 +140,11 @@ const cliRun = (strict, extra = [], pages = {}) => {
     for (const [n, t] of Object.entries(pages)) writeFileSync(resolve(dir, 'src/content/docs/codebase', n), t);
     const script = resolve(here, '../../scripts/coverage.mjs');
     try {
-      const out = execFileSync('node', [script, '--site', dir, ...extra], { encoding: 'utf8' });
+      // never the real GitHub step summary of the run these tests are part of
+      const env = { ...process.env };
+      delete env.GITHUB_STEP_SUMMARY;
+      if (summary) env.GITHUB_STEP_SUMMARY = summary;
+      const out = execFileSync('node', [script, '--site', dir, ...extra], { encoding: 'utf8', env });
       return { code: 0, out, dir };
     } catch (e) {
       return { code: e.status, out: String(e.stdout), err: String(e.stderr), dir };

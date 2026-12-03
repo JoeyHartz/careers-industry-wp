@@ -1,5 +1,5 @@
 // Compares the source index with what the pages under src/content/docs/codebase/ document.
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
@@ -77,14 +77,38 @@ export function checkCoverage(index, pages) {
   return { missingFiles, missingUnits, orphans, stale, percent, total, covered: done, fileCovered, documented };
 }
 
+const orphanLine = (o) => `orphan ${o.page}: ${o.id} no longer exists`;
+const staleLine = (s) => `stale ${s.page}: ${s.id} changed (was ${s.was}, now ${s.now})`;
+
+// Orphan and stale first: they are few and need action, while missing runs to thousands of lines, and GitHub shows
+// only the first few annotations of a step.
 export function formatProblems(r, strict) {
   const tag = strict ? '::error::' : '::warning::';
   return [
+    ...r.orphans.map((o) => tag + orphanLine(o)),
+    ...r.stale.map((s) => tag + staleLine(s)),
     ...r.missingFiles.map((p) => `${tag}missing file ${p}`),
     ...r.missingUnits.map((id) => `${tag}missing ${id}`),
-    ...r.orphans.map((o) => `${tag}orphan ${o.page}: ${o.id} no longer exists`),
-    ...r.stale.map((s) => `${tag}stale ${s.page}: ${s.id} changed (was ${s.was}, now ${s.now})`),
   ];
+}
+
+// A short Markdown summary for the GitHub run's summary page: the counts, and every orphan and stale entry.
+export function formatSummary(r, strict) {
+  const lines = [
+    `## Docs coverage: ${r.percent}%`,
+    '',
+    `${r.covered} of ${r.total} files and functions are documented.${strict ? '' : ' Problems are warnings for now (strict is off).'}`,
+    '',
+    '| Problem | Count |',
+    '|---|---|',
+    `| Missing files | ${r.missingFiles.length} |`,
+    `| Missing functions | ${r.missingUnits.length} |`,
+    `| Orphan | ${r.orphans.length} |`,
+    `| Stale | ${r.stale.length} |`,
+  ];
+  const listed = [...r.orphans.map(orphanLine), ...r.stale.map(staleLine)];
+  if (listed.length) lines.push('', ...listed.map((l) => `- ${l}`));
+  return `${lines.join('\n')}\n`;
 }
 
 // Counts per top-level folder, for the Contributing > Coverage page.
@@ -148,6 +172,7 @@ function main() {
     out,
     `${JSON.stringify({ percent: r.percent, total: r.total, covered: r.covered, strict, folders: byFolder(index, r) }, null, 1)}\n`,
   );
+  if (!report && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatSummary(r, strict));
   if (!report && strict && problems.length > 0) process.exit(1);
 }
 

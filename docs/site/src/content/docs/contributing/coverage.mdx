@@ -25,4 +25,14 @@ Only pages under Codebase count. The Learn and Contributing sections are never c
 
 ## Running it
 
-Run `npm run coverage` in `docs/site`. Each problem prints on its own line, like `missing careers-industry/foo.php#bar`, and the last line gives the percentage. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check.
+Run `npm run coverage` in `docs/site`. Each problem prints on its own line, and the last line gives the percentage:
+
+```text
+::warning::orphan codebase/careers-industry-core/inc/events/rules.mdx: careers-industry-core/inc/events/rules.php#cic_old_name no longer exists
+::warning::stale codebase/careers-industry-core/inc/events/rules.mdx: careers-industry-core/inc/events/rules.php#cic_event_slug changed (was 835ca16d64, now 1f2e3d4c5b)
+::warning::missing file careers-industry/foo.php
+::warning::missing careers-industry/foo.php#bar
+coverage: 4% of 3369 files and functions
+```
+
+The `::warning::` at the start makes GitHub show the line as a warning on the run. Orphan and stale lines come first, because there are few of them and each needs fixing, and GitHub shows only the first few warnings of a step. In GitHub, the run's summary page also gets a short table: the percentage, how many of each problem, and every orphan and stale line. While coverage is below 100%, problems appear as warnings and the check passes. The switch is `strict` in `coverage.config.json`. Turn it on only when coverage is 100%, and from then on a problem fails the check, and its lines start with `::error::` instead.
