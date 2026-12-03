@@ -61,12 +61,21 @@ const PACKAGES = ['careers-industry/', 'careers-industry-core/'];
  * checking-and-shipping/github/workflows/ci.mdx). Astro passes each segment through github-slugger's slug (lowercase,
  * dots and most punctuation removed), so that is done here too. A folder's own overview page is <dir>/index.mdx, which
  * Astro addresses as <dir>/, so a file whose name slugs to "index" gets the page <dir>/index-<ext>.mdx instead
- * (templates/index.html → templates/index-html/).
+ * (templates/index.html → templates/index-html/). Likewise, when another file in the same folder has the same name once
+ * its extension is dropped (admin.css and admin.js), each keeps its extension: assets/admin-css/ and assets/admin-js/.
+ * `paths` is the list of files to check that against: every file in the source index unless given.
  */
-export function codebasePath(file) {
-  const ext = /.\.([^./]+)$/.exec(file.split('/').pop())?.[1];
+const indexPaths = index.files.map((f) => f.path);
+const stem = (name) => slug(name.replace(/(.)\.[^./]+$/, '$1').replace(/^\./, ''));
+
+export function codebasePath(file, paths = indexPaths) {
+  const name = file.split('/').pop();
+  const dir = file.slice(0, file.length - name.length);
+  const ext = /.\.([^./]+)$/.exec(name)?.[1];
   const segs = file.replace(/(.)\.[^./]+$/, '$1').split('/').map((seg) => slug(seg.replace(/^\./, '')));
+  const shared = paths.some((p) => p !== file && p.startsWith(dir) && !p.slice(dir.length).includes('/') && stem(p.slice(dir.length)) === segs.at(-1));
   if (segs.at(-1) === 'index') segs[segs.length - 1] = ext ? `index-${slug(ext)}` : 'index-file';
+  else if (shared && ext) segs[segs.length - 1] += `-${slug(ext)}`;
   const base = PACKAGES.some((p) => file.startsWith(p)) ? 'codebase' : 'codebase/checking-and-shipping';
   return `/${base}/${segs.join('/')}/`;
 }
