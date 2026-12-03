@@ -36,7 +36,24 @@ GitHub needs a key to upload for you.
 1. Go back to **Workers & Pages** in the Cloudflare dashboard.
 2. Copy the **Account ID** shown on the right side of the page.
 
-## 4. Add the two secrets in GitHub
+## 4. Lock the site so only the right people get in
+
+Do this step before step 5. Nothing may be uploaded until the Access application below is saved: the site is private, and it offers the theme and plugin zips for download. The workflow checks this itself and refuses to upload while the site answers without asking visitors to sign in, but do the steps in this order anyway.
+
+1. In Cloudflare, click **Zero Trust** in the left menu. The first time, it asks you to pick a team name and the free plan. Cloudflare asks for a payment method even for the free plan.
+2. Click **Access controls**, then **Applications**, then **Add an application**, then **Self-hosted**.
+3. Name it `Learn site`.
+4. Under **Public hostname**, add two entries:
+   - `careers-industry-learn.pages.dev` (the live site; use your own address from step 1 if it differs)
+   - `*.careers-industry-learn.pages.dev` (the previews; the same address with `*.` in front). Every upload, including the live one, also gets an address of its own under this one, so leave neither entry out.
+5. Add a policy. Name it `Illinois and owner`, with action **Allow**.
+6. Under **Include**, add a rule: **Emails ending in**, with the value `@illinois.edu`.
+7. Add a second Include rule: **Emails**, with your own email address. Type it here in the dashboard only. Do not put it in the repository.
+8. Under **Login methods**, turn on **One-time PIN** (and turn off the other methods unless you use them).
+9. Click **Save**.
+10. Check it before going on: open a private (incognito) window and go to `https://careers-industry-learn.pages.dev`. You should see a Cloudflare sign-in page asking for your email. Nothing has been uploaded yet, but Access answers before the site does, so the sign-in page shows already.
+
+## 5. Add the two secrets in GitHub
 
 1. Open the repository on GitHub and click **Settings**.
 2. In the left menu, click **Secrets and variables**, then **Actions**.
@@ -45,30 +62,19 @@ GitHub needs a key to upload for you.
 
 Until both secrets exist, the "Docs site" workflow still runs and shows a green check, but it skips the upload and says so in its summary.
 
-## 5. Lock the site so only the right people get in
-
-1. In Cloudflare, click **Zero Trust** in the left menu. The first time, it asks you to pick a team name and the free plan.
-2. Click **Access controls**, then **Applications**, then **Add an application**, then **Self-hosted**.
-3. Name it `Learn site`.
-4. Under **Public hostname**, add two entries:
-   - `careers-industry-learn.pages.dev` (the live site; use your own address from step 1 if it differs)
-   - `*.careers-industry-learn.pages.dev` (the previews; the same address with `*.` in front)
-5. Add a policy. Name it `Illinois and owner`, with action **Allow**.
-6. Under **Include**, add a rule: **Emails ending in**, with the value `@illinois.edu`.
-7. Add a second Include rule: **Emails**, with your own email address. Type it here in the dashboard only. Do not put it in the repository.
-8. Under **Login methods**, turn on **One-time PIN** (and turn off the other methods unless you use them).
-9. Click **Save**.
+Once they exist, every run first asks the live address, an address under `*.careers-industry-learn.pages.dev`, and (for a pull request) the preview's address for their home page. Each must answer by sending the visitor to a `cloudflareaccess.com` sign-in page. If any answers with the site, "not found", or not at all, the run stops with a red cross before uploading anything ("Check Cloudflare Access guards the site"). That works on the very first run as well: Access answers before the site exists.
 
 ## 6. Try it
 
-1. In GitHub, open the **Actions** tab, pick the **Docs site** workflow, and look at the latest run on `main`. A green check with "Deploy the live site" means it uploaded. If the run is older than step 4, push a small change to `main` to run it again.
+1. In GitHub, open the **Actions** tab, pick the **Docs site** workflow, and look at the latest run on `main`. A green check with "Deploy the live site" means it uploaded. If the run is older than step 5, push a small change to `main` to run it again.
 2. Open a private (incognito) window and go to `https://careers-industry-learn.pages.dev`.
 3. You should see a Cloudflare sign-in page asking for your email, not the site. Enter an allowed email, then the six-digit code Cloudflare sends you. The site should open.
 
-If you see the site without signing in, step 5 did not save. Go back and check that both hostnames are listed.
+If you see the site without signing in, step 4 did not save. Go back and check that both hostnames are listed.
 
 ## If something goes wrong
 
-- **The workflow says the secrets are not set.** Redo step 4, and check the two names are spelled exactly as shown.
+- **The workflow says the secrets are not set.** Redo step 5, and check the two names are spelled exactly as shown.
 - **The upload fails with "authentication error".** The token is wrong or lacks **Cloudflare Pages: Edit**. Make a new one (step 2) and replace the secret.
+- **"Check Cloudflare Access guards the site" fails with "Not deploying".** Its log names each address and what it answered. Finish step 4 (both hostnames, then **Save**), then run the workflow again. Nothing was uploaded.
 - **A pull request from someone outside the repository has no preview.** That is on purpose: their changes never get your secrets.

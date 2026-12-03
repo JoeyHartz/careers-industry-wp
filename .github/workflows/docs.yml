@@ -52,6 +52,26 @@ jobs:
       - name: Build
         if: steps.secrets.outputs.present == 'true'
         run: cd docs/site && npm run build
+      # Fail closed: the site is private and carries the theme and plugin zips, so nothing is uploaded unless Cloudflare
+      # Access already answers every address with its sign-in page. Checked are the live address, an address under
+      # *.PAGES_HOST (every deploy, the live one included, also gets <hash>.PAGES_HOST), and a pull request's preview
+      # address. Access answers before Pages, so this works before the first deploy too. See docs/site/DEPLOY.md.
+      - name: Check Cloudflare Access guards the site
+        id: access
+        if: steps.secrets.outputs.present == 'true'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          cd docs/site
+          HOSTS="$PAGES_HOST access-check.$PAGES_HOST"
+          if [ -n "$HEAD_REF" ]; then
+            # Pages gives each branch a stable address: the branch name, lowercased, other characters turned into dashes
+            ALIAS="$(printf '%s' "$HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')"
+            echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"
+            HOSTS="$HOSTS $ALIAS.$PAGES_HOST"
+          fi
+          # shellcheck disable=SC2086 # HOSTS is a space-separated list of hostnames
+          node scripts/access-gate.mjs $HOSTS
       - name: Deploy the live site (main)
         if: steps.secrets.outputs.present == 'true' && github.event_name != 'pull_request'
         env:
@@ -62,11 +82,10 @@ jobs:
         if: steps.secrets.outputs.present == 'true' && github.event_name == 'pull_request'
         env:
           HEAD_REF: ${{ github.head_ref }}
+          ALIAS: ${{ steps.access.outputs.alias }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           cd docs/site
           npx wrangler pages deploy dist --project-name=careers-industry-learn --branch="$HEAD_REF"
-          # Pages gives each branch a stable address: the branch name, lowercased, other characters turned into dashes
-          ALIAS="$(printf '%s' "$HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')"
           echo "Preview: https://${ALIAS}.${PAGES_HOST} (sign-in required, see docs/site/DEPLOY.md)" >> "$GITHUB_STEP_SUMMARY"
