@@ -44,6 +44,10 @@ describe('source', () => {
 });
 
 describe('codebasePath', () => {
+  it('gives the id Starlight gives the page (github-slugger per segment)', () => {
+    expect(codebasePath('careers-industry/assets/js/sections/event-pages.js')).toBe('/codebase/careers-industry/assets/js/sections/event-pages/');
+    expect(codebasePath('careers-industry/inc/site-text.json')).toBe('/codebase/careers-industry/inc/site-text/');
+  });
   it('puts theme and plugin files under /codebase/<path>/', () => {
     expect(codebasePath('careers-industry-core/inc/events/rules.php')).toBe('/codebase/careers-industry-core/inc/events/rules/');
     expect(codebasePath('careers-industry/style.css')).toBe('/codebase/careers-industry/style/');
@@ -51,8 +55,9 @@ describe('codebasePath', () => {
   it('puts everything else under checking-and-shipping, dropping a leading dot from each segment', () => {
     expect(codebasePath('.github/workflows/ci.yml')).toBe('/codebase/checking-and-shipping/github/workflows/ci/');
     expect(codebasePath('.gitignore')).toBe('/codebase/checking-and-shipping/gitignore/');
-    expect(codebasePath('.phpcs.xml.dist')).toBe('/codebase/checking-and-shipping/phpcs.xml/');
+    expect(codebasePath('.phpcs.xml.dist')).toBe('/codebase/checking-and-shipping/phpcsxml/');
     expect(codebasePath('tests/e2e/helpers.js')).toBe('/codebase/checking-and-shipping/tests/e2e/helpers/');
-    expect(codebasePath('VERSION')).toBe('/codebase/checking-and-shipping/VERSION/');
+    expect(codebasePath('VERSION')).toBe('/codebase/checking-and-shipping/version/');
+    expect(codebasePath('tests/e2e/playwright.config.js')).toBe('/codebase/checking-and-shipping/tests/e2e/playwrightconfig/');
   });
 });

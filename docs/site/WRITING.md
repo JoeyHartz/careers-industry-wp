@@ -144,12 +144,21 @@ The Codebase section explains **every file and every function** in the codebase.
 | `.github/workflows/ci.yml` | `src/content/docs/codebase/checking-and-shipping/github/workflows/ci.mdx` |
 | `.gitignore` | `src/content/docs/codebase/checking-and-shipping/gitignore.mdx` |
 
-The rule, in one place (`codebasePath` in `src/lib/source.mjs`):
+The rule, in one place (`codebasePath` in `src/lib/source.mjs`). A page's file path is the repository path with its extension removed:
 
-- Theme and plugin files (`careers-industry/…`, `careers-industry-core/…`): `/codebase/<path without its extension>/`.
-- Everything else (`tests/`, `tools/`, `dev/`, `.github/workflows/` and the root files): `/codebase/checking-and-shipping/<path without its extension>/`, with a leading dot dropped from each part of the path.
+- Theme and plugin files (`careers-industry/…`, `careers-industry-core/…`) go under `src/content/docs/codebase/`.
+- Everything else (`tests/`, `tools/`, `dev/`, `.github/workflows/` and the root files) goes under `src/content/docs/codebase/checking-and-shipping/`, with a leading dot dropped from each part of the path.
 
-`<Code>` and `<Walkthrough>` link a file's name to that path once a page exists there, so put the page exactly there.
+Astro then makes the page's address by passing each part of that path through github-slugger's `slug` rule: lowercase, with dots and most punctuation removed. `codebasePath` applies the same rule, so its link always matches the page:
+
+| Source file | Page file | Address |
+|---|---|---|
+| `VERSION` | `codebase/checking-and-shipping/VERSION.mdx` | `/codebase/checking-and-shipping/version/` |
+| `.phpcs.xml.dist` | `codebase/checking-and-shipping/phpcs.xml.mdx` | `/codebase/checking-and-shipping/phpcsxml/` |
+| `tests/e2e/playwright.config.js` | `codebase/checking-and-shipping/tests/e2e/playwright.config.mdx` | `/codebase/checking-and-shipping/tests/e2e/playwrightconfig/` |
+| `.github/workflows/ci.yml` | `codebase/checking-and-shipping/github/workflows/ci.mdx` | `/codebase/checking-and-shipping/github/workflows/ci/` |
+
+`<Code>` and `<Walkthrough>` link a file's name to that address once the page exists, so put the page exactly there.
 
 A file over about 800 lines is split into sub-pages, one per section of the file, in a folder named after the file (`…/site/` with `index.mdx` for the file as a whole).
 

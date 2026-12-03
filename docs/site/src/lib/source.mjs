@@ -2,6 +2,7 @@
 // Runs at build time only: in Astro components and in unit tests.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { slug } from 'github-slugger';
 import index from '../generated/source-index.json' with { type: 'json' };
 
 const units = new Map(index.units.map((u) => [u.id, u]));
@@ -56,13 +57,14 @@ export function fnAnchor(name) {
 const PACKAGES = ['careers-industry/', 'careers-industry-core/'];
 
 /**
- * The Codebase page path for a file. Theme and plugin files: /codebase/<path without its extension>/. Everything else
- * (tests, tools, dev, workflows, root files): /codebase/checking-and-shipping/<path without its extension>/, with a
- * leading dot dropped from each segment, so .github/workflows/ci.yml is /codebase/checking-and-shipping/github/workflows/ci/.
+ * The Codebase page path for a file: exactly the id Starlight gives the page that explains it. The page's own path is
+ * the file's path without its extension, under codebase/ for theme and plugin files and under
+ * codebase/checking-and-shipping/ for everything else, with a leading dot dropped from each segment
+ * (.github/workflows/ci.yml → checking-and-shipping/github/workflows/ci.mdx). Astro then passes each segment through
+ * github-slugger's slug (lowercase, dots and most punctuation removed), so that is done here too.
  */
 export function codebasePath(file) {
-  const bare = file.replace(/\.[^./]+$/, '');
-  if (PACKAGES.some((p) => file.startsWith(p))) return `/codebase/${bare}/`;
-  const path = file.split('/').map((seg) => seg.replace(/^\./, '')).join('/').replace(/(.)\.[^./]+$/, '$1');
-  return `/codebase/checking-and-shipping/${path}/`;
+  const segs = file.replace(/(.)\.[^./]+$/, '$1').split('/').map((seg) => seg.replace(/^\./, ''));
+  const base = PACKAGES.some((p) => file.startsWith(p)) ? 'codebase' : 'codebase/checking-and-shipping';
+  return `/${base}/${segs.map((seg) => slug(seg)).join('/')}/`;
 }
