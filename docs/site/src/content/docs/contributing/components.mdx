@@ -1,6 +1,6 @@
 ---
 title: Components
-description: How to show real code from the repository on a page, the template for a function's entry, how to explain a technical word, and the interactive components (sandboxes, flows and quizzes).
+description: How to show real code from the repository on a page, the template for a function's entry, how to explain a technical word, and the interactive components (sandboxes, flows, quizzes and the live site).
 ---
 
 import Code from '../../../components/Code.astro';
@@ -14,6 +14,7 @@ import Flow from '../../../components/Flow.astro';
 import Stage from '../../../components/Stage.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Choice from '../../../components/Choice.astro';
+import Playground from '../../../components/Playground.astro';
 
 This page is for you if you write pages for this site. It shows the <Term k="component">components</Term> that put real <Term k="code">code</Term> from the <Term k="repository">repository</Term> on a page, the template every <Term k="function">function</Term>'s entry follows, and how to explain a technical word.
 
@@ -258,3 +259,30 @@ The next question is about <Term k="php">PHP</Term>.
   <Choice correct>How a page looks<span slot="why">Colors, sizes and spacing are CSS.</span></Choice>
   <Choice>Where the events are stored<span slot="why">Storing is the database's job.</span></Choice>
 </Quiz>
+
+## Playground: run the real site in the reader's browser
+
+`<Playground>` lets the reader try the real <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term>, not a picture of them. It uses [WordPress Playground](https://wordpress.org/playground/), which runs WordPress in the browser with <Term k="webassembly">WebAssembly</Term>. The site runs on the reader's own computer, starts empty each time, and forgets everything when the page is closed.
+
+Nothing loads until the reader presses "Start the real site in your browser". Then the box downloads a <Term k="zip">zip file</Term> of the theme and one of the plugin from this site, starts Playground, installs both, and opens the page you name in `land`. Starting can take a minute.
+
+```mdx
+<Playground land="/events/" caption="The Events page, with three made-up Events." />
+```
+
+- **`land`** is the address of the page to open, starting with `/`, like `/events/`. It is `/` if you leave it out. Anything else stops the build.
+- **`caption`** is optional text shown under the box, before the sentence that says the site runs only in the reader's browser. That sentence is always there.
+
+The zips come from `docs/site/scripts/build-zips.sh`, which runs before every build. It packs only the files <Term k="git">Git</Term> tracks, so the theme uses its readable source files rather than shortened copies. The script also copies `docs/site/playground/seed.php`, which sets the site up the way the end-to-end tests do: the address style, the Chicago time zone, the theme's pages, then the plugin. It then makes three Events: one coming up with sign-up open, one that has passed, and one that was cancelled.
+
+If the site can't start, the box says why and points the reader back to the page:
+
+```text
+The live site couldn't start here (it couldn't be downloaded). Everything it would show is explained in the pages above.
+```
+
+The reason is "it couldn't be downloaded" when a zip is missing, and "Playground is unreachable" when playground.wordpress.net doesn't answer. Write the page around it so a reader who can't start it still learns everything.
+
+Try it. Press the button, wait for the Events page, and find the three Events.
+
+<Playground land="/events/" caption="The Events page, with three made-up Events." />

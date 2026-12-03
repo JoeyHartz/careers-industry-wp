@@ -1,0 +1,154 @@
+---
+// Runs the real theme and plugin in the reader's browser with WordPress Playground. Nothing loads until the reader
+// presses the button. Then the two zips and seed.php (made by scripts/build-zips.sh) are fetched from this site, so the
+// Access login cookie goes with them, and Playground boots in a frame from playground.wordpress.net, installs both,
+// runs seed.php and opens `land`. When it cannot start, the box says why in plain words.
+interface Props {
+  land?: string;
+  caption?: string;
+}
+
+const { land = '/', caption } = Astro.props;
+if (!/^\/[^\s]*$/.test(land)) {
+  throw new Error(`Playground land must be a path starting with "/", not "${land}" (on page ${Astro.url.pathname})`);
+}
+---
+
+<figure class="playground" data-land={land}>
+  <div class="pg-stage">
+    <button type="button" class="pg-start">Start the real site in your browser</button>
+  </div>
+  <p class="pg-status" role="status" aria-live="polite"></p>
+  <figcaption class="pg-caption">
+    {caption && <span>{caption} </span>}
+    The site runs only in your browser, and what you type into it stays on your computer. To start it, your browser
+    downloads Playground itself from playground.wordpress.net, and Playground fetches WordPress from WordPress.org and
+    GitHub. The site starts empty each time.
+  </figcaption>
+</figure>
+
+<script>
+  const REMOTE = 'https://playground.wordpress.net/remote.html';
+  const CONNECT_MS = 60000; // longer than this without Playground answering: it is unreachable
+
+  // A failure with the words the reader sees in the brackets.
+  class Stop extends Error {}
+
+  function setUp(box: HTMLElement) {
+    const stage = box.querySelector<HTMLElement>('.pg-stage')!;
+    const start = box.querySelector<HTMLButtonElement>('.pg-start')!;
+    const status = box.querySelector<HTMLElement>('.pg-status')!;
+    const land = box.dataset.land!;
+    const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+
+    async function download(name: string, as: 'bytes' | 'text') {
+      let res: Response;
+      try {
+        res = await fetch(`${base}playground/${name}`, { credentials: 'same-origin' });
+      } catch {
+        throw new Stop("it couldn't be downloaded");
+      }
+      if (!res.ok) throw new Stop("it couldn't be downloaded");
+      return as === 'bytes' ? new Uint8Array(await res.arrayBuffer()) : res.text();
+    }
+
+    async function reachable() {
+      try {
+        await fetch(REMOTE, { mode: 'no-cors', cache: 'no-store' }); // opaque, but it fails only when nothing answers
+      } catch {
+        throw new Stop('Playground is unreachable');
+      }
+    }
+
+    function fail(reason: string) {
+      stage.replaceChildren();
+      stage.hidden = true;
+      status.textContent = `The live site couldn't start here (${reason}). Everything it would show is explained in the pages above.`;
+      box.dataset.state = 'failed';
+    }
+
+    async function run() {
+      start.disabled = true;
+      box.dataset.state = 'starting';
+      status.textContent = 'Downloading the theme and plugin…';
+      const [theme, plugin, seed] = await Promise.all([
+        download('careers-industry.zip', 'bytes'),
+        download('careers-industry-core.zip', 'bytes'),
+        download('seed.php', 'text'),
+      ]);
+      await reachable();
+      status.textContent = 'Starting WordPress in your browser. This can take a minute…';
+      const { startPlaygroundWeb } = await import('@wp-playground/client').catch((err) => {
+        throw new Stop("it couldn't be downloaded", { cause: err }); // this site's own copy of the Playground client
+      });
+
+      const frame = document.createElement('iframe');
+      frame.className = 'pg-frame';
+      frame.title = 'The real site, running in your browser';
+      stage.replaceChildren(frame);
+
+      let connected = false;
+      let timer = 0;
+      const late = new Promise<never>((_, reject) => {
+        timer = window.setTimeout(() => connected || reject(new Stop('Playground is unreachable')), CONNECT_MS);
+      });
+      const boot = startPlaygroundWeb({
+        iframe: frame,
+        remoteUrl: REMOTE,
+        onClientConnected: () => (connected = true),
+        blueprint: {
+          preferredVersions: { php: '8.3', wp: 'latest' },
+          landingPage: land,
+          steps: [
+            { step: 'installTheme', themeData: { resource: 'literal', name: 'careers-industry.zip', contents: theme }, options: { activate: true } },
+            { step: 'installPlugin', pluginData: { resource: 'literal', name: 'careers-industry-core.zip', contents: plugin }, options: { activate: false } },
+            // Twice: the first run activates the plugin, the second makes the Events (see seed.php).
+            { step: 'runPHP', code: seed },
+            { step: 'runPHP', code: seed },
+          ],
+        },
+      }).catch((err) => {
+        throw connected ? new Stop('setting it up failed') : new Stop('Playground is unreachable', { cause: err });
+      });
+      try {
+        await Promise.race([boot, late]);
+      } finally {
+        clearTimeout(timer);
+      }
+      status.textContent = 'The site is running. Use it like any website: links, forms and all.';
+      box.dataset.state = 'running';
+    }
+
+    start.addEventListener('click', () => {
+      run().catch((err) => {
+        if (!(err instanceof Stop)) console.error(err);
+        fail(err instanceof Stop ? err.message : 'something went wrong');
+      });
+    });
+  }
+
+  document.querySelectorAll<HTMLElement>('.playground').forEach(setUp);
+</script>
+
+<style is:global>
+  .playground { margin: 1.5rem 0 0; border: 1px solid var(--sl-color-hairline); border-radius: 0.5rem; padding: 0.75rem; }
+  .playground .pg-stage {
+    display: grid; place-items: center; min-height: 10rem; border-radius: 0.375rem;
+    background: var(--sl-color-gray-6); border: 1px dashed var(--sl-color-hairline);
+  }
+  .playground .pg-stage:has(.pg-frame) { display: block; border-style: solid; }
+  .playground .pg-start {
+    font: inherit; font-weight: 600; padding: 0.6rem 1.25rem; border-radius: 999px; cursor: pointer;
+    border: 2px solid var(--sl-color-accent); background: var(--sl-color-bg); color: var(--sl-color-text);
+  }
+  .playground .pg-start:disabled { cursor: progress; opacity: 0.8; }
+  .playground .pg-start:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+  .playground .pg-frame { display: block; width: 100%; height: 36rem; border: 0; border-radius: 0.375rem; background: #fff; }
+  .playground .pg-status:empty { display: none; }
+  .playground .pg-status { margin: 0.75rem 0 0; }
+  .playground[data-state='failed'] .pg-status {
+    margin: 0; padding: 0.75rem 1rem; border-radius: 0.375rem;
+    border: 1px solid var(--sl-color-hairline); background: var(--sl-color-gray-6); color: var(--sl-color-text);
+  }
+  .playground .pg-caption { margin-top: 0.75rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); }
+</style>

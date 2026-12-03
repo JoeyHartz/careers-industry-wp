@@ -660,5 +660,23 @@
     "see": [
       "component"
     ]
+  },
+  "webassembly": {
+    "term": "WebAssembly",
+    "short": "A way for a web browser to run large programs, such as a whole website's software, inside a web page at nearly full speed.",
+    "long": "WebAssembly (often shortened to Wasm) is a compact form that programs can be turned into so a [[browser]] can run them almost as fast as the computer itself would. Programs written for computers, not for web pages, can be turned into WebAssembly. WordPress Playground uses it to run [[php]], a small [[database]] and all of [[wordpress]] inside your browser, so a whole [[website]] runs on your own computer with no [[server]] doing the work.",
+    "see": [
+      "browser",
+      "php"
+    ]
+  },
+  "zip": {
+    "term": "zip file",
+    "short": "One file that holds many files and folders packed together, often made smaller, so they can be downloaded or sent as one.",
+    "long": "A zip file ends in `.zip`. Opening it (unzipping) gives back the [[file|files]] and [[folder|folders]] that were packed into it, exactly as they were. WordPress installs a [[theme]] or a [[plugin]] from a zip file that holds its folder. This site makes one zip file of the theme and one of the plugin each time it is [[build|built]], for the live site that runs in your [[browser]].",
+    "see": [
+      "file",
+      "folder"
+    ]
   }
 }
