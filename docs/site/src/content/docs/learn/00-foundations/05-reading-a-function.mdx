@@ -10,7 +10,7 @@ import Step from '../../../../components/Step.astro';
 import Quiz from '../../../../components/Quiz.astro';
 import Choice from '../../../../components/Choice.astro';
 
-Most of the careers site's <Term k="code">code</Term> is split into small named pieces, each with one job. This lesson reads one of them, line by line: the piece that makes the end of each [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s web address. It is only four lines long, but it uses many of the ideas you need to read the rest.
+Most of the careers site's <Term k="code">code</Term> is split into small named pieces, each with one job. This lesson reads one of them, line by line: the piece that makes the end of each [Event](/domain-words/#event)'s web address. It is only four lines long, but it uses many of the ideas you need to read the rest.
 
 ## What you'll learn
 
@@ -73,7 +73,7 @@ In the second, the Chinese letters become `%` codes, which step 2 deletes. The u
 
 ## Who runs it, and when
 
-A function does nothing until something runs it. This one is run by another function in the plugin, `cic_event_upkeep_slug`, in `careers-industry-core/inc/events/store.php`. Each time a [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event is saved, and at the moment an Event becomes Published, that function asks `cic_event_slug` what the Event's address should be. If another Event already has that address, WordPress adds a number to the end to keep the two apart.
+A function does nothing until something runs it. This one is run by another function in the plugin, `cic_event_upkeep_slug`, in `careers-industry-core/inc/events/store.php`. Each time a [Published](/domain-words/#published) Event is saved, and at the moment an Event becomes Published, that function asks `cic_event_slug` what the Event's address should be. If another Event already has that address, WordPress adds a number to the end to keep the two apart.
 
 So if staff change a Published Event's title, its address changes to match on that same save. The plugin also remembers the address it had, so links people saved before still arrive at the Event.
 

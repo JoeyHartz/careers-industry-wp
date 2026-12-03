@@ -14,7 +14,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 ## What this file is for
 
-The home page, Fairs & Events and each [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s page list the [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) still to come. This <Term k="file">file</Term> builds that list: every upcoming [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event that isn't [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), shaped the way the <Term k="theme">theme</Term> reads it.
+The home page, Fairs & Events and each [Event Type](/domain-words/#event-type)'s page list the [Events](/domain-words/#event) still to come. This <Term k="file">file</Term> builds that list: every upcoming [Published](/domain-words/#published) Event that isn't [Cancelled](/domain-words/#cancelled), shaped the way the <Term k="theme">theme</Term> reads it.
 
 Building the list means searching every Event, which is slow, so the file keeps a saved copy for 10 minutes and throws it away whenever an Event changes. It also holds two small <Term k="function">functions</Term> the rest of Events leans on: the Chicago <Term k="time-zone">time zone</Term> and the list of Event Types.
 
@@ -27,7 +27,7 @@ Choose Next to follow a visit to Fairs & Events.
   <Stage label="Gather" who="theme">While it builds the page, the theme gathers the data the page's <Term k="javascript">JavaScript</Term> will need, and asks [`cic_events_for_lists`](#fn-cic_events_for_lists) for the Events.</Stage>
   <Stage label="Copy" who="plugin">[`cic_events_for_site`](#fn-cic_events_for_site) looks for the saved copy of the list, the <Term k="transient">transient</Term> `cic_ev_site`.</Stage>
   <Stage label="Build" who="database">With no saved copy, [`cic_events_for_site_build`](#fn-cic_events_for_site_build) asks the <Term k="database">database</Term> for the upcoming Events and shapes each one. The result is saved for 10 minutes.</Stage>
-  <Stage label="Fold" who="plugin">[`cic_events_for_lists`](#fn-cic_events_for_lists) adds the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) while it is still to come, and shows each [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) once.</Stage>
+  <Stage label="Fold" who="plugin">[`cic_events_for_lists`](#fn-cic_events_for_lists) adds the [Expo](/domain-words/#expo) while it is still to come, and shows each [Series](/domain-words/#series) once.</Stage>
   <Stage label="Show" who="theme">The page arrives with the list inside it, and the theme's JavaScript draws the Events.</Stage>
 </Flow>
 
@@ -49,7 +49,7 @@ These parts sit outside the functions. They ask <Term k="wordpress">WordPress</T
 <Function file="careers-industry-core/inc/events.php" name="cic_ev_tz" hash="f9da64925f">
 <Summary>Hands back the time zone every Event is entered and shown in: Chicago.</Summary>
 
-**When it runs.** Whenever the plugin turns an Event's time into words or the other way round: in the lists, on Event pages, in the Details box, in sign-up emails, in the [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and across the Expo and Portfolio reviews code.
+**When it runs.** Whenever the plugin turns an Event's time into words or the other way round: in the lists, on Event pages, in the Details box, in sign-up emails, in the [Site calendar](/domain-words/#site-calendar) and across the Expo and Portfolio reviews code.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a PHP `DateTimeZone` for `America/Chicago`.
 
@@ -112,7 +112,7 @@ These parts sit outside the functions. They ask <Term k="wordpress">WordPress</T
   <Step lines="11-13">WordPress's `update_post_thumbnail_cache` loads every Event's photo in one go, instead of asking the database once per Event.</Step>
   <Step lines="14-18">For each Event, [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) reads its facts. An Event with no date, or a Cancelled one, is skipped.</Step>
   <Step lines="19-29">[`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row) shapes the entry from its key, title, address and photo. With no photo of its own, the filter `cic_event_default_img` asks the theme for its default picture for that Event Type.</Step>
-  <Step lines="30-36">An Event with booking whose [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is open and not Cancelled gets `rev`, its own address (booking happens on its page), and `format`, its [Event Format](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): in person, virtual or hybrid.</Step>
+  <Step lines="30-36">An Event with booking whose [Review Event](/domain-words/#review-event) is open and not Cancelled gets `rev`, its own address (booking happens on its page), and `format`, its [Event Format](/domain-words/#event-format): in person, virtual or hybrid.</Step>
   <Step lines="37-40">The entry joins the list, and the list goes back.</Step>
 </Walkthrough>
 

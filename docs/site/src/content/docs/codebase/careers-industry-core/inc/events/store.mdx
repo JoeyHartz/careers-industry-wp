@@ -12,13 +12,13 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> is where an [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is kept. It tells <Term k="wordpress">WordPress</Term> about a new kind of content, Events, and about the facts saved with each one. Then it gives the rest of the <Term k="plugin">plugin</Term> one place to read them: an Event's facts, its page's contents, its sign-up key, and lists of Events.
+This <Term k="file">file</Term> is where an [Event](/domain-words/#event) is kept. It tells <Term k="wordpress">WordPress</Term> about a new kind of content, Events, and about the facts saved with each one. Then it gives the rest of the <Term k="plugin">plugin</Term> one place to read them: an Event's facts, its page's contents, its sign-up key, and lists of Events.
 
-It also keeps each [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event's address in step with its title and date, and holds two clean-ups that run once on a site upgraded from an older version.
+It also keeps each [Published](/domain-words/#published) Event's address in step with its title and date, and holds two clean-ups that run once on a site upgraded from an older version.
 
 ## Where it fits
 
-`store.php` reads and writes the <Term k="database">database</Term>. The rules it applies come from [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), the addresses from [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), the Chicago <Term k="time-zone">time zone</Term> and the list of [Event Types](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) from [`events.php`](/codebase/careers-industry-core/inc/events/). An Event's [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) come from `booking.php` and `series.php`.
+`store.php` reads and writes the <Term k="database">database</Term>. The rules it applies come from [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), the addresses from [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), the Chicago <Term k="time-zone">time zone</Term> and the list of [Event Types](/domain-words/#event-type) from [`events.php`](/codebase/careers-industry-core/inc/events/). An Event's [Review Event](/domain-words/#review-event) and [Series](/domain-words/#series) come from `booking.php` and `series.php`.
 
 Almost everything else reads Events through it: the lists in `events.php`, the staff screens in `admin.php`, `lifecycle.php` when an Event changes, sign-ups in `careers-industry-core/inc/accounts/signups.php`, and the <Term k="theme">theme</Term>, which draws each Event's page from [`cic_event_view`](#fn-cic_event_view). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows the whole picture.
 
@@ -33,7 +33,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 - **`CIC_EVENT_META`** is a list of every fact an Event keeps, like `start`, `loc` (its place) or `series`, and what kind of value each is. Each fact is saved as <Term k="post-meta">post meta</Term> whose name starts `cic_ev_`, like `cic_ev_start`.
 - **At the <Term k="action">action</Term> `init`**, an <Term k="anonymous-function">anonymous function</Term> registers the post type `ci_event` with WordPress's `register_post_type`: its labels in the <Term k="dashboard">dashboard</Term> ("Add Event", "Event photo"), that only staff who can manage the site may edit Events, and that each Event has a title, content, a photo and revisions. Then it registers each fact in `CIC_EVENT_META` with `register_post_meta`.
 - **At the action `transition_post_status`**, which WordPress fires whenever a post's <Term k="post-status">post status</Term> changes, another one acts on Events only. When an Event becomes Published, it calls [`cic_event_upkeep_slug`](#fn-cic_event_upkeep_slug) to give it its address, and marks a first publish with the post meta `_cic_ev_first` (except for a scheduled Event or one restored from the Trash). When an Event leaves Published, the mark goes.
-- **At the <Term k="filter">filter</Term> `wp_untrash_post_status`**, a third brings a restored Event back in the status it had before it was trashed. WordPress on its own would bring it back as a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+- **At the <Term k="filter">filter</Term> `wp_untrash_post_status`**, a third brings a restored Event back in the status it had before it was trashed. WordPress on its own would bring it back as a [Draft](/domain-words/#draft).
 - **At the action `plugins_loaded`**, WordPress runs [`cic_events_v2_clear`](#fn-cic_events_v2_clear) and then [`cic_events_v3_reslug`](#fn-cic_events_v3_reslug) on every request. Each does its work once and returns at once after that.
 
 ## Functions
@@ -49,8 +49,8 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
   <Step lines="1-9">It reads the post and the Event's facts with [`cic_event_facts`](#fn-cic_event_facts), and the words for its date from [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when). An Event with no date yet gets empty words.</Step>
   <Step lines="10-19">The breadcrumb, the trail of links above the title: Home, then Fairs & Events, then the Event Type's page when it has one. The pages' addresses come from [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases), and WordPress's `home_url` puts the site's own address in front.</Step>
   <Step lines="20-25">The photo: the Event's own (the post's featured image), with the text staff wrote to describe it. With no photo, the <Term k="filter">filter</Term> `cic_event_default_img` asks the theme for its default picture for that Event Type.</Step>
-  <Step lines="26-32">The state, from [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state). Then the Review Event: `rev` is its ID while it is open to the public and not [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md). Sign-up is offered only when there is no Review Event, the Event takes sign-ups now ([`cic_event_signup_open`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open)), and it has no password.</Step>
-  <Step lines="33-46">The Series' other dates. For each other Event in the Series that is Published, not [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) or Cancelled, has a date and no password, it keeps the words for its date and its address. `break` stops after 12.</Step>
+  <Step lines="26-32">The state, from [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state). Then the Review Event: `rev` is its ID while it is open to the public and not [Cancelled](/domain-words/#cancelled). Sign-up is offered only when there is no Review Event, the Event takes sign-ups now ([`cic_event_signup_open`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open)), and it has no password.</Step>
+  <Step lines="33-46">The Series' other dates. For each other Event in the Series that is Published, not [Past](/domain-words/#past) or Cancelled, has a date and no password, it keeps the words for its date and its address. `break` stops after 12.</Step>
   <Step lines="47-67">The Add to calendar address is the Event's address with `?ics=1` added by WordPress's `add_query_arg`, but only for a Published Event with a date and no password. Then everything goes back in one array.</Step>
 </Walkthrough>
 
@@ -112,7 +112,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 <Function file="careers-industry-core/inc/events/store.php" name="cic_event_facts" hash="b5aea437ca">
 <Summary>Reads every fact of an Event from its post meta, each as the right kind of value, with a default for any fact never saved.</Summary>
 
-**When it runs.** Almost every time the plugin looks at an Event: to draw its page ([`cic_event_view`](#fn-cic_event_view)), to list it ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), to fill the Details box, to check a save, a cancel or a sign-up, and to build the [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+**When it runs.** Almost every time the plugin looks at an Event: to draw its page ([`cic_event_view`](#fn-cic_event_view)), to list it ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), to fill the Details box, to check a save, a cancel or a sign-up, and to build the [Site calendar](/domain-words/#site-calendar).
 
 **What goes in / what comes out.** The Event's ID. It hands back an array of every fact without the `cic_ev_` at the front: `key`, `start`, `end`, `allday`, `loc`, `desc`, `type`, `aud`, `signup`, `cap`, `link`, `link_label`, `old_slugs`, `cancelled`, `cancel_mailed`, `booking` and `series`.
 
@@ -134,7 +134,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 **What goes in / what comes out.** The Event's ID. It hands back a whole number.
 
 <Walkthrough file="careers-industry-core/inc/events/store.php" name="cic_event_people">
-  <Step lines="1-4">`cic_signup_live`, in `careers-industry-core/inc/accounts/signups.php`, counts the sign-ups that are confirmed or on the waitlist. When the Event has a Review Event, `cic_event_rev_counts` in `booking.php` adds its people: [Reviewers](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), booked [Review Sessions](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) still to come, and its waitlist.</Step>
+  <Step lines="1-4">`cic_signup_live`, in `careers-industry-core/inc/accounts/signups.php`, counts the sign-ups that are confirmed or on the waitlist. When the Event has a Review Event, `cic_event_rev_counts` in `booking.php` adds its people: [Reviewers](/domain-words/#reviewer), booked [Review Sessions](/domain-words/#review-session) still to come, and its waitlist.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see different numbers, and [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard) would hold Events back from leaving Published at a different count. Counting too few would let an Event with people slip off the site with nobody told.
@@ -224,7 +224,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 </Function>
 
 <Function file="careers-industry-core/inc/events/store.php" name="cic_events_v2_keeps_rev" hash="a152d6ca10">
-<Summary>Says whether the one-time clean-up keeps a Review Event: yes for the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s and for one tied to an Event on the site.</Summary>
+<Summary>Says whether the one-time clean-up keeps a Review Event: yes for the [Expo](/domain-words/#expo)'s and for one tied to an Event on the site.</Summary>
 
 **When it runs.** Only inside [`cic_events_v2_clear`](#fn-cic_events_v2_clear), once for each Review Event.
 
@@ -243,7 +243,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
 </Function>
 
 <Function file="careers-industry-core/inc/events/store.php" name="cic_events_v2_clear" hash="3e905e57ff">
-<Summary>Once per site, removes what the [Webtools calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), which the site once read its Events from, left behind: sign-ups and Review Events that belong to no Event, and the old settings and saved copies.</Summary>
+<Summary>Once per site, removes what the [Webtools calendar](/domain-words/#webtools-calendar), which the site once read its Events from, left behind: sign-ups and Review Events that belong to no Event, and the old settings and saved copies.</Summary>
 
 **When it runs.** At the action `plugins_loaded` (priority 6) on every request, and when the plugin is turned on (`cic_activate` in `careers-industry-core/careers-industry-core.php`). It returns at once when the <Term k="option">option</Term> `cic_events_v` is 2 or more, which it sets when it finishes, so the work happens once.
 

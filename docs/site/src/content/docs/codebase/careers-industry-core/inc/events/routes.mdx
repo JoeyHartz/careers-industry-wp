@@ -14,7 +14,7 @@ import Stage from '../../../../../../components/Stage.astro';
 
 ## What this file is for
 
-Every [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) has its own page, at an address like `/events/workshops/resume-clinic-2027-02-09/`: the page of its [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), then its <Term k="slug">slug</Term>. This <Term k="file">file</Term> builds those addresses, and teaches <Term k="wordpress">WordPress</Term> what they mean.
+Every [Event](/domain-words/#event) has its own page, at an address like `/events/workshops/resume-clinic-2027-02-09/`: the page of its [Event Type](/domain-words/#event-type), then its <Term k="slug">slug</Term>. This <Term k="file">file</Term> builds those addresses, and teaches <Term k="wordpress">WordPress</Term> what they mean.
 
 It also keeps old addresses working. When an Event's title or date changes, so does its address. A visitor with the old one, from a saved link or an email, is sent on to the new one.
 
@@ -41,7 +41,7 @@ The file uses [`cic_event_path`](/codebase/careers-industry-core/inc/events/rule
 Most of this file joins WordPress at its hooks. These run with no function of their own:
 
 - **At the <Term k="action">action</Term> `clean_post_cache`** (WordPress runs it when a page is saved, trashed or deleted) and when the <Term k="option">option</Term> `ci_pages` is saved, an <Term k="anonymous-function">anonymous function</Term> forgets the pages Events sit under, so [`cic_event_bases`](#fn-cic_event_bases) looks them up again.
-- **At the <Term k="filter">filter</Term> `post_type_link`**, WordPress's own link to a [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event becomes [`cic_event_url`](#fn-cic_event_url).
+- **At the <Term k="filter">filter</Term> `post_type_link`**, WordPress's own link to a [Published](/domain-words/#published) Event becomes [`cic_event_url`](#fn-cic_event_url).
 - **At the action `init`**, one function adds a rewrite rule for each page Events sit under: the page's path, a slash and a slug of lowercase letters, digits and hyphens means `ci_event=` that slug. A second one, a little later, keeps a short summary of those pages in the option `cic_event_rewrite`. When the summary changes, it asks WordPress to rebuild its rules (`flush_rewrite_rules`) and throws away the saved lists of Events, whose addresses changed with the pages.
 - **At the filter `request`**, which hands over the query variables WordPress read from the address before it looks anything up, [`cic_event_route_vars`](#fn-cic_event_route_vars) decides which Event the address names. Its answer is kept in `$GLOBALS['cic_event_route']`, a value every part of the plugin can read for the rest of that visit.
 - **At the action `template_redirect`**, which runs once WordPress knows what the page is and before it is drawn, a Published Event asked for at the wrong address is sent to its own. [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect) decides, [`cic_event_redirect_to`](#fn-cic_event_redirect_to) builds the new address, and WordPress's `wp_safe_redirect` sends the visitor there with the code 301, a <Term k="redirect">redirect</Term> that says the page has moved for good.
@@ -71,7 +71,7 @@ Most of this file joins WordPress at its hooks. These run with no function of th
 <Function file="careers-industry-core/inc/events/routes.php" name="cic_event_url" hash="f418c8711f">
 <Summary>Builds an Event's full web address, like `https://…/events/workshops/resume-clinic-2027-02-09/`.</Summary>
 
-**When it runs.** Whenever anything links to an Event: the lists ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), an Event's page and its other dates ([`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view)), the View link on the All events screen, the [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), a [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s copy of its Event, the redirect check in this file, and WordPress's own links through the `post_type_link` filter.
+**When it runs.** Whenever anything links to an Event: the lists ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), an Event's page and its other dates ([`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view)), the View link on the All events screen, the [Site calendar](/domain-words/#site-calendar), a [Review Event](/domain-words/#review-event)'s copy of its Event, the redirect check in this file, and WordPress's own links through the `post_type_link` filter.
 
 **What goes in / what comes out.** An Event's post or its ID. It hands back the address as a <Term k="string">string</Term>. For anything that isn't an Event, it hands back the home page's address.
 
@@ -134,7 +134,7 @@ Most of this file joins WordPress at its hooks. These run with no function of th
   <Step lines="13-14">It hands back the ID it found, or 0.</Step>
 </Walkthrough>
 
-**If you changed this.** Asking for other statuses here would let visitors reach a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s page by its slug. The end-to-end test `33-site-events` visits Events at their addresses.
+**If you changed this.** Asking for other statuses here would let visitors reach a [Draft](/domain-words/#draft)'s page by its slug. The end-to-end test `33-site-events` visits Events at their addresses.
 
 **Related.** Handed to [`cic_event_resolve`](#fn-cic_event_resolve). Its partner for old addresses is [`cic_event_id_by_old_slug`](#fn-cic_event_id_by_old_slug).
 </Function>
@@ -218,7 +218,7 @@ Most of this file joins WordPress at its hooks. These run with no function of th
 </Function>
 
 <Function file="careers-industry-core/inc/events/routes.php" name="cic_event_redirect_to" hash="80897da32c">
-<Summary>Builds the address a visitor is sent to: the Event's own address, with the visitor's own query kept, like a [Reviewer](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s `?r=12&t=abc`.</Summary>
+<Summary>Builds the address a visitor is sent to: the Event's own address, with the visitor's own query kept, like a [Reviewer](/domain-words/#reviewer)'s `?r=12&t=abc`.</Summary>
 
 **When it runs.** At the action `template_redirect`, when [`cic_event_needs_redirect`](#fn-cic_event_needs_redirect) says the visitor must be sent on.
 

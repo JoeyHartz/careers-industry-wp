@@ -12,15 +12,15 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Staff often run the same [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) again: a Resume Clinic every few weeks, say. This <Term k="file">file</Term> gives them a Duplicate button. It makes a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) copy with the same title, description, place and settings, but no date, and its Details box already has the original's time of day filled in.
+Staff often run the same [Event](/domain-words/#event) again: a Resume Clinic every few weeks, say. This <Term k="file">file</Term> gives them a Duplicate button. It makes a [Draft](/domain-words/#draft) copy with the same title, description, place and settings, but no date, and its Details box already has the original's time of day filled in.
 
-The original and its copies share a [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): a name like `s412`, saved on each as the <Term k="post-meta">post meta</Term> `cic_ev_series`. The site's lists fold a Series into one entry, an Event's page lists its other dates, and staff can take one Event out of its Series with Unlink.
+The original and its copies share a [Series](/domain-words/#series): a name like `s412`, saved on each as the <Term k="post-meta">post meta</Term> `cic_ev_series`. The site's lists fold a Series into one entry, an Event's page lists its other dates, and staff can take one Event out of its Series with Unlink.
 
 ## Where it fits
 
 - [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) shows this file's buttons: [`cic_event_series_box`](#fn-cic_event_series_box) in the Details box, and [`cic_event_duplicate_button`](#fn-cic_event_duplicate_button) and [`cic_event_series_cell`](#fn-cic_event_series_cell) on the All events list. Its save uses [`cic_event_duplicate_times`](#fn-cic_event_duplicate_times) and [`cic_event_duplicate_form`](#fn-cic_event_duplicate_form) for a Draft with no date.
 - [`store.php`](/codebase/careers-industry-core/inc/events/store/) asks [`cic_event_series_members`](#fn-cic_event_series_members) for an Event's other dates. In the other direction, [`cic_event_duplicate`](#fn-cic_event_duplicate) saves a copy's facts with `store.php`'s [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
-- [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) uses [`cic_event_duplicate_rev_settings`](#fn-cic_event_duplicate_rev_settings) when a copy with booking gets its [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+- [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) uses [`cic_event_duplicate_rev_settings`](#fn-cic_event_duplicate_rev_settings) when a copy with booking gets its [Review Event](/domain-words/#review-event).
 - The lists that fold a Series are made in [`events.php`](/codebase/careers-industry-core/inc/events/) with [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded).
 
 ## Before reading this
@@ -96,7 +96,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 **What goes in / what comes out.** The original's facts (from [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)) and the Series. It hands back the copy's facts.
 
 <Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_meta">
-  <Step lines="1-17">The start and end are 0: the copy has no date yet. All day, place, description, [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), audience, sign-up, limit, link, label and booking are copied, each turned into its kind of value. The list is written out in full, so nothing else of the original (its key, a Cancelled mark, its earlier addresses, a refusal) can reach the copy.</Step>
+  <Step lines="1-17">The start and end are 0: the copy has no date yet. All day, place, description, [Event Type](/domain-words/#event-type), audience, sign-up, limit, link, label and booking are copied, each turned into its kind of value. The list is written out in full, so nothing else of the original (its key, a Cancelled mark, its earlier addresses, a refusal) can reach the copy.</Step>
 </Walkthrough>
 
 **If you changed this.** A copy would start with different facts. Adding a fact here that belongs to one Event only, like its key, would make two Events share it. `dev/checks.php` checks what is copied and what isn't, and that Duplicate never copies all the original's meta.
@@ -122,7 +122,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 </Function>
 
 <Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_rev_settings" hash="3a431cddc2">
-<Summary>Picks the booking settings a copy carries from its original's Review Event, until the copy gets its own: Slot length, gap, [Event Format](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), reviews per student, when booking opens and closes, and approval.</Summary>
+<Summary>Picks the booking settings a copy carries from its original's Review Event, until the copy gets its own: Slot length, gap, [Event Format](/domain-words/#event-format), reviews per student, when booking opens and closes, and approval.</Summary>
 
 **When it runs.** In [`cic_event_duplicate`](#fn-cic_event_duplicate), to pick the settings, and in [`cic_event_rev_ensure`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_ensure), to clean them again before they become the new Review Event's.
 
@@ -131,7 +131,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 <Walkthrough file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate_rev_settings">
   <Step lines="1-2">An empty array to fill.</Step>
   <Step lines="3-14">For each of the seven names: a setting that isn't there is skipped, so the defaults apply. The format is text, approval is true or false, and the rest are whole numbers.</Step>
-  <Step lines="15-16">It hands back what it found. The [Event Zoom Link](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is never among them, because each Review Event has its own.</Step>
+  <Step lines="15-16">It hands back what it found. The [Event Zoom Link](/domain-words/#event-zoom-link) is never among them, because each Review Event has its own.</Step>
 </Walkthrough>
 
 **If you changed this.** A copy's Review Event would start with other settings. Letting the Zoom link through would send students of one date to another date's meeting. `dev/checks.php` checks that the Zoom link is left out and missing settings stay missing.

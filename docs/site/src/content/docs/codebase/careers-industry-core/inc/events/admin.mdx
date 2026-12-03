@@ -12,9 +12,9 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> is what staff see when they look after [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) in the <Term k="dashboard">dashboard</Term>:
+This <Term k="file">file</Term> is what staff see when they look after [Events](/domain-words/#event) in the <Term k="dashboard">dashboard</Term>:
 
-- The **Details box**, a <Term k="meta-box">meta box</Term> on an Event's editing screen. Staff fill in the date, times, place, description, [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), audience, sign-up and booking there. Its save, [`cic_event_apply`](#fn-cic_event_apply), checks the facts and refuses a save that would break something, like turning sign-up off while people are signed up.
+- The **Details box**, a <Term k="meta-box">meta box</Term> on an Event's editing screen. Staff fill in the date, times, place, description, [Event Type](/domain-words/#event-type), audience, sign-up and booking there. Its save, [`cic_event_apply`](#fn-cic_event_apply), checks the facts and refuses a save that would break something, like turning sign-up off while people are signed up.
 - The **All events** list, under Events › All events, with tabs for Upcoming, Past, Drafts, Cancelled and All.
 - The **confirmation screens** for Cancel and Delete permanently, and the buttons that send Cancel, Restore and Delete permanently.
 
@@ -23,7 +23,7 @@ What those buttons do to an Event lives in [`lifecycle.php`](/codebase/careers-i
 ## Where it fits
 
 - The Details box reads an Event with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts) and saves it with [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts). [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) in `rules.php` checks what was typed.
-- The save asks [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) whether booking may change, and keeps the Event's [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) in step. It hands the sign-ups and emails to [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
+- The save asks [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) whether booking may change, and keeps the Event's [Review Event](/domain-words/#review-event) in step. It hands the sign-ups and emails to [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
 - [`series.php`](/codebase/careers-industry-core/inc/events/series/) adds the Duplicate button and the Series row to the box and the list.
 - `careers-industry-core/inc/admin-menu.php` puts [`cic_events_admin_page`](#fn-cic_events_admin_page) on the Events page as its All events tab.
 - [`cic_event_flash`](#fn-cic_event_flash) and [`cic_event_flash_show`](#fn-cic_event_flash_show) carry a short message to the next screen. `lifecycle.php` and `series.php` use them too.
@@ -76,7 +76,7 @@ Ten <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wor
 
 <Walkthrough file="careers-industry-core/inc/events/admin.php" name="cic_event_details_box">
   <Step lines="1-2">The Event's facts, with [`cic_event_preset`](#fn-cic_event_preset) applied. `sanitize_key` and `wp_unslash` make the address's `cic_new` safe to compare.</Step>
-  <Step lines="3-6">The Chicago time zone, the Event's state from [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) ([Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) or [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)), the date and time fields from [`cic_event_form_values`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_form_values), and what was typed into a refused save (the <Term k="post-meta">post meta</Term> `_cic_ev_refused_in`).</Step>
+  <Step lines="3-6">The Chicago time zone, the Event's state from [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) ([Draft](/domain-words/#draft), [Published](/domain-words/#published), [Past](/domain-words/#past) or [Cancelled](/domain-words/#cancelled)), the date and time fields from [`cic_event_form_values`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_form_values), and what was typed into a refused save (the <Term k="post-meta">post meta</Term> `_cic_ev_refused_in`).</Step>
   <Step lines="7-11">If a save was refused, [`cic_event_form_typed`](#fn-cic_event_form_typed) fills the form with what was typed, so staff can correct it rather than type it all again.</Step>
   <Step lines="12-14">`wp_nonce_field` adds the box's hidden nonce, which the save checks. Then a link back to All events, and any message waiting for this Event, from Duplicate or Unlink.</Step>
   <Step lines="15-18">The message the last save refused with, `_cic_ev_refused`, in a red notice. `esc_html` <Term k="escape">escapes</Term> it, as every value printed here is escaped.</Step>

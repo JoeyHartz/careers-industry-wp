@@ -12,14 +12,14 @@ import Step from '../../../../../components/Step.astro';
 
 ## What this file is for
 
-Each [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) has its own page on the site, like `/events/workshops/resume-clinic-2027-03-16/`. This <Term k="file">file</Term> draws that page: the title, a Cancelled or "has passed" notice, when and where, the photo, the description, the sign-up button or booking area, the Add to calendar button, the free area staff fill with <Term k="block">blocks</Term>, and the Event's other dates.
+Each [Event](/domain-words/#event) has its own page on the site, like `/events/workshops/resume-clinic-2027-03-16/`. This <Term k="file">file</Term> draws that page: the title, a Cancelled or "has passed" notice, when and where, the photo, the description, the sign-up button or booking area, the Add to calendar button, the free area staff fill with <Term k="block">blocks</Term>, and the Event's other dates.
 
 The facts come from the <Term k="plugin">plugin</Term>. [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) hands over everything the page needs, already worked out, and this file only turns it into <Term k="html">HTML</Term>. That split is the rule for the whole <Term k="theme">theme</Term>: the plugin decides what is true, the theme decides how it looks.
 
 ## Where it fits
 
 - `ci_render_page_area` in `careers-industry/inc/blocks.php` draws the main part of every page (WordPress calls it to draw the theme's Page content block, which every template holds). After its checks for a page that isn't found and for a Pathway's or an Industry's own page, it asks whether the page is an Event, and hands it to [`ci_render_event`](#fn-ci_render_event) before the branches for the site's own pages and their saved copies (snapshots). So an Event never shows a saved copy of an older page.
-- The page's sign-up and booking places are left empty here. The theme's `assets/js/site.js` fills them in the <Term k="browser">browser</Term>: `fillEvSignups` puts the sign-up button in the place marked `data-ev-signup`, and `fillEvBooking` draws the [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s booking area in the place marked `data-ev-booking`. `ci_section_files` in `careers-industry/inc/sections.php` loads the Review Event section's <Term k="javascript">JavaScript</Term> on an Event's page with booking, for that.
+- The page's sign-up and booking places are left empty here. The theme's `assets/js/site.js` fills them in the <Term k="browser">browser</Term>: `fillEvSignups` puts the sign-up button in the place marked `data-ev-signup`, and `fillEvBooking` draws the [Review Event](/domain-words/#review-event)'s booking area in the place marked `data-ev-booking`. `ci_section_files` in `careers-industry/inc/sections.php` loads the Review Event section's <Term k="javascript">JavaScript</Term> on an Event's page with booking, for that.
 - The plugin asks this file for an Event's default picture, through the <Term k="filter">filter</Term> `cic_event_default_img` (in `cic_event_view` and in the site's lists of Events).
 
 ## Before reading this
@@ -44,7 +44,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. One <Term
 <Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_html">
   <Step lines="1-6">The page's heading starts with its trail of links, like Events / Workshops, and the Event's own title at the end, marked as the current page. `esc_url` and `esc_html` <Term k="escape">escape</Term> each value, as every fact is escaped here, so a title can't add HTML of its own.</Step>
   <Step lines="7">The title, as the page's one `<h1>`.</Step>
-  <Step lines="8-12">A [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event says Cancelled, and a [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) one says it has passed. Cancelled is checked first, so a Cancelled Event that has passed still says Cancelled. `role="status"` makes a <Term k="screen-reader">screen reader</Term> say it.</Step>
+  <Step lines="8-12">A [Cancelled](/domain-words/#cancelled) Event says Cancelled, and a [Past](/domain-words/#past) one says it has passed. Cancelled is checked first, so a Cancelled Event that has passed still says Cancelled. `role="status"` makes a <Term k="screen-reader">screen reader</Term> say it.</Step>
   <Step lines="13-28">The facts line: when, where, and who it is for. Only "For students" or "For partners" is shown: an Event for both says nothing. `array_filter` drops the empty ones, and the rest are joined by dots.</Step>
   <Step lines="29-32">The heading ends and the body starts. With a photo (or the default picture), a `<figure>` shows it, with the alt text staff gave the photo.</Step>
   <Step lines="33-38">The description. `preg_split` cuts it at each blank line, so each part becomes a paragraph, and `nl2br` turns a single line break into `<br>`.</Step>
@@ -52,7 +52,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. One <Term
   <Step lines="48-50">The outside link, opening in a new tab (`target="_blank"`). `rel="noopener noreferrer"` stops the other site from reaching back into this page.</Step>
   <Step lines="51-53">The Add to calendar button, when the plugin gave its address (`?ics=1`, answered by [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/)).</Step>
   <Step lines="54-57">The body ends. The free area is added as WordPress drew it, in the theme's text styles (`ci-prose`). It isn't escaped again: it is the HTML of the blocks staff placed there, and escaping it would show its tags as text.</Step>
-  <Step lines="58-65">The Event's other dates in its [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), each linking to its own page.</Step>
+  <Step lines="58-65">The Event's other dates in its [Series](/domain-words/#series), each linking to its own page.</Step>
   <Step lines="66-67">It hands back the HTML.</Step>
 </Walkthrough>
 
@@ -84,7 +84,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. One <Term
 
 **When it runs.** In the `cic_event_default_img` filter above, whenever the plugin needs a picture for an Event with no photo: for an Event's page and for the site's lists of Events.
 
-**What goes in / what comes out.** The Event's [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), like `workshops`. It hands back the picture's address.
+**What goes in / what comes out.** The Event's [Event Type](/domain-words/#event-type), like `workshops`. It hands back the picture's address.
 
 <Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_default_img">
   <Step lines="1-4">The five types with their own picture. Any other type, or none, gets `default.svg`. The pictures are in the theme's `assets/img/events/` <Term k="folder">folder</Term>, and `CI_THEME_URI` is the theme's address.</Step>

@@ -13,7 +13,7 @@ The <Term k="function">function</Term> in the last lesson doesn't run on its own
 ## What you'll learn
 
 - Say what WordPress does for a <Term k="website">website</Term>, and what the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term> each add.
-- Say what a <Term k="post">post</Term> and a <Term k="post-type">post type</Term> are, and how an [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is stored.
+- Say what a <Term k="post">post</Term> and a <Term k="post-type">post type</Term> are, and how an [Event](/domain-words/#event) is stored.
 - Explain what a <Term k="hook">hook</Term> is, with a real one from the plugin.
 
 ## WordPress runs the site
@@ -53,7 +53,7 @@ WordPress does its work in a fixed order, every time a page is asked for. At nam
 A hook where WordPress runs your code when something happens is an <Term k="action">action</Term>. Code asks to join in with `add_action`, giving the hook's name and the code to run. The plugin's file `careers-industry-core/inc/events/store.php` does this in two places you can now follow:
 
 - At the `init` hook, which WordPress reaches early in every visit, the plugin tells WordPress about the `ci_event` post type. Without that, WordPress wouldn't know Events exist.
-- At the `transition_post_status` hook, which WordPress reaches each time it saves a post's state ([Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and so on), the plugin checks whether an Event has, at that moment, become Published. If it has, it runs `cic_event_upkeep_slug`, which asks `cic_event_slug`, from the last lesson, for the Event's address.
+- At the `transition_post_status` hook, which WordPress reaches each time it saves a post's state ([Draft](/domain-words/#draft), [Published](/domain-words/#published) and so on), the plugin checks whether an Event has, at that moment, become Published. If it has, it runs `cic_event_upkeep_slug`, which asks `cic_event_slug`, from the last lesson, for the Event's address.
 
 That is what makes `cic_event_upkeep_slug` run, and with it `cic_event_slug`. Nobody runs them by hand. WordPress reaches a hook, the plugin's code joins in, and the address is made. Saving an Event's details runs it too, through another hook, `save_post_ci_event`, which WordPress reaches each time an Event is saved. Part 4 is all about hooks.
 
@@ -70,8 +70,8 @@ Press the button. Starting can take a minute. It opens on the Fairs & Events pag
 Before it opened the page, the box set WordPress up the way the careers site's own tests do, and made three made-up Events, with dates counted from today:
 
 - **Portfolio Review Workshop**, two weeks from today, open for sign-up.
-- **Resume Clinic**, two weeks ago. It is [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
-- **Alumni Panel**, three weeks from today. It has been [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+- **Resume Clinic**, two weeks ago. It is [Past](/domain-words/#past).
+- **Alumni Panel**, three weeks from today. It has been [Cancelled](/domain-words/#cancelled).
 
 Scroll down to the list of Events. Only the Portfolio Review Workshop is on it. That is the plugin's rule from [The browser and the server](/learn/00-foundations/02-browser-and-server/) at work: Past and Cancelled Events leave the list, though each keeps its own page.
 

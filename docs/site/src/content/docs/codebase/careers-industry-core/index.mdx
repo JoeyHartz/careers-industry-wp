@@ -8,7 +8,7 @@ sidebar:
 
 import Term from '../../../../components/Term.astro';
 
-The `careers-industry-core` <Term k="folder">folder</Term> is the site's <Term k="plugin">plugin</Term>, Careers & Industry Core. It holds the site's information and the rules for it: accounts and sign-in, [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and their sign-ups, Portfolio reviews, the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), the job board, career advising, the inquiry form, and the content staff edit, like Pathways and Student Portfolios. It also adds the Careers & Industry screens staff use in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>.
+The `careers-industry-core` <Term k="folder">folder</Term> is the site's <Term k="plugin">plugin</Term>, Careers & Industry Core. It holds the site's information and the rules for it: accounts and sign-in, [Events](/domain-words/#event) and their sign-ups, Portfolio reviews, the [Expo](/domain-words/#expo), the job board, career advising, the inquiry form, and the content staff edit, like Pathways and Student Portfolios. It also adds the Careers & Industry screens staff use in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>.
 
 The plugin decides what is true. The <Term k="theme">theme</Term>, in the `careers-industry` folder, decides how it looks: it asks the plugin for the facts and draws the pages. The [theme overview](/codebase/careers-industry/) explains that half.
 
@@ -19,7 +19,7 @@ The plugin decides what is true. The <Term k="theme">theme</Term>, in the `caree
 - **`inc/`** holds the code, one file per feature. A feature too big for one file has a folder of its own:
   - **`inc/events/`**, Events: how each Event is kept, checked, addressed, changed, cancelled and duplicated. Next to it, `inc/events.php` makes the site's lists of upcoming Events.
   - **`inc/accounts/`**, accounts: sign-in, the people who use the site, their organizations, invitations, files, permissions, reports, and sign-ups for Events.
-  - **`inc/reviews/`**, Portfolio reviews: [Review Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), [Reviewers](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and the [Review Sessions](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) students book.
+  - **`inc/reviews/`**, Portfolio reviews: [Review Events](/domain-words/#review-event), [Reviewers](/domain-words/#reviewer) and the [Review Sessions](/domain-words/#review-session) students book.
   - **`inc/expo/`**, the Illinois Design Expo: each year's Expo, what organizations can buy, their tables and representatives, the program and the schedule.
   - The files directly in `inc/` each hold one smaller feature, such as `jobs.php` for the job board, `advising.php` for career advising and `contact.php` for the inquiry form, or code that many features share, such as `helpers.php` and `emails.php`.
 - **`assets/`** holds the <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> for the plugin's staff screens.

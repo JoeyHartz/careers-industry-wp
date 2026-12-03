@@ -8,7 +8,7 @@ sidebar:
 
 import Term from '../../../../components/Term.astro';
 
-The `careers-industry` <Term k="folder">folder</Term> is the site's <Term k="theme">theme</Term>, Careers & Industry. It is the site's design: the header and footer, the layout of every page, the colors and fonts, dark mode, the scrolling portfolio and resume guides, and Quick find. It also draws each [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s own page.
+The `careers-industry` <Term k="folder">folder</Term> is the site's <Term k="theme">theme</Term>, Careers & Industry. It is the site's design: the header and footer, the layout of every page, the colors and fonts, dark mode, the scrolling portfolio and resume guides, and Quick find. It also draws each [Event](/domain-words/#event)'s own page.
 
 The theme decides how things look. The facts it shows, like the jobs, the Events and the advising times, come from the <Term k="plugin">plugin</Term> in the `careers-industry-core` folder. The theme asks the plugin for them and draws them. The [plugin overview](/codebase/careers-industry-core/) explains that half.
 
@@ -21,7 +21,7 @@ The theme decides how things look. The facts it shows, like the jobs, the Events
 - **`parts/`**: the header and the footer, kept apart so every template can use them.
 - **`patterns/`**: ready-made groups of blocks, such as a callout or a row of cards, that staff can add to a page in the editor.
 - **`inc/`**: the PHP code, one file per job. For example, `setup.php` loads the theme's styles and scripts and hands the site's <Term k="javascript">JavaScript</Term> its facts, `blocks.php` adds the theme's own blocks, `sections.php` draws the sections pages are made of, and `event-page.php` draws an Event's page from the facts the plugin gives it.
-- **`assets/`**: the files the <Term k="browser">browser</Term> downloads. `css/` holds the <Term k="css">CSS</Term>, `js/` the JavaScript, `fonts/` the two typefaces, and `img/events/` the picture an Event's page shows when it has no photo of its own, one for each [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md). `data/` holds the layouts of the portfolio guide's example pages.
+- **`assets/`**: the files the <Term k="browser">browser</Term> downloads. `css/` holds the <Term k="css">CSS</Term>, `js/` the JavaScript, `fonts/` the two typefaces, and `img/events/` the picture an Event's page shows when it has no photo of its own, one for each [Event Type](/domain-words/#event-type). `data/` holds the layouts of the portfolio guide's example pages.
 - **`screenshot.png`**: the picture WordPress shows for the theme under Appearance › Themes.
 - **`README.md`**: for staff and developers, how to install the theme and what each page shows.
 

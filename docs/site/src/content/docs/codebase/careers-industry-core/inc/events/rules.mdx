@@ -12,7 +12,7 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-This <Term k="file">file</Term> holds the rules of [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): what counts as a good date, what an Event's address is, whether it is a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) or [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), and how its date reads on the site.
+This <Term k="file">file</Term> holds the rules of [Events](/domain-words/#event): what counts as a good date, what an Event's address is, whether it is a [Draft](/domain-words/#draft), [Published](/domain-words/#published), [Past](/domain-words/#past) or [Cancelled](/domain-words/#cancelled), and how its date reads on the site.
 
 Every <Term k="function">function</Term> here is a <Term k="pure-function">pure function</Term>. It works only with what it is handed and looks nothing up in the <Term k="database">database</Term>. The other Events files read the facts, hand them to these rules, and act on the answer.
 
@@ -41,7 +41,7 @@ The [events folder overview](/codebase/careers-industry-core/inc/events/overview
 
 **When it runs.** Each time staff save an Event's Details box. WordPress runs the plugin's code at the <Term k="action">action</Term> `save_post_ci_event`, which hands the box's fields to `cic_event_apply` in `admin.php`, and `cic_event_apply` asks this function to clean them. The end-to-end <Term k="test">tests</Term> make their Events through `cic_event_apply` too.
 
-**What goes in / what comes out.** Two <Term k="argument">arguments</Term>. `$in` is an <Term k="array">array</Term> of the box's fields as text: `date`, `end_date`, `allday`, `from`, `to`, `loc` (the place), `desc` (the description), `type` (the [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)), `aud` (the audience), `signup`, `cap` (the sign-up limit), `link`, `link_label` and `booking`. `$tz` is the <Term k="time-zone">time zone</Term> the dates and times were typed in, Chicago.
+**What goes in / what comes out.** Two <Term k="argument">arguments</Term>. `$in` is an <Term k="array">array</Term> of the box's fields as text: `date`, `end_date`, `allday`, `from`, `to`, `loc` (the place), `desc` (the description), `type` (the [Event Type](/domain-words/#event-type)), `aud` (the audience), `signup`, `cap` (the sign-up limit), `link`, `link_label` and `booking`. `$tz` is the <Term k="time-zone">time zone</Term> the dates and times were typed in, Chicago.
 
 Its <Term k="return-value">return value</Term> is one of two things. When the facts are good, it is an array of the cleaned facts, with the start and end as <Term k="timestamp">timestamps</Term>. When they are not, it is a `WP_Error`: WordPress's way of saying "something went wrong", which carries a message such as `Give the event a date.` Staff see that message above the Details box.
 
@@ -53,7 +53,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
   <Step lines="27-30">An all-day Event starts at midnight on its first day. It ends at the midnight after its last day, so a one-day Event on March 14 ends at midnight starting March 15. The code adds one day on the calendar and sets the clock to midnight, rather than adding 24 hours, because a day is not always 24 hours long: the day the clocks change has 23 or 25.</Step>
   <Step lines="31-51">An Event with times. It needs a start time on its first day, and its end time is read on its last day. With no end time, it lasts an hour, unless it runs over several days: then the function refuses, because an hour from the start would quietly lose the end date. With an end time, the end must not be before the start, and an end equal to the start becomes an hour later. `HOUR_IN_SECONDS` is WordPress's name for 3600.</Step>
   <Step lines="52-58">The text fields. WordPress's `esc_url_raw` cleans the outside link. `sanitize_text_field` strips tags, line breaks and extra spaces from the link's label, which is cut to 40 characters. `wp_strip_all_tags` removes every <Term k="html">HTML</Term> tag from the description, and the description keeps at most one empty line between paragraphs. An Event Type that isn't one of the five becomes none. Booking stays on only for a Portfolio Reviews Event.</Step>
-  <Step lines="59-73">The cleaned facts. PHP's `mb_substr` cuts the place to 200 characters and the description to 5,000. An unknown audience becomes `SP`, students and partners. Sign-up is off and the limit is 0 when booking is on, because students book [Review Sessions](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) instead. The limit is kept between 0 and 10,000. A link that doesn't start with `http://` or `https://` is dropped, and an empty label becomes `More information`.</Step>
+  <Step lines="59-73">The cleaned facts. PHP's `mb_substr` cuts the place to 200 characters and the description to 5,000. An unknown audience becomes `SP`, students and partners. Sign-up is off and the limit is 0 when booking is on, because students book [Review Sessions](/domain-words/#review-session) instead. The limit is kept between 0 and 10,000. A link that doesn't start with `http://` or `https://` is dropped, and an empty label becomes `More information`.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see the change the next time they save an Event: a new rule refuses saves it used to take, or the reverse. Events already saved keep the facts they had until someone saves them again, because only a save runs this function. A refused save keeps what staff typed on screen and, for an Event that was Published, keeps its old facts. `dev/checks.php` tries this function with good and bad dates, times and fields, so run `php dev/checks.php` after any change.
@@ -121,7 +121,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 
 **When it runs.** Whenever something would take a Published Event out of Published: saving it as a Draft or scheduling it, moving it to the Trash, or deleting it. `lifecycle.php` joins WordPress at several <Term k="hook">hooks</Term> for this, among them the <Term k="filter">filters</Term> `wp_insert_post_data`, `rest_pre_insert_ci_event`, `pre_trash_post` and `pre_delete_post`. Each asks `cic_event_leave_refusal`, which asks `cic_event_leave_decision`, which asks this function.
 
-**What goes in / what comes out.** The Event's state, how many people it has, and whether it has a [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) (false when left out). It hands back the refusal as a string, or an empty string when the Event may leave.
+**What goes in / what comes out.** The Event's state, how many people it has, and whether it has a [Review Event](/domain-words/#review-event) (false when left out). It hands back the refusal as a string, or an empty string when the Event may leave.
 
 <Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_guard">
   <Step lines="1">The three arguments.</Step>
@@ -171,7 +171,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 
 **When it runs.** When staff save the Details box of an Event whose end has passed with a new end still to come. `cic_event_apply` in `admin.php` asks it before anything is saved.
 
-**What goes in / what comes out.** The Event's end before the save (`$old_end`, 0 when it had no date), the end the save would give it, the time now, how many live sign-ups it has (confirmed or on the waitlist), and how many [Reviewers](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and Review Sessions its Review Event has (0 when left out). It hands back the refusal, or an empty string when the save may go ahead.
+**What goes in / what comes out.** The Event's end before the save (`$old_end`, 0 when it had no date), the end the save would give it, the time now, how many live sign-ups it has (confirmed or on the waitlist), and how many [Reviewers](/domain-words/#reviewer) and Review Sessions its Review Event has (0 when left out). It hands back the refusal, or an empty string when the save may go ahead.
 
 <Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_redate_refusal">
   <Step lines="1">The five arguments.</Step>
@@ -224,7 +224,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_when" hash="833eef3478">
 <Summary>Writes when an Event is, as visitors read it, such as `Tue, Mar 16 · 4–5 pm` or `Mar 20 – Apr 11`, and says whether it is happening now.</Summary>
 
-**When it runs.** Whenever an Event's date is shown. [`cic_event_row`](#fn-cic_event_row) calls it for the lists, and [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) for an Event's page and its [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)' other dates. The All events screen, the cancel screen and the Series box in the <Term k="dashboard">dashboard</Term>, and the activity log written when an Event is cancelled, use it too.
+**When it runs.** Whenever an Event's date is shown. [`cic_event_row`](#fn-cic_event_row) calls it for the lists, and [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) for an Event's page and its [Series](/domain-words/#series)' other dates. The All events screen, the cancel screen and the Series box in the <Term k="dashboard">dashboard</Term>, and the activity log written when an Event is cancelled, use it too.
 
 **What goes in / what comes out.** The start and end as timestamps, whether it is all day, the time now, and the time zone. It hands back an array with two parts: `text`, the words, and `on`, true while the Event has started and not yet ended.
 
@@ -285,7 +285,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_row" hash="76adc6701c">
 <Summary>Shapes one Event into the entry the site's lists read, with the short names the <Term k="theme">theme</Term>'s JavaScript expects.</Summary>
 
-**When it runs.** When [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build) builds the list of upcoming Events, once for each Event. [`cic_event_rows_with_expo`](#fn-cic_event_rows_with_expo) uses it for the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s entry, and `cic_event_signup_copy` in `lifecycle.php` uses it to word what a sign-up remembers of its Event.
+**When it runs.** When [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build) builds the list of upcoming Events, once for each Event. [`cic_event_rows_with_expo`](#fn-cic_event_rows_with_expo) uses it for the [Expo](/domain-words/#expo)'s entry, and `cic_event_signup_copy` in `lifecycle.php` uses it to word what a sign-up remembers of its Event.
 
 **What goes in / what comes out.** `$ev`, an array of the Event's key, title, address, photo and facts; the time now; and the time zone. It hands back an array with short names: `id`, `date`, `ts` (the start), `time`, `t` (the title), `loc`, `desc`, `aud`, `page` (the Event Type), `type`, `url`, `img`, `series`, `rev`, `signup`, `end` and `on`.
 

@@ -12,9 +12,9 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-Most [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) take sign-ups: a student presses Sign up and has a place. A Portfolio Reviews Event can have booking on instead. Then students book a [Review Session](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) with a [Reviewer](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), in a [Slot](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) of its time.
+Most [Events](/domain-words/#event) take sign-ups: a student presses Sign up and has a place. A Portfolio Reviews Event can have booking on instead. Then students book a [Review Session](/domain-words/#review-session) with a [Reviewer](/domain-words/#reviewer), in a [Slot](/domain-words/#slot) of its time.
 
-That booking is run by the Portfolio reviews part of the <Term k="plugin">plugin</Term>, in `careers-industry-core/inc/reviews/`, through a [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md): one row of the <Term k="table">table</Term> `cic_rev_events`. This <Term k="file">file</Term> ties an Event to its own Review Event. It makes the row when the Event is [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), keeps the row's title, place and time in step with the Event, and removes it when booking is turned off with nobody attached.
+That booking is run by the Portfolio reviews part of the <Term k="plugin">plugin</Term>, in `careers-industry-core/inc/reviews/`, through a [Review Event](/domain-words/#review-event): one row of the <Term k="table">table</Term> `cic_rev_events`. This <Term k="file">file</Term> ties an Event to its own Review Event. It makes the row when the Event is [Published](/domain-words/#published), keeps the row's title, place and time in step with the Event, and removes it when booking is turned off with nobody attached.
 
 The row's ID is the Event's sign-up key, which never changes, and its name in the table (its `uid`) is `event-` and the Event's ID.
 
@@ -23,7 +23,7 @@ The row's ID is the Event's sign-up key, which never changes, and its name in th
 - [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) asks [`cic_event_booking_refusal`](#fn-cic_event_booking_refusal) whether a save may change booking, then [`cic_event_rev_drop`](#fn-cic_event_rev_drop) and [`cic_event_rev_ensure`](#fn-cic_event_rev_ensure) to remove or make the row.
 - [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) asks [`cic_event_rev_follow`](#fn-cic_event_rev_follow) to move the row after a save, counts its people with [`cic_event_rev_counts`](#fn-cic_event_rev_counts), and deletes it with [`cic_event_rev_delete`](#fn-cic_event_rev_delete).
 - [`store.php`](/codebase/careers-industry-core/inc/events/store/) and [`events.php`](/codebase/careers-industry-core/inc/events/) show the booking area on the Event's page and in the lists only while [`cic_event_rev_live`](#fn-cic_event_rev_live) says the row is open.
-- The reviews code in `careers-industry-core/inc/reviews/` asks [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) and `cic_event_rev_live` whether a row belongs to an Event, and does the real moving of Slots and Review Sessions (a [Session Change](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)).
+- The reviews code in `careers-industry-core/inc/reviews/` asks [`cic_event_rev_event_id`](#fn-cic_event_rev_event_id) and `cic_event_rev_live` whether a row belongs to an Event, and does the real moving of Slots and Review Sessions (a [Session Change](/domain-words/#session-change)).
 
 The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows the whole picture.
 
@@ -56,7 +56,7 @@ The file also holds one constant (a named value that never changes), `CIC_EVENT_
 </Function>
 
 <Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_event_id" hash="8e4a135775">
-<Summary>Reads which Event a Review Event belongs to from its name: `event-7` gives 7, and the [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md)'s names give 0.</Summary>
+<Summary>Reads which Event a Review Event belongs to from its name: `event-7` gives 7, and the [Expo](/domain-words/#expo)'s names give 0.</Summary>
 
 **When it runs.** Wherever the plugin must tell an Event's Review Event from the Expo's. Here, in [`cic_event_rev_live`](#fn-cic_event_rev_live). In `store.php`, in `cic_events_v3_slugs`. Most often in the reviews code: for example `cic_rev_url` and `cic_rev_for_site` in `reviews/events.php`, the staff screens in `reviews/admin.php`, and the other-dates helpers in `reviews/reviewers.php`.
 
@@ -111,9 +111,9 @@ The file also holds one constant (a named value that never changes), `CIC_EVENT_
 </Function>
 
 <Function file="careers-industry-core/inc/events/booking.php" name="cic_event_rev_ensure" hash="b48fe39c20">
-<Summary>Makes an Event's Review Event if it should have one and doesn't yet: a Published Event, not [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) or [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), with booking on.</Summary>
+<Summary>Makes an Event's Review Event if it should have one and doesn't yet: a Published Event, not [Past](/domain-words/#past) or [Cancelled](/domain-words/#cancelled), with booking on.</Summary>
 
-**When it runs.** At the end of each save of the Details box that goes through (`cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply)), and when a scheduled Event becomes Published (the `transition_post_status` action above). A [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) has no Review Event yet.
+**When it runs.** At the end of each save of the Details box that goes through (`cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply)), and when a scheduled Event becomes Published (the `transition_post_status` action above). A [Draft](/domain-words/#draft) has no Review Event yet.
 
 **What goes in / what comes out.** The Event's ID. It hands back the row, or `null` when the Event should have none yet. When it makes the row, it also adds a line to the plugin's Activity log (the record of changes staff read under Reports › Activity log) and throws away the saved lists.
 
@@ -211,7 +211,7 @@ The file also holds one constant (a named value that never changes), `CIC_EVENT_
 
 <Walkthrough file="careers-industry-core/inc/events/booking.php" name="cic_event_booking_refusal">
   <Step lines="1-3">Whether booking was on before and is on after.</Step>
-  <Step lines="4-6">Turning booking off, or changing the [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), while the Review Event has any Reviewer, Review Session or waitlist entry, is refused: "…booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead."</Step>
+  <Step lines="4-6">Turning booking off, or changing the [Event Type](/domain-words/#event-type), while the Review Event has any Reviewer, Review Session or waitlist entry, is refused: "…booking stays on and it stays a Portfolio Reviews Event. Cancel the Event instead."</Step>
   <Step lines="7-9">Turning booking on while people are signed up is refused, because booking replaces sign-up.</Step>
   <Step lines="10-12">Changing between all day and set times, with booking on, while there are Reviewers or Review Sessions, is refused with `CIC_EVENT_REV_ALLDAY`: their Slots would not line up. A waitlist has no Slots, so it doesn't count here.</Step>
   <Step lines="13-14">Anything else is allowed.</Step>

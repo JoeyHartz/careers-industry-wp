@@ -12,9 +12,9 @@ import Step from '../../../../../../components/Step.astro';
 
 ## What this file is for
 
-People can follow the site's [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) in their own calendar app. This <Term k="file">file</Term> answers two addresses with a <Term k="calendar-file">calendar file</Term>:
+People can follow the site's [Events](/domain-words/#event) in their own calendar app. This <Term k="file">file</Term> answers two addresses with a <Term k="calendar-file">calendar file</Term>:
 
-- The [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), at `site-calendar.ics`. It holds every [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Event from the last 30 days on, and the current [Expo](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md). A calendar app that subscribes to it asks again every hour, so changes reach people's calendars by themselves.
+- The [Site calendar](/domain-words/#site-calendar), at `site-calendar.ics`. It holds every [Published](/domain-words/#published) Event from the last 30 days on, and the current [Expo](/domain-words/#expo). A calendar app that subscribes to it asks again every hour, so changes reach people's calendars by themselves.
 - Each Event's Add to calendar download: the Event's own address with `?ics=1` on the end. It holds that one Event, and adding it puts the Event in the person's calendar.
 
 A calendar file is plain text. Each Event is a block of lines from `BEGIN:VEVENT` to `END:VEVENT`, with lines like `SUMMARY:Portfolio Night` for its title. The calendar is public, so it holds only what an Event's page shows: no sign-ups and no people.
@@ -134,7 +134,7 @@ Four <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wo
 <Function file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_window" hash="b176bc3e29">
 <Summary>Says whether an Event belongs in the Site calendar. An Event that isn't Cancelled is in while it is still to come or ended in the last 30 days. For a Cancelled Event only the cancel date counts: it is in while it was cancelled in the last 30 days, whenever it ends.</Summary>
 
-**When it runs.** In [`cic_event_cal_events`](#fn-cic_event_cal_events) for each Published Event, and in [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) and [`cic_event_cal_expo`](#fn-cic_event_cal_expo) for the Expo and its [Review Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+**When it runs.** In [`cic_event_cal_events`](#fn-cic_event_cal_events) for each Published Event, and in [`cic_event_cal_expo_shown`](#fn-cic_event_cal_expo_shown) and [`cic_event_cal_expo`](#fn-cic_event_cal_expo) for the Expo and its [Review Event](/domain-words/#review-event).
 
 **What goes in / what comes out.** The end, when it was cancelled (0 if not), and the time now. It hands back a <Term k="boolean">boolean</Term>.
 
@@ -288,7 +288,7 @@ Four <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="wo
 **What goes in / what comes out.** The Expo's ID and the host. It hands back `expo` (like `site-expo-3@careers.illinois.edu`) and `review` (`site-expo-3-review@…`).
 
 <Walkthrough file="careers-industry-core/inc/events/calendar.php" name="cic_event_cal_expo_uids">
-  <Step lines="1-6">Both come from the Expo's ID, which never changes. The Review Event's own row ID changes when the Expo's date moves, so it can't be used. `site-expo-` differs from `expo-`, the UID of the invite an [Expo Attendee](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) is emailed, so the two never replace each other in someone's calendar.</Step>
+  <Step lines="1-6">Both come from the Expo's ID, which never changes. The Review Event's own row ID changes when the Expo's date moves, so it can't be used. `site-expo-` differs from `expo-`, the UID of the invite an [Expo Attendee](/domain-words/#expo-attendee) is emailed, so the two never replace each other in someone's calendar.</Step>
 </Walkthrough>
 
 **If you changed this.** People who follow the Site calendar would get a second Expo entry, or their emailed invite would be overwritten. `dev/checks.php` checks both UIDs.

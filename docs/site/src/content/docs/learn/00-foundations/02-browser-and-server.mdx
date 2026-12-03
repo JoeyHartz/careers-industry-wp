@@ -30,7 +30,7 @@ A restaurant is a fair picture of this. You (the browser) order from the menu. T
 
 ## The page is put together when you ask
 
-Some <Term k="website">websites</Term> keep a finished copy of every page, ready to send. The careers site works differently. Its server puts each page together at the moment you ask for it, with the latest [Events](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and jobs. Then <Term k="code">code</Term> that travels with the page finishes drawing it in your browser.
+Some <Term k="website">websites</Term> keep a finished copy of every page, ready to send. The careers site works differently. Its server puts each page together at the moment you ask for it, with the latest [Events](/domain-words/#event) and jobs. Then <Term k="code">code</Term> that travels with the page finishes drawing it in your browser.
 
 Three pieces of software on the server share the server's part of the work:
 
@@ -48,7 +48,7 @@ Here is what happens when you visit the Fairs & Events page, whose address ends 
   <Stage label="Ask" who="browser">You type the page's <Term k="url">web address</Term>, or choose a link to it. Your browser sends a request for that address to the careers site's server.</Stage>
   <Stage label="Find the page" who="wordpress">The server runs WordPress. WordPress reads the address and works out which page it means: Fairs & Events, one of the pages the theme made when it was first set up.</Stage>
   <Stage label="Ask for the Events" who="plugin">The theme asks the plugin for the list of upcoming Events. The plugin keeps a ready-made copy of the list for up to ten minutes, or until an Event changes, so it doesn't have to look them up for every visitor.</Stage>
-  <Stage label="Look them up" who="database">When there is no ready-made copy, the plugin reads the upcoming [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) Events from the database. [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) and [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) ones are left out of the list, though each still has its own page.</Stage>
+  <Stage label="Look them up" who="database">When there is no ready-made copy, the plugin reads the upcoming [Published](/domain-words/#published) Events from the database. [Cancelled](/domain-words/#cancelled) and [Past](/domain-words/#past) ones are left out of the list, though each still has its own page.</Stage>
   <Stage label="Build the page" who="theme">The theme writes the page's <Term k="html">HTML</Term>: its header and footer, and a space for the page's own content. It puts the Events' facts (titles, dates, places) inside the page as a list the page's JavaScript can read.</Stage>
   <Stage label="Answer" who="server">The server sends the finished page back to your browser. That is the response.</Stage>
   <Stage label="Draw" who="browser">Your browser draws the page. Then the theme's <Term k="javascript">JavaScript</Term>, which runs in your browser, draws the page's content in the space left for it. That includes the list of Events, made from the data: one entry per Event, grouped by month.</Stage>

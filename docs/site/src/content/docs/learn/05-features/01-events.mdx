@@ -11,7 +11,7 @@ import Playground from '../../../../components/Playground.astro';
 import Quiz from '../../../../components/Quiz.astro';
 import Choice from '../../../../components/Choice.astro';
 
-In [Reading a function](/learn/00-foundations/05-reading-a-function/) you read one small rule of Events, line by line. This lesson steps back and tours the whole feature. It follows an [Event](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) through the <Term k="code">code</Term>: what happens when someone opens its page, when staff save it, and when a student signs up. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section, where every line is explained.
+In [Reading a function](/learn/00-foundations/05-reading-a-function/) you read one small rule of Events, line by line. This lesson steps back and tours the whole feature. It follows an [Event](/domain-words/#event) through the <Term k="code">code</Term>: what happens when someone opens its page, when staff save it, and when a student signs up. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section, where every line is explained.
 
 ## What you'll learn
 
@@ -22,7 +22,7 @@ In [Reading a function](/learn/00-foundations/05-reading-a-function/) you read o
 
 ## What an Event is
 
-The careers office's own definition: an Event is one occurrence, with a start and an end, that staff create on the site. Each Event has its own page. It may have an [Event Type](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md) (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips), which decides the page its own page sits under. A repeat on another date is a separate Event, and the repeats can stay linked as a [Series](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md).
+The careers office's own definition: an Event is one occurrence, with a start and an end, that staff create on the site. Each Event has its own page. It may have an [Event Type](/domain-words/#event-type) (Workshops, Guest Speakers, Exhibitions, Portfolio Reviews or Field Trips), which decides the page its own page sits under. A repeat on another date is a separate Event, and the repeats can stay linked as a [Series](/domain-words/#series).
 
 [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) showed how an Event is stored. It is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_event`. Its facts, like its start, its place and its sign-up limit, are kept beside it as <Term k="post-meta">post meta</Term>, each with a name that starts `cic_ev_`.
 
@@ -30,7 +30,7 @@ At any moment, an Event is in one of four states. One small function decides whi
 
 <Code file="careers-industry-core/inc/events/rules.php" name="cic_event_state" />
 
-Read it top to bottom. Anything that isn't Published (`publish`) counts as a [Draft](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), which only staff can see. A Published Event whose end has gone by is [Past](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), unless staff called it off. Then it is [Cancelled](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), because Cancelled wins over Past. Everything else is [Published](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md). [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) is a <Term k="pure-function">pure function</Term>, like `cic_event_slug`, and many other parts of Events ask it.
+Read it top to bottom. Anything that isn't Published (`publish`) counts as a [Draft](/domain-words/#draft), which only staff can see. A Published Event whose end has gone by is [Past](/domain-words/#past), unless staff called it off. Then it is [Cancelled](/domain-words/#cancelled), because Cancelled wins over Past. Everything else is [Published](/domain-words/#published). [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) is a <Term k="pure-function">pure function</Term>, like `cic_event_slug`, and many other parts of Events ask it.
 
 The code for Events lives in the plugin's `careers-industry-core/inc/events/` <Term k="folder">folder</Term>, one <Term k="file">file</Term> per job. The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) lists the files and how they call each other.
 
@@ -43,7 +43,7 @@ The code for Events lives in the plugin's `careers-industry-core/inc/events/` <T
 - The lists of upcoming Events, on the home page and Fairs & Events. [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) builds them, and the theme's <Term k="javascript">JavaScript</Term> draws them. On Fairs & Events, [`events.js`](/codebase/careers-industry/assets/js/sections/events/) lays out the section around the list, and `renderEvents` in `site.js` draws its rows.
 - Each Event Type's page, like Workshops, drawn by [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/).
 - Each Event's own page, drawn by [`event-page.php`](/codebase/careers-industry/inc/event-page/).
-- The [Site calendar](https://github.com/JoeyHartz/careers-industry-wp/blob/main/CONTEXT.md), in their own calendar app.
+- The [Site calendar](/domain-words/#site-calendar), in their own calendar app.
 
 Across all of these, one rule holds: the plugin decides what is true, and the theme decides how it looks.
 
