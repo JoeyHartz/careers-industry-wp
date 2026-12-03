@@ -912,5 +912,67 @@
       "block",
       "meta-box"
     ]
+  },
+  "constant": {
+    "term": "constant",
+    "short": "A named value in a program that is set once and never changes while it runs.",
+    "long": "A constant is like a [[variable]] that can't be changed: it is given its value once, and every part of the program that uses its name gets that value. In [[php]] constants are often written in capital letters, like `CIC_REV_PORTFOLIO_DAYS`, which is 14 in `careers-industry-core/inc/reviews/sessions.php`: the days after a Review Session's Slot that its Reviewer can still open the student's portfolio. Changing the number in that one place changes it everywhere the name is used.",
+    "see": [
+      "variable"
+    ]
+  },
+  "csv": {
+    "term": "CSV",
+    "short": "A plain-text file that holds a list as lines of values with commas between them, which a spreadsheet app opens as rows and columns.",
+    "long": "CSV stands for comma-separated values. Each line of the file is one row, and commas split the row into columns; a value that holds a comma, a double quote or a line break is wrapped in double quotes. Spreadsheet apps like Excel open it as a grid, which makes it a common way to download a list from a [[website]]. A spreadsheet may treat a cell that starts with `=` as a formula and run it, so code that writes a CSV from what people typed should make such cells safe first. In this repository, the Download CSV button on a Review Event's staff screen sends its booked Review Sessions this way, and `cic_csv_safe` puts a `'` in front of any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return, unless the cell is a number.",
+    "see": [
+      "file"
+    ]
+  },
+  "database-key": {
+    "term": "database key",
+    "short": "A sorted list a store of records keeps of one or more columns, so it can find matching rows without reading every one.",
+    "long": "Without a key, a [[database]] looking for every row with a given value has to read the whole [[table]]. A key keeps that column's values in order, like the index at the back of a book, so the search jumps straight to them. A `PRIMARY KEY` names each row's own ID, which no two rows share. A `UNIQUE KEY` refuses a second row with the same values: in `careers-industry-core/inc/reviews/schema.php`, `UNIQUE KEY event_email (event_id,email)` lets one email address sign up as a Reviewer only once for each Review Event. Keys make reading faster and each write a little slower.",
+    "see": [
+      "database",
+      "table"
+    ]
+  },
+  "signature": {
+    "term": "signature",
+    "short": "A short check value worked out from some details and a secret, so whoever holds the secret can later tell the details weren't changed.",
+    "long": "A website can sign a link by working out a code from the link's details (which file, for whom, until when) and a secret kept on the [[server]]. When the link comes back, it works the code out again and compares the two. Anyone can read the link, but without the secret nobody can make a matching code for different details. In this repository `cic_sign` and `cic_verify` in `careers-industry-core/inc/helpers.php` do this, for example for the 10-minute link that lets a Reviewer without an account open a student's portfolio. It is a kind of [[hash]].",
+    "see": [
+      "hash",
+      "token"
+    ]
+  },
+  "status-code": {
+    "term": "status code",
+    "short": "A three-digit number that comes back with every answer from a site, saying how things went, like 200 for fine or 404 for not found.",
+    "long": "Every [[response]] from a website starts with a status code. 200 means everything went well. 400 means something in the [[request]] was wrong, 401 means \"sign in first\", 403 means \"you are signed in, but this isn't yours\", 404 means \"no such thing\", and 503 means \"busy, try again in a moment\". In this repository the reviews code answers a sign-up that is refused with 400 and a busy Review Event with 503, inside a `WP_Error`, and WordPress sends the number back to the [[browser]].",
+    "see": [
+      "response",
+      "request",
+      "rest-api"
+    ]
+  },
+  "token": {
+    "term": "token",
+    "short": "A long secret code inside a link that lets whoever holds the link in, with no password.",
+    "long": "Some people use a site without an account, so they have no password to prove who they are. A token stands in for one: the site makes a long random code, saves it, and puts it in a link it emails to that person. When the link comes back with the same code, the site knows it is them, so anyone who gets hold of the link gets in too. That is why a token should stop working after a while. In this plugin, a Reviewer who signs up without signing in gets a token (`cic_rev_signup` makes one with `random_bytes`), and the links in their emails carry it as `?r=<id>&t=<token>`. `cic_rev_token_live` stops it working 14 days after the Review Event ends, or once the sign-up is declined or withdrawn, and `cic_rev_claim` blanks it once an account with the same verified email takes the sign-up over.",
+    "see": [
+      "signature",
+      "nonce"
+    ]
+  },
+  "transaction": {
+    "term": "transaction",
+    "short": "A group of changes to stored information that are kept all together, or not at all if any one of them fails.",
+    "long": "A [[database]] can treat several writes as one transaction. The code says `START TRANSACTION`, makes its changes, then says `COMMIT` to keep them all at once. If something fails on the way, `ROLLBACK` forgets every change since the start, so nobody ever sees half of it. In this repository, `cic_rev_change_write` in `careers-industry-core/inc/reviews/change.php` saves every part of a Session Change in one transaction, so a Review Event is never left cancelled with sessions still booked.",
+    "see": [
+      "database",
+      "lock"
+    ]
   }
 }
