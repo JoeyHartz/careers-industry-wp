@@ -49,7 +49,7 @@ if (!html.includes('quiz-choice')) throw new Error(`Quiz "${question}" has no <C
   .quiz .quiz-choice:hover { border-color: var(--sl-color-accent); }
   .quiz .quiz-choice:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
   .quiz .quiz-choice[data-state='right'] {
-    border: 3px solid var(--ink); background: var(--tint);
+    border: 3px solid var(--ink); background: color-mix(in srgb, var(--orange-ink) 14%, var(--sl-color-bg));
   }
   .quiz .quiz-choice[data-state='wrong'] {
     border: 3px dashed var(--orange-ink); background: var(--sl-color-bg);

@@ -77,6 +77,8 @@ if (!stages.length) throw new Error(`Flow "${title}" has no <Stage> inside it (o
   .flow .flow-box[data-who='plugin'] { --who: var(--orange); }
   .flow .flow-box[data-who='theme'] { --who: var(--slate); }
   .flow .flow-box[data-who='database'] { --who: var(--navy); }
+  :root[data-theme='dark'] .flow .flow-box[data-who='wordpress'] { --who: var(--mist); }
+  :root[data-theme='dark'] .flow .flow-box[data-who='database'] { --who: var(--slate); }
   .flow .flow-who {
     display: flex; align-items: center; gap: 0.35rem; font-size: var(--sl-text-xs); font-weight: 700;
     text-transform: uppercase; letter-spacing: 0.06em; color: var(--sl-color-text);
