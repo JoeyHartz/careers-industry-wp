@@ -1,0 +1,140 @@
+---
+title: "reviewers.php: other dates"
+description: Which Review Events are the other dates of one, which of them a Reviewer could still join, and how Save and copy signs a Reviewer up for them with the same times.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: Other dates
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Portfolio Reviews often happen on several dates. Staff make the dates by duplicating an [Event](/domain-words/#event), so they share a [Series](/domain-words/#series), and each Event with booking on has its own [Review Event](/domain-words/#review-event). A [Reviewer](/domain-words/#reviewer) who signs up for one date may want to come to the others, at the same times of day.
+
+The Reviewer's times grid has a Save and copy button for that. This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) works out which Review Events are the other dates, which of them the Reviewer could still join, and then signs them up for each one.
+
+The [Expo](/domain-words/#expo)'s Review Event belongs to no Event. For a Review Event like that, the other dates are the Review Events with the same `uid`, the name that says what a Review Event belongs to.
+
+## Where it fits
+
+- [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) counts the dates a Reviewer could copy to with [`cic_rev_series_targets`](#fn-cic_rev_series_targets). The page shows the button only when the count is above 0.
+- The <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/reviews/reviewer/<id>/copy`, in `rest.php`, calls [`cic_rev_copy_slots`](#fn-cic_rev_copy_slots). The page saves the times first, then sends to it.
+- It uses [`series.php`](/codebase/careers-industry-core/inc/events/series/) for an Event's Series, [`store.php`](/codebase/careers-industry-core/inc/events/store/) for its facts and [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) for its Review Event.
+
+## Before reading this
+
+Read [signing up](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/) and [changing a sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/changes/) first: the copy goes through their functions. [`series.php`](/codebase/careers-industry-core/inc/events/series/) explains Series.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates_pick" hash="2c50b27b49">
+<Summary>From a list of Review Events, picks the other dates of one: those still to come that belong to the same Series (or, for a Review Event that isn't an Event's, have the same `uid`), earliest first.</Summary>
+
+**When it runs.** [`cic_rev_other_dates`](#fn-cic_rev_other_dates) reads the candidates and asks this function to choose. It is a <Term k="pure-function">pure function</Term>: it reads nothing but its <Term k="argument">arguments</Term>, so `dev/checks.php` can test it with made-up Review Events.
+
+**What goes in / what comes out.** `$self`, the Review Event whose other dates are wanted. `$rows`, the candidates. And `$now`, the time now as a <Term k="timestamp">timestamp</Term>. Each row has `id`, `uid`, `status` and `start_ts`. An Event's row also has `event`: its Event's Series, <Term k="post-status">post status</Term>, whether it is [Cancelled](/domain-words/#cancelled), and whether booking is on, from [`cic_rev_other_dates_event`](#fn-cic_rev_other_dates_event). It hands back the chosen rows' IDs, earliest first.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates_pick">
+  <Step lines="1">The three arguments and `: array`.</Step>
+  <Step lines="2-7">`$mine` is the ID of the Event this Review Event belongs to, from [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id), which reads a `uid` like `event-7`, or 0 when it belongs to none. For an Event's Review Event, `$series` is its Event's Series. `$uid` is its `uid`, trimmed and lowercase. An Event in no Series, or a Review Event with no `uid`, has no other dates.</Step>
+  <Step lines="8-12">For each candidate, three reasons to skip it: it is this Review Event itself, its status isn't `active`, or it has already started.</Step>
+  <Step lines="13-16">For an Event's Review Event, a candidate counts when it belongs to an Event too, not the same one, and that Event is in the same Series, [Published](/domain-words/#published), not Cancelled, and has booking on. A candidate whose Event is gone has no `event`, and is skipped.</Step>
+  <Step lines="17-19">For any other Review Event, a candidate counts when it belongs to no Event and has the same `uid`, compared trimmed and lowercase.</Step>
+  <Step lines="20-23">Each candidate that counts is kept.</Step>
+  <Step lines="24-26">`usort` sorts them by start, and by ID when two start together, so the order is always the same. It hands back their IDs.</Step>
+</Walkthrough>
+
+**If you changed this.** The Save and copy button would offer different dates, or appear on different Review Events. `dev/checks.php` tests it with a list of thirteen made-up Review Events: it must keep only the two upcoming, Published, not Cancelled dates with booking in the same Series, earliest first, and leave out another Series, an Event in no Series, a Cancelled one, a [Draft](/domain-words/#draft), a scheduled one, booking off, one already begun, one whose Review Event was cancelled, one whose Event is gone, and one that belongs to no Event. It also checks the `uid` matching, that an Event in no Series has no other dates, and that an Event's Review Event never reaches a `uid`-matched one, nor the reverse.
+
+**Related.** Uses [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id). Called by [`cic_rev_other_dates`](#fn-cic_rev_other_dates).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates_event" hash="4c4e97fcb9">
+<Summary>Gathers the four facts about an Event that [`cic_rev_other_dates_pick`](#fn-cic_rev_other_dates_pick) needs: its Series, its post status, whether it is Cancelled, and whether booking is on.</Summary>
+
+**When it runs.** [`cic_rev_other_dates`](#fn-cic_rev_other_dates) calls it for the Event of the Review Event it starts from, and for each other Event in the Series.
+
+**What goes in / what comes out.** The Event's <Term k="post">post</Term>. It hands back an <Term k="array">array</Term> of the four facts.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates_event">
+  <Step lines="1-2">It reads the Event's facts with [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts).</Step>
+  <Step lines="3-9">The Series' ID, the post status (like `publish`), whether it is Cancelled (the fact holds the time it was cancelled, so above 0 means yes), and whether booking is on.</Step>
+</Walkthrough>
+
+**If you changed this.** `cic_rev_other_dates_pick` decides only from these four facts, so a fact left out here can't be used there.
+
+**Related.** Uses [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts). Called by [`cic_rev_other_dates`](#fn-cic_rev_other_dates).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates" hash="7b4c91fd93">
+<Summary>Reads the other dates of a Review Event as full rows: for an Event's, the Review Events of the other Events in its Series; for any other, the Review Events with the same `uid`.</Summary>
+
+**When it runs.** [`cic_rev_series_targets`](#fn-cic_rev_series_targets) calls it, each time a Reviewer's own view is built and each time they press Save and copy.
+
+**What goes in / what comes out.** The Review Event's row. It hands back the other dates' rows, earliest first.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates">
+  <Step lines="1-5">It starts with a copy of the row, an empty list of candidates, and the ID of the Event the row belongs to, if any.</Step>
+  <Step lines="6-10">For an Event's Review Event, it reads the Event with <Term k="wordpress">WordPress</Term>'s `get_post`. If it is gone or isn't an Event (<Term k="post-type">post type</Term> `ci_event`), there are no other dates.</Step>
+  <Step lines="11-17">It adds the Event's four facts to the copy. Then, for each other Event in its Series, from [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members), it reads that Event's Review Event with [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev) and adds it, with that Event's facts, to the candidates.</Step>
+  <Step lines="18-27">For any other Review Event with a `uid`, one <Term k="query">query</Term> reads the IDs of every other Review Event with the same `uid`, compared trimmed and lowercase. It reads each row with `cic_rev_event` and adds it.</Step>
+  <Step lines="28-30">`array_column( $rows, null, 'id' )` makes a lookup of the rows by ID. [`cic_rev_other_dates_pick`](#fn-cic_rev_other_dates_pick) chooses the IDs, with the time now, and each ID is turned back into its row.</Step>
+</Walkthrough>
+
+The reading is here and the choosing is in a pure function, so the rules can be tested without a <Term k="database">database</Term>.
+
+**If you changed this.** The dates a Reviewer is offered to copy to would change. `dev/checks.php` checks that both the count and the copy reach this function through `cic_rev_series_targets`.
+
+**Related.** Uses [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id), [`cic_rev_other_dates_event`](#fn-cic_rev_other_dates_event), [`cic_event_series_members`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_members), [`cic_event_rev`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev), `cic_rev_event` and [`cic_rev_other_dates_pick`](#fn-cic_rev_other_dates_pick). Called by [`cic_rev_series_targets`](#fn-cic_rev_series_targets).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_series_targets" hash="8de902a14c">
+<Summary>Lists the other dates a Reviewer could still join: open to the public, still taking Reviewer sign-ups, and not joined with this <Term k="email">email</Term> address yet.</Summary>
+
+**When it runs.** [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) counts them, as `copies`, each time a Reviewer's own view is built. [`cic_rev_copy_slots`](#fn-cic_rev_copy_slots) signs the Reviewer up for each.
+
+**What goes in / what comes out.** The Reviewer's sign-up row. It hands back the rows of the Review Events they could join.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_series_targets">
+  <Step lines="1-6">It reads the sign-up's Review Event. Without one, there is nothing to join.</Step>
+  <Step lines="7-9">For each other date from [`cic_rev_other_dates`](#fn-cic_rev_other_dates)…</Step>
+  <Step lines="10-11">…one query asks whether this email address already has a sign-up there, with any status.</Step>
+  <Step lines="12-15">A date is kept when it isn't joined, [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) says it is open to the public (which also rules out an Event with a password), and `cic_rev_timing` says Reviewer sign-up is still open there.</Step>
+  <Step lines="16-17">It hands back the dates kept.</Step>
+</Walkthrough>
+
+**If you changed this.** The number on the Save and copy button, and the dates the copy reaches, would both follow, since both come from here.
+
+**Related.** Uses [`cic_rev_other_dates`](#fn-cic_rev_other_dates), [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) and `cic_rev_timing`. Called by [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) and [`cic_rev_copy_slots`](#fn-cic_rev_copy_slots).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_copy_slots" hash="5281b40cd1">
+<Summary>Signs a Reviewer up for every other date they could join, with the same profile and the same times of day, and approves each copy if staff already approved them.</Summary>
+
+**When it runs.** When a Reviewer presses Save and copy. The page saves their times, then sends a POST to `/wp-json/ci/v1/reviews/reviewer/<id>/copy`, and `rest.php` calls this function. The answer tells the page how many dates were added.
+
+**What goes in / what comes out.** The sign-up's ID. It hands back the IDs of the new sign-ups, one for each date joined.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_copy_slots">
+  <Step lines="1-5">It reads the sign-up. Without one, nothing is copied.</Step>
+  <Step lines="6-8">`$clock` is a small <Term k="anonymous-function">anonymous function</Term> that writes a timestamp as a time of day in Chicago, like `17:20`. `$times` is the times of day the Reviewer offers.</Step>
+  <Step lines="9-24">For each date from [`cic_rev_series_targets`](#fn-cic_rev_series_targets), it cleans the Reviewer's profile again with [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean), against that date's [Event Format](/domain-words/#event-format). A virtual date makes them a Reviewer on Zoom, for example.</Step>
+  <Step lines="25-27">A profile with problems, or a date that stopped being open to the public, is skipped.</Step>
+  <Step lines="28-31">[`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup) saves the sign-up for that date, under that date's own <Term k="lock">lock</Term>, with the same account. An error, such as the address having signed up there a moment ago, skips the date.</Step>
+  <Step lines="32-35">It keeps that date's [Slots](/domain-words/#slot) whose time of day matches one the Reviewer offers, and saves them with [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots). Matching by time of day, not by timestamp, is what makes 5:20 pm on one date 5:20 pm on the next.</Step>
+  <Step lines="36-38">If the sign-up being copied is approved, and the other date doesn't ask staff to approve everyone, [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) approves the copy. A Reviewer without an account then gets an approval email with their own link for that date.</Step>
+  <Step lines="39-42">It notes the new ID, and hands back the list.</Step>
+</Walkthrough>
+
+The function writes nothing to the database itself. Every write goes through the sign-up, the saving of times and staff's decision, so each keeps its own checks, its own lock and its own emails.
+
+**If you changed this.** A Reviewer who presses Save and copy would be signed up differently on the other dates. Writing rows here directly would skip the checks for duplicates and booked times, and the lock. `dev/checks.php` checks that it signs up and saves times only through `cic_rev_signup` and `cic_rev_set_slots`, never touches `$wpdb`, and asks `cic_event_rev_live` for each date.
+
+**Related.** Uses [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered), [`cic_rev_series_targets`](#fn-cic_rev_series_targets), [`cic_rev_reviewer_clean`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_reviewer_clean), [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas), `cic_rev_format`, [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live), [`cic_rev_signup`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_signup), [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots), [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) and [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status). Called by the copy address in `rest.php`.
+</Function>

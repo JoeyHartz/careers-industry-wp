@@ -1,0 +1,433 @@
+---
+title: survey.php
+description: The Session Survey of Portfolio reviews. Its questions and how staff edit them, sending it and its one reminder, the signed link and the answers it takes, the Review Notes, and the No-show counts.
+source: careers-industry-core/inc/reviews/survey.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+After each [Review Session](/domain-words/#review-session), the student and the [Reviewer](/domain-words/#reviewer) each get a short questionnaire, the [Session Survey](/domain-words/#session-survey). This <Term k="file">file</Term> of the <Term k="plugin">plugin</Term> holds all of it: the questions and the rules for editing them, the <Term k="email">emails</Term> that send it, the private link each person answers through, and saving the answers.
+
+Three questions are built in, and the rest of the plugin depends on them. Two ask whether the other person came: their answers make the [No-show](/domain-words/#no-show) counts. The third is where the Reviewer writes [Review Notes](/domain-words/#review-notes) for the student, which only the student ever sees. Staff can reword and move these three, but never delete them or change what kind of answer they take.
+
+## Where it fits
+
+Choose Next to follow one survey from the end of a review to the staff screen.
+
+<Flow title="One Session Survey">
+  <Stage label="Wait" who="plugin">Every hour, <Term k="cron">cron</Term> runs [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick). An hour after a booked Review Session's [Slot](/domain-words/#slot) ends, it emails the survey to both people, each with their own link.</Stage>
+  <Stage label="Open" who="browser">The link opens the [Review Event](/domain-words/#review-event)'s page with `?survey=`, `&w=` and `&t=` on the end. The page's <Term k="javascript">JavaScript</Term>, in `careers-industry/assets/js/sections/review-event.js`, asks the site for the questions.</Stage>
+  <Stage label="Check" who="plugin">The <Term k="rest-api">REST API</Term> address this file adds checks the link with [`cic_rev_survey_ok`](#fn-cic_rev_survey_ok), then answers with [`cic_rev_survey_view`](#fn-cic_rev_survey_view): the questions for that side.</Stage>
+  <Stage label="Answer" who="database">The person sends their answers. [`cic_rev_survey_save`](#fn-cic_rev_survey_save) checks them and writes one row per answer to the answers <Term k="table">table</Term>. Review Notes send the student an email.</Stage>
+  <Stage label="Remind" who="plugin">A day after the survey, whoever hasn't answered gets one reminder.</Stage>
+  <Stage label="Read" who="wordpress">Staff see the answers and the No-show counts on the Review Event's screen in the <Term k="dashboard">dashboard</Term>, and each person's No-shows on their account's staff screen. The student reads their Review Notes in their own account.</Stage>
+</Flow>
+
+The file works with its neighbors:
+
+- The Settings › Session Survey screen, [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page) in `admin.php`, shows the questions for editing, and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) sends its save to [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
+- A Review Event's screen shows the answers ([`cic_rev_survey_rows`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_survey_rows)) and the counts ([`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey)).
+- [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) defines the three emails (`rev_survey`, `rev_survey_reminder`, `rev_notes_ready`) and gathers a Review Session's facts with [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx).
+- [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) shows a student their Review Notes, through [`cic_rev_notes_for`](#fn-cic_rev_notes_for).
+- `careers-industry-core/inc/accounts/admin.php` shows a person's No-shows on their account screen, and `careers-industry-core/inc/privacy.php` finds Review Notes when it exports a person's data.
+- The [Expo](/domain-words/#expo)'s own survey, in `careers-industry-core/inc/expo/`, borrows [`cic_rev_survey_value`](#fn-cic_rev_survey_value) and [`cic_rev_str`](#fn-cic_rev_str).
+
+## Before reading this
+
+Read [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) for the answers table and the `survey` column of a Review Session. [What the emails say](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/) explains the facts the emails start from. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it. The rest of the <Term k="code">code</Term> outside the <Term k="function">functions</Term> joins WordPress at two <Term k="action">actions</Term>, each with an <Term k="anonymous-function">anonymous function</Term>:
+
+**At `cic_rev_hourly`**, the plugin's own hourly action, it runs [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick) with the time now. [`events.php`](/codebase/careers-industry-core/inc/reviews/events/) in this folder schedules that action. [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind) runs at it too.
+
+**At `rest_api_init`** it adds one REST API address, `/wp-json/ci/v1/reviews/survey/<sid>`, where `<sid>` is the Review Session's number. It answers GET, which asks for the questions, and POST, which sends the answers. Nobody signs in to answer a survey: the link is the permission. So:
+
+- **The permission check** ([`cic_rev_survey_ok`](#fn-cic_rev_survey_ok)) reads `w`, the side (`student` or `reviewer`), and `t`, the link's <Term k="signature">signature</Term>. If they don't match the session, the answer is "This link doesn't work." with the code 403, which means forbidden. Each value goes through [`cic_rev_str`](#fn-cic_rev_str) first, so a list sent in place of text counts as nothing.
+- **For a POST**, it reads the body as <Term k="json">JSON</Term>, or else as a form, and hands its `answers` to [`cic_rev_survey_save`](#fn-cic_rev_survey_save). An error goes straight back: 400 with the fields to fix, or 409 when this side has answered already.
+- **For both**, it answers with `ok` and what [`cic_rev_survey_view`](#fn-cic_rev_survey_view) gives. [`cic_rev_private`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_private), in `rest.php`, adds a <Term k="header">header</Term> telling browsers and anything in between not to keep a copy.
+
+The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link can't be reused or forged", changes one character of a signature and checks for 403, checks that a Reviewer's signature doesn't open the student's side, and checks that a second answer gets 409.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_defaults" hash="78066f0042">
+<Summary>The starting questions of the Session Survey, in order, used until staff save a change of their own.</Summary>
+
+**When it runs.** When [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions) finds no saved list, and when [`cic_rev_do_survey`](#fn-cic_rev_do_survey) checks whether staff's list is the starting one again.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of questions. Each question is itself an array of seven parts:
+
+- `id`: the question's name in the code, like `useful`.
+- `who`: who is asked, `student`, `reviewer` or `both`.
+- `type`: the kind of answer. `rating` is 1 to 5, `yesno` is yes or no, `choice` is one of a list, `short` is a line of text, and `long` is a paragraph.
+- `label`: the wording.
+- `options`: the list for a `choice` question, otherwise empty.
+- `required`: whether it must be answered.
+- `builtin`: for a built-in question, what it is for (`attend_student`, `attend_reviewer` or `notes`); empty for the rest.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_defaults">
+  <Step lines="1">The function's name, and `: array`.</Step>
+  <Step lines="2-12">`$q` is a small helper, an anonymous function, that builds one question from its parts. The last two parts may be left out: not required, and not built in. `static` means the helper is never tied to an object; outside a class, as here, it changes nothing.</Step>
+  <Step lines="13-22">The questions. The student is asked whether their Reviewer attended (built in, required), how useful the review was (required), and anything for staff. The Reviewer is asked whether the student attended (built in, required), how prepared the student was (required), notes for the student (built in, the Review Notes), and anything for staff.</Step>
+</Walkthrough>
+
+**If you changed this.** Sites that never saved their own questions would ask the new ones from the next survey on. Sites that saved a list keep theirs. Answers already given keep the wording they were given under. `dev/checks.php` checks there are seven, with the built-in ones in their places, so it needs updating with any change.
+
+**Related.** Called by [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions) and [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_questions" hash="813889e267">
+<Summary>The questions in use now: the list staff saved, or the starting ones. The two attendance questions always come back required.</Summary>
+
+**When it runs.** Whenever the plugin needs the questions: the editor screen, [`cic_rev_do_survey`](#fn-cic_rev_do_survey), [`cic_rev_builtin_id`](#fn-cic_rev_builtin_id) and [`cic_rev_survey_for`](#fn-cic_rev_survey_for).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the list of questions.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_questions">
+  <Step lines="1-3">It reads the <Term k="option">option</Term> `cic_rev_survey`. A non-empty list is used, renumbered from 0 by `array_values`. Anything else means the starting questions.</Step>
+  <Step lines="4-8">Each question built in as `attend_student` or `attend_reviewer` is made required, whatever was saved: the No-show counts need an answer every time.</Step>
+  <Step lines="9-10">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every survey sent from then on would ask the new list, and the survey page and the save would check answers against it. Dropping the attendance rule would let people skip the question, and the No-show counts would miss those reviews.
+
+**Related.** Uses [`cic_rev_survey_defaults`](#fn-cic_rev_survey_defaults). Called by [`cic_rev_do_survey`](#fn-cic_rev_do_survey), [`cic_rev_builtin_id`](#fn-cic_rev_builtin_id), [`cic_rev_survey_for`](#fn-cic_rev_survey_for) and [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_clean" hash="72471b06bb">
+<Summary>Checks and cleans a list of questions staff sent from the editor. It keeps the built-in questions safe, gives new questions their own IDs, and lists anything staff must fix.</Summary>
+
+**When it runs.** When staff save Settings › Session Survey, through [`cic_rev_do_survey`](#fn-cic_rev_do_survey).
+
+**What goes in / what comes out.** Two lists of questions: `$new`, what staff sent, and `$old`, the list in use now, which says which questions are built in. It hands back two things in one array: the cleaned list, and a list of error messages. A list with errors shouldn't be saved, but it comes back anyway, so staff keep their edits on screen.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_clean">
+  <Step lines="1-8">It files the old questions by ID in `$olds`, each with its place in the list (`pos`). `$clean` will hold the result, and `$seen` the IDs already used.</Step>
+  <Step lines="9-12">A <Term k="loop">loop</Term> over what staff sent. Anything that isn't a question is skipped.</Step>
+  <Step lines="13-18">`sanitize_key` keeps only lowercase letters, digits, `_` and `-` in the ID. `$was` is the old question when this ID was a built-in one. A built-in question keeps its old `type`, whatever was sent, so its answers stay the kind the plugin expects. A question of an unknown type is dropped.</Step>
+  <Step lines="19-29">A built-in question sent twice is kept once, and keeps who it asks. Any other question asks whom staff chose, or `both`. A question with no ID (a new one) or with an ID already used gets a fresh ID: `q` and six random hex digits, like `q3fa21c`. The `while` loop tries again until the ID is free and isn't a built-in question's.</Step>
+  <Step lines="30-32">The ID is marked as used. The wording is cleaned of tags and extra spaces, and cut to 255 characters.</Step>
+  <Step lines="33-43">A `choice` question's options can arrive as a list or as text with one option on each line (`preg_split( '/\R/', … )` splits at line breaks). Each is cleaned, empty ones are dropped, and each is cut to 100 characters.</Step>
+  <Step lines="44-50">The errors. A question with no wording gets "Every question needs wording." A `choice` question needs 2 to 10 options. `$shown` names the question in the message, in curly quotes.</Step>
+  <Step lines="51-60">The cleaned question joins the list. An attendance question is always required.</Step>
+  <Step lines="61-68">A built-in question that staff deleted comes back. `array_splice` puts the old question back at its old place (or at the end if the list is now shorter), and the error says it can't be deleted.</Step>
+  <Step lines="69-73">More than 40 questions is an error too. Each message is listed once (`array_unique`).</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see what the editor accepts change: new errors, or edits that used to be refused now saved. Loosening the built-in rules would let staff delete the Review Notes or change attendance into a rating, and the No-show counts and the notes for students would quietly stop working. `dev/checks.php` tests this function with deleted, reworded, reordered and duplicated questions, a choice with one option, empty wording, and attendance made optional.
+
+**Related.** Called by [`cic_rev_do_survey`](#fn-cic_rev_do_survey), with what [`cic_rev_survey_from_post`](#fn-cic_rev_survey_from_post) made from the form.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_from_post" hash="24a44d0c57">
+<Summary>Turns the editor's sent rows into the list of questions [`cic_rev_survey_clean`](#fn-cic_rev_survey_clean) takes, in the order they were sent.</Summary>
+
+**When it runs.** In [`cic_rev_do_survey`](#fn-cic_rev_do_survey), each time staff save the survey.
+
+**What goes in / what comes out.** The rows as the form sent them: one per question, each with `id`, `who`, `type`, `label`, `options` and `required`. It hands back a list of questions, each part made text (or true and false for `required`).
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_from_post">
+  <Step lines="1-3">The rows, or an empty list when they aren't a list at all.</Step>
+  <Step lines="4-13">Each row that is a list becomes a question. `(string)` makes each part text, and `?? ''` gives a missing part an empty one. A ticked Required box arrives as a value, and `! empty( … )` turns that into true.</Step>
+  <Step lines="14-16">It hands back the list. The order is the form's, which is how dragging a question to a new place reorders the survey.</Step>
+</Walkthrough>
+
+**If you changed this.** A part left out here would never reach the cleaning step, so staff's edits to it would be lost on every save. There is no `builtin` part: whether a question is built in comes from the saved list, never from the form, so staff can't make a question built in.
+
+**Related.** Called by [`cic_rev_do_survey`](#fn-cic_rev_do_survey). Its result goes to [`cic_rev_survey_clean`](#fn-cic_rev_survey_clean).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_do_survey" hash="4fd0d91869">
+<Summary>Saves staff's edits to the Session Survey, or keeps them for the screen and says what to fix.</Summary>
+
+**When it runs.** When staff press Save survey on Settings › Session Survey. [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) in `admin.php` checks the form's <Term k="nonce">nonce</Term> and calls it.
+
+**What goes in / what comes out.** The form's rows. It hands back two things: whether it saved (true or false), and the message staff see, like `Saved. 7 questions.`
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_do_survey">
+  <Step lines="1-3">It reads the questions in use, turns the rows into questions with [`cic_rev_survey_from_post`](#fn-cic_rev_survey_from_post), and cleans them with [`cic_rev_survey_clean`](#fn-cic_rev_survey_clean). `[ $clean, $err ] =` puts the two answers in two <Term k="variable">variables</Term>.</Step>
+  <Step lines="4-7">With errors, nothing is saved. The cleaned list is kept for 10 minutes as a <Term k="transient">transient</Term> named after the staff member's account, so the editor can show it again, and the message starts `Not saved.`</Step>
+  <Step lines="8-12">If the list is exactly the starting one, the saved option is deleted, so the site follows the starting questions again. Otherwise the list is saved in the option `cic_rev_survey`. `false` means WordPress needn't load it on every page.</Step>
+  <Step lines="13-14">It reports the save and the number of questions.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change when they save. Every survey sent afterward asks the saved questions. The end-to-end test `22-portfolio-reviews`, "an answer keeps its wording", rewords a question here and checks that answers already given keep the old wording on the staff screen.
+
+**Related.** Uses [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions), [`cic_rev_survey_from_post`](#fn-cic_rev_survey_from_post), [`cic_rev_survey_clean`](#fn-cic_rev_survey_clean) and [`cic_rev_survey_defaults`](#fn-cic_rev_survey_defaults). Called by [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions). [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page) reads the transient it leaves.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_builtin_id" hash="5f5aa4fb23">
+<Summary>Finds the ID of a built-in question, which is the name its answers are saved under.</Summary>
+
+**When it runs.** Wherever the plugin looks up the answers to a built-in question. [`cic_rev_notes_for`](#fn-cic_rev_notes_for) and `cic_rev_survey_rows` in `admin.php` use it to find the Review Notes (to show them to the student, and to leave them out for staff), [`cic_rev_noshows`](#fn-cic_rev_noshows) to find the attendance answers, and `careers-industry-core/inc/privacy.php` to find Review Notes for a person's data.
+
+**What goes in / what comes out.** What the question is for: `attend_student`, `attend_reviewer` or `notes`. It hands back that question's ID as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_builtin_id">
+  <Step lines="1-6">It looks through the questions in use for the one built in for that purpose, and hands back its ID.</Step>
+  <Step lines="7-8">If none is found, it hands back the purpose itself, which is also the ID the starting question has.</Step>
+</Walkthrough>
+
+**If you changed this.** The answers table keeps each answer under its question's ID, not its purpose. So if this pointed at the wrong question, students would see someone else's answer as their notes, staff might see notes, and the No-show counts would count the wrong answers.
+
+**Related.** Uses [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions). Called by [`cic_rev_notes_for`](#fn-cic_rev_notes_for), [`cic_rev_noshows`](#fn-cic_rev_noshows), [`cic_rev_survey_rows`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_survey_rows) and the data export in `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_link" hash="85997eb819">
+<Summary>Makes one person's survey link: the Review Event's page, with the session, the side and a signature added, like `…?survey=12&w=student&t=…`.</Summary>
+
+**When it runs.** When [`cic_rev_survey_mail`](#fn-cic_rev_survey_mail) fills the survey email and its reminder. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, also makes one to open a survey in a test.
+
+**What goes in / what comes out.** The Review Session's ID and the side, `student` or `reviewer`. It hands back the link.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_link">
+  <Step lines="1-4">The address starts as the Review Event's page, from [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url) in `events.php`. If the session or its Review Event is gone, it is the Portfolio reviews page, `/events/portfolio-reviews/`.</Step>
+  <Step lines="5-13">WordPress's `add_query_arg` adds three parts to the end. `survey` is the session's ID, and `w` is the side. `t` is a signature from `cic_sign` in `helpers.php`: a long code made from the text `rev-survey|12|student` and a secret only the site knows. Change any of the three parts and the signature no longer matches.</Step>
+</Walkthrough>
+
+**If you changed this.** Links already sent would keep working only if the signed text stays the same: `rev-survey|`, the session, `|` and the side. Changing it would break every survey link in people's inboxes, because [`cic_rev_survey_ok`](#fn-cic_rev_survey_ok) checks the same text.
+
+**Related.** Uses [`cic_rev_session`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session) in `sessions.php`, [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) and [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url) in `events.php`, and `cic_sign` in `helpers.php`. Called by [`cic_rev_survey_mail`](#fn-cic_rev_survey_mail). Checked by [`cic_rev_survey_ok`](#fn-cic_rev_survey_ok).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_done" hash="7178115c80">
+<Summary>Says whether one side of a Review Session has already sent its answers.</Summary>
+
+**When it runs.** Before a reminder in [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick), so only whoever hasn't answered is reminded. In [`cic_rev_survey_view`](#fn-cic_rev_survey_view), so the page says thank you instead of asking again. And in [`cic_rev_survey_save`](#fn-cic_rev_survey_save), to refuse a second set of answers.
+
+**What goes in / what comes out.** The Review Session's ID and the side. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_done">
+  <Step lines="1-3">The two <Term k="argument">arguments</Term>, WordPress's <Term k="database">database</Term> connection, and the answers table's name.</Step>
+  <Step lines="4-6">A <Term k="query">query</Term> for one answer row from this session and this side. Any row at all means they answered. `(bool)` turns the row's ID, or nothing, into true or false.</Step>
+</Walkthrough>
+
+**If you changed this.** People could answer twice, or be reminded after answering. Any row at all counts, and every save writes at least one, because each side always has a required attendance question.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick), [`cic_rev_survey_view`](#fn-cic_rev_survey_view) and [`cic_rev_survey_save`](#fn-cic_rev_survey_save).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_mail" hash="22c15508b2">
+<Summary>Puts the survey email, or its reminder, to one side of a Review Session in the email waiting list.</Summary>
+
+**When it runs.** From [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick): twice for each new survey, once for each side, and once for each side that needs a reminder.
+
+**What goes in / what comes out.** A context from [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), the side, and the email's ID (`rev_survey` or `rev_survey_reminder`). It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_mail">
+  <Step lines="1-3">The session's ID, and the address: the student's account address, or the Reviewer's working one.</Step>
+  <Step lines="4-5">Whether to hide the student, which applies only to a Reviewer who may not see students yet ([`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students)). `$other` is the name of the other person: the Reviewer's name for a student, and the student's name, or `a student`, for a Reviewer.</Step>
+  <Step lines="6-8">No real address, no email.</Step>
+  <Step lines="9-21">It queues the email with the person's first name, the time, the other person, the Review Event's title, their own link from [`cic_rev_survey_link`](#fn-cic_rev_survey_link), and the `{hidden}` paragraph from [`cic_rev_hidden_block`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hidden_block) for a hidden Reviewer (an empty block for everyone else).</Step>
+</Walkthrough>
+
+**If you changed this.** The survey emails would follow. Naming the student to every Reviewer would break the promise to students about Reviewers who haven't agreed to the terms. `dev/checks.php` reads this function's code and checks that it doesn't.
+
+**Related.** Uses [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students), [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first), [`cic_rev_survey_link`](#fn-cic_rev_survey_link), [`cic_rev_hidden_block`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hidden_block), and `cic_email_queue` and `cic_email_block` in `emails.php`. Called by [`cic_rev_survey_tick`](#fn-cic_rev_survey_tick).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_tick" hash="847ab27ca1">
+<Summary>Sends what is due each hour: the survey to both people an hour after a booked review ends, and a day later one reminder to whoever hasn't answered. Each goes out once.</Summary>
+
+**When it runs.** Every hour, at the plugin's action `cic_rev_hourly`, from the anonymous function at that hook (see What runs when the file loads).
+
+**What goes in / what comes out.** The time now, as a <Term k="timestamp">timestamp</Term>. The hourly hook passes `time()`. It hands back nothing. Each Review Session's `survey` column goes from 0 (not sent) to 1 (sent) to 2 (reminder sent).
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_tick">
+  <Step lines="1-7">It stops if the emails part of the plugin isn't loaded. `$t` is the sessions table, and `$utc` is now written as a date and time, the way the table's `updated` column keeps them.</Step>
+  <Step lines="8-10">A first, rough query: booked sessions not yet surveyed whose start was at least 65 minutes ago (300 seconds, the shortest possible Slot, plus an hour). Anything newer can't be ready. It takes at most 500, lowest ID first, which is the order they were booked.</Step>
+  <Step lines="11-16">For each, the exact test. It reads the session and its Review Event, and skips it if the Review Event is gone or cancelled ([`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled)), or if its end ([`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end), one Slot after the start) was less than an hour ago. Skipped sessions are tried again next hour.</Step>
+  <Step lines="17-21">The claim: an `UPDATE` sets `survey` to 1 and `updated` to now, only where `survey` is still 0 and the session is still booked. If the database didn't change exactly one row, another run got there first, and this one moves on.</Step>
+  <Step lines="22-27">It gathers the session's facts with [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx) and sends the survey to the student and to the Reviewer with [`cic_rev_survey_mail`](#fn-cic_rev_survey_mail). Staff never need to check anyone in for the survey to go.</Step>
+  <Step lines="28-30">The reminders. `$before` is this time yesterday. A second query finds booked sessions surveyed once (`survey = 1`) whose `updated` is a day old or more.</Step>
+  <Step lines="31-35">Each is claimed the same way, from 1 to 2.</Step>
+  <Step lines="36-46">For each side that hasn't answered ([`cic_rev_survey_done`](#fn-cic_rev_survey_done)), it queues `rev_survey_reminder`. A session already at 2 is never picked again, so nobody gets a second reminder.</Step>
+</Walkthrough>
+
+**If you changed this.** People would get the survey sooner or later after their review. The `survey` column is saved in the database, so sessions already sent aren't sent again. The reminder waits on `updated`, which also changes when anything else writes to the session, so it can come later than a day. The end-to-end test `22-portfolio-reviews`, "one reminder, the next day", ages a session by a day, runs cron twice, and checks that only the side that hadn't answered gets one reminder, and that no third email ever comes.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled), [`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end), [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_survey_mail`](#fn-cic_rev_survey_mail) and [`cic_rev_survey_done`](#fn-cic_rev_survey_done). Run at `cic_rev_hourly`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_str" hash="2f654f61bd">
+<Summary>Reads a value from a <Term k="request">request</Term> as text. A list, sent where text was expected, counts as nothing.</Summary>
+
+**When it runs.** When the survey address reads `w` and `t` from the link. The Expo's survey and opt-out addresses, in `careers-industry-core/inc/expo/rest.php`, use it the same way.
+
+**What goes in / what comes out.** Any value. It hands back a string: the value as text, or empty.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_str">
+  <Step lines="1-3">`is_scalar` is true for a single value: text, a number, true or false. Those become text. Anything else, like a list sent as `?t[]=x`, becomes an empty string, so the code after it never has to deal with a list.</Step>
+</Walkthrough>
+
+**If you changed this.** Letting a list through would hand an array to [`cic_rev_survey_ok`](#fn-cic_rev_survey_ok), which accepts only text. <Term k="php">PHP</Term> would stop with an error, and the person would get a server error instead of a clean 403.
+
+**Related.** Used by the survey address in this file and by `careers-industry-core/inc/expo/rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_ok" hash="5fba2cd8d8">
+<Summary>Says whether a survey link is genuine: a booked Review Session, a real side, and the right signature for them.</Summary>
+
+**When it runs.** As the permission check of the survey address, before every GET and POST.
+
+**What goes in / what comes out.** The session's ID, the side, and the signature from the link. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_ok">
+  <Step lines="1-2">The side must be `student` or `reviewer`. Only then is the session read.</Step>
+  <Step lines="3-4">True only if the session exists, is still booked, and `cic_verify` in `helpers.php` finds the signature matches `rev-survey|`, the session and the side.</Step>
+</Walkthrough>
+
+**If you changed this.** Anyone who guessed a session number could read someone's questions and answer in their name. The check also makes a link die once its session is cancelled. The end-to-end test `22-portfolio-reviews` checks that a changed signature and the wrong side both get 403.
+
+**Related.** Uses [`cic_rev_session`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session) in `sessions.php` and `cic_verify` in `helpers.php`. Checks what [`cic_rev_survey_link`](#fn-cic_rev_survey_link) signs.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_for" hash="efdc3d4b4c">
+<Summary>Picks the questions one side is asked, with `{other}` in their wording replaced by the other person's name.</Summary>
+
+**When it runs.** In [`cic_rev_survey_view`](#fn-cic_rev_survey_view), to show the questions, and in [`cic_rev_survey_save`](#fn-cic_rev_survey_save), to check the answers against the same questions.
+
+**What goes in / what comes out.** The side, and the other person's name. It hands back a list of questions.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_for">
+  <Step lines="1-2">The two arguments, and an empty list.</Step>
+  <Step lines="3-8">Each question for `both`, or for this side, goes in the list, with `{other}` in its wording replaced by the name. The starting questions don't use `{other}`, but staff may write it, like "Did `{other}` attend?".</Step>
+  <Step lines="9-10">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The page and the save both use it, so they stay in step. Changing what `{other}` becomes would change the wording people see, and the wording saved with their answers.
+
+**Related.** Uses [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions). Called by [`cic_rev_survey_view`](#fn-cic_rev_survey_view) and [`cic_rev_survey_save`](#fn-cic_rev_survey_save).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value" hash="be0a095ca9">
+<Summary>Cleans one answer to one question. It hands back the answer, or nothing when it is blank or not an answer that kind of question allows.</Summary>
+
+**When it runs.** For each question in [`cic_rev_survey_save`](#fn-cic_rev_survey_save). The Expo's survey, in `careers-industry-core/inc/expo/survey.php`, uses it for its own answers and ratings.
+
+**What goes in / what comes out.** The question (it reads its `type` and `options`) and the answer as it arrived. It hands back the clean answer as text, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value">
+  <Step lines="1-5">A list is never an answer. Anything else becomes text with spaces trimmed off.</Step>
+  <Step lines="6-12">`switch` picks a rule by the question's type. A rating must be one digit from 1 to 5 (the <Term k="regular-expression">regular expression</Term> `/^[1-5]$/`). Yes or no must be `yes` or `no`. A choice must be exactly one of the question's options.</Step>
+  <Step lines="13-15">A short answer is cleaned of tags and line breaks by `sanitize_text_field` and cut with `substr` to 300 bytes. Most letters are one byte, but letters like `é` take two or more, so a long answer full of them can be cut partway through one.</Step>
+  <Step lines="16-20">Anything else, a long answer, keeps its line breaks (`sanitize_textarea_field`) and is cut to 3,000 characters with `mb_substr`, which counts letters rather than bytes.</Step>
+</Walkthrough>
+
+**If you changed this.** Answers saved from then on would follow the new rules, in both the Portfolio reviews and the Expo surveys. Answers already saved stay as they were.
+
+**Related.** Called by [`cic_rev_survey_save`](#fn-cic_rev_survey_save) and by `careers-industry-core/inc/expo/survey.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_other" hash="5d838ed841">
+<Summary>The name the questions use for the other person: the Reviewer's name for a student, and the student's name for a Reviewer, or `a student` for one who may not see it yet.</Summary>
+
+**When it runs.** In [`cic_rev_survey_view`](#fn-cic_rev_survey_view) and [`cic_rev_survey_save`](#fn-cic_rev_survey_save).
+
+**What goes in / what comes out.** A context from [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx) and the side. It hands back a name.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_other">
+  <Step lines="1-4">A student is asked about the Reviewer by name.</Step>
+  <Step lines="5-6">A Reviewer is asked about the student by name, unless [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students) says to hide it, as in the email.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey page would name people differently. `dev/checks.php` checks three cases: a hidden Reviewer is asked about `a student`, a Reviewer who agreed or has an account sees the student's name, and a student sees the Reviewer's.
+
+**Related.** Uses [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students). Called by [`cic_rev_survey_view`](#fn-cic_rev_survey_view) and [`cic_rev_survey_save`](#fn-cic_rev_survey_save).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_view" hash="3f8423f229">
+<Summary>Gathers what the survey page shows: who is asking about whom, the Review Event and time, and the questions, or none once this side has answered.</Summary>
+
+**When it runs.** In the survey address's answer, after every GET and after a POST that saved.
+
+**What goes in / what comes out.** The session's ID and the side. It hands back an array: `done`, `who`, `other`, `event` (the title), `when`, and `questions`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_view">
+  <Step lines="1-4">It gathers the session's facts, the other person's name (empty if the facts can't be gathered), and whether this side has answered.</Step>
+  <Step lines="5-16">The array. Once answered, `questions` is empty and the page says thank you. Otherwise each question is cut down to five parts with `array_intersect_key`: its ID, type, wording, options and whether it is required. Who it is for and whether it is built in stay on the server.</Step>
+</Walkthrough>
+
+**If you changed this.** The survey page in `review-event.js` reads these exact parts, so renaming one would break the page. Anything added here reaches whoever holds the link, so add only what that person may see.
+
+**Related.** Uses [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_survey_other`](#fn-cic_rev_survey_other), [`cic_rev_survey_done`](#fn-cic_rev_survey_done) and [`cic_rev_survey_for`](#fn-cic_rev_survey_for). Called by the survey address.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save" hash="1e5626e8c7">
+<Summary>Saves one side's answers: one row per question answered, with the question's wording and kind as they are now. Review Notes send the student an email.</Summary>
+
+**When it runs.** When someone sends their answers: a POST to the survey address, after the permission check.
+
+**What goes in / what comes out.** The session's ID, the side, and the answers, filed by question ID. It hands back true, or a `WP_Error`, WordPress's way of saying what went wrong:
+
+- 403, "This link doesn't work.", when the session's facts can't be gathered.
+- 409, "Please try again.", when another save for the same side holds the <Term k="lock">lock</Term>.
+- 409, "You've already sent your answers. Thank you.", when this side has answered.
+- 400, "Please answer the questions marked required.", with each missing question's ID and "Please answer this one.".
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save">
+  <Step lines="1-6">It gathers the session's facts. Without them, the link doesn't work.</Step>
+  <Step lines="7-9">It takes a lock named after the session and side, waiting up to 5 seconds. Two answers sent at the same moment, from a double click say, can't both pass the next check.</Step>
+  <Step lines="10-13">`try` starts the work the lock guards. If this side already has answers, it refuses.</Step>
+  <Step lines="14-26">For each question this side is asked, [`cic_rev_survey_value`](#fn-cic_rev_survey_value) cleans the answer. A blank one is left out, but a required question left blank gets a message in `$fields`. The rest are kept as pairs of question and answer.</Step>
+  <Step lines="27-29">If any required question is missing, `cic_bad` in `accounts/rest.php` makes the 400 error, and nothing is saved.</Step>
+  <Step lines="30-45">Each answer becomes a row in the answers table: the session, the side, the question's ID (cut to 24 characters, the column's size), its wording and kind as they are now, the answer, and the time in UTC. Keeping the wording with the answer means later edits to a question don't change what an old answer was an answer to.</Step>
+  <Step lines="46-49">If the answer is the Reviewer's reply to the built-in notes question, it is the Review Notes.</Step>
+  <Step lines="50-62">With Review Notes, and a real address for the student, it queues `rev_notes_ready`: the student's first name, the Reviewer, the title, and a link to the Portfolio reviews tab of their account (`cic_account_url()` and `#reviews`). Then it hands back true.</Step>
+  <Step lines="63-66">`finally` lets the lock go, whatever happened.</Step>
+</Walkthrough>
+
+**If you changed this.** People would see different refusals, or their answers would be saved differently. Answers already saved keep their rows. Dropping the lock could save a double click twice and double the No-show counts. The end-to-end test `22-portfolio-reviews` checks that a second answer gets 409, that staff never see Review Notes, and that an answer keeps its wording.
+
+**Related.** Uses [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_rev_survey_done`](#fn-cic_rev_survey_done), [`cic_rev_survey_other`](#fn-cic_rev_survey_other), [`cic_rev_survey_for`](#fn-cic_rev_survey_for), [`cic_rev_survey_value`](#fn-cic_rev_survey_value), `cic_bad`, [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first) and `cic_email_queue`. Called by the survey address.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_notes_for" hash="13855b5151">
+<Summary>Finds the Review Notes Reviewers wrote for a list of Review Sessions, for the student's own account. Staff never see them.</Summary>
+
+**When it runs.** When [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions) in `sessions.php` lists a student's own Review Sessions for their account and the Review Event's page. It skips this when an Administrator is acting as the student, so even they don't see the notes.
+
+**What goes in / what comes out.** A list of session IDs. It hands back the notes filed by session ID. A session with no notes isn't in it.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_notes_for">
+  <Step lines="1-6">Each ID is made a whole number, and zeros are dropped (`array_filter`). An empty list needs no query.</Step>
+  <Step lines="7-9">The answers table's name, and the IDs joined with commas, like `12,13,20`, for the query. They are safe to put in the <Term k="sql">SQL</Term> as they are, because they are whole numbers.</Step>
+  <Step lines="10-15">A query for every answer the Reviewer gave to the notes question ([`cic_rev_builtin_id`](#fn-cic_rev_builtin_id)) in those sessions, oldest first. Each is filed under its session.</Step>
+</Walkthrough>
+
+**If you changed this.** Students would see their notes differently on their account. The end-to-end test `22-portfolio-reviews` checks that an Administrator acting as the student doesn't see them, and that the staff screen and the CSV never show them.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_rev_builtin_id`](#fn-cic_rev_builtin_id). Called by [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions) in `sessions.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_noshows" hash="9279b669e2">
+<Summary>Counts No-shows from the attendance answers: one student No-show each time a Reviewer says the student didn't come, and one Reviewer No-show each time a student says the Reviewer didn't. It counts for one Review Event or for one person.</Summary>
+
+**When it runs.** On a Review Event's screen in the dashboard, [`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey) counts for that Review Event. On a person's account screen, `careers-industry-core/inc/accounts/admin.php` counts for them, by account and address, and shows "Portfolio review No-shows" when either count isn't 0.
+
+**What goes in / what comes out.** A filter: `[ 'event_id' => … ]`, or `[ 'user_id' => … ]` and `[ 'email' => … ]` for a person. It hands back two numbers, `student` and `reviewer`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_noshows">
+  <Step lines="1-11">The table names, both counts at 0, and what each count reads. A student No-show comes from the Reviewer's answer to `attend_reviewer`. A Reviewer No-show comes from the student's answer to `attend_student`. [`cic_rev_builtin_id`](#fn-cic_rev_builtin_id) gives each question's ID.</Step>
+  <Step lines="12-17">The person's account and address. With only an address, it looks for an account with that address.</Step>
+  <Step lines="18-23">For each count, the start of the query's conditions: the side that answered, and the question. With a Review Event, the condition is that event.</Step>
+  <Step lines="24-29">For a person's student No-shows, the condition is their account. Only someone with an account can be a student, so with none the count stays 0.</Step>
+  <Step lines="30-37">For a person's Reviewer No-shows, the condition comes from [`cic_rev_person_where`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_person_where): sign-ups by their account or by their address, since a Reviewer may have signed up without an account. With neither, the count stays 0.</Step>
+  <Step lines="38-40">The query counts the answers that are `no`, joining each answer to its session and the session to its Reviewer. `$wpdb->prepare` fills in the values safely.</Step>
+  <Step lines="41-43">It hands back both counts.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different counts on the Review Event's screen and on people's accounts. The counts aren't saved anywhere, so a change shows at once, for every past Review Event too.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_rev_builtin_id`](#fn-cic_rev_builtin_id) and [`cic_rev_person_where`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_person_where). Called by [`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey) and the account screen in `accounts/admin.php`.
+</Function>

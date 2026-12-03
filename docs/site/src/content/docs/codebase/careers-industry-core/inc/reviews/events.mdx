@@ -1,0 +1,344 @@
+---
+title: events.php
+description: Review Events themselves. Their IDs and addresses, their settings, reading one from the database, the Expo's Review Event page under Portfolio Reviews, and the details the Reviews page and an Event's page show.
+source: careers-industry-core/inc/reviews/events.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Review Event](/domain-words/#review-event) is one row in the <Term k="plugin">plugin</Term>'s own Review Events <Term k="table">table</Term>. This <Term k="file">file</Term> is about that row: how its ID and its address are made, what its settings are when staff haven't changed them, and how the rest of the code reads it.
+
+There are two kinds of Review Event. A Portfolio Reviews [Event](/domain-words/#event) with booking on has one, made by [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), and its page is the Event's own page. The [Expo](/domain-words/#expo) can have one too, made by `inc/expo/review.php`, and its page lives under the Portfolio Reviews page, at an address like `/events/portfolio-reviews/portfolio-night-2027-02-09/`. Most of the code at the top level of this file makes that second kind of page work. The end of the file hands the <Term k="theme">theme</Term> the details it shows on the Reviews page and on a Review Event's page.
+
+## Where it fits
+
+- Almost every other file in the `careers-industry-core/inc/reviews/` <Term k="folder">folder</Term> reads a Review Event with [`cic_rev_event`](#fn-cic_rev_event) and builds links with [`cic_rev_url`](#fn-cic_rev_url).
+- It reads the table's name from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) in `schema.php`, and asks [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id) and [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) in `booking.php` whether a row is an Event's and whether its Event is open to the public.
+- The theme's `careers-industry/inc/setup.php` calls [`cic_rev_for_site`](#fn-cic_rev_for_site) and [`cic_rev_front`](#fn-cic_rev_front) to put the Reviews page's dates and one Review Event's details on the page.
+- The Expo's code (`inc/expo/review.php`) and the end-to-end <Term k="test">test</Term> helpers make new rows with [`cic_rev_id`](#fn-cic_rev_id) and [`cic_rev_slug`](#fn-cic_rev_slug).
+
+The [reviews folder overview](/codebase/careers-industry-core/inc/reviews/) shows how all the files call each other.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="post">posts</Term> and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Read [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) first: it shows the columns of a Review Event's row (`id`, `uid`, `slug`, `title`, `start_ts`, `status`, `settings` and the rest) that every function here reads.
+
+Two words come up often. A row's `uid` says where it came from: `event-12` for the Review Event of the Event with ID 12, or `expo-3` for the Expo with ID 3. Its `slug` is the last part of its address.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if <Term k="wordpress">WordPress</Term> didn't load it), the file asks WordPress to run some small <Term k="anonymous-function">anonymous functions</Term> at its hooks. They sit between the named functions, in this order:
+
+- **At the <Term k="action">action</Term> `init`**, which runs early in every <Term k="request">request</Term>, it makes sure the <Term k="cron">cron</Term> hook `cic_rev_hourly` is scheduled to run every hour, starting five minutes from now if it isn't. `notify.php` sends the day-before reminders on it and `survey.php` sends the [Session Surveys](/domain-words/#session-survey).
+- **At the <Term k="filter">filter</Term> `query_vars`**, it adds `ci_rev` to the <Term k="query-variable">query variables</Term> WordPress reads from an address.
+- **At `init` again, later (priority 20; at one hook, lower numbers run first, and 10 is the usual)**, it adds a <Term k="rewrite-rule">rewrite rule</Term> when the Portfolio Reviews page is published, that is, live on the site ([`cic_rev_page`](#fn-cic_rev_page)). The rule says that `/events/portfolio-reviews/<address>/` means "the Portfolio Reviews page, with `ci_rev` set to `<address>`". The address may hold only lowercase letters, digits and hyphens. WordPress keeps its rules saved, and saving them again is slow, so the file keeps the page's ID and path in the <Term k="option">option</Term> `cic_rev_rewrite` and saves the rules again (`flush_rewrite_rules`) only when those change.
+- **At the filter `request`**, a real page that lives under the Portfolio Reviews page (an FAQ page, say) wins over the rule: if a published page has that path, WordPress is told to show it instead.
+- **At the action `template_redirect`, first (priority 1)**, an address with `ci_rev` that [`cic_rev_requested`](#fn-cic_rev_requested) doesn't accept becomes a "not found" page, the 404 <Term k="status-code">status code</Term>, and is never kept by a <Term k="cache">cache</Term> (`cic_no_store` in `inc/helpers.php`).
+- **At `template_redirect`, also priority 1**, a page opened from a personal link is never kept by a cache either. A personal link is a Session Survey link (it has `survey` in it) or a [Reviewer](/domain-words/#reviewer)'s own link (it has both `r` and `t`). This applies on the Expo's Review Event page and on any Event's page.
+- **At `template_redirect`, priority 2**, on a Review Event's page under Portfolio Reviews, whatever the Portfolio Reviews page holds is swapped, for this request only, for one <Term k="block">block</Term>: the section `reviews.event`. So the page shows the Review Event alone, whether the page was built from the theme's sections or from blocks.
+- **At the filter `redirect_canonical`**, WordPress is told not to send a Review Event's address back to the Portfolio Reviews page's own address, which it would otherwise do.
+- **At the filter `document_title_parts`**, the title in the <Term k="browser">browser</Term>'s tab becomes the Review Event's title.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_id" hash="330db0c1b1">
+<Summary>Makes the ID of a new Review Event that isn't an Event's, from where it came from and the day it starts on.</Summary>
+
+**When it runs.** When the Expo's Review Event is made, in `inc/expo/review.php`. [`cic_rev_next_id`](#fn-cic_rev_next_id) asks it for the Expo's new ID after a move. The end-to-end test helper in `tests/e2e/mu-plugins/ci-e2e.php` makes test rows with it. An Event's Review Event never uses it: its ID is the Event's key, made by [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key).
+
+**What goes in / what comes out.** The row's `uid` (like `expo-3`), its start as a <Term k="timestamp">timestamp</Term>, and the <Term k="time-zone">time zone</Term> to read the date in. It hands back a <Term k="string">string</Term> of 32 letters and digits.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_id">
+  <Step lines="1">The function's name and the three things it is given.</Step>
+  <Step lines="2">Read it from the inside out. `trim` cuts spaces off the ends of the uid and `strtolower` makes it lowercase. Then come a `|` and the start's date, like `2027-02-09`, from WordPress's `wp_date`. `md5` turns the whole line into a <Term k="hash">hash</Term>: 32 letters and digits that are always the same for the same text.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Review Events made after the change would get IDs in the new form. Old rows keep their IDs, so the next time the Expo's Review Event moved to another day, [`cic_rev_next_id`](#fn-cic_rev_next_id) would hand back an ID made the new way. The <Term k="rest-api">REST API</Term> addresses in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) accept as a Review Event's ID only 32 characters, each a digit or a letter from `a` to `f`, so a different shape would stop booking. `dev/checks.php` checks that `A@x` and ` a@X ` on the same day, at different times, get the same ID, and the next day a different one.
+
+**Related.** Called by [`cic_rev_next_id`](#fn-cic_rev_next_id) and `cic_expo_review_create` in `inc/expo/review.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_next_id" hash="5f23faad65">
+<Summary>Says what a Review Event's ID will be once it starts at a new time: an Event's keeps its own for life, the Expo's takes its new day's.</Summary>
+
+**When it runs.** Whenever a Review Event moves. The [Session Change](/domain-words/#session-change) `event_moved` asks it in `change.php` ([`cic_rev_change_facts`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_facts) and [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan)), and so do [`cic_rev_shift_blocked`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_shift_blocked) in `lifecycle.php` and the staff Shift button in [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), which sends staff on to the Review Event's new ID.
+
+**What goes in / what comes out.** The Review Event's row (an <Term k="array">array</Term>), the new start and the time zone. It hands back the ID as a string.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_next_id">
+  <Step lines="1">It is a <Term k="pure-function">pure function</Term>: the comment above it says so, and it reads nothing but what it is given.</Step>
+  <Step lines="2">If [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id) finds an Event's ID in the `uid`, the row keeps the ID it has. Otherwise [`cic_rev_id`](#fn-cic_rev_id) makes one from the `uid` and the new start.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's Review Event could change its ID when it moved, and everything that points at it by ID (its Reviewers, its [Review Sessions](/domain-words/#review-session), its waitlist, and the links in <Term k="email">emails</Term> already sent) would need to follow. `dev/checks.php` checks that an Event's row keeps its ID a month later, and that the Expo's takes the next day's ID but keeps its own for a move within the day. It also checks that the move code asks this function rather than `cic_rev_id`.
+
+**Related.** Uses [`cic_rev_id`](#fn-cic_rev_id) and [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_is_expo_uid" hash="47094ebad2">
+<Summary>Says whether a Review Event's `uid` is the kind the site makes for the Expo: `expo-` followed by a <Term k="number">number</Term>.</Summary>
+
+**When it runs.** `cic_expo_review_expo_id` in `inc/expo/review.php` asks it before reading the Expo's ID out of a `uid`. The staff screen's alert, [`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert), asks it to choose between "The Expo moved" and "This Review Event moved".
+
+**What goes in / what comes out.** The `uid`. It hands back a <Term k="boolean">boolean</Term>: true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_is_expo_uid">
+  <Step lines="1">A pure function, given one string.</Step>
+  <Step lines="2">The `uid` is trimmed and made lowercase. Then a <Term k="regular-expression">regular expression</Term> checks it: `^` the start, `expo-`, `\d+` one or more digits, `$` the end. `preg_match` hands back 1 when it matches, and the function hands back whether that happened.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo's code would stop finding its Review Event, or would think another row was its own. `dev/checks.php` checks that `expo-3` and ` EXPO-12 ` match, and `k-expo-3`, `expo-night@x` and `event-3` don't.
+
+**Related.** Called by `cic_expo_review_expo_id` in `inc/expo/review.php` and [`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_slug" hash="5fd3c8b873">
+<Summary>Makes the address of a Review Event's page under Portfolio Reviews: its title, then its date, then `-2`, `-3` and so on when that address is taken.</Summary>
+
+**When it runs.** When the Expo's Review Event is made, in `cic_expo_review_create` in `inc/expo/review.php`. Once, when the plugin was updated to this address form, [`cic_events_v3_reslug`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_reslug) in `store.php` asked [`cic_events_v3_slugs`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_slugs), which used it to give each existing Review Event that isn't an Event's an address in this form. The option `cic_events_v` records that this has run, so it doesn't run again. The end-to-end test helper uses it too. A move or a new title doesn't call it, so a Review Event keeps the address it was made with.
+
+**What goes in / what comes out.** The title, the start, the time zone, and `$taken`, the list of addresses other rows already have. It hands back the address as a string, like `portfolio-night-2027-02-09`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_slug">
+  <Step lines="1">The function's name and the four things it is given.</Step>
+  <Step lines="2">WordPress's `sanitize_title` turns the title into lowercase words joined by hyphens. `substr` keeps at most the first 119 characters, so the date always fits after it, and `trim` cuts off any hyphen left at either end.</Step>
+  <Step lines="3">`$base` is the title part with a hyphen, then the date. A title with nothing left gives the date alone.</Step>
+  <Step lines="4-7">It starts with `$base`. Then a <Term k="loop">loop</Term>: while the address is in `$taken`, it tries `$base` with `-2`, then `-3`, and so on.</Step>
+  <Step lines="8-9">It hands back the first address that is free.</Step>
+</Walkthrough>
+
+**If you changed this.** New Review Events would get addresses in the new form. Existing ones keep theirs, because nothing works an address out again after the one-time update in `store.php` has run. Any address the rewrite rule can't read (anything but lowercase letters, digits and hyphens) would lead to a "not found" page. `dev/checks.php` checks `Portfolio Night` on February 9, 2027, which gives `portfolio-night-2027-02-09`, or `portfolio-night-2027-02-09-2` when that is taken, and that a very long title is cut before the date.
+
+**Related.** Called by [`cic_events_v3_slugs`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v3_slugs), `cic_expo_review_create` in `inc/expo/review.php` and the end-to-end test helper. The Event version is [`cic_event_slug`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_settings_defaults" hash="d136d10f85">
+<Summary>The settings a Review Event has until staff change them: 20-minute [Slots](/domain-words/#slot) with no gap, one Review Session per student, booking open 7 days before and closed 24 hours before.</Summary>
+
+**When it runs.** Each time a row is read: [`cic_rev_event`](#fn-cic_rev_event) and [`cic_rev_upcoming_rows`](#fn-cic_rev_upcoming_rows) here, and the staff list [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list). `dev/checks.php` passes it to [`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of seven settings.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_settings_defaults">
+  <Step lines="1-2">The function takes nothing and hands back the array that starts on the next line.</Step>
+  <Step lines="3">`format`, the [Event Format](/domain-words/#event-format). Empty means "work it out from the place" ([`cic_rev_format`](#fn-cic_rev_format)).</Step>
+  <Step lines="4-5">`len`, each Slot's length in minutes, and `gap`, the minutes between Slots.</Step>
+  <Step lines="6">`per_student`, how many Review Sessions one student may book at this Review Event.</Step>
+  <Step lines="7-8">`book_days`, how many days before the start booking opens, and `close_hours`, how many hours before the start it closes.</Step>
+  <Step lines="9">`approve_all`: when true, staff approve every Reviewer themselves, even those whose account would be approved at once.</Step>
+  <Step lines="10-11">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Review Event whose settings form staff have never saved would change at once. The Expo's Review Event starts with no saved settings, and an Event's starts with none unless the Event is a duplicate that carried its original's settings, and any setting not stored on a row comes from here each time the row is read. A new length would change the Slots of such Review Events, even ones already open for booking. Once staff save a Review Event's settings form, every setting is stored on its row, and a new default no longer reaches it.
+
+**Related.** Used by [`cic_rev_event`](#fn-cic_rev_event), [`cic_rev_upcoming_rows`](#fn-cic_rev_upcoming_rows) and [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list). The rules of the staff <Term k="form">form</Term> are in [`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_event" hash="bb32afcfbc">
+<Summary>Reads one Review Event from the <Term k="database">database</Term>, by its ID or its address, with its settings filled in.</Summary>
+
+**When it runs.** All over the reviews code: nearly every function that works on a Review Event starts here. `rest.php` reads the row for a page's details, `sessions.php` before a booking or a waitlist, `reviewers.php` before a sign-up, `change.php` inside a Session Change, `notify.php` and `survey.php` before an email.
+
+**What goes in / what comes out.** An ID or an address. It hands back the row as an array, with `settings` turned from <Term k="json">JSON</Term> text into an array and filled in with the defaults. With no such row it hands back `null`, which means "nothing".
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_event">
+  <Step lines="1-3">`$wpdb` is WordPress's link to the database. `$t` is the Review Events table's name, from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables).</Step>
+  <Step lines="4">A note for the code checker, which warns about reading the database directly: here it is the plugin's own table.</Step>
+  <Step lines="5">An <Term k="sql">SQL</Term> <Term k="query">query</Term>: the first row whose `id` or whose `slug` is the text given. `prepare` puts the text in safely, so nothing typed into an address can change the query.</Step>
+  <Step lines="6-8">No row: hand back `null`.</Step>
+  <Step lines="9">`json_decode` reads the saved settings. `array_merge` lays them over [`cic_rev_settings_defaults`](#fn-cic_rev_settings_defaults), so a setting staff saved wins and every other one has its default.</Step>
+  <Step lines="10-11">It hands back the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Almost every part of Portfolio reviews would see the change. Because it matches the address as well as the ID, an address on a Review Event page and an ID in a REST request both find the row. Nothing stores the result: each call reads the database again.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_rev_settings_defaults`](#fn-cic_rev_settings_defaults). Called by [`cic_rev_page_row`](#fn-cic_rev_page_row), [`cic_rev_front`](#fn-cic_rev_front), the public Review Event address and [`cic_rev_rest_live`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_live) in `rest.php`, and most functions in [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) and [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_page" hash="2631e4caa8">
+<Summary>Finds the Portfolio Reviews page: its ID and its path, like `events/portfolio-reviews`, or nothing when it isn't published.</Summary>
+
+**When it runs.** In the two hooks above that make Review Event addresses work (the rewrite rule at `init` and the real-page check at `request`), and in [`cic_rev_url`](#fn-cic_rev_url).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of two things, the page's ID and its path, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_page">
+  <Step lines="1-3">The theme keeps the IDs of the site's own pages in the option `ci_pages`. This reads the one filed under `reviews`, or 0.</Step>
+  <Step lines="4-6">With no ID, or a page that isn't published, there is nothing to find.</Step>
+  <Step lines="7">WordPress's `get_page_uri` gives the page's path: its own address, after the addresses of any pages it sits under.</Step>
+  <Step lines="8-9">It hands back the ID and the path, or `null` if the path came back empty.</Step>
+</Walkthrough>
+
+**If you changed this.** Review Event pages under Portfolio Reviews would move or stop working, since the rewrite rule is made from this path. The rule is saved again only when the ID or path it hands back changes.
+
+**Related.** Called by [`cic_rev_url`](#fn-cic_rev_url) and the hooks under "What runs when the file loads".
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_url" hash="713e274687">
+<Summary>The full <Term k="url">web address</Term> of a Review Event's page: an Event's is the Event's own page, the Expo's is under Portfolio Reviews.</Summary>
+
+**When it runs.** Wherever a link to a Review Event is made: in emails (`notify.php`, `change.php`, `survey.php`), in a Reviewer's own link and a person's list of sign-ups (`reviewers.php`), in the [Site calendar](/domain-words/#site-calendar) (`calendar.php`), on the staff screen's "View the public page" button, and in [`cic_rev_for_site`](#fn-cic_rev_for_site) and [`cic_rev_rebook_url`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_rebook_url).
+
+**What goes in / what comes out.** The row. It hands back the address as a string.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_url">
+  <Step lines="1-3">[`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id) reads the Event's ID from the `uid`. Only an ID above 0 is looked up: `get_post( 0 )` would hand back whatever page is being shown.</Step>
+  <Step lines="4-6">If that is an Event, the address is the Event's own, from [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url).</Step>
+  <Step lines="7-9">Otherwise, when the theme is active and the Portfolio Reviews page is published, it is that page's address, then the row's `slug` and `/`.</Step>
+  <Step lines="10-11">Failing both, it is the address the page would have, `/events/portfolio-reviews/`, then the `slug`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to a Review Event would change: in emails sent from then on, on account pages and on the Site calendar. Emails already sent keep the old links. `dev/checks.php` checks that an Event's row goes to the Event's own address.
+
+**Related.** Uses [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id), [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url) and [`cic_rev_page`](#fn-cic_rev_page). Called by [`cic_rev_for_site`](#fn-cic_rev_for_site), [`cic_rev_rebook_url`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_rebook_url), [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions), [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link) and many more.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_format" hash="31e2e11957">
+<Summary>Says how a Review Event is held, its Event Format: `in-person`, `virtual` or `hybrid`. Staff's choice when they made one, otherwise a guess from the place.</Summary>
+
+**When it runs.** Wherever the format matters: the public details ([`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public)), the Event lists ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), [`cic_rev_for_site`](#fn-cic_rev_for_site), the Reviewer sign-up form's check in `reviewers.php` (which decides whether a Reviewer must choose a [Reviewer Mode](/domain-words/#reviewer-mode)), and the staff screens.
+
+**What goes in / what comes out.** The row, with its settings. It hands back one of the three words.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_format">
+  <Step lines="1-2">`$f` is the `format` setting, or empty.</Step>
+  <Step lines="3-5">If it is one of the three words, staff chose it, and that is the answer.</Step>
+  <Step lines="6">Otherwise a regular expression reads the place, `loc`. A place with `zoom.us` or `teams.microsoft` in it, or the place `online` on its own (in any letter case), means `virtual`. Anything else means `in-person`. The guess never gives `hybrid`: only staff can choose that.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Review Event's page, the Event lists and the staff screens would show another format, and Reviewers signing up could be asked, or not asked, whether they take part in the room or on Zoom. When staff change the format on a Review Event's screen, [`cic_rev_sync_modes`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_sync_modes) moves its Reviewers to match.
+
+**Related.** Called by [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public), [`cic_rev_for_site`](#fn-cic_rev_for_site), [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build) and the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_page_row" hash="eec3a6c4dd">
+<Summary>Finds the Review Event whose page is at this address under Portfolio Reviews. Only a Review Event that isn't an Event's has a page there.</Summary>
+
+**When it runs.** In [`cic_rev_requested`](#fn-cic_rev_requested), on every request for an address under Portfolio Reviews. `routes.php` asks it too, in its `request` filter, so an Event's address isn't mistaken for a Review Event's ([`cic_event_route_vars`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_route_vars)).
+
+**What goes in / what comes out.** The address. It hands back the row, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_page_row">
+  <Step lines="1">The function's name, the address it is given, and `?array`: it hands back an array or `null`.</Step>
+  <Step lines="2">An empty address finds nothing. Otherwise [`cic_rev_event`](#fn-cic_rev_event) looks the address up.</Step>
+  <Step lines="3">The row counts only if its `slug` is exactly this address (not its ID) and it isn't an Event's. An Event's Review Event has the `slug` `event-12`, so without this check `/events/portfolio-reviews/event-12/` would show it.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event's Review Event could appear a second time, under Portfolio Reviews, beside its Event's page, or an Expo's page could stop being found. `dev/checks.php` checks that both <Term k="condition">conditions</Term> on the third line are there, and that `routes.php` uses this function.
+
+**Related.** Uses [`cic_rev_event`](#fn-cic_rev_event) and [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id). Called by [`cic_rev_requested`](#fn-cic_rev_requested) and the `request` filter in [`routes.php`](/codebase/careers-industry-core/inc/events/routes/).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_requested" hash="6f7e8f92d0">
+<Summary>The Review Event this page is for, when the address asks for one that may be shown: known, not an Event's, not cancelled, and open to the public.</Summary>
+
+**When it runs.** Several times on each page request: in the three `template_redirect` hooks and the `document_title_parts` filter above, and in [`cic_rev_front`](#fn-cic_rev_front). On most pages `ci_rev` is empty and it stops at once. On a Review Event's address nothing keeps its answer, so each call reads the database again.
+
+**What goes in / what comes out.** Nothing goes in. It reads `ci_rev` from the address. It hands back the row, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_requested">
+  <Step lines="1-2">WordPress's `get_query_var` reads the address part the rewrite rule put in `ci_rev`.</Step>
+  <Step lines="3-5">None: this page isn't a Review Event's.</Step>
+  <Step lines="6">[`cic_rev_page_row`](#fn-cic_rev_page_row) finds the row.</Step>
+  <Step lines="7">It must not be `cancelled`, and [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) must say it is open to the public (always true for a row that isn't an Event's).</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The page of a Review Event staff cancelled, or an unknown address, could be shown instead of the "not found" page. `dev/checks.php` checks that this function asks `cic_event_rev_live`, and the end-to-end test `22-portfolio-reviews` checks that an unknown Review Event is a 404.
+
+**Related.** Uses [`cic_rev_page_row`](#fn-cic_rev_page_row) and [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live). Called by [`cic_rev_front`](#fn-cic_rev_front) and the hooks under "What runs when the file loads".
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_upcoming_rows" hash="8e5880ea24">
+<Summary>Every Review Event still to come that the lists may show, soonest first, with settings filled in.</Summary>
+
+**When it runs.** Only in [`cic_rev_for_site`](#fn-cic_rev_for_site).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of rows.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_upcoming_rows">
+  <Step lines="1-3">The database link and the table's name, as in [`cic_rev_event`](#fn-cic_rev_event).</Step>
+  <Step lines="4">The note for the code checker.</Step>
+  <Step lines="5">The query: every row not `cancelled` whose end is no more than two hours ago, soonest start first. `IF(end_ts > start_ts, end_ts, start_ts)` uses the start when a row has no end after its start. So a Review Event stays listed until two hours after it ends.</Step>
+  <Step lines="6">[`cic_rev_is_listed`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_listed) in `lifecycle.php` keeps only the rows the lists may show: `active` or `moved`, and, for an Event's, only while its Event is open to the public. `array_values` numbers what is left from 0 again.</Step>
+  <Step lines="7-9">Each row's settings are filled in, as in `cic_rev_event`. The `&` lets the loop change the rows in the list itself.</Step>
+  <Step lines="10-11">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The Reviews page's dates would change. The theme puts them in the page each time it is built, so the change shows on the next visit.
+
+**Related.** Uses [`cic_rev_is_listed`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_listed) and [`cic_rev_settings_defaults`](#fn-cic_rev_settings_defaults). Called by [`cic_rev_for_site`](#fn-cic_rev_for_site).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_time" hash="1de98b4568">
+<Summary>One line saying a Review Event's times in Chicago, like `6–8 pm`, or `All day`.</Summary>
+
+**When it runs.** In [`cic_rev_for_site`](#fn-cic_rev_for_site) and [`cic_rev_front`](#fn-cic_rev_front), and wherever a Review Event's day and time are written out: Reviewer emails and lists in `reviewers.php`, the change emails in `change.php`, and the staff screens, run-of-show and alert in `admin.php`.
+
+**What goes in / what comes out.** The row. It hands back the line as a string.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_time">
+  <Step lines="1-3">An all-day row gives `All day`. Any other gives what [`cic_event_times`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_times) in `rules.php` writes for its start and end, in the site's time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).</Step>
+</Walkthrough>
+
+**If you changed this.** Review Events' times would read differently on their pages, the Reviews page, the staff screens and in emails sent from then on.
+
+**Related.** Uses [`cic_event_times`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_times) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_for_site" hash="a616cca16b">
+<Summary>The dates the Reviews page lists: one entry for each upcoming Review Event that isn't an Event's, each with its own page.</Summary>
+
+**When it runs.** As the theme builds a page that lists Events. `ci_front_data` in `careers-industry/inc/setup.php` puts its answer in the page's data as `revs`, and `careers-industry/assets/js/sections/event-pages.js` reads it on the Reviews page. An Event's Review Event is left out here because the Event lists already show it as its Event ([`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build)), so it appears once.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list, one array for each Review Event.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_for_site">
+  <Step lines="1-3">The site's time zone and an empty list for the answer.</Step>
+  <Step lines="4-7">For each row from [`cic_rev_upcoming_rows`](#fn-cic_rev_upcoming_rows), an Event's (its `uid` holds an Event's ID) is skipped: `continue` moves on to the next row.</Step>
+  <Step lines="8-12">Each entry holds its address part, the full address of its page from [`cic_rev_url`](#fn-cic_rev_url), its date as year-month-day, and its start as a timestamp.</Step>
+  <Step lines="13-16">Its times from [`cic_rev_time`](#fn-cic_rev_time), its title (`t`), its place, and its description cut to 40 words, without any <Term k="html">HTML</Term> tags, ending in `…` when it was cut.</Step>
+  <Step lines="17-19">Its format from [`cic_rev_format`](#fn-cic_rev_format), and its status.</Step>
+  <Step lines="20-22">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The Reviews page's list of dates would change. The entry's names (`t`, `rev`, `desc`) are what the theme's <Term k="javascript">JavaScript</Term> reads, so renaming one would leave a gap on the page. The end-to-end test `22-portfolio-reviews` checks that the Reviews page links each date to its own page.
+
+**Related.** Uses [`cic_rev_upcoming_rows`](#fn-cic_rev_upcoming_rows), [`cic_rev_url`](#fn-cic_rev_url), [`cic_rev_time`](#fn-cic_rev_time) and [`cic_rev_format`](#fn-cic_rev_format). Called by `ci_front_data` in the theme.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_front" hash="7c0d2ac198">
+<Summary>The details of the one Review Event this page shows, for the theme: the Expo's on its page under Portfolio Reviews, or an Event's own on the Event's page while it is open to the public.</Summary>
+
+**When it runs.** As the theme builds any page. `ci_front_data` in `careers-industry/inc/setup.php` calls it, and puts its answer in the page's data as `revEvent`, which `careers-industry/assets/js/sections/review-event.js` draws. On the Expo's Review Event page `ci_front_data` also sets `rev` to the answer's `slug`, the address part, which tells the theme's `site.js` to show the Review Event in place of the Reviews page's lists.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the public details of a Review Event, as [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public) makes them, plus `date` and `time`. On any other page it hands back `null`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/events.php" name="cic_rev_front">
+  <Step lines="1-3">`static` keeps `$on_event` between calls for the rest of this request: the answer for each Event's page, once worked out, isn't worked out again. Its comment names three callers. In the code today the theme's `ci_front_data` is the only one that calls it directly.</Step>
+  <Step lines="4">First, the Expo's Review Event page: [`cic_rev_requested`](#fn-cic_rev_requested).</Step>
+  <Step lines="5-6">If that found nothing, and this is a single Event's page and `store.php` is loaded, `$post` is the Event's ID.</Step>
+  <Step lines="7-8">The first time for this Event, it reads the post.</Step>
+  <Step lines="9">If the Event has a password and this visitor hasn't given it ([`cic_event_password_shown`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown)), nothing about its Review Event is shown. Otherwise the Event's view, from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), gives the ID of its Review Event in `rev`, empty when it has none, it is `cancelled`, or it isn't open to the public.</Step>
+  <Step lines="10">With an ID, [`cic_rev_event`](#fn-cic_rev_event) reads the row, and the answer is kept for this Event.</Step>
+  <Step lines="11-13">The row is the kept answer.</Step>
+  <Step lines="14-16">No row: there is nothing to show.</Step>
+  <Step lines="17-20">The public details, with `+` adding the date (year-month-day in Chicago) and the times from [`cic_rev_time`](#fn-cic_rev_time).</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The booking area on Event pages and the Expo's Review Event page would show different details. Whatever it hands back is in every visitor's copy of the page, so it must hold nothing private: no people, no links, no notes. `dev/checks.php` checks that nothing of the Review Event is given behind an Event's password form.
+
+**Related.** Uses [`cic_rev_requested`](#fn-cic_rev_requested), [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view), [`cic_event_password_shown`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_password_shown), [`cic_rev_event`](#fn-cic_rev_event), [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public) and [`cic_rev_time`](#fn-cic_rev_time). Called by `ci_front_data` in the theme.
+</Function>

@@ -1,0 +1,69 @@
+---
+title: notify.php
+description: The emails and calendar invites of Portfolio reviews. Every email's wording, where a Review Session happens, the invite, what each email says, the staff alert, the day-before reminders, and the Event Zoom Link.
+source: careers-industry-core/inc/reviews/notify.php
+sidebar:
+  label: About this file
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Portfolio reviews send a lot of <Term k="email">email</Term>. A [Reviewer](/domain-words/#reviewer) who signs up without an account hears that their sign-up arrived. Every Reviewer hears whether staff approved them, and who booked them. A student hears that their [Review Session](/domain-words/#review-session) is booked, moved or cancelled, and gets a reminder the day before. Both people get a [Session Survey](/domain-words/#session-survey) afterward. This <Term k="file">file</Term> of the <Term k="plugin">plugin</Term> holds the wording of every one of those emails, so staff can change it in Settings › Email.
+
+It also builds the parts the emails share: where a Review Session happens, the <Term k="calendar-file">calendar invite</Term> that rides along with a booking, and the words that fill each email's gaps. And it sends some emails itself: the alert to staff, the reminders and each Reviewer's list of students the day before, the news of a new [Event Zoom Link](/domain-words/#event-zoom-link), and the note to students on a waitlist that a time opened.
+
+The file is long, so this site explains it on five more pages, one for each part of the file. This page covers the file as a whole.
+
+## The parts of the file
+
+Each part is in the order it appears in the file.
+
+| Part | What it does |
+|---|---|
+| [The emails](/codebase/careers-industry-core/inc/reviews/notify/emails/) | The wording of each Portfolio reviews email, its gaps to fill, and the example details staff see in the preview. |
+| [Where, and the calendar invite](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/) | The line that says where a Review Session happens, and the invite file for a booking, an update or a cancellation. |
+| [What the emails say](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/) | Gathering one Review Session's facts, the words for each booking email, and what a Reviewer who may not see the student yet is told instead. |
+| [Staff alerts and the day before](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/) | The alert to staff, the reminders, and each Reviewer's schedule. |
+| [The Event Zoom Link and the waitlist](/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/) | Saving a new Zoom link, and the email to students waiting for a time. |
+
+## Where it fits
+
+Most emails start with a [Session Change](/domain-words/#session-change): a booking, a cancellation, a move. Choose Next to follow one booking to the two emails it sends.
+
+<Flow title="A student books a time">
+  <Stage label="Book" who="browser">A student picks a free time on a [Review Event](/domain-words/#review-event)'s page, and the page sends the booking to the site.</Stage>
+  <Stage label="Plan" who="plugin">[`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change), in `careers-industry-core/inc/reviews/change.php`, makes a plan and writes the booking. The plan holds one email to the student and one to the Reviewer, each with an invite.</Stage>
+  <Stage label="Gather" who="database">For each email, [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx) reads the Review Session, the Review Event, the Reviewer and the student from the <Term k="database">database</Term>, and works out the time and the place.</Stage>
+  <Stage label="Words" who="plugin">[`cic_rev_vars_student`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_vars_student) and [`cic_rev_vars_reviewer`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_vars_reviewer) fill in each email's gaps. [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) writes the invite.</Stage>
+  <Stage label="Send" who="wordpress">`cic_email` in `careers-industry-core/inc/emails.php` takes the wording from the email's definition in this file, or staff's edit of it, fills the gaps and hands the email to <Term k="wordpress">WordPress</Term> to send. A booking's two emails go at once. Most others wait in a list that <Term k="cron">cron</Term> sends a batch at a time.</Stage>
+</Flow>
+
+The file leans on its neighbors:
+
+- `careers-industry-core/inc/emails.php` keeps every email's definition (`cic_email_def`), renders and sends them (`cic_email`, `cic_email_queue`), and says who on staff is told (`cic_notify_to`).
+- [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) names the <Term k="table">tables</Term> ([`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables)).
+- [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) says when reminders and schedules are due ([`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing)).
+- [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) gives a Reviewer's own link ([`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link)) and the Review Event's name, time and place as emails show them ([`cic_rev_event_mail`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_event_mail)).
+- [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) reads a Review Session ([`cic_rev_session`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session)) and writes its time as a short line ([`cic_rev_slot_label`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_label)).
+- [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) calls this file's <Term k="function">functions</Term> for every email a Session Change sends, in [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail).
+- [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/) uses the same facts and greetings for the Session Survey emails.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) for the columns of the Review Sessions and Reviewers tables, which this file reads on almost every line. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+## What runs when the file loads
+
+The file stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then, before any function, it calls `cic_email_def` once for each Portfolio reviews email. [The emails](/codebase/careers-industry-core/inc/reviews/notify/emails/) explains what each call holds.
+
+Further down, among the functions, it sets three <Term k="constant">constants</Term>: `CIC_REV_HIDDEN_TOLD` and `CIC_REV_HIDDEN_WHO`, the two sentences a Reviewer who may not see the student yet is told instead ([What the emails say](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/)), and `CIC_REV_REMIND_AHEAD`, how far ahead of a time the reminders look ([Staff alerts and the day before](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/)).
+
+It joins WordPress at two <Term k="action">actions</Term>:
+
+- **`cic_rev_hourly`** runs [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind). That action is the plugin's own, fired once an hour by cron. [`events.php`](/codebase/careers-industry-core/inc/reviews/events/) in this folder schedules it. The plugin's daily action `cic_acct_daily`, in `careers-industry-core/inc/accounts/core.php`, also calls `cic_rev_remind` each morning at 7.
+- **`cic_rev_notify_wait`** runs an <Term k="anonymous-function">anonymous function</Term> that emails the students on a waitlist. [`cic_rev_slot_opened`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened) in `sessions.php` fires it when a time may have opened. [The Event Zoom Link and the waitlist](/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/) goes through it.

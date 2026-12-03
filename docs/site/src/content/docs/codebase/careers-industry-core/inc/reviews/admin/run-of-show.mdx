@@ -1,0 +1,97 @@
+---
+title: Run-of-show and CSV
+description: The fourth part of admin.php. The booked Review Sessions of a Review Event as a printable run-of-show for the day and as a CSV download, and the code that answers both.
+source: careers-industry-core/inc/reviews/admin.php
+sidebar:
+  label: Run-of-show and CSV
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+On the day of a [Review Event](/domain-words/#review-event), staff need a list of who meets whom, when and where. This part of [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/) gives them two:
+
+- **The run-of-show**, a plain <Term k="web-page">web page</Term> made to be printed, with a box to tick as each student arrives.
+- **The <Term k="csv">CSV</Term> download**, the same list with <Term k="email">emails</Term> and notes, for a spreadsheet.
+
+Both come from one list, made by one <Term k="function">function</Term>, [`cic_rev_run_rows`](#fn-cic_rev_run_rows). Both are answered by this part's own <Term k="code">code</Term> at <Term k="wordpress">WordPress</Term>'s <Term k="hook">hooks</Term>, as the section below shows.
+
+## Where it fits
+
+The Print run-of-show and Download CSV buttons are on each Review Event's screen, drawn by [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event). The [Expo](/domain-words/#expo)'s printed schedule, in `careers-industry-core/inc/expo/schedule.php`, links to the same run-of-show.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) and [The settings check and small helpers](/codebase/careers-industry-core/inc/reviews/admin/helpers/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks.
+
+## What runs at the hooks
+
+Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at WordPress's hooks. They have no names, so they have no entries of their own below.
+
+**The run-of-show, at the <Term k="action">action</Term> `admin_init`.** The run-of-show's address is the Review Event's screen with `print=1` added. WordPress reaches `admin_init` before it draws any of the <Term k="dashboard">dashboard</Term>'s menus, so the function can answer with a page of its own:
+
+- It does nothing unless the address has `print`, and its `page` and `tab` are `cic-events` and `reviews`.
+- Anyone who may not manage the site (`manage_options`) gets "Not allowed." with the code 403, which means forbidden.
+- It reads the Review Event named by `ev`, with [`cic_rev_get_ev`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_get_ev). If there is none, or its ID isn't the one asked for, it answers "No such Review Event." with the code 404, which means not found.
+- Then [`cic_rev_print`](#fn-cic_rev_print) prints the page, and `exit` stops WordPress from drawing anything after it.
+
+It needs no <Term k="nonce">nonce</Term>, because it only shows information and changes nothing.
+
+**The CSV, at the action `admin_post_cic_rev_csv`.** WordPress runs that action when someone opens `admin-post.php` with `action=cic_rev_csv`, as the Download CSV button does.
+
+- It refuses anyone who may not manage the site, and checks the nonce in the link with `check_admin_referer`. A link with a missing or wrong nonce, such as one edited by hand or made for another staff member, is refused.
+- It reads the Review Event the same way as the run-of-show.
+- It takes the rows from [`cic_rev_run_rows`](#fn-cic_rev_run_rows), then adds one row, with no time and no student, for each approved [Reviewer](/domain-words/#reviewer) who has no booked [Review Session](/domain-words/#review-session). So staff can see everyone who is coming.
+- It sends <Term k="header">headers</Term> that say not to keep a copy, that the content is CSV, and that it is a download named `portfolio-reviews-` and the date, like `portfolio-reviews-2027-03-16.csv`.
+- It writes a first row of column names (`Date`, `Time`, `Reviewer`, `Reviewer email`, `Reviewer Mode`, `Reviewer Room`, `Table`, `Student`, `Student email`, `Note`, `Checked in`), then one row per row of the list, with <Term k="php">PHP</Term>'s `fputcsv`. Each cell first passes through `cic_csv_safe`, in `careers-industry-core/inc/helpers.php`. It puts a `'` in front of a cell that starts with `=`, `+`, `-` or `@` (or a tab or a carriage return), so a spreadsheet shows it as text rather than running it as a formula. Plain numbers pass through.
+
+The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "the CSV is safe, and a withdrawn Reviewer can be reinstated", signs up a Reviewer named `=HYPERLINK("x")`, checks the CSV has `'=HYPERLINK`, and checks that a link with a wrong nonce is refused.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_run_rows" hash="2544cad76a">
+<Summary>Turns a Review Event's booked Review Sessions into rows for the run-of-show and the CSV, in the order they happen: by time, then by Reviewer Room or <Term k="table">table</Term>.</Summary>
+
+**When it runs.** In [`cic_rev_print`](#fn-cic_rev_print), and in the CSV download described above.
+
+**What goes in / what comes out.** The Review Event's row. It hands back a list of rows. Each has the start (`ts`), the date and time as text, the Reviewer's name and email, their mode and room, their table, the student's name and email, the student's note, the check-in time, and `sort`, the key used to order rows at the same time.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_run_rows">
+  <Step lines="1-4">Chicago's <Term k="time-zone">time zone</Term>, and the approved Reviewers keyed by their ID (`array_column` with `null` keeps each whole row). `$out` will hold the rows.</Step>
+  <Step lines="5-9">A <Term k="loop">loop</Term> over the booked Review Sessions from [`cic_rev_sessions_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_sessions_of). Each finds its Reviewer among the approved ones, or else reads them with `cic_rev_reviewer`, in `reviews/reviewers.php`, in case they are no longer approved. A Review Session whose Reviewer is gone is skipped.</Step>
+  <Step lines="10">The student's account, from WordPress's `get_userdata`.</Step>
+  <Step lines="11-25">The row. The [Reviewer Mode](/domain-words/#reviewer-mode) is written "Zoom" or "In the room", and the [Reviewer Room](/domain-words/#reviewer-room) only for Zoom. A student who is gone shows as "A student". The check-in time is kept in UTC, the world's reference clock, so `' UTC'` is added before `strtotime` reads it, and `wp_date` writes it in Chicago time. The sort key is "Reviewer Room" and the room number padded to five digits with `sprintf`, so room 10 sorts after room 9. For a Reviewer in the room it is their table, or their name when they have none.</Step>
+  <Step lines="26-27">`usort` sorts with a small function that compares two rows. `<=>` compares the times first. When they are equal, `?:` moves on to the sort key, compared the way people read numbers in text (`strnatcasecmp`, so "Table 2" comes before "Table 10"), and then the Reviewer's name.</Step>
+  <Step lines="28-29">It hands back the rows.</Step>
+</Walkthrough>
+
+**If you changed this.** The printed run-of-show and the CSV would change together. The end-to-end test `22-portfolio-reviews` downloads the CSV.
+
+**Related.** Called by [`cic_rev_print`](#fn-cic_rev_print) and the CSV download.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_print" hash="7d524e68d1">
+<Summary>Prints the run-of-show: a plain page with no dashboard around it, listing each Review Session by time, where it happens, the Reviewer, the student, and a box to tick when the student arrives.</Summary>
+
+**When it runs.** From the anonymous function at `admin_init` described above, when staff open Print run-of-show.
+
+**What goes in / what comes out.** The Review Event's row. It prints a whole page of <Term k="html">HTML</Term>, and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_print">
+  <Step lines="1-4">WordPress's `nocache_headers` tells the <Term k="browser">browser</Term> not to keep a copy, so a reprint shows the latest list. A header says the page is HTML in UTF-8. Then the rows from [`cic_rev_run_rows`](#fn-cic_rev_run_rows).</Step>
+  <Step lines="5-6">The start of the page, with its own small set of styles. `noindex` asks search engines to leave it out. `@media print` hides anything marked `noprint` on paper.</Step>
+  <Step lines="7-8">The Review Event's title, its date, times and place, and a Print button that only shows on screen. `window.print()` opens the browser's print dialog.</Step>
+  <Step lines="9-13">The table: Time, Where, Reviewer, Student and Here. Where is "Reviewer Room" and the number for Zoom (at least 1), or the table, or "In the room". Here is the check-in time, or an empty box to tick by hand. Every value is <Term k="escape">escaped</Term>.</Step>
+  <Step lines="14-18">With nothing booked, one row says so. Then the page ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would print a different sheet. Nothing is stored, so a change shows the next time the page is opened.
+
+**Related.** Uses [`cic_rev_run_rows`](#fn-cic_rev_run_rows). The button that opens it is drawn by [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event).
+</Function>

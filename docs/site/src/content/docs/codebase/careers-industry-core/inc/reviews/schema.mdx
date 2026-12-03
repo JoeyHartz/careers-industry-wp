@@ -1,0 +1,83 @@
+---
+title: schema.php
+description: The five tables of Portfolio reviews. Their names, the columns of each, and how the plugin makes them and brings them up to date.
+source: careers-industry-core/inc/reviews/schema.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+[Events](/domain-words/#event) keep their facts in <Term k="wordpress">WordPress</Term>'s own <Term k="post">posts</Term>. Portfolio reviews don't. A [Review Event](/domain-words/#review-event), its [Reviewers](/domain-words/#reviewer), their [Review Sessions](/domain-words/#review-session), the waitlist and the [Session Survey](/domain-words/#session-survey) answers each live in a <Term k="table">table</Term> of their own, which the <Term k="plugin">plugin</Term> adds to the site's <Term k="database">database</Term>.
+
+This <Term k="file">file</Term> sets those five tables out: their names, their columns, and the <Term k="database-key">keys</Term> that make them quick to search. It also makes sure every site has them, in their latest shape.
+
+## Where it fits
+
+Most of the other files in `careers-industry-core/inc/reviews/` read and write these tables, and ask [`cic_rev_tables`](#fn-cic_rev_tables) for their names. Two, `lifecycle.php` and `rest.php`, never touch a table themselves: they call the other files' functions. So do parts of the plugin outside that <Term k="folder">folder</Term>: the Review Event of an Event in [`booking.php`](/codebase/careers-industry-core/inc/events/booking/), the [Expo](/domain-words/#expo)'s Review Event in `inc/expo/review.php`, and the export and erasing of a person's data in `inc/privacy.php`.
+
+The plugin's main file, `careers-industry-core.php`, loads this file first of the reviews files, so the names are ready before anything asks for them.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the database and <Term k="hook">hooks</Term>. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress), so nobody can run it on its own from the web.
+
+Then it sets one <Term k="constant">constant</Term>, `CIC_REV_DB`, which is 7. It is the version of the tables' shape. Whoever changes a table raises it by one.
+
+Last, it joins WordPress at the <Term k="action">action</Term> `plugins_loaded` with an <Term k="anonymous-function">anonymous function</Term>. WordPress fires that action on every <Term k="request">request</Term>, once all plugins have loaded. The `5` at the end is its priority: it runs before code at the usual priority of 10, so the tables are ready before anything else uses them. The function reads the <Term k="option">option</Term> `cic_rev_db`, the version the site's tables were last made at. When that is lower than `CIC_REV_DB`, it calls [`cic_rev_install_tables`](#fn-cic_rev_install_tables).
+
+This matters because an update to the plugin doesn't run its activation again. Without this check, a site that updates would keep its old tables.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/schema.php" name="cic_rev_tables" hash="093a260b64">
+<Summary>Gives the full names of the five Portfolio reviews tables, each under a short label like `reviewers`.</Summary>
+
+**When it runs.** Whenever code reads or writes one of the tables, which is many times on most requests that touch Portfolio reviews. Most of the files in `inc/reviews/` call it, and so do `booking.php`, `store.php` and `lifecycle.php` in `inc/events/`, `inc/expo/review.php` and several other Expo files, `inc/accounts/org-public.php` and `inc/privacy.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of five <Term k="string">strings</Term>, each a table's name, under the labels `events`, `reviewers`, `sessions`, `waitlist` and `answers`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/schema.php" name="cic_rev_tables">
+  <Step lines="1-2">The function's name. `global $wpdb` lets it use WordPress's database helper, `$wpdb`, which every function in WordPress shares.</Step>
+  <Step lines="3-10">Each name is the site's table prefix, `$wpdb->prefix`, joined to the table's own name. On most sites the prefix is `wp_`, so the Reviewers table is `wp_cic_rev_reviewers`. The prefix lets two sites share one database without their tables mixing.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_rev_install_tables`](#fn-cic_rev_install_tables) would make a new, empty one at the next raise of `CIC_REV_DB`, and every Review Event, Reviewer and Review Session would seem to vanish, though the old table would still hold them. `dev/checks.php` checks that all five tables are named here with the `cic_rev_` prefix.
+
+**Related.** Used by [`cic_rev_install_tables`](#fn-cic_rev_install_tables) and by nearly every reviews function, such as [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/schema.php" name="cic_rev_install_tables" hash="44bbeeb4a6">
+<Summary>Makes the five tables, or brings them up to the shape this file describes, then records the version it made.</Summary>
+
+**When it runs.** In two places. `cic_activate`, in `careers-industry-core.php`, calls it when staff activate the plugin. And the code at `plugins_loaded`, above, calls it on the first request after an update raises `CIC_REV_DB`.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. What it does is change the database, and save the option `cic_rev_db`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/schema.php" name="cic_rev_install_tables">
+  <Step lines="1-5">It loads WordPress's file `wp-admin/includes/upgrade.php`, which holds `dbDelta`, then reads the table names from [`cic_rev_tables`](#fn-cic_rev_tables) and the database's <Term k="encoding">encoding</Term> settings from `get_charset_collate`, so the new tables store text the same way as WordPress's own.</Step>
+  <Step lines="6-24">The Review Events table, written in <Term k="sql">SQL</Term> as `CREATE TABLE`. Each line is one column: its name, its kind (`char(32)` is exactly 32 characters, `varchar(255)` up to 255, `bigint` a whole number, `text` long text, `datetime` a date and time) and its starting value. `id` is the Review Event's ID. `uid` says what it belongs to, like `event-7` for an Event's. `start_ts` and `end_ts` are its <Term k="timestamp">timestamps</Term>. `new_start` and `new_end` hold a move that is waiting to be applied. `status` starts as `active`. `settings` holds the [Slot](/domain-words/#slot) length, gap and other choices as <Term k="json">JSON</Term>, and `zoom` the [Event Zoom Link](/domain-words/#event-zoom-link).</Step>
+  <Step lines="25-30">Its keys. `PRIMARY KEY  (id)` makes the ID the row's own name, shared by no other row. `UNIQUE KEY slug` refuses two Review Events with one address. The plain keys make searches by start and by `uid` quick; `uid(191)` keys only the first 191 characters, a length limit older versions of MySQL put on keys. `$c` adds the encoding settings.</Step>
+  <Step lines="31-52">The Reviewers table: one row for each sign-up. `id` counts up by itself (`AUTO_INCREMENT`). `event_id` is the Review Event, and `user_id` the account, 0 for a sign-up made without one. Then the profile, the [Expertise Areas](/domain-words/#expertise-area) as JSON, the [Reviewer Mode](/domain-words/#reviewer-mode) (`room` or `zoom`), the [Reviewer Room](/domain-words/#reviewer-room) number and `tbl`, a table label staff can type. `slots` is their [Availability](/domain-words/#availability), a JSON list of Slot starts. `status` starts as `pending`. `token` holds the 64-character <Term k="token">token</Term> of a sign-up without an account, `terms` the version of the student information terms a Reviewer without an account agreed to, and `scheduled` whether their schedule <Term k="email">email</Term> has gone.</Step>
+  <Step lines="53-58">Its keys. `UNIQUE KEY event_email (event_id,email)` is a rule as well as a shortcut: one email address can sign up only once for each Review Event. The others make finding a person's sign-ups, by account or by email, quick.</Step>
+  <Step lines="59-77">The Review Sessions table: one row for each booking. Who (`reviewer_id`, `student_id`), when (`slot_ts`), `status` (starting as `booked`) and who cancelled it. Then what the student shares (`areas`, `note`, `url`, and `pdf` for their portfolio file), when they checked in (`NULL`, meaning empty, until they do), whether the reminder and the Session Survey have gone, and `seq`, which counts up each time a calendar invite for it changes.</Step>
+  <Step lines="78-84">Its keys: by Reviewer and Slot, by student, by Review Event, and by status and Slot, matching the searches the other files make.</Step>
+  <Step lines="85-95">The waitlist: one row for each student waiting for a time at a Review Event, with when they joined and when they were last told a time opened. `UNIQUE KEY event_user` keeps each student on a Review Event's list once.</Step>
+  <Step lines="96-109">The Session Survey answers: one row for each answer, tied to its Review Session. `who` says whether the student or the Reviewer answered, and the question's ID, wording and kind are kept beside the answer, so an answer still makes sense after the questions change.</Step>
+  <Step lines="110-111">Last, it saves `CIC_REV_DB` in the option `cic_rev_db`. The `true` asks WordPress to load the option with every request, since the check at `plugins_loaded` reads it on each one.</Step>
+</Walkthrough>
+
+`dbDelta` is WordPress's own function, and it doesn't run `CREATE TABLE` as written. It compares each statement with the table in the database. It makes a table that is missing, adds missing columns and keys, and changes a column whose kind differs. It never removes a column. It is also strict about layout: one column on each line, and two spaces after `PRIMARY KEY`, which is why that line looks odd.
+
+**If you changed this.** A new column or key reaches a live site only if you also raise `CIC_REV_DB`. Otherwise the check at `plugins_loaded` sees nothing to do, and the code that uses the new column fails there. Removing a column here removes nothing from sites that already have it. `dev/checks.php` checks some of the keys and that `CIC_REV_DB` is 7, so a change of version means changing that check too. The end-to-end <Term k="test">tests</Term> start a fresh site, which makes the tables with this function.
+
+**Related.** Uses [`cic_rev_tables`](#fn-cic_rev_tables). Called by `cic_activate` in `careers-industry-core.php` and by the code at `plugins_loaded` in this file.
+</Function>

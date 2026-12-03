@@ -1,0 +1,85 @@
+---
+title: "notify.php: where, and the calendar invite"
+description: The second part of notify.php. The line that says where a Review Session happens, in a room or on Zoom, and the calendar invite each booking, update and cancellation carries.
+source: careers-industry-core/inc/reviews/notify.php
+sidebar:
+  label: Where, and the invite
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Every <Term k="email">email</Term> about a [Review Session](/domain-words/#review-session) says where it happens. A [Reviewer](/domain-words/#reviewer) in the room sits at the [Review Event](/domain-words/#review-event)'s place, maybe at a numbered table. A Reviewer on Zoom waits in their own [Reviewer Room](/domain-words/#reviewer-room) inside the one [Event Zoom Link](/domain-words/#event-zoom-link). This part of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) writes that line, and writes the <Term k="calendar-file">calendar invite</Term> that a booking email carries, so the review lands in both people's calendars.
+
+The emails are the only place the Event Zoom Link appears. The pages of the site say only "On Zoom, Reviewer Room 2", with [`cic_rev_where_page`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_where_page) in `sessions.php`, so a stranger reading a public page can't join the meeting.
+
+## Where it fits
+
+- [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx) asks [`cic_rev_where`](#fn-cic_rev_where) for the place of every Review Session it gathers, so every email that uses it gets the same line.
+- [`cic_rev_ical_args`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_args) and [`cic_rev_ical_many`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_many) ask [`cic_rev_ics`](#fn-cic_rev_ics) for invites, for the emails [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) sends.
+- `change.php` also compares two answers of `cic_rev_where` to tell whether a change to a Reviewer's mode, room or table moved their reviews somewhere new.
+- The invite's text is made safe by three helpers in `careers-industry-core/inc/advising.php`: `cic_ics_escape`, `cic_ics_param` and `cic_ics_fold`.
+
+## Before reading this
+
+Read [About this file](/codebase/careers-industry-core/inc/reviews/notify/). The [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) page explains calendar files for [Events](/domain-words/#event), which use the same layout.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_where" hash="d6a234821f">
+<Summary>Writes one line saying where a Review Session happens: the place and the table, or the Event Zoom Link and the Reviewer Room.</Summary>
+
+**When it runs.** Each time [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx) gathers a Review Session for an email, and each time [`cic_rev_ics`](#fn-cic_rev_ics) writes an invite. [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) in `change.php` calls it twice when a Reviewer's mode, room or table changes, to see whether the line came out different.
+
+**What goes in / what comes out.** Two <Term k="array">arrays</Term>: the Review Event (its place, `loc`, and its Zoom link, `zoom`) and the Reviewer (their `name`, their [Reviewer Mode](/domain-words/#reviewer-mode) `mode`, their `room` number and their table, `tbl`). It hands back the line as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_where">
+  <Step lines="1">The <Term k="function">function</Term>'s name, its two <Term k="argument">arguments</Term>, and `: string`: it hands back text.</Step>
+  <Step lines="2-5">A Reviewer whose mode is `zoom`. `?? 'room'` means "if there is no mode, count it as `room`". The line is the Zoom link, then ` · Reviewer Room `, the room number, and the Reviewer's name in brackets. Before staff add a link, it says `Zoom link coming from staff` instead. `max( 1, … )` makes a missing room number 1.</Step>
+  <Step lines="6-9">Anyone else is in the room. The line is the Review Event's place, or `In person` when it has none, then ` · ` and the table when the Reviewer has one.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email and invite sent after the change would show the new line, including the `{where}` of reminders. Emails already sent keep the old one. Because `change.php` compares two answers of this function to decide whether a Reviewer's sessions moved, a change that makes two places read the same would stop those people being told about a real move. `dev/checks.php` checks four cases: `Art + Design 120 · Table 4`, `Art + Design 120` with no table, `https://illinois.zoom.us/j/9 · Reviewer Room 2 (Rae Viewer)`, and the line before staff add a link.
+
+**Related.** Called by [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_ics`](#fn-cic_rev_ics) and [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) in `change.php`. Its twin for pages, without the link, is [`cic_rev_where_page`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_where_page) in `sessions.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ics" hash="828e045385">
+<Summary>Writes the calendar invite for one Review Session: a booking or an update that puts it in a calendar, or a cancellation that takes it out.</Summary>
+
+**When it runs.** Only through [`cic_rev_ical_args`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_args) and [`cic_rev_ical_many`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_many). [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` asks them for an invite whenever a [Session Change](/domain-words/#session-change) emails someone about a Review Session they are in: a booking, a move, a new place or Zoom link, a cancellation.
+
+**What goes in / what comes out.** Five arguments:
+
+- `$event`, the Review Event: its title, place, Zoom link and settings, of which it uses the [Slot](/domain-words/#slot) length.
+- `$session`, the Review Session: its ID, its start (`slot_ts`), the student's note, its `seq` number, and the student's name and email.
+- `$reviewer`, the Reviewer: their name, email, mode, room and table.
+- `$method`, `REQUEST` for a booking or an update, `CANCEL` for a cancellation.
+- `$hide`, true for a Reviewer who may not see the student yet. It is false when left out.
+
+It hands back the invite as one string, in the layout calendar apps read. Each line is one fact, like `DTSTART:20270316T221000Z`, and lines end in a carriage return and a line feed (`\r\n`), as that layout asks.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ics">
+  <Step lines="1-2">The five arguments. `$cancel` notes whether this is a cancellation.</Step>
+  <Step lines="3-9">For a Reviewer who may not see the student yet, the student's name becomes `A student`, and their email and note become empty. `+ $session` keeps every other part of the session. In <Term k="php">PHP</Term>, `+` on two arrays keeps the left one's value when both have the same name.</Step>
+  <Step lines="10-12">The site's host name, like `example.com`, read from the site's address (`careers.local` if it has none). The organizer's email is the one staff set for Portfolio reviews alerts (`cic_notify_to( 'reviews' )`, which falls back to Advising's "Send requests to" address, or the site's admin address, when none is set), or `noreply@` and the host when that isn't a real address.</Step>
+  <Step lines="13-17">The start, and the end one Slot later (20 minutes when the setting is missing). `$where` comes from [`cic_rev_where`](#fn-cic_rev_where). `$desc` is the invite's description: the Review Event, the Reviewer, the student, where, and the note when there is one. `$u` is a small <Term k="anonymous-function">anonymous function</Term> that writes a <Term k="timestamp">timestamp</Term> the way calendars want it, in UTC, like `20270316T221000Z`.</Step>
+  <Step lines="18-24">The start of the file. `METHOD` is `REQUEST` or `CANCEL`, which tells a calendar app to add or remove.</Step>
+  <Step lines="25-29">The facts that identify the review. `UID` is `rev-` and the session's ID at the host, the same for every invite about this session, so a calendar app knows an update or a cancellation is about the review it already has. `SEQUENCE` is the session's `seq`: it goes up by one with every change, so the app keeps the newest. `DTSTAMP` is now. `DTSTART` and `DTEND` are the start and end.</Step>
+  <Step lines="30-32">The title (`Portfolio review: Ada Student + Rae Viewer`), the place and the description. `cic_ics_escape` puts a backslash before `\`, `;` and `,`, turns line breaks into `\n` and drops other control characters, so the text can't end the line early or start a fact of its own.</Step>
+  <Step lines="33-35">The organizer, named `Industry Relations`, and the Reviewer as the first person invited. `cic_ics_param` puts a name in double quotes, turns any double quote inside it into a single one, and turns line breaks into spaces.</Step>
+  <Step lines="36-38">The student is invited too, unless they are hidden from this Reviewer.</Step>
+  <Step lines="39-47">The end of the file. `STATUS` is `CANCELLED` or `CONFIRMED`. `TRANSP:OPAQUE` shows the time as busy.</Step>
+  <Step lines="48-49">`cic_ics_fold` breaks any line longer than 74 bytes onto the next line, starting with a space, as the layout asks. `implode` joins the lines with `\r\n` and adds one at the end.</Step>
+</Walkthrough>
+
+**If you changed this.** People would get the new invite with the next email about their review, and their calendar app would read it. Changing the `UID` would be the worst kind of change: an update or cancellation would no longer match the invite already in people's calendars, so they would end up with two reviews, or one that never goes away. `dev/checks.php` checks the invite with a Reviewer whose name holds a line break and `ATTENDEE:evil`: there must be exactly two people invited, the text must be <Term k="escape">escaped</Term>, `SEQUENCE` must follow `seq`, and a cancellation must keep the `UID`. It also checks that a hidden invite has no student's name, email or note, while the Reviewer is still invited.
+
+**Related.** Uses [`cic_rev_where`](#fn-cic_rev_where), `cic_notify_to` in `emails.php`, and `cic_ics_escape`, `cic_ics_param` and `cic_ics_fold` in `advising.php`. Called by [`cic_rev_ical_args`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_args) and [`cic_rev_ical_many`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_ical_many). Whether to hide the student is decided by [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students).
+</Function>

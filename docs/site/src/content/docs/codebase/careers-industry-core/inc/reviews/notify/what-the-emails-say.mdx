@@ -1,0 +1,219 @@
+---
+title: "notify.php: what the emails say"
+description: The third part of notify.php. Gathering one Review Session's facts for an email, the greeting and the Reviewer's address, the invites an email carries, the words of the two booking emails, and what a Reviewer who may not see the student yet is told instead.
+source: careers-industry-core/inc/reviews/notify.php
+sidebar:
+  label: What the emails say
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+An <Term k="email">email</Term> about a [Review Session](/domain-words/#review-session) needs a lot of facts at once: who the student is, who the [Reviewer](/domain-words/#reviewer) is, the time, the place, the [Review Event](/domain-words/#review-event)'s name and page. This part of [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) gathers them in one go, then turns them into the words that fill each email's gaps and the invites the email carries.
+
+It also keeps one promise. A Reviewer who signed up without an account, and hasn't yet agreed to the student information terms, is not told who their students are. Their own page shows no student until they agree, so their emails mustn't either. Every <Term k="function">function</Term> here that could name a student to a Reviewer checks [`cic_rev_hides_students`](#fn-cic_rev_hides_students) first. The <Term k="code">code</Term>'s comments call this rule S4.
+
+## Where it fits
+
+- [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`, which sends every email of a [Session Change](/domain-words/#session-change), uses almost every function here.
+- [The day before](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/) uses [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx), [`cic_rev_first`](#fn-cic_rev_first) and [`cic_rev_hides_students`](#fn-cic_rev_hides_students) for the reminders.
+- [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/) uses [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx), [`cic_rev_first`](#fn-cic_rev_first), [`cic_rev_hides_students`](#fn-cic_rev_hides_students) and [`cic_rev_hidden_block`](#fn-cic_rev_hidden_block) for the [Session Survey](/domain-words/#session-survey).
+
+## Before reading this
+
+Read [The emails](/codebase/careers-industry-core/inc/reviews/notify/emails/) for how an email's gaps and blocks work, and [Where, and the calendar invite](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/).
+
+## The two sentences
+
+This part starts with two <Term k="constant">constants</Term>, fixed sentences with a name:
+
+- `CIC_REV_HIDDEN_TOLD`: "Open your link to see who you are meeting and what they are sharing. You agree to the student information terms there first." A hidden Reviewer reads it in place of the student's note in a booking email, and under their schedule the day before.
+- `CIC_REV_HIDDEN_WHO`: "To see which student this is, open your link and agree to the student information terms there." It goes in every other email about one Review Session: cancellations and the Session Survey.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_hidden_block" hash="356fc20d53">
+<Summary>Makes the `{hidden}` paragraph of an email to a Reviewer: for one who may not see the student yet, a note with their own link; for everyone else, nothing.</Summary>
+
+**When it runs.** When [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` fills a cancellation email to a hidden Reviewer, and when [`cic_rev_survey_mail`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail) fills a Session Survey email to one. Both call it only after checking the Reviewer is hidden, so in practice it always makes the note.
+
+**What goes in / what comes out.** The Reviewer's row (`$rv`) and the Review Event's row (`$row`). It hands back a block for the email: an <Term k="array">array</Term> that `emails.php` puts in as <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_hidden_block">
+  <Step lines="1">The two <Term k="argument">arguments</Term>, and `: array`.</Step>
+  <Step lines="2-4">A Reviewer who may see the student gets an empty block, which leaves no trace in the email.</Step>
+  <Step lines="5-6">Anyone else gets a shaded paragraph: the `CIC_REV_HIDDEN_WHO` sentence, then an Open your link link to their own page from [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link). `esc_html` and `esc_url` <Term k="escape">escape</Term> the sentence and the address, so neither can break the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Hidden Reviewers would see the new paragraph in their cancellation and survey emails. If the link were dropped, they would have no way from the email to find out who the review was with. `dev/checks.php` checks that the cancellation and survey emails have a `{hidden}` paragraph, and that this function says nothing to a Reviewer who may see the student.
+
+**Related.** Uses [`cic_rev_hides_students`](#fn-cic_rev_hides_students), [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link) and `cic_email_block` in `emails.php`. Called by [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` and [`cic_rev_survey_mail`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_hides_students" hash="1e6b693a1e">
+<Summary>Says whether a Reviewer may not be told who their students are yet: true for one without an account who hasn't agreed to the student information terms.</Summary>
+
+**When it runs.** Before any email or invite to a Reviewer names a student: in [`cic_rev_hidden_block`](#fn-cic_rev_hidden_block), [`cic_rev_vars_reviewer`](#fn-cic_rev_vars_reviewer), [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run), [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`, and [`cic_rev_survey_mail`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail) and [`cic_rev_survey_other`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_other) in `survey.php`.
+
+**What goes in / what comes out.** The Reviewer's row. It hands back a <Term k="boolean">boolean</Term>: true means hide the student.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_hides_students">
+  <Step lines="1-3">True only when both hold: the Reviewer has no account (`user_id` is 0) and [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok), in `sessions.php`, says they haven't agreed to the current version of the terms. `!` means "not", and `&&` means "and".</Step>
+</Walkthrough>
+
+**If you changed this.** Every email and invite to a Reviewer would follow: names, notes and portfolio links would appear or vanish together. Hiding too little would tell a stranger who signed up without an account the names of students before they agreed to keep them private. `dev/checks.php` checks four Reviewers: no account and no terms, no account and an old version of the terms (both hidden), no account and the current terms, and an account (both shown).
+
+**Related.** Uses [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok) in `sessions.php`. Called by the functions listed under When it runs.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_first" hash="972f820e90">
+<Summary>Takes a first name for a greeting from a full name: `Ada Student` becomes `Ada`, and an empty name becomes `there`, so the email says "Hi there".</Summary>
+
+**When it runs.** Whenever a Portfolio reviews email greets someone: the booking emails, the reminders and schedules, the Session Survey, the [Review Notes](/domain-words/#review-notes) email, and the emails of every Session Change.
+
+**What goes in / what comes out.** A name, as text or anything that can be made text. It hands back one word.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_first">
+  <Step lines="1-3">`trim` cuts spaces off both ends. `strtok` hands back the text up to the first space. It gives `false` when nothing is left, and `?: 'there'` then uses `there` instead.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Portfolio reviews email's greeting would follow. A name with a title in front, like `Dr. Rae Viewer`, already comes out as `Dr.`; changing the rule would change that too.
+
+**Related.** Called by [`cic_rev_vars_student`](#fn-cic_rev_vars_student), [`cic_rev_vars_reviewer`](#fn-cic_rev_vars_reviewer), [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run), [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`, and [`cic_rev_survey_mail`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_mail) and [`cic_rev_survey_save`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save) in `survey.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_reviewer_email" hash="95acbcc575">
+<Summary>Finds the address to email a Reviewer at: the one on their sign-up, or else their account's.</Summary>
+
+**When it runs.** When [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx) gathers a Review Session, and when [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` addresses an email to a Reviewer.
+
+**What goes in / what comes out.** The Reviewer's row. It hands back an email address, or an empty <Term k="string">string</Term> when there is no good one.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_reviewer_email">
+  <Step lines="1-2">It starts from the address on the sign-up.</Step>
+  <Step lines="3-6">If that isn't a real address (<Term k="wordpress">WordPress</Term>'s `is_email` says no) and the Reviewer has an account, it reads the account with `get_userdata` and takes its address.</Step>
+  <Step lines="7-8">It hands back the address only if it is a real one.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers whose sign-up has no good address would stop getting emails, or the reverse. Every email to a Reviewer checks the address before it is queued and skips it when the address is empty, so nothing fails loudly: the email isn't sent.
+
+**Related.** Called by [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx) and [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_mail_ctx" hash="6c5ce97df2">
+<Summary>Gathers everything the emails about one Review Session need: the session, the Review Event, the Reviewer with a working address, the student, the time and the place. It hands back nothing when any of them is gone.</Summary>
+
+**When it runs.** Before almost every email about a Review Session. [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` calls it for each session in an email. [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run) calls it for each reminder and each row of a schedule. In `survey.php`, [`cic_rev_survey_tick`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_tick), [`cic_rev_survey_view`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_view) and [`cic_rev_survey_save`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save) call it too.
+
+**What goes in / what comes out.** The Review Session's ID. It hands back an array with six parts, which the code calls a context and keeps in a <Term k="variable">variable</Term> named `$c`:
+
+- `s`: the session's row, plus `student_name` and `student_email`.
+- `row`: the Review Event's row.
+- `rv`: the Reviewer's row, with `email` replaced by a working address, or empty when there is none.
+- `stu`: the student's WordPress account.
+- `when`: the time as a short line, like `Thu, Dec 3 · 5:20 pm`.
+- `where`: the place, from [`cic_rev_where`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_where).
+
+Or it hands back `null`, meaning nothing.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_mail_ctx">
+  <Step lines="1-5">It reads the session with [`cic_rev_session`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session), then, if there is one, the Review Event with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), the Reviewer with [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), and the student's account with WordPress's `get_userdata`. Each read after the first is written `$s ? … : null`: it happens only when there is a session, and is `null` otherwise.</Step>
+  <Step lines="6-8">If any of the four is missing (a deleted account, say), it hands back `null`, and the caller sends nothing.</Step>
+  <Step lines="9-13">The Reviewer's address becomes a working one, from [`cic_rev_reviewer_email`](#fn-cic_rev_reviewer_email). The student's name and address are added to the session, because the invite needs them.</Step>
+  <Step lines="14-22">The context. [`cic_rev_slot_label`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_label) in `sessions.php` writes the time in Chicago.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email about a Review Session reads its facts from here, so a change reaches all of them, and the survey page too. Returning a context with a part missing would make the callers fail where they read it; returning `null` more often would quietly send fewer emails.
+
+**Related.** Uses [`cic_rev_session`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session) and [`cic_rev_slot_label`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_label) in `sessions.php`, [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) in `events.php`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_reviewer_email`](#fn-cic_rev_reviewer_email) and [`cic_rev_where`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_where). Its result goes to [`cic_rev_ical_args`](#fn-cic_rev_ical_args), [`cic_rev_ical_many`](#fn-cic_rev_ical_many), [`cic_rev_vars_student`](#fn-cic_rev_vars_student) and [`cic_rev_vars_reviewer`](#fn-cic_rev_vars_reviewer).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ical_args" hash="00bc622bcd">
+<Summary>Makes the settings that attach one calendar invite to an email.</Summary>
+
+**When it runs.** When [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` sends an email about exactly one Review Session that carries an invite.
+
+**What goes in / what comes out.** A context from [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx), the method (`REQUEST` or `CANCEL`), and whether to hide the student (false when left out). It hands back an array with two parts: `ical`, the invite from [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics), and `ical_method`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ical_args">
+  <Step lines="1-6">It asks [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) for the invite and hands it back with the method. `cic_mail` in `helpers.php` reads these two parts: it puts the invite in the email so that Outlook shows Accept and Decline, and attaches it as `invite.ics` for apps that ignore that.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming a part would make `cic_mail` stop seeing it, and emails would arrive with no invite.
+
+**Related.** Uses [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics). Called by [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`. Its twin for several sessions is [`cic_rev_ical_many`](#fn-cic_rev_ical_many).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ical_many" hash="00d3789023">
+<Summary>Makes the settings that attach several invites to one email, one for each Review Session, each keeping its own identity in the calendar.</Summary>
+
+**When it runs.** When [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` sends one email about more than one Review Session. A Reviewer gets one when the [Event Zoom Link](/domain-words/#event-zoom-link) changes, covering all their Zoom reviews still to come. When staff cancel the whole Review Event, each Reviewer, and each student, gets one email covering all of their reviews still to come.
+
+**What goes in / what comes out.** A list of contexts, the method, and whether to hide the student. It hands back an array: `ical` is the first invite, `ical_method` the method, and `ical_more` a list of the rest.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_ical_many">
+  <Step lines="1-2">`array_map` runs [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics) on each context and collects the invites in a list. `array_values` numbers the contexts from 0 first.</Step>
+  <Step lines="3-8">`array_shift` takes the first invite off the front of the list for `ical`. What is left goes in `ical_more`, which `cic_mail` attaches as `invite-2.ics`, `invite-3.ics` and so on.</Step>
+</Walkthrough>
+
+**If you changed this.** Merging the invites into one would give every review the same identity in a calendar, so only one would survive. Each invite has its own `UID` for that reason.
+
+**Related.** Uses [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics). Called by [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_vars_student" hash="d49eefbf98">
+<Summary>Fills the gaps of the student's booking email: their first name, the Reviewer, the time, the place and the Review Event's page.</Summary>
+
+**When it runs.** When [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` sends `rev_booked_student`: after a booking, and again when the booking moves, changes Reviewer, or gets a new place.
+
+**What goes in / what comes out.** A context from [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx). It hands back an array with one value for each gap of the email.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_vars_student">
+  <Step lines="1-2">The one argument, and the start of the array it hands back.</Step>
+  <Step lines="3-11">`changed` starts as an empty block, so a first booking has no "what changed" paragraph. `change.php` puts the sentence in after this function, for an update. The rest are the student's first name, the Reviewer's name, the time, the place, the Review Event's title and its page from [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url) in `events.php`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every booking email to a student would follow. The gaps `reviewer`, `when`, `where` and `event_link` are ones staff may not remove from the wording, so they must always be filled.
+
+**Related.** Uses [`cic_rev_first`](#fn-cic_rev_first) and [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url) in `events.php`. Called by [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_vars_reviewer" hash="cf7081dd63">
+<Summary>Fills the gaps of the Reviewer's booking email. A Reviewer who may see the student gets their name, note and portfolio link. One who may not gets "A student" and their own link instead.</Summary>
+
+**When it runs.** When [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php` sends `rev_booked_reviewer`: after a booking, and when it moves, comes to them from another Reviewer, or gets a new place.
+
+**What goes in / what comes out.** A context from [`cic_rev_mail_ctx`](#fn-cic_rev_mail_ctx). It hands back an array with one value for each gap of the email.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_vars_reviewer">
+  <Step lines="1">The one argument.</Step>
+  <Step lines="2-13">For a Reviewer who may not see the student yet, the student is `A student`. The note is the `CIC_REV_HIDDEN_TOLD` sentence, made into a shaded paragraph by `cic_email_note`. The portfolio link is their own link from [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link), where they can agree to the terms and then see everything.</Step>
+  <Step lines="14-24">For everyone else, the student's name, the student's note as a shaded paragraph, and the link from [`cic_rev_mail_portfolio`](#fn-cic_rev_mail_portfolio). The time, place and title are the same in both.</Step>
+</Walkthrough>
+
+**If you changed this.** Every booking email to a Reviewer would follow. Moving the student's name or note above the check would break the promise to students that a Reviewer who hasn't agreed to the terms doesn't learn who they are. `dev/checks.php` reads this function's code and checks the hidden version says `A student`, uses `CIC_REV_HIDDEN_TOLD` and links to the Reviewer's own page.
+
+**Related.** Uses [`cic_rev_hides_students`](#fn-cic_rev_hides_students), [`cic_rev_first`](#fn-cic_rev_first), [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link), [`cic_rev_mail_portfolio`](#fn-cic_rev_mail_portfolio), and `cic_email_block` and `cic_email_note` in `emails.php`. Called by [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail) in `change.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_mail_portfolio" hash="77ef76a247">
+<Summary>Picks where a Reviewer's email sends them to see a student's portfolio: the link the student shared, or else the Reviewer's own page for the Review Event, where an uploaded PDF opens.</Summary>
+
+**When it runs.** When [`cic_rev_vars_reviewer`](#fn-cic_rev_vars_reviewer) fills a booking email, and for each row of the Reviewer's schedule in [`cic_rev_schedule_html`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_schedule_html).
+
+**What goes in / what comes out.** The session's row (`$s`), the Reviewer's row (`$rv`) and the Review Event's row (`$row`). It hands back an address.
+
+<Walkthrough file="careers-industry-core/inc/reviews/notify.php" name="cic_rev_mail_portfolio">
+  <Step lines="1-3">If the session's `url` isn't empty, that is the link. Otherwise it is the Reviewer's own page, from [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link).</Step>
+</Walkthrough>
+
+**If you changed this.** The Open the portfolio button in booking emails and schedules would go somewhere else. A student who uploaded a PDF rather than sharing a link would be left with no way for the Reviewer to reach it from the email if the fallback were removed.
+
+**Related.** Uses [`cic_rev_manage_link`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_link). Called by [`cic_rev_vars_reviewer`](#fn-cic_rev_vars_reviewer) and [`cic_rev_schedule_html`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_schedule_html).
+</Function>

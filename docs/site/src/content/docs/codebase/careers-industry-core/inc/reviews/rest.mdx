@@ -1,0 +1,194 @@
+---
+title: rest.php
+description: The REST API addresses of Portfolio reviews. What anyone may read about a Review Event, and the addresses students and Reviewers use to book, cancel, choose times and open a portfolio, with the checks on who may use each.
+source: careers-industry-core/inc/reviews/rest.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Review Event](/domain-words/#review-event)'s page does most of its work without loading a new page. When a student books a time, or a [Reviewer](/domain-words/#reviewer) ticks the times they offer, the page's <Term k="javascript">JavaScript</Term> sends a <Term k="request">request</Term> to the site's <Term k="rest-api">REST API</Term> and gets plain data back. This <Term k="file">file</Term> adds those addresses, all starting `/wp-json/ci/v1/reviews/`.
+
+For each address it says two things: who may use it, and what it does. The "who" is a small <Term k="function">function</Term> <Term k="wordpress">WordPress</Term> runs first, before anything else. The "what" mostly hands over to functions in `sessions.php` and `reviewers.php`, which do the real work, often through a [Session Change](/domain-words/#session-change).
+
+## Where it fits
+
+- The <Term k="theme">theme</Term>'s `careers-industry/assets/js/sections/review-event.js` calls these addresses from a Review Event's page. The student's account page, `careers-industry/assets/js/account.js`, calls the two `session` addresses to change or cancel a booking.
+- A booking goes to `cic_rev_book` in `sessions.php`, a cancel to `cic_rev_cancel` there, and both run a Session Change through [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in [`change.php`](/codebase/careers-industry-core/inc/reviews/change/).
+- A Reviewer's changes go to [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots), [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile), [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) and [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots) in `reviewers.php`.
+- Whether an [Event](/domain-words/#event)'s Review Event is open to the public comes from [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) in `booking.php`. The windows come from [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing).
+
+The Reviewer sign-up form has an address of its own, `/wp-json/ci/v1/reviews/<id>/reviewers`, added in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/), not here.
+
+## Before reading this
+
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains requests and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Read [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) first: this file asks it what a Review Event's status allows.
+
+Three ideas come up on every address:
+
+- **The <Term k="nonce">nonce</Term>.** WordPress counts a REST request as signed in only when it carries the nonce of a page the person opened. Without it, `is_user_logged_in` says no, even in a browser that is signed in. So "signed in" below always means "signed in, with the nonce".
+- **The <Term k="token">token</Term>.** A Reviewer without an account gets a private link with a token in it. Holding the token is how they prove who they are.
+- **The <Term k="status-code">status code</Term>.** Each answer carries a <Term k="number">number</Term> saying how it went: 200 is fine, 400 means something in the request was wrong, 401 means "sign in first", 403 means "you are signed in, but this isn't yours", 404 means "no such thing".
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then, three times, it joins WordPress at the <Term k="action">action</Term> `rest_api_init` with an <Term k="anonymous-function">anonymous function</Term>. WordPress fires that action while it gets the REST API ready. Each function calls WordPress's `register_rest_route` once or more. That takes the start of the address (`ci/v1`), the rest of it as a pattern, the method (GET to read, POST to send, PATCH to change, DELETE to remove), a `permission_callback` that says who may use it, and a `callback` that does the work. A part like `(?P<rid>\d+)` in the pattern is a <Term k="regular-expression">regular expression</Term>: here, one or more digits, kept under the name `rid`.
+
+**The first function** adds one address that anyone may use:
+
+- **GET `reviews/<slug>`**, where the <Term k="slug">slug</Term> is lowercase letters, digits and hyphens. It reads the Review Event with `cic_rev_event`, which finds a row by its ID or by its address. It answers 404 ("No such review event.") unless the row was found by its address (an ID in its place doesn't count), isn't cancelled ([`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled)) and is open to the public. The answer is [`cic_rev_public`](#fn-cic_rev_public). For a signed-in person it adds what [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) builds for them, ranked by the [Expertise Areas](/domain-words/#expertise-area) in the `areas` parameter (a list, or names joined by commas). That answer is personal, so it carries the <Term k="header">header</Term> `Cache-Control: no-store, private`, which tells browsers and anything in between not to keep a copy. The page's script asks this address only for a signed-in visitor. Every visitor's page already holds the public part, put in when the page is built, through `cic_rev_front` in `reviews/events.php`.
+
+**The second function** adds a Reviewer's own sign-up. `<rid>` is the sign-up's ID, and every method here is guarded by [`cic_rev_rest_can`](#fn-cic_rev_rest_can):
+
+- **GET `reviews/reviewer/<rid>`** answers with the sign-up as its Reviewer sees it ([`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view)), never <Term k="cache">cached</Term> ([`cic_rev_private`](#fn-cic_rev_private)).
+- **PATCH `reviews/reviewer/<rid>`** changes it. First it answers 404 ("No such sign-up.") when the sign-up is gone or its Review Event isn't open to the public ([`cic_rev_rest_live`](#fn-cic_rev_rest_live)). Then, when the request has a list of `slots`, it saves the times the Reviewer offers with [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots). Then it keeps only the profile fields `name`, `org`, `title`, `bio`, `areas`, `public` and `mode` from the request, and saves any with [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile). Either step can stop with its error. The times are saved before the profile, so a profile that fails leaves the new times in place. The answer is the sign-up as it is now.
+- **DELETE `reviews/reviewer/<rid>`** is a Reviewer withdrawing. [`cic_rev_withdraw`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_withdraw) checks who is asking again and runs the Session Change `reviewer_withdrew`: their booked students are told and can book another time. It doesn't ask `cic_rev_rest_live`, so a Reviewer can withdraw even while an Event's Review Event is off the site.
+- **POST `reviews/reviewer/<rid>/copy`** signs the same person up, with the same profile and the same times of day, for the other upcoming dates of its [Series](/domain-words/#series) that are open for sign-up and that they haven't joined yet, with [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots), after the same 404 check as PATCH. The answer says how many new sign-ups it `added`.
+
+**The third function** adds the students' addresses and two more for Reviewers:
+
+- **POST `reviews/<id>/book`** books a time. `<id>` must be a Review Event's 32-character ID (the digits 0 to 9 and the letters a to f). It is guarded by [`cic_rev_rest_student`](#fn-cic_rev_rest_student). It answers 404 when the Review Event isn't open to the public, or when the `reviewer` in the request isn't at this Review Event. Then `cic_rev_book` in `sessions.php` books the `slot` for the signed-in student, with what they share: `areas`, `note`, `url` and `pdf`. Its rules (booking open, the time free, one review per student, a note and a portfolio) are checked in the Session Change `student_booked`. The answer holds the new [Review Session](/domain-words/#review-session)'s ID and the student's sessions at this Review Event.
+- **POST and DELETE `reviews/<id>/waitlist`**, guarded by `cic_rev_rest_student`, put the student on a full Review Event's waitlist (`cic_rev_wait_join` in `sessions.php`) or take them off (`cic_rev_wait_leave`). The answer says whether they are `waiting`.
+- **PATCH `reviews/session/<sid>`**, guarded by `cic_rev_rest_student`, changes what a student shares in their booking. It answers 404 ("No such review.") when the session is gone or its Review Event isn't open to the public. `cic_rev_session_update` in `sessions.php` checks the session is this student's and hasn't started. The answer is the student's sessions at every Review Event.
+- **DELETE `reviews/session/<sid>`** cancels a booking. It is guarded by [`cic_rev_rest_session_can`](#fn-cic_rev_rest_session_can), so the student, the Reviewer or staff may ask. [`cic_rev_actor`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_actor) works out which of them is asking. `user_can( $uid, 'manage_options' )` is how WordPress says "is an Administrator". Then `cic_rev_cancel` in `sessions.php` checks again and runs the Session Change `student_cancelled`, `reviewer_cancelled` or `staff_cancelled`, which decides who is <Term k="email">emailed</Term>. There is no `cic_rev_rest_live` check here.
+- **POST `reviews/reviewer/<rid>/terms`** is a Reviewer without an account agreeing to the student information terms. It is guarded by `cic_rev_rest_can`, which also lets staff and the account holder through, so the <Term k="callback">callback</Term> checks again more narrowly: the sign-up must exist, have no account, be approved, and the token must work. Anything else gets 403. Without `agree` in the request it answers 400, "Tick the box to agree." Then [`cic_rev_agree_terms`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_agree_terms) saves and logs the agreement.
+- **GET `reviews/session/<sid>/portfolio`** opens a student's portfolio for a Reviewer without an account. Its guard is an anonymous function of its own: the session and its Reviewer must exist, the token must work for that Reviewer, and `cic_rev_token_portfolio_ok` in `sessions.php` must agree: the Reviewer has no account, is approved and agreed to the terms, and the session is still booked, still shares its PDF, and ended no more than 14 days ago (or hasn't happened yet). Anything else gets 401. The callback writes a line in the <Term k="plugin">plugin</Term>'s log saying the Reviewer opened the portfolio, tells the browser not to keep a copy (`cic_no_store`), and sends a <Term k="redirect">redirect</Term> to a signed link that works for 10 minutes (`cic_rev_portfolio_link`). Then `exit` stops the request there. The link to this address is built for the Reviewer by `cic_rev_reviewer_sessions` in `sessions.php`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_public" hash="4ac33c4a57">
+<Summary>Builds what anyone may see of a Review Event: its title, place, times, format, Expertise Areas and booking windows. No people, links or notes.</Summary>
+
+**When it runs.** In the public address `GET reviews/<slug>` above, and in `cic_rev_front` in `reviews/events.php`, which puts the same facts into a Review Event's page when it is built. The theme's `careers-industry/inc/setup.php` asks `cic_rev_front` for them.
+
+**What goes in / what comes out.** The Review Event's row, an <Term k="array">array</Term> read from the <Term k="database">database</Term>. It hands back a new array with only the public facts.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_public">
+  <Step lines="1">The function's name and the row it is given.</Step>
+  <Step lines="2-3">The start as a whole number, and every window from [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing) at this moment (`time()` is <Term k="php">PHP</Term>'s "now", as a <Term k="timestamp">timestamp</Term>).</Step>
+  <Step lines="4-13">The plain facts: ID, address, title, place, start, end and status. WordPress's `wp_strip_all_tags` takes any <Term k="html">HTML</Term> out of the description. `cic_rev_format` in `reviews/events.php` gives the [Event Format](/domain-words/#event-format): in-person, virtual or hybrid.</Step>
+  <Step lines="14-16">The Expertise Areas this Review Event's Reviewers offer ([`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas)), every area a student can choose ([`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas)), and how many times are still open ([`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open)). Each is asked only if `function_exists` finds it, so this works even when `reviewers.php` isn't loaded.</Step>
+  <Step lines="17-21">The windows: when Reviewer sign-up closes, and when booking opens and closes. Sign-up and booking close at the same moment, so `close` is used twice.</Step>
+  <Step lines="22-23">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Whatever you add here is visible to anyone, through the page and through the address, so never add a person's name, a Zoom link or a note. The end-to-end <Term k="test">test</Term> "the public API hides people and links" in `tests/e2e/specs/22-portfolio-reviews.spec.js` checks that the answer has a title and a format but no `reviewers` and no `zoom`.
+
+**Related.** Uses [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas), [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas) and [`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open). Called by the public address above and `cic_rev_front` in `reviews/events.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_token" hash="2f99486a32">
+<Summary>Reads the token a Reviewer's private link carries out of a request, from `token` or its short form `t`.</Summary>
+
+**When it runs.** In this file only: in [`cic_rev_rest_can`](#fn-cic_rev_rest_can) and [`cic_rev_rest_session_can`](#fn-cic_rev_rest_session_can), in the callbacks that withdraw, cancel and agree to the terms, and in the guard of the portfolio address.
+
+**What goes in / what comes out.** The request, a `WP_REST_Request`: WordPress's object for one REST request, which can hand over each value sent with it. It hands back the token as a <Term k="string">string</Term>, or an empty string when there is none.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_token">
+  <Step lines="1">The function's name and the request.</Step>
+  <Step lines="2-3">`get_param` reads a value whether it came in the address after `?` or in the body of the request. `??` means "if that is missing, try the next": `token`, then `t`, then an empty string. `(string)` makes sure it is text.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers without an account would be refused everywhere if this stopped finding their token. The page's script sends `t` on a read (`?t=…`) and `token` in the body of a change.
+
+**Related.** Called by [`cic_rev_rest_can`](#fn-cic_rev_rest_can), [`cic_rev_rest_session_can`](#fn-cic_rev_rest_session_can), three callbacks and the portfolio address's guard in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_can" hash="9f64b2ac0e">
+<Summary>Decides who may use a Reviewer's sign-up addresses: its owner, whoever holds its token, or staff. Everyone else gets the same refusal, whether or not the sign-up exists.</Summary>
+
+**When it runs.** WordPress runs it as the `permission_callback` of the sign-up's GET, PATCH and DELETE, of its `copy` address and of its `terms` address, before their callbacks.
+
+**What goes in / what comes out.** The request. It hands back `true`, or a `WP_Error` (WordPress's way of saying "something went wrong", with a code, a message and a status code) that WordPress sends back as the answer.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_can">
+  <Step lines="1">The function's name and the request.</Step>
+  <Step lines="2">The signed-in person's user ID, or 0 for nobody.</Step>
+  <Step lines="3-5">[`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) in `reviewers.php` decides. It says yes to an Administrator, to the account the sign-up belongs to, and to a token that matches while it still works. It also says yes to a signed-in account whose verified email address is the sign-up's: it links the sign-up to that account on the spot, and the private link stops working. `$q['rid']` is the ID from the address.</Step>
+  <Step lines="6-7">Anyone else gets "This link doesn't work." with 403 when signed in, or 401 when not. A sign-up that doesn't exist gets the same, so the answer gives nothing away about which IDs exist.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Reviewer address in this file would let in, or keep out, different people at once. The end-to-end test "only the owner can change a sign-up" checks that a signed-out request with no token, or a wrong one, gets 401, and that another person's account gets 403 and changes nothing.
+
+**Related.** Uses [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) and [`cic_rev_token`](#fn-cic_rev_token). Named as the guard of five methods in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_live" hash="f11f54d260">
+<Summary>Says whether a Review Event is open to the public by its ID: it exists, and an Event's only while that Event is [Published](/domain-words/#published), not [Cancelled](/domain-words/#cancelled), has no password and isn't in the Trash.</Summary>
+
+**When it runs.** In this file only, before a change that books or changes something for someone: the sign-up's PATCH and `copy`, the booking, and a student's PATCH of a session. When it says no, those answer as they would for a Review Event that doesn't exist.
+
+**What goes in / what comes out.** A Review Event's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_live">
+  <Step lines="1">The function's name, the ID, and `: bool`.</Step>
+  <Step lines="2">Reads the row with `cic_rev_event`.</Step>
+  <Step lines="3-4">Three things must hold. There is a row. Its ID is the one asked for, because `cic_rev_event` also finds a row by its address, and an address isn't an ID. And [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) says it is open to the public.</Step>
+</Walkthrough>
+
+**If you changed this.** People could book, or change their times, on a Review Event whose Event staff have taken off the site, or be refused on one that is live. `dev/checks.php` checks that this file asks it at least four times, and that the booking address asks it before it books. The end-to-end test `33-site-events` checks that a Review Event of an Event that isn't live takes no booking.
+
+**Related.** Uses [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live). Called by four callbacks in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_private" hash="39542df3d1">
+<Summary>Wraps an answer about one person in a REST response that browsers and anything in between are told never to keep a copy of.</Summary>
+
+**When it runs.** For every answer about a person's own sign-up or booking in this file, and for the [Session Survey](/domain-words/#session-survey) answer in `survey.php`.
+
+**What goes in / what comes out.** The data to send, and a status code, 200 unless told otherwise. It hands back a `WP_REST_Response`, WordPress's object for a REST answer.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_private">
+  <Step lines="1">The function's name. `$status = 200` gives the second <Term k="argument">argument</Term> a value when the caller leaves it out.</Step>
+  <Step lines="2">Makes the response from the data and the status code.</Step>
+  <Step lines="3">Adds the header `Cache-Control: no-store, private`. `no-store` means "don't save this anywhere", and `private` means "this is for one person".</Step>
+  <Step lines="4-5">Hands the response back.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the header, a cache between the site and the reader could keep one person's answer and hand it to another. Nothing on the page would look different.
+
+**Related.** Called by most callbacks in this file and by `survey.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_student" hash="f00522a8f4">
+<Summary>Decides who may use the booking addresses: a signed-in student whose account is approved.</Summary>
+
+**When it runs.** WordPress runs it as the `permission_callback` of the booking address, both methods of the waitlist, and a student's PATCH of a session.
+
+**What goes in / what comes out.** Nothing. WordPress hands it the request, but it doesn't need it. It hands back `true`, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_student">
+  <Step lines="1">The function's name. It takes no arguments.</Step>
+  <Step lines="2">The signed-in person's user ID, or 0.</Step>
+  <Step lines="3-5">`cic_rev_is_student` in `sessions.php` says yes only to an account whose kind is student and whose status is approved.</Step>
+  <Step lines="6-7">Anyone else gets "Sign in with an approved student account to book a review.": 403 when signed in, 401 when not.</Step>
+</Walkthrough>
+
+**If you changed this.** Other accounts could book, join the waitlist or change a booking's note. `cic_rev_book` checks for a student again, so a booking would still be refused there. The end-to-end test "a booking needs a signed-in, approved student, and the nonce" checks that signed out, a faculty account, and a student without the nonce are all refused with 401 or 403.
+
+**Related.** Uses `cic_rev_is_student` in `sessions.php`. Named as the guard of four methods in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_session_can" hash="196f1782f0">
+<Summary>Decides who may cancel a Review Session: its student, its Reviewer (by account or token), or staff. Everyone else gets the same refusal, whether or not the session exists.</Summary>
+
+**When it runs.** WordPress runs it as the `permission_callback` of `DELETE reviews/session/<sid>`.
+
+**What goes in / what comes out.** The request. It hands back `true`, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_rest_session_can">
+  <Step lines="1">The function's name and the request.</Step>
+  <Step lines="2">The signed-in person's user ID, or 0.</Step>
+  <Step lines="3-5">[`cic_rev_session_can`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_session_can) in `reviewers.php` says yes to the session's student, and to whoever [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) lets act for its Reviewer, which includes Administrators.</Step>
+  <Step lines="6-7">Anyone else gets "This link doesn't work.": 403 when signed in, 401 when not.</Step>
+</Walkthrough>
+
+**If you changed this.** Other people could cancel a booking that isn't theirs, which would email the other side and free the time. `cic_rev_cancel` checks again, for the role `cic_rev_actor` picked, so a mistake here alone would still be caught there. The end-to-end test "a student can't see, edit or cancel another student's session" checks this.
+
+**Related.** Uses [`cic_rev_session_can`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_session_can) and [`cic_rev_token`](#fn-cic_rev_token). The guard of one method in this file.
+</Function>

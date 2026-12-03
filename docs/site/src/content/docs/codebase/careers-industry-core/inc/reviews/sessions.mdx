@@ -1,0 +1,595 @@
+---
+title: sessions.php
+description: Review Sessions. The Slots of a Review Event, the rules for booking one, booking, editing, cancelling and moving a session, the waitlist, who may open a student's portfolio, and what each side is shown of its sessions.
+source: careers-industry-core/inc/reviews/sessions.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Review Session](/domain-words/#review-session) is one student meeting one [Reviewer](/domain-words/#reviewer) for one [Slot](/domain-words/#slot). This <Term k="file">file</Term> holds the rules and the doors for them. It works out a [Review Event](/domain-words/#review-event)'s Slots, says whether a student may book one, and takes a student's booking, edit or cancel. It keeps the waitlist of a full Review Event, decides who may open a student's portfolio, and builds the list of sessions each side sees on their page.
+
+Its top comment says how it is laid out. The first <Term k="function">functions</Term> are <Term k="pure-function">pure</Term>: they work only with what they are given, so `dev/checks.php` can <Term k="test">test</Term> them without a <Term k="database">database</Term>. The ones from [`cic_rev_session`](#fn-cic_rev_session) down read and write the Review Sessions. A change that books, cancels or moves a session is never written here, though. It is handed to a [Session Change](/domain-words/#session-change) in `change.php`, which takes the Review Event's <Term k="lock">lock</Term> and checks the rules again inside it.
+
+## Where it fits
+
+- The <Term k="rest-api">REST API</Term> addresses in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) call [`cic_rev_book`](#fn-cic_rev_book), [`cic_rev_session_update`](#fn-cic_rev_session_update), [`cic_rev_cancel`](#fn-cic_rev_cancel) and the waitlist functions when a student or Reviewer presses a button on a Review Event's page or their account page.
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/) call `cic_rev_book` for a walk-in, `cic_rev_cancel` and [`cic_rev_move`](#fn-cic_rev_move).
+- Booking, cancelling and moving go on to `cic_rev_change` in [`change.php`](/codebase/careers-industry-core/inc/reviews/change/), whose plan asks this file's [`cic_rev_book_check`](#fn-cic_rev_book_check) and [`cic_rev_book_message`](#fn-cic_rev_book_message).
+- [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) uses [`cic_rev_slots`](#fn-cic_rev_slots) for a Review Event's Slots, [`cic_rev_rank`](#fn-cic_rev_rank) to order the Reviewers a student sees, and the two session lists at the end of this file.
+- It reads Review Events with [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), Reviewers with [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), and the windows with [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing).
+- The files a student uploads are kept by `careers-industry-core/inc/accounts/files.php`. This file joins in at two of its <Term k="filter">filters</Term>, to let a booked Reviewer open a portfolio.
+
+The overview of this <Term k="folder">folder</Term>, [The reviews folder](/codebase/careers-industry-core/inc/reviews/), shows how all the files call each other.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.php`](/codebase/careers-industry-core/inc/reviews/events/) and [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/) first, and the Review Sessions <Term k="table">table</Term> in [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/): a session's row has its Review Event (`event_id`), its Reviewer (`reviewer_id`), its student (`student_id`), its Slot's start (`slot_ts`), its `status` (`booked` or `cancelled`) and what the student shares.
+
+Every time here is a <Term k="timestamp">timestamp</Term>, a count of seconds. An hour is 3600 seconds, and a minute 60.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if <Term k="wordpress">WordPress</Term> didn't load it), the file sets up these things, between its functions:
+
+- **At the <Term k="action">action</Term> `cic_rev_slots_added`**, which [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) fires when a Reviewer offers new times, it calls [`cic_rev_slot_opened`](#fn-cic_rev_slot_opened), so students on the waitlist hear about them.
+- **At the action `cic_rev_reviewer_status`**, which [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) fires when a Reviewer's sign-up changes status (to `approved`, `declined` or `pending`), it calls `cic_rev_slot_opened` for that Reviewer's Review Event when the decision is `approved`: their times are now open to book.
+- **The <Term k="constant">constant</Term> `CIC_REV_PORTFOLIO_DAYS`**, 14: how many days after a session ends its Reviewer can still open the student's portfolio. [`cic_rev_token_live`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live) in `reviewers.php` uses it too, for how long a Reviewer's private link works.
+- **At the filter `cic_file_can_view`**, which `files.php` asks when a signed-in person opens someone else's file, a `portfolio` file is allowed when [`cic_rev_can_view_portfolio`](#fn-cic_rev_can_view_portfolio) says yes. Anything another part of the site already allowed stays allowed.
+- **At the filter `cic_file_anon_ok`**, which `files.php` asks when a link carries a Review Session's ID (`rs`) and a <Term k="signature">signature</Term> (`rv`), a `portfolio` file is allowed for a Reviewer without an account. The session must be the file owner's, [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok) must say yes, and `cic_verify` must find that the signature matches the session, the student and the link's end time. Only [`cic_rev_portfolio_link`](#fn-cic_rev_portfolio_link) makes such links.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_slots" hash="e78e178532">
+<Summary>Lists the start of every Slot in a Review Event: from its start, one Slot length plus the gap apart, keeping only Slots that end in time.</Summary>
+
+**When it runs.** Whenever a Review Event's Slots are needed. [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots) in `reviewers.php` calls it for the grid Reviewers tick and staff see. [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) calls it when a Review Event moves, to match each booked Slot to the Slot in the same place in the new times.
+
+**What goes in / what comes out.** The start and end, whether it is all day, the Slot length and the gap in minutes, and the <Term k="time-zone">time zone</Term>. It hands back a list of timestamps.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_slots">
+  <Step lines="1">The function's name, its six <Term k="argument">arguments</Term> with their types, and `: array`.</Step>
+  <Step lines="2-5">An all-day Review Event runs from 9 am to 5 pm on its start's date, in the site's time zone. Its own start and end are set aside.</Step>
+  <Step lines="6-8">A Review Event whose end is not after its start lasts two hours (7200 seconds).</Step>
+  <Step lines="9-11">`$len` is one Slot in seconds, at least one minute. `$step` is the Slot plus the gap, which is never below 0. `$out` starts empty.</Step>
+  <Step lines="12-14">A <Term k="loop">loop</Term>: starting at the start, while a whole Slot still ends by the end, add its start and move on by one step.</Step>
+  <Step lines="15-16">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The times Reviewers can tick, and students can book, would change. Reviewers' saved times would no longer line up with the grid, which is why staff can't change the length or gap while sessions are booked. `dev/checks.php` checks it: two hours of 20-minute Slots is 6, with a 5-minute gap it is 5, no end gives two hours, all day starts at 9:00 with 16 half-hour Slots, and a start at 7 minutes past keeps its 7 minutes.
+
+**Related.** Called by [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots) and [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_rank" hash="93be124c53">
+<Summary>Puts Reviewers in the order a student sees them: most matching [Expertise Areas](/domain-words/#expertise-area) first, then most open times, then by name. Reviewers with no open time go last.</Summary>
+
+**When it runs.** In [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data), when a signed-in student opens a Review Event's page or filters its Reviewers by area.
+
+**What goes in / what comes out.** A list of Reviewers, each with `name`, `areas` and `open` (how many of their times are free), and the areas the student picked. It hands back the same Reviewers in order, each with a new `match`: how many of the student's areas it has.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_rank">
+  <Step lines="1">The function's name and what it is given.</Step>
+  <Step lines="2-4">For each Reviewer, `array_intersect` keeps the areas both lists have, and `count` counts them. The `&` lets the loop change the Reviewer in the list itself.</Step>
+  <Step lines="5">`unset` lets go of that link to the last Reviewer, so nothing later changes it by mistake.</Step>
+  <Step lines="6-9">`usort` sorts the list with a comparing function. It builds two lists and compares them item by item with `<=>`. First: does the Reviewer have no open time (1) or some (0)? Lower comes first. Then `match` and `open`, written with `$b` first so that bigger comes first. Last, the name, A to Z.</Step>
+  <Step lines="10-11">It hands back the sorted list.</Step>
+</Walkthrough>
+
+**If you changed this.** Students would see the Reviewers in another order. `dev/checks.php` checks two cases: a Reviewer with two matching areas comes before one with one, and one with no open time comes last even with two matches. Among Reviewers with the same match, more open times comes first, then the name.
+
+**Related.** Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_check" hash="5bf7967344">
+<Summary>Checks every rule for booking a Slot, in order, and names the first one broken. An empty answer means the booking may go ahead.</Summary>
+
+**When it runs.** Inside a Session Change, under the Review Event's lock. [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) asks it for `student_booked` (a student's booking or a staff walk-in) and for `staff_moved`.
+
+**What goes in / what comes out.** One <Term k="array">array</Term>, `$ctx`, holding everything it needs: `now`, the `windows` (when booking opens and closes), the `slot`, the Slot length `len_min`, the `reviewer` (their status and the Slots they offer), `taken` (their booked Slots), `mine` (the student's booked Slots here), `per_student`, `has_portfolio`, the `note`, and `staff`, true for a booking staff make. It hands back one of `not_open`, `closed`, `reviewer`, `slot`, `taken`, `limit`, `overlap`, `portfolio`, `note`, or an empty <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_check">
+  <Step lines="1-3">The Slot as a whole <Term k="number">number</Term>, and `$staff`: whether staff are booking. Staff skip the student's own rules, but never the ones that keep two bookings from colliding.</Step>
+  <Step lines="4-9">Not staff: before booking opens is `not_open`, and after it closes is `closed`.</Step>
+  <Step lines="10-12">The Reviewer must be `approved`.</Step>
+  <Step lines="13-15">The Slot must be one the Reviewer offers. `array_map( 'intval', … )` turns each into a number first, so `"1700000000"` and `1700000000` count as the same.</Step>
+  <Step lines="16-18">The Slot must not be booked with that Reviewer already.</Step>
+  <Step lines="19-21">Not staff: the student must have fewer sessions here than `per_student` allows.</Step>
+  <Step lines="22-26">The Slot must not overlap one the student has booked, with any Reviewer: two starts less than one Slot length apart overlap.</Step>
+  <Step lines="27-32">Not staff: the student must share a portfolio (a link or their PDF) and write a note that isn't only spaces.</Step>
+  <Step lines="33-34">Every rule passed: an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Students could book what they shouldn't, or be stopped from booking. The order matters too: the student is told only the first rule broken. `dev/checks.php` checks each of the nine answers, and that staff skip `not_open`, `closed`, `limit`, `portfolio` and `note` but never `reviewer`, `slot`, `taken` or `overlap`.
+
+**Related.** Called by [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan). Its answers are put into words by [`cic_rev_book_message`](#fn-cic_rev_book_message).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_message" hash="bf58bfb914">
+<Summary>Turns each answer of [`cic_rev_book_check`](#fn-cic_rev_book_check) into the sentence a student reads, like "That time overlaps another review you booked."</Summary>
+
+**When it runs.** In [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) when a booking or a move breaks a rule, and in [`cic_rev_share_clean`](#fn-cic_rev_share_clean) for a missing note or portfolio.
+
+**What goes in / what comes out.** The code, and how many sessions a student may have here (1 when it isn't given). It hands back the sentence.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_message">
+  <Step lines="1-2">`$per` is the limit, never below 1.</Step>
+  <Step lines="3-12">An array with one sentence for each code. `limit` has two: "You can have one review at this event…" when the limit is 1, and "You can have up to 3 reviews…" (with the real number) otherwise.</Step>
+  <Step lines="13-14">`[ $code ]` picks the sentence for this code. `??` gives "That time can't be booked." for a code that isn't in the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Students would read other words when a booking is refused, on the Review Event's page and next to the field that needs fixing. `dev/checks.php` checks the `taken` sentence, both forms of `limit`, and that all nine codes have different words.
+
+**Related.** Its codes come from [`cic_rev_book_check`](#fn-cic_rev_book_check). Called by [`cic_rev_share_clean`](#fn-cic_rev_share_clean) and [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_has_portfolio_file" hash="8a74899414">
+<Summary>Says whether a student has a portfolio PDF uploaded to their account.</Summary>
+
+**When it runs.** Twice in [`cic_rev_share_clean`](#fn-cic_rev_share_clean), and in [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data), which tells a student's booking <Term k="form">form</Term> whether "share my PDF" can be offered.
+
+**What goes in / what comes out.** The student's user ID. It hands back true or false, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_has_portfolio_file">
+  <Step lines="1-3">`cic_files` in `files.php` reads the list of the person's files. If the `portfolio` one has a file name, the answer is true.</Step>
+</Walkthrough>
+
+**If you changed this.** Students could be asked to upload a PDF they have, or offered one they don't.
+
+**Related.** Uses `cic_files` in `careers-industry-core/inc/accounts/files.php`. Called by [`cic_rev_share_clean`](#fn-cic_rev_share_clean) and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_share_clean" hash="8d506d3b42">
+<Summary>Cleans and checks what a student shares with their Reviewer: their Expertise Areas, a note, a link to their portfolio, and whether to share their portfolio PDF.</Summary>
+
+**When it runs.** When a student books ([`cic_rev_book`](#fn-cic_rev_book)) and when they change what they share ([`cic_rev_session_update`](#fn-cic_rev_session_update)).
+
+**What goes in / what comes out.** The student's ID and what they sent: `areas`, `note`, `url` and `pdf`. It hands back two things: the cleaned values, and a list of problems filed by field (`note`, `url`, `pdf` or `portfolio`), empty when there are none.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_share_clean">
+  <Step lines="1-2">The problems start as an empty list.</Step>
+  <Step lines="3">Only areas on the staff's list ([`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas)) are kept. Anything else the student sent is dropped.</Step>
+  <Step lines="4">WordPress's `sanitize_textarea_field` takes out tags and odd characters from the note. Carriage returns go too, and `trim` cuts spaces off the ends.</Step>
+  <Step lines="5-6">The link, trimmed. `$pdf` is true unless the value is one of the ways of saying no (`false`, `'false'`, `0`, `'0'`, empty, `null`), so "no" is understood whichever form it arrives in.</Step>
+  <Step lines="7-11">An empty note asks for one. A note over 1,000 characters is refused. `mb_strlen` counts letters, not bytes, so an accented letter counts as one.</Step>
+  <Step lines="12-19">A link is cleaned by WordPress's `esc_url_raw`, which allows only `https`. If nothing is left, or it is over 500 characters, the student is asked for a link starting `https://`. Otherwise the clean link is kept.</Step>
+  <Step lines="20-22">"Share my PDF" with no PDF uploaded, but with a good link: share the link instead. The page ticks the PDF by default and can't know the file was deleted.</Step>
+  <Step lines="23-27">Still "share my PDF" with no PDF: ask them to upload one. Neither a PDF nor a link: ask for a portfolio.</Step>
+  <Step lines="28-37">It hands back the cleaned values and the problems.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would get different notes and links from students, and students could be stopped, or not, at the booking form. The rules for an empty note and a missing portfolio are checked again in [`cic_rev_book_check`](#fn-cic_rev_book_check). The end-to-end test `22-portfolio-reviews` checks that booking needs a portfolio and a note, and that a student with no PDF can book with a link.
+
+**Related.** Uses [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas), [`cic_rev_book_message`](#fn-cic_rev_book_message) and [`cic_rev_has_portfolio_file`](#fn-cic_rev_has_portfolio_file). Called by [`cic_rev_book`](#fn-cic_rev_book) and [`cic_rev_session_update`](#fn-cic_rev_session_update).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_session" hash="45587ca315">
+<Summary>Reads one Review Session from the database by its ID.</Summary>
+
+**When it runs.** Wherever one session is acted on: in this file, in `change.php` to find the Review Event a Session Change locks, in the `session` addresses of [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), in [`cic_rev_session_can`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_session_can), in the <Term k="email">emails</Term> of `notify.php` ([`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run)), and in the [Session Survey](/domain-words/#session-survey) code of [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/).
+
+**What goes in / what comes out.** The session's ID. It hands back the row as an array, or `null` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_session">
+  <Step lines="1-3">`$wpdb` is WordPress's link to the database, and `$t` the Review Sessions table's name from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables).</Step>
+  <Step lines="4">A note for the code checker: this is the <Term k="plugin">plugin</Term>'s own table.</Step>
+  <Step lines="5-6">An <Term k="sql">SQL</Term> <Term k="query">query</Term> for the row with that ID. `%d` makes sure the ID goes in as a number. `?:` turns "nothing found" into `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check and email about one session reads through it, so they would all see the change. Nothing stores its answer.
+
+**Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_session_update`](#fn-cic_rev_session_update), [`cic_rev_cancel`](#fn-cic_rev_cancel), [`cic_rev_rebook_url`](#fn-cic_rev_rebook_url) and the files named above.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_student_slots" hash="fa2563c13d">
+<Summary>Lists the Slot starts of a student's booked sessions at one Review Event.</Summary>
+
+**When it runs.** In [`cic_rev_change_facts`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_facts), which reads it under the lock as the `mine` that [`cic_rev_book_check`](#fn-cic_rev_book_check) checks. In [`cic_rev_slot_opened`](#fn-cic_rev_slot_opened), to skip students already at their limit.
+
+**What goes in / what comes out.** The student's ID and the Review Event's ID. It hands back a list of timestamps.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_student_slots">
+  <Step lines="1-4">The database link, the table's name and the note for the code checker.</Step>
+  <Step lines="5-6">The query takes `slot_ts` from every `booked` row of this student at this Review Event. `get_col` hands back that one column as a list, and `intval` makes each a number.</Step>
+</Walkthrough>
+
+**If you changed this.** The limit per student and the overlap rule work from this list, so a mistake here would let a student book too many, or none.
+
+**Related.** Called by [`cic_rev_change_facts`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change_facts) and [`cic_rev_slot_opened`](#fn-cic_rev_slot_opened).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_is_student" hash="fca92e047c">
+<Summary>Says whether a person is an approved student, the only kind of account that books a Review Session.</Summary>
+
+**When it runs.** Before every booking and waitlist join in this file, in [`cic_rev_slot_opened`](#fn-cic_rev_slot_opened), in [`cic_rev_rest_student`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student) (who may use the booking addresses), in [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data), and in the staff walk-in, [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin).
+
+**What goes in / what comes out.** A user ID. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_is_student">
+  <Step lines="1-3">The ID must be above 0, `cic_user_kind` in `inc/accounts/core.php` must say `student`, and `cic_user_status` must say `approved`.</Step>
+</Walkthrough>
+
+**If you changed this.** Other kinds of account could book, or students waiting for approval could. The end-to-end test `22-portfolio-reviews` checks that booking needs a signed-in, approved student.
+
+**Related.** Called by [`cic_rev_book`](#fn-cic_rev_book), [`cic_rev_wait_join`](#fn-cic_rev_wait_join), [`cic_rev_slot_opened`](#fn-cic_rev_slot_opened), [`cic_rev_rest_student`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student), [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book" hash="8b2f8c91c9">
+<Summary>Books a Slot with a Reviewer for a student. It checks who is booking and cleans what they share, then hands the booking to a Session Change, so two students choosing the same Slot at once get exactly one booking.</Summary>
+
+**When it runs.** When a student presses Book on a Review Event's page: the address `reviews/<id>/book` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) calls it. When staff add a walk-in from the grid on a Review Event's screen: [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin) calls it with `$staff` true.
+
+**What goes in / what comes out.** The student's ID, the Reviewer's sign-up ID, the Slot's start, what the student shares (`areas`, `note`, `url`, `pdf`), and `$staff`. It hands back the new session's ID, or a `WP_Error`: WordPress's way of saying "something went wrong", with a code, a message and a <Term k="status-code">status code</Term>.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book">
+  <Step lines="1-4">Only an approved student ([`cic_rev_is_student`](#fn-cic_rev_is_student)) may book. Anyone else gets 403, "forbidden".</Step>
+  <Step lines="5-8">The Reviewer and their Review Event must both exist, or the answer is 404, "No such reviewer."</Step>
+  <Step lines="9">[`cic_rev_share_clean`](#fn-cic_rev_share_clean) cleans what the student shares. The square brackets on the left take its two answers apart into `$clean` and `$errors`.</Step>
+  <Step lines="10-15">A walk-in needs no portfolio, and no note when none was given. A note that was given still has to pass, so one over 1,000 characters is still refused.</Step>
+  <Step lines="16-18">Any problem left: `cic_bad` in `inc/accounts/rest.php` makes a 400 error with the first problem's sentence and every field's problem, so the form can show each one by its field.</Step>
+  <Step lines="19-28">[`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) runs the Session Change `student_booked` with the Reviewer, the student, the Slot, what they share and whether it is a walk-in. Under the Review Event's lock it reads everything again, asks [`cic_rev_book_check`](#fn-cic_rev_book_check) and writes the session. After the lock is let go, it emails both people and takes the student off the waitlist.</Step>
+  <Step lines="29-31">If the change refused (a rule broken, or the Review Event busy), its error goes back as it is.</Step>
+  <Step lines="32">The new session's ID is the first in the list of sessions the change touched.</Step>
+  <Step lines="33-34">After the lock is let go, it fires the action `cic_rev_booked`. At the [Expo](/domain-words/#expo)'s Review Event, `cic_expo_review_booked` in `inc/expo/review.php` signs the student up to attend the Expo.</Step>
+  <Step lines="35-36">It hands back the ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Students and staff would book under other rules. Moving any writing in here, outside the Session Change, would lose the lock, so two students could get the same Slot. The end-to-end test `22-portfolio-reviews` checks that two students can't take the same time, and that booking emails both people with an invite.
+
+**Related.** Uses [`cic_rev_is_student`](#fn-cic_rev_is_student), [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_share_clean`](#fn-cic_rev_share_clean) and [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change). Called by `rest.php` and [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_session_update" hash="c8f7444e7b">
+<Summary>Changes what a student shares with their Reviewer in a booked session: areas, note, link and PDF. Only the session's own student may, and only until the Slot starts.</Summary>
+
+**When it runs.** When a student saves a change to a booking, on a Review Event's page or their account page: the address `reviews/session/<id>`, asked with the method PATCH ("change part of this"), in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) calls it.
+
+**What goes in / what comes out.** The session's ID, the student's user ID, and the new values. It hands back true, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_session_update">
+  <Step lines="1-3">It reads the session with [`cic_rev_session`](#fn-cic_rev_session).</Step>
+  <Step lines="4-6">It must exist, belong to this student and still be `booked`. Otherwise the answer is 404, "No such review.", the same whichever check failed, so nobody learns whether someone else's session exists.</Step>
+  <Step lines="7-9">Once the Slot has started, nothing can change.</Step>
+  <Step lines="10-13">[`cic_rev_share_clean`](#fn-cic_rev_share_clean) checks the new values, and any problem is sent back as in a booking.</Step>
+  <Step lines="14-24">WordPress's `$wpdb->update` writes the new values to the session's row: the areas as <Term k="json">JSON</Term> text, the note, the link, the PDF as 1 or 0, and `updated`, the time now.</Step>
+  <Step lines="25-26">It hands back true.</Step>
+</Walkthrough>
+
+**If you changed this.** Students could change their booking later, or not at all. This change doesn't go through a Session Change: it touches no time or status, and nobody is emailed. The Reviewer sees the new note the next time their page loads. The end-to-end test `22-portfolio-reviews` checks that a student edits what they share until the time starts, and can't edit another student's session.
+
+**Related.** Uses [`cic_rev_session`](#fn-cic_rev_session) and [`cic_rev_share_clean`](#fn-cic_rev_share_clean). Called by `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_cancel" hash="9e3a4df53d">
+<Summary>Cancels a Review Session for its student, its Reviewer or staff. It checks that the person asking is allowed, then hands the cancel to a Session Change.</Summary>
+
+**When it runs.** When someone presses Cancel on a session: the address `reviews/session/<id>` asked with the method DELETE ("remove this"), in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), for a student, a Reviewer or an Administrator, and [`cic_rev_do_cancel`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_cancel) on the staff grid.
+
+**What goes in / what comes out.** The session's ID, the user ID of the person asking (0 when signed out), who they are (`student`, `reviewer` or `staff`), and, for a Reviewer without an account, the <Term k="token">token</Term> from their private link. It hands back true, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_cancel">
+  <Step lines="1-5">No such session: 404.</Step>
+  <Step lines="6-7">A student is allowed when signed in as the session's own student.</Step>
+  <Step lines="8-9">A Reviewer is allowed when [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) says they may change that sign-up: by their account, by the token, or as staff.</Step>
+  <Step lines="10-14">Staff are allowed when they can manage the site (`manage_options`, which only an Administrator has). Any other word is never allowed.</Step>
+  <Step lines="15-17">Not allowed: "This link doesn't work.", with 401 ("sign in first") for someone signed out and 403 for someone signed in.</Step>
+  <Step lines="18-20">The Session Change is the word and `_cancelled`, like `student_cancelled`. It checks the rules (too late, already started, already cancelled) and decides who is emailed. Its error, if any, goes back. Otherwise the answer is true.</Step>
+</Walkthrough>
+
+**If you changed this.** People could cancel sessions that aren't theirs, or be stopped from cancelling their own. Who is emailed comes from the cause name, so a different name would send different emails, or fail. The end-to-end test `22-portfolio-reviews` checks that a student cancels and the time reopens, and that a Reviewer without an account cancels with their link.
+
+**Related.** Uses [`cic_rev_session`](#fn-cic_rev_session), [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) and [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change). Called by `rest.php` and [`cic_rev_do_cancel`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_rebook_url" hash="a3137ade89">
+<Summary>The link a student follows to book another time after their Reviewer cancelled: the Review Event's page, at its booking part.</Summary>
+
+**When it runs.** In [`cic_rev_student_sessions`](#fn-cic_rev_student_sessions), for a session a Reviewer cancelled. In [`cic_rev_change_mail`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_mail), for the "book another time" link in a cancellation email.
+
+**What goes in / what comes out.** The session's ID. It hands back the address, or an empty string when the session or its Review Event is gone.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_rebook_url">
+  <Step lines="1-3">It reads the session, then its Review Event.</Step>
+  <Step lines="4-5">The address from [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url), with `#book` added, so the browser scrolls to the part of the page with the id `book`.</Step>
+</Walkthrough>
+
+**If you changed this.** The link in the email and on the account page would go somewhere else. Emails already sent keep the old link.
+
+**Related.** Uses [`cic_rev_session`](#fn-cic_rev_session), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) and [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_wait_has" hash="6163220ebb">
+<Summary>Says whether a student is on a Review Event's waitlist.</Summary>
+
+**When it runs.** In [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data), so a student's page says "You're on the waitlist." and offers Leave the waitlist.
+
+**What goes in / what comes out.** The Review Event's ID and the student's ID. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_wait_has">
+  <Step lines="1-4">The database link, the waitlist table's name and the note for the code checker.</Step>
+  <Step lines="5-6">The query looks for a row with this Review Event and this student. `get_var` hands back its `id`, or nothing, and `(bool)` turns that into true or false.</Step>
+</Walkthrough>
+
+**If you changed this.** A student's page could offer the wrong waitlist button.
+
+**Related.** Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_wait_join" hash="cc3c9fa6ce">
+<Summary>Puts a student on a full Review Event's waitlist, so they hear when a time opens. Only while booking is open and no time is free.</Summary>
+
+**When it runs.** When a student presses Join the waitlist on a full Review Event's page: the address `reviews/<id>/waitlist`, asked with the method POST ("add this"), in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/).
+
+**What goes in / what comes out.** The Review Event's ID and the student's ID. It hands back true, or a `WP_Error`. Joining twice is fine: the second time changes nothing.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_wait_join">
+  <Step lines="1-5">Only an approved student may join: 403 otherwise.</Step>
+  <Step lines="6-9">The Review Event must exist and take changes ([`cic_rev_takes_changes`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_takes_changes): only an `active` one does), or the answer is 404.</Step>
+  <Step lines="10-12">Booking must be open now ([`cic_rev_is_bookable`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_bookable)).</Step>
+  <Step lines="13-15">The rest runs while holding the Review Event's lock, through [`cic_rev_with_event`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_with_event). It is handed an <Term k="anonymous-function">anonymous function</Term> to run, and `use` gives that function the three values it needs.</Step>
+  <Step lines="16-19">Inside the lock, the Review Event is read again: it may have been cancelled or moved while this waited.</Step>
+  <Step lines="20-22">If any time is open ([`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open)), the student is told to book one instead.</Step>
+  <Step lines="23-25">`INSERT IGNORE` adds the row, and quietly does nothing if this student is already on this waitlist. That is the database's rule for this table: one row per Review Event and student.</Step>
+  <Step lines="26-28">The end of the anonymous function, and the sentence for a busy Review Event: "A lot of people are booking right now…".</Step>
+  <Step lines="29-31">A refusal from inside, or a busy lock, goes back as it is.</Step>
+  <Step lines="32-34">`cic_log` in `inc/accounts/core.php` writes the join to the site's audit log, its record of who did what, and the answer is true.</Step>
+</Walkthrough>
+
+**If you changed this.** Students could join a waitlist while times are free, or be kept off it. Without the lock, a time could be taken or freed between the check and the join. `dev/checks.php` checks that the Review Event is read again inside the lock, before the insert. The end-to-end test `22-portfolio-reviews` checks that a full Review Event offers the waitlist.
+
+**Related.** Uses [`cic_rev_is_student`](#fn-cic_rev_is_student), [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_takes_changes`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_takes_changes), [`cic_rev_is_bookable`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_bookable), [`cic_rev_with_event`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_with_event) and [`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open). The opposite is [`cic_rev_wait_leave`](#fn-cic_rev_wait_leave).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_wait_leave" hash="15403a2137">
+<Summary>Takes a student off a Review Event's waitlist.</Summary>
+
+**When it runs.** When a student presses Leave the waitlist: the DELETE address `reviews/<id>/waitlist` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/). And after a booking: [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) takes a student who booked off the waitlist.
+
+**What goes in / what comes out.** The Review Event's ID and the student's ID. It hands back nothing (`: void`).
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_wait_leave">
+  <Step lines="1-2">The function's name, and the database link.</Step>
+  <Step lines="3-10">WordPress's `$wpdb->delete` removes the row with this Review Event and this student, if there is one.</Step>
+</Walkthrough>
+
+**If you changed this.** Students could stay on a waitlist after booking, and keep getting emails about open times.
+
+**Related.** Called by `rest.php` and [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell). The opposite is [`cic_rev_wait_join`](#fn-cic_rev_wait_join).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_slot_opened" hash="677b2e7333">
+<Summary>When a time may have opened at a Review Event, tells the students on its waitlist, at most once an hour each.</Summary>
+
+**When it runs.** After a Session Change that may free a time, such as a cancel, from [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell). And from the two hooks under "What runs when the file loads": when a Reviewer offers new times, and when staff approve a Reviewer.
+
+**What goes in / what comes out.** The Review Event's ID. It hands back nothing. It marks students as told and fires the action `cic_rev_notify_wait`, which [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/) answers by emailing each of them.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_slot_opened">
+  <Step lines="1-4">It reads the Review Event and the time now.</Step>
+  <Step lines="5-7">It stops unless the Review Event exists, booking is open, and at least one time is open.</Step>
+  <Step lines="8-10">The waitlist's students, oldest first, who were never told or were told more than an hour ago. `gmdate` writes that moment as the database keeps times.</Step>
+  <Step lines="11-12">Only students who are still approved and have fewer sessions here than the limit are kept: [`cic_rev_student_slots`](#fn-cic_rev_student_slots) counts them.</Step>
+  <Step lines="13-15">Nobody left: stop.</Step>
+  <Step lines="16">One SQL `UPDATE` marks them all as told now. `array_fill` makes one `%d` for each student, so each ID goes in safely as a number.</Step>
+  <Step lines="17-18">It fires `cic_rev_notify_wait` with the Review Event and the students.</Step>
+</Walkthrough>
+
+**If you changed this.** Students on a waitlist would be told more often, less often, or not at all. The "told" mark is saved, so a change to the hour only affects what is sent from then on. The end-to-end test `22-portfolio-reviews` checks that a freed time is announced by email, once.
+
+**Related.** Uses [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_is_bookable`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_bookable), [`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open), [`cic_rev_is_student`](#fn-cic_rev_is_student) and [`cic_rev_student_slots`](#fn-cic_rev_student_slots). Called by [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell) and this file's two hooks.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_portfolio_open" hash="ac8a9c99d0">
+<Summary>Says whether a session still shares the student's portfolio PDF: it is booked, the student chose to share the PDF, and its Slot ended no more than 14 days ago or is still to come.</Summary>
+
+**When it runs.** In the three portfolio checks below, [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok), [`cic_rev_can_view_portfolio`](#fn-cic_rev_can_view_portfolio) and [`cic_rev_reviewer_sessions`](#fn-cic_rev_reviewer_sessions).
+
+**What goes in / what comes out.** The session's row. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_portfolio_open">
+  <Step lines="1-4">A cancelled session, or one where the student shares a link but not the PDF, shares nothing.</Step>
+  <Step lines="5-8">It reads the Review Event. Without one, nothing.</Step>
+  <Step lines="9-10">The session ends one Slot after its start ([`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end)). Until 14 days after that (`CIC_REV_PORTFOLIO_DAYS` times the seconds in a day), the PDF is shared.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers could open students' portfolios for longer, or lose them sooner. Nothing stores the answer: the next time a Reviewer opens their page or a link, the new rule applies. The end-to-end test `22-portfolio-reviews` checks that a cancelled session shares nothing.
+
+**Related.** Uses [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event) and [`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_terms_ok" hash="d9c70abfe9">
+<Summary>Says whether a Reviewer has agreed to the current version of the student information terms: through their account, or once on their sign-up when they have no account.</Summary>
+
+**When it runs.** In [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok) and [`cic_rev_reviewer_sessions`](#fn-cic_rev_reviewer_sessions) here, in [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) (to show the terms box), and in [`cic_rev_hides_students`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_hides_students), which keeps students' names out of emails to such a Reviewer.
+
+**What goes in / what comes out.** The Reviewer's sign-up row. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_terms_ok">
+  <Step lines="1-4">A Reviewer with an account: `cic_student_terms_ok` in `inc/accounts/directory.php` checks the version saved on their account.</Step>
+  <Step lines="5-6">Without an account: the version saved on the sign-up, in `terms`, must not be empty and must equal `CIC_STUDENT_TERMS_VERSION`, the terms' current version. If someone changes that version, every Reviewer has to agree again.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers could see students' names, notes and portfolios without having agreed to the terms. `dev/checks.php` checks the email side: with no account and no agreement, or an old one, students are hidden.
+
+**Related.** Uses `cic_student_terms_ok` in `careers-industry-core/inc/accounts/directory.php`. Called by the functions named above.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_token_portfolio_ok" hash="746ab086b0">
+<Summary>Says whether a Reviewer without an account may open the portfolio of a student booked with them.</Summary>
+
+**When it runs.** At the address `reviews/session/<id>/portfolio` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), in this file's `cic_file_anon_ok` filter, and in [`cic_rev_reviewer_sessions`](#fn-cic_rev_reviewer_sessions).
+
+**What goes in / what comes out.** The Reviewer's sign-up row and the session's row. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_token_portfolio_ok">
+  <Step lines="1-3">All five must hold: the sign-up has no account, it has a token, it is `approved`, the Reviewer agreed to the terms ([`cic_rev_terms_ok`](#fn-cic_rev_terms_ok)), and the session still shares the PDF ([`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open)).</Step>
+</Walkthrough>
+
+**If you changed this.** A Reviewer without an account could open a portfolio they shouldn't, or lose one they should have. Because the filter asks it each time a link is opened, the change applies even to links already given out. The end-to-end test `22-portfolio-reviews` checks that such a Reviewer opens the portfolio with their link.
+
+**Related.** Uses [`cic_rev_terms_ok`](#fn-cic_rev_terms_ok) and [`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open). The version for a Reviewer with an account is [`cic_rev_can_view_portfolio`](#fn-cic_rev_can_view_portfolio).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_can_view_portfolio" hash="8e3cea05b5">
+<Summary>Says whether a signed-in Reviewer may open a student's portfolio: the student booked them, shared the PDF, the window is open, and the Reviewer agreed to the student information terms.</Summary>
+
+**When it runs.** In this file's `cic_file_can_view` filter, each time a signed-in person who isn't the student or an Administrator opens a student's portfolio link.
+
+**What goes in / what comes out.** The viewer's user ID and the student's (the file's owner). It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_can_view_portfolio">
+  <Step lines="1-5">Both IDs must be real. The viewer must be an account that may review ([`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok)) and must have agreed to the terms. Otherwise: no.</Step>
+  <Step lines="6-9">The names of the sessions and Reviewers tables. The query joins them: every `booked` session of this student, sharing the PDF (`pdf = 1`), with an `approved` sign-up of this viewer.</Step>
+  <Step lines="10-14">If any of those still shares the PDF ([`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open)), yes.</Step>
+  <Step lines="15-16">Otherwise, no.</Step>
+</Walkthrough>
+
+**If you changed this.** Signed-in Reviewers could open portfolios of students who never booked them, or lose ones they should see. The end-to-end test `22-portfolio-reviews` checks that the booked Reviewer can open the portfolio and another Reviewer can't.
+
+**Related.** Uses [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok), `cic_student_terms_ok` and [`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open). Called only by this file's `cic_file_can_view` filter.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_portfolio_link" hash="2c718dca9b">
+<Summary>Makes a link, good for 10 minutes, that opens a session's student's portfolio for its Reviewer without an account.</Summary>
+
+**When it runs.** When such a Reviewer opens the address `reviews/session/<id>/portfolio` from their page, with their token. [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) checks the token, logs the opening, and sends the browser on to this link (a <Term k="redirect">redirect</Term>).
+
+**What goes in / what comes out.** The session's row. It hands back the link.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_portfolio_link">
+  <Step lines="1-2">`cic_file_url` in `files.php` makes the usual file link, which works for 10 minutes for a person allowed to open it.</Step>
+  <Step lines="3">`parse_str` reads that link's parts into `$q`, to get `e`, the moment it stops working.</Step>
+  <Step lines="4-11">It adds two parts: `rs`, the session's ID, and `rv`, a signature from `cic_sign` in `inc/helpers.php` over the words `filerev`, the session, the student and that end time. Only the site knows the secret the signature is made with, so nobody can make one for another session.</Step>
+</Walkthrough>
+
+**If you changed this.** If the parts or the signed words changed here but not in the `cic_file_anon_ok` filter above, which checks them, every such link would be refused.
+
+**Related.** Uses `cic_file_url` in `careers-industry-core/inc/accounts/files.php` and `cic_sign`. The filter that checks its links is under "What runs when the file loads".
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_slot_label" hash="a2496d669c">
+<Summary>Writes a Slot's start as a short line in Chicago time, like `Thu, Dec 3 · 5:20 pm`.</Summary>
+
+**When it runs.** In both session lists below, in the email facts ([`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx)), in the sentences of [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan) ("it is now at … not …"), and in `inc/expo/attendees.php`.
+
+**What goes in / what comes out.** A timestamp. It hands back the line.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_slot_label">
+  <Step lines="1-3">`wp_date` writes the day (`D, M j`: short weekday, short month, day) and then the time (`g:i a`: hour, minutes, am or pm), with ` · ` between, in the site's time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).</Step>
+</Walkthrough>
+
+**If you changed this.** Every place a session's time is written, on pages and in emails and alerts sent from then on, would change.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_where_page" hash="32721b1bbf">
+<Summary>Says where a Review Session happens, as pages show it: on Zoom in the Reviewer's room, or at the Review Event's place. It never holds the [Event Zoom Link](/domain-words/#event-zoom-link).</Summary>
+
+**When it runs.** In [`cic_rev_student_sessions`](#fn-cic_rev_student_sessions), and on the staff grid ([`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid)) under each Reviewer's name.
+
+**What goes in / what comes out.** The Reviewer's sign-up and the Review Event's row. It hands back a line.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_where_page">
+  <Step lines="1-4">A Reviewer on Zoom: "On Zoom, Reviewer Room 3", with their [Reviewer Room](/domain-words/#reviewer-room) number, never below 1.</Step>
+  <Step lines="5-6">Otherwise the place, or "In person" when the Review Event has none.</Step>
+</Walkthrough>
+
+**If you changed this.** Students' account pages and the staff grid would describe the place differently. Emails and invites use their own line, [`cic_rev_where`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_where) in `notify.php`, which can hold the Zoom link.
+
+**Related.** Called by [`cic_rev_student_sessions`](#fn-cic_rev_student_sessions) and [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_zoom_for" hash="70c1173091">
+<Summary>The Event Zoom Link for one person's own session on Zoom, or nothing for a session in the room.</Summary>
+
+**When it runs.** In the two session lists below, which each go only to the person they belong to, never in a public page. In the Reviewer's list it is asked only for a Reviewer with an account. Its comment says it is never part of a public page or the public API.
+
+**What goes in / what comes out.** The Reviewer's sign-up and the Review Event's row. It hands back the link, or an empty string.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_zoom_for">
+  <Step lines="1-3">For a Reviewer on Zoom, the Review Event's `zoom` link, trimmed: empty while staff haven't added it. For anyone else, empty.</Step>
+</Walkthrough>
+
+**If you changed this.** People could lose the Zoom link on their account page, or see it where they shouldn't.
+
+**Related.** Called by [`cic_rev_student_sessions`](#fn-cic_rev_student_sessions) and [`cic_rev_reviewer_sessions`](#fn-cic_rev_reviewer_sessions).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_student_sessions" hash="a4365de1a3">
+<Summary>A student's own Review Sessions, soonest first, as their pages show them: the booked ones, and the upcoming ones a Reviewer cancelled, so they can see why and book another time.</Summary>
+
+**When it runs.** On the student's account page and on a Review Event's page. The account code in `inc/accounts/rest.php` asks it for the Portfolio reviews tab (and whether to show that tab at all). [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) asks it for one Review Event. The booking, edit and cancel addresses in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) send its answer back so the page can redraw.
+
+**What goes in / what comes out.** The student's ID, and a Review Event's ID or nothing for all of them. It hands back a list, one array for each session.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_student_sessions">
+  <Step lines="1-5">No student: an empty list.</Step>
+  <Step lines="6-7">The table's name and the time now.</Step>
+  <Step lines="8-10">The query, explained by its comment: every `booked` session of the student, and every session a Reviewer cancelled whose Slot is still to come. `( %s = '' OR event_id = %s )` means "all Review Events when none was given, otherwise this one". Soonest first.</Step>
+  <Step lines="11-16">`$have` notes each Review Event where the student has a booked session.</Step>
+  <Step lines="17-19">The [Review Notes](/domain-words/#review-notes) Reviewers wrote for these sessions, from [`cic_rev_notes_for`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_notes_for). Not when an Administrator is acting as the student (`cic_acting_admin`): only the student sees them.</Step>
+  <Step lines="20-25">For each session, its Review Event and Reviewer. If either is gone, the session is skipped.</Step>
+  <Step lines="26-29">`$gone` is true for a cancelled one. It is skipped when the student has booked another time at the same Review Event since.</Step>
+  <Step lines="30">When the session ends, one Slot after its start.</Step>
+  <Step lines="31-34">Its ID, `booked` or `cancelled`, and for a cancelled one the link to book again ([`cic_rev_rebook_url`](#fn-cic_rev_rebook_url)).</Step>
+  <Step lines="35-38">The Review Event's title and page, and the Reviewer's name with their job title and organization, joined by a comma, leaving out any that are empty.</Step>
+  <Step lines="39-42">The Slot's start, as a timestamp and as a line ([`cic_rev_slot_label`](#fn-cic_rev_slot_label)), where it happens ([`cic_rev_where_page`](#fn-cic_rev_where_page)), and the Zoom link ([`cic_rev_zoom_for`](#fn-cic_rev_zoom_for)), but not for a cancelled or ended session.</Step>
+  <Step lines="43-47">What the student shares, and the Review Notes for a booked one.</Step>
+  <Step lines="48-50">`past`: booked and ended. `canEdit`: booked, and the Slot hasn't started. `canCancel`: booked, and booking hasn't closed ([`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing)), the same rule the Session Change uses for a student's cancel.</Step>
+  <Step lines="51-54">The end of the entry and the loop, and it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The student's account page and the Review Event's page would show their sessions differently. The page's script reads these names (`canCancel`, `rebook` and the rest), so renaming one would break a button. Nothing stores the list: each page load reads it fresh.
+
+**Related.** Uses [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end), [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url), [`cic_rev_notes_for`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_notes_for) and the helpers above. Called by `rest.php`, `inc/accounts/rest.php` and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_reviewer_sessions" hash="84195e45d0">
+<Summary>The booked sessions of one Reviewer's sign-up, as the Reviewer sees them: each student's name, what they share, and a link to their portfolio when it is the Reviewer's to open.</Summary>
+
+**When it runs.** On the Reviewer's own view of a sign-up, [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view), and on their account's list of sign-ups, [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing).
+
+**What goes in / what comes out.** The sign-up's row. It hands back a list, one array for each booked session.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_reviewer_sessions">
+  <Step lines="1-4">The database link and the table's name. The note for the code checker sits here, though the query it is about comes four lines later.</Step>
+  <Step lines="5-7">A Reviewer without an account who hasn't agreed to the terms sees no session at all: no student's name, note or portfolio.</Step>
+  <Step lines="8">Every `booked` session of this sign-up, soonest first.</Step>
+  <Step lines="9-13">The list for the answer. `$uid` is the Reviewer's account, or 0. Only for a Reviewer with an account, `$ev` is the Review Event (for its Zoom link) and `$terms` whether they agreed to the terms. And the time now.</Step>
+  <Step lines="14-17">For each session: the student's account, whether the session shares the PDF ([`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open)), and an empty link to start.</Step>
+  <Step lines="18-22">A Reviewer with an account who agreed to the terms gets the usual 10-minute file link. One without an account gets the address `reviews/session/<id>/portfolio` with their token, when [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok) says yes.</Step>
+  <Step lines="23-27">The session's ID, the student's name ("A student" if the account is gone), and the Slot's start as a timestamp and as a line.</Step>
+  <Step lines="28-31">What the student shares, and the portfolio link.</Step>
+  <Step lines="32">`needTerms`: a Reviewer with an account who must agree to the terms before the portfolio opens.</Step>
+  <Step lines="33">The Zoom link, for an approved Reviewer with an account on Zoom ([`cic_rev_zoom_for`](#fn-cic_rev_zoom_for)).</Step>
+  <Step lines="34">`canCancel`: the Slot hasn't started.</Step>
+  <Step lines="35-38">The end of the entry and the loop, and it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would see their students differently, and this is where student information reaches them, so a change could show a student's details to someone who hasn't agreed to the terms. `dev/checks.php` checks the email side of the same rule.
+
+**Related.** Uses [`cic_rev_terms_ok`](#fn-cic_rev_terms_ok), [`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open), [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok), [`cic_rev_slot_label`](#fn-cic_rev_slot_label) and [`cic_rev_zoom_for`](#fn-cic_rev_zoom_for). Called by [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) and [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_move" hash="09d03be532">
+<Summary>Moves a booked session to another free cell of the staff grid: another time, another Reviewer, or both. A Session Change does the checking and the emails.</Summary>
+
+**When it runs.** When staff choose Move on a Review Event's grid: [`cic_rev_do_move`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_move) calls it.
+
+**What goes in / what comes out.** The session's ID, the new Reviewer's sign-up ID and the new Slot's start. It hands back true, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_move">
+  <Step lines="1-9">It runs the Session Change `staff_moved` with the session, the Reviewer and the Slot. Under the lock, the change checks that the Reviewer is approved, the Slot is offered and free, and the student isn't booked at that time, then sends both people an updated invite.</Step>
+  <Step lines="10-11">Its error goes back as it is. Otherwise the answer is true.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff moves would behave differently. This function checks nothing itself: it trusts that only staff reach it, which `admin.php` makes sure of.
+
+**Related.** Uses [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change). Called by [`cic_rev_do_move`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_move).
+</Function>

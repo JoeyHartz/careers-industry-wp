@@ -1,0 +1,181 @@
+---
+title: "reviewers.php: who a Reviewer is"
+description: How the plugin knows a Reviewer when they come back, by account, by email or by the token in their private link, and who is acting on a Review Session.
+source: careers-industry-core/inc/reviews/reviewers.php
+sidebar:
+  label: Who a Reviewer is
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A [Reviewer](/domain-words/#reviewer) may sign up with an account or without one. So when someone comes back, the <Term k="plugin">plugin</Term> has three ways to tell who they are:
+
+- **By account.** A sign-up made while signed in keeps the account's ID.
+- **By email address.** A sign-up made without an account is found by its address. Once that person has an account with the same address, and has proved the address is theirs, the sign-up becomes theirs.
+- **By <Term k="token">token</Term>.** A sign-up made without an account gets a long secret code. The emails to that Reviewer carry it in their own link, and holding the link is how they prove who they are.
+
+This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) holds the <Term k="function">functions</Term> that check these, and the ones that say who is acting on a [Review Session](/domain-words/#review-session). The file marks four of them `PURE`: they are <Term k="pure-function">pure functions</Term>, which `dev/checks.php` tests on their own.
+
+## Where it fits
+
+- `careers-industry-core/inc/reviews/rest.php` asks these functions, in its permission checks, whether a <Term k="request">request</Term> may see or change a sign-up or a Review Session.
+- [A Reviewer's own sign-up](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/) uses them to find a person's sign-up and to decide who may change it.
+- `careers-industry-core/inc/privacy.php` finds every sign-up of a person with [`cic_rev_signups_of`](#fn-cic_rev_signups_of) when it exports or erases their data, and `survey.php` counts a person's [No-shows](/domain-words/#no-show) as a Reviewer with [`cic_rev_person_where`](#fn-cic_rev_person_where).
+
+## Before reading this
+
+Read [the sign-up form](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/) first, and [`schema.php`](/codebase/careers-industry-core/inc/reviews/schema/) for the columns of the Reviewers <Term k="table">table</Term>: `user_id`, `email`, `token`, `status` and `terms`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_person_where" hash="dca25866af">
+<Summary>Writes the part of a <Term k="sql">SQL</Term> search that finds one person's Reviewer sign-ups: those with their account, or with their email address.</Summary>
+
+**When it runs.** [`cic_rev_signups_of`](#fn-cic_rev_signups_of) builds its search with it. `cic_rev_noshows` in `careers-industry-core/inc/reviews/survey.php` uses it to count the No-shows of one Reviewer.
+
+**What goes in / what comes out.** An account ID (0 for none), an email address (empty for none), and the short name the search gives the Reviewers table, `r` when left out. It hands back two things in one <Term k="array">array</Term>: a piece of SQL, and the values that fill its blanks. Keeping the values apart lets WordPress's `$wpdb->prepare` put them in safely, so an address can never be read as SQL.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_person_where">
+  <Step lines="1">The three <Term k="argument">arguments</Term>, each with its kind (`int` a whole number, `string` text), and `: array`, which says it hands back an array.</Step>
+  <Step lines="2-4">Two empty lists, one for the parts of the search and one for their values. The email is trimmed and made lowercase, the way sign-ups save it.</Step>
+  <Step lines="5-8">With an account, one part: `r.user_id = %d`. `%d` is a blank for a whole number, filled by the account ID.</Step>
+  <Step lines="9-12">With an email address, another part: `r.email = %s`, where `%s` is a blank for text.</Step>
+  <Step lines="13-14">With at least one part, it joins them with `OR` inside brackets: either the account or the email. With none, it hands back `0 = 1`, which is never true, so the search finds nothing rather than everything.</Step>
+</Walkthrough>
+
+An account alone never finds sign-ups made without an account. Only the email part reaches those, which is why the callers pass the account's email as well.
+
+**If you changed this.** Every place that finds a person's sign-ups would follow: their account page's list, their sign-up on a [Review Event](/domain-words/#review-event)'s page, the export and erasing of their data, and their No-show count. Dropping the `0 = 1` would make an empty person match every sign-up. `dev/checks.php` checks four cases, for example that account 7 with ` Rae@X.edu ` gives `( r.user_id = %d OR r.email = %s )` with the values 7 and `rae@x.edu`.
+
+**Related.** Called by [`cic_rev_signups_of`](#fn-cic_rev_signups_of) and `cic_rev_noshows` in `survey.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_signups_of" hash="36266c2ac8">
+<Summary>Reads one person's Reviewer sign-ups, found by their account or their email, at one Review Event or at all of them, oldest first.</Summary>
+
+**When it runs.** [`cic_rev_mine`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine) asks for a person's sign-up at one Review Event. [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing) asks for all of them, for the account page. `careers-industry-core/inc/privacy.php` asks for all of them three times: to find the Review Sessions a person was in, to export their data, and to erase it.
+
+**What goes in / what comes out.** An account ID, an email address and, if wanted, a Review Event's ID. It hands back an array of rows from the Reviewers table, each an array of its columns. No match gives an empty array.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_signups_of">
+  <Step lines="1-4">`global $wpdb` brings in WordPress's <Term k="database">database</Term> helper. [`cic_rev_person_where`](#fn-cic_rev_person_where) gives the part of the search that names the person, and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) the table's name.</Step>
+  <Step lines="5">The whole search: every column (`SELECT *`) of the rows that match the person, and also the Review Event when one was given, ordered by ID, which is the order they were made in.</Step>
+  <Step lines="6-8">With a Review Event, its ID joins the values that fill the blanks.</Step>
+  <Step lines="9-10">With no values at all, which means no person and no Review Event, it hands back an empty array without asking the database. Otherwise `$wpdb->prepare` fills the blanks safely and `get_results` runs the search. `ARRAY_A` asks for each row as an array keyed by column name.</Step>
+</Walkthrough>
+
+**If you changed this.** The account page, the Review Event's page and the privacy tools would all see the new list. Changing the order would change which sign-up `cic_rev_mine` treats as the person's, since it takes the first.
+
+**Related.** Uses [`cic_rev_person_where`](#fn-cic_rev_person_where) and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_mine`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_mine), [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing) and `inc/privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_token_ok" hash="8ba53f27f1">
+<Summary>Says whether a token someone sent is this sign-up's own token.</Summary>
+
+**When it runs.** [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) asks it when the person who wants to see or change a sign-up isn't staff and isn't signed in to the sign-up's own account.
+
+**What goes in / what comes out.** The sign-up's row and the token that was sent. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_token_ok">
+  <Step lines="1-3">Three things must hold. The sign-up has a token (a sign-up made with an account has none). A token was sent. And <Term k="php">PHP</Term>'s `hash_equals` finds the two the same. `hash_equals` takes the same time however many characters match, so nobody can guess a token one character at a time by timing the answers.</Step>
+</Walkthrough>
+
+**If you changed this.** The two emptiness checks guard each other: with either one gone, the other still refuses an empty token. With both gone, `hash_equals` would find an empty token equal to a sign-up's empty one, and only [`cic_rev_token_live`](#fn-cic_rev_token_live), which refuses every sign-up with an account, would stand in the way. `dev/checks.php` checks that only the sign-up's own token matches, and never an empty one.
+
+**Related.** Called by [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can), always together with [`cic_rev_token_live`](#fn-cic_rev_token_live).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_token_live" hash="6d61c9fe9c">
+<Summary>Says whether a sign-up's private link still works: it has no account, it is pending or approved, and its Review Event ended no more than 14 days ago.</Summary>
+
+**When it runs.** [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) asks it each time someone uses a token, after [`cic_rev_token_ok`](#fn-cic_rev_token_ok) has matched it.
+
+**What goes in / what comes out.** The sign-up's row, when its Review Event ends as a <Term k="timestamp">timestamp</Term> (from [`cic_rev_token_ends`](#fn-cic_rev_token_ends)), and the time now. It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_token_live">
+  <Step lines="1-3">Three things must hold. The sign-up has no account (`user_id` is 0), since once an account claims it the account is the way in. Its status is `pending` or `approved`, so a declined or withdrawn Reviewer's link stops. And now is no later than the end plus `CIC_REV_PORTFOLIO_DAYS` days. That <Term k="constant">constant</Term>, 14, is set in `sessions.php`: the time after a Review Event in which a booked Reviewer can still open a portfolio a student shared. `DAY_IN_SECONDS` is WordPress's name for 86,400.</Step>
+</Walkthrough>
+
+**If you changed this.** A longer window keeps old links working longer, and the links sit in people's inboxes. A shorter one could cut a Reviewer off before they have looked at the portfolios. `dev/checks.php` checks the window to the second, and that a declined, withdrawn or claimed sign-up's link stops. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews` checks that the link stops working once staff decline the Reviewer.
+
+**Related.** Called by [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can). [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim) is what sets `user_id` and ends a link.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_token_ends" hash="0f5986e594">
+<Summary>Works out when a Review Event ends, for its Reviewers' private links: its own end, or the end of its last [Slot](/domain-words/#slot) when that is later.</Summary>
+
+**When it runs.** [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) calls it to get the end it hands to [`cic_rev_token_live`](#fn-cic_rev_token_live).
+
+**What goes in / what comes out.** The Review Event's row. It hands back a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_token_ends">
+  <Step lines="1-2">It reads the Review Event's Slot starts from [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots).</Step>
+  <Step lines="3-4">It takes the later of two times. The first is the Review Event's end, as `cic_rev_timing` in `lifecycle.php` gives it (its start when it has no end). The second is when the last Slot ends, from `cic_rev_session_end`, or 0 when there are no Slots. `end( $slots )` is PHP's way to read the last item of a list.</Step>
+</Walkthrough>
+
+A Review Event with no end shows why the second time matters. Its end counts as its start, but `cic_rev_slots` in `sessions.php` gives it two hours of Slots, so the last Slot ends later.
+
+**If you changed this.** Every private link's 14 days would start from the new end.
+
+**Related.** Uses [`cic_rev_event_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_slots), and `cic_rev_timing` and `cic_rev_session_end` from `lifecycle.php`. Called by [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_actor" hash="f1ea16050e">
+<Summary>Says who is acting on a Review Session: its student, staff, or its Reviewer.</Summary>
+
+**When it runs.** When someone cancels a Review Session through the <Term k="rest-api">REST API</Term> (a DELETE to `/wp-json/ci/v1/reviews/session/<id>`). The code for that address in `rest.php` asks this function who is cancelling, and passes the answer on, so the right people are told.
+
+**What goes in / what comes out.** The Review Session's row, the signed-in account's ID (0 for none), and whether that account is staff. It hands back `student`, `staff` or `reviewer`.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_actor">
+  <Step lines="1-4">The session's own student comes first, even when they are staff too.</Step>
+  <Step lines="5-6">Otherwise a signed-in staff member is `staff`, and anyone else is `reviewer`. This function doesn't check that "anyone else" really is the Reviewer: the permission check on the address, [`cic_rev_session_can`](#fn-cic_rev_session_can), has already let in only the student, the Reviewer and staff.</Step>
+</Walkthrough>
+
+**If you changed this.** The [Session Change](/domain-words/#session-change) for the cancel would treat the person as someone else, so different people would be emailed. `dev/checks.php` checks each of the three answers, and that a student who is also staff is still `student`.
+
+**Related.** Called by the cancel address in `rest.php`, after [`cic_rev_session_can`](#fn-cic_rev_session_can) has let the request in.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_session_can" hash="0ceef5207f">
+<Summary>Says whether someone may act on a Review Session: its student, its Reviewer (by account or token), or staff.</Summary>
+
+**When it runs.** `cic_rev_rest_session_can` in `rest.php` asks it. That function is the permission check for cancelling a Review Session through the REST API.
+
+**What goes in / what comes out.** The Review Session's ID, the signed-in account's ID (0 for none), and the token that was sent (empty for none). It hands back true or false.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_session_can">
+  <Step lines="1-2">It reads the Review Session with `cic_rev_session` from `sessions.php`.</Step>
+  <Step lines="3-4">The session must exist, and then one of two holds (`||` means "or"). The signed-in account is the session's student. Or [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can) says this person may act for the session's Reviewer, which is true for staff too.</Step>
+</Walkthrough>
+
+**If you changed this.** Who may cancel a booked Review Session would change. A missing session and a refused person get the same answer from `rest.php`, so nobody can learn which session IDs exist.
+
+**Related.** Uses `cic_rev_session` and [`cic_rev_reviewer_can`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_reviewer_can). Called by `cic_rev_rest_session_can` in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_agree_terms" hash="111c0457fa">
+<Summary>Records that a Reviewer without an account agreed to the student information terms, and writes it to the activity log.</Summary>
+
+**When it runs.** When a Reviewer without an account ticks the box on their page and sends it to `/wp-json/ci/v1/reviews/reviewer/<id>/terms`. The code for that address in `rest.php` checks first that the sign-up is approved, has no account, and that the request carries its live token.
+
+**What goes in / what comes out.** The sign-up's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_agree_terms">
+  <Step lines="1-3">It writes the current version of the terms, the constant `CIC_STUDENT_TERMS_VERSION` from `inc/accounts/directory.php`, into the sign-up's `terms` column.</Step>
+  <Step lines="4-5">`cic_log` adds a line to the plugin's activity log saying which sign-up agreed to which version.</Step>
+</Walkthrough>
+
+Until this is recorded, the emails and the page show that Reviewer no student's name or details. When the version in the code changes, the stored one no longer matches, and the Reviewer is asked again.
+
+**If you changed this.** Saving something other than the current version would leave the Reviewer unable to see their students. Leaving out the log would lose the record of who agreed and when.
+
+**Related.** Called by the terms address in `rest.php`. `cic_rev_terms_ok` in `sessions.php` reads what it saves.
+</Function>

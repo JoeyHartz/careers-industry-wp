@@ -1,0 +1,267 @@
+---
+title: Staff actions
+description: The second part of admin.php. What happens when staff press a button on a Review Event's screen or a Settings page, from check-in to the settings save, and the one function that receives every form.
+source: careers-industry-core/inc/reviews/admin.php
+sidebar:
+  label: Staff actions
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Every button on the Portfolio reviews screens sends a <Term k="form">form</Term>. This part of [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/) is what receives them, before <Term k="wordpress">WordPress</Term> draws the next page:
+
+- **One <Term k="function">function</Term> per action**, named `cic_rev_do_` and the action, like [`cic_rev_do_status`](#fn-cic_rev_do_status) for Approve and Decline. Each checks what staff sent and hands back a pair: whether it worked, and the message staff see.
+- **[`cic_rev_admin_actions`](#fn-cic_rev_admin_actions)**, which receives every form, checks who sent it, picks the right function and sends staff back to the screen with the message.
+- **Check-in** and two small helpers.
+
+Most actions change [Review Sessions](/domain-words/#review-session), and those changes are not made here. They are [Session Changes](/domain-words/#session-change), made by `cic_rev_change` in `careers-industry-core/inc/reviews/change.php`. It takes the [Review Event](/domain-words/#review-event)'s <Term k="lock">lock</Term>, so two changes to the same Review Event never overlap, checks the rules, saves, and decides who gets an <Term k="email">email</Term>. This part checks the form and asks for the change.
+
+## Where it fits
+
+- The buttons are drawn on the [Portfolio reviews screens](/codebase/careers-industry-core/inc/reviews/admin/screens/) and the [Settings pages](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/), mostly with [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form).
+- The actions call into the rest of `inc/reviews/`: `reviewers.php` for a [Reviewer](/domain-words/#reviewer)'s status, `sessions.php` for moving, cancelling and booking, `lifecycle.php` for Shift and Cancel, `survey.php` for the survey, and `notify.php` for the [Event Zoom Link](/domain-words/#event-zoom-link).
+- Each action reports through `cic_flash`, in `careers-industry-core/inc/helpers.php`, which keeps a message for the next screen.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for the path every action follows, and [The settings check and small helpers](/codebase/careers-industry-core/inc/reviews/admin/helpers/) for the helpers used here. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## Functions
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_checkin" hash="c0cb44bcf4">
+<Summary>Marks a booked student as checked in at their Review Session, or takes the mark away. It says whether anything changed.</Summary>
+
+**When it runs.** When staff press Check in or Undo in a cell of the grid. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `checkin` action.
+
+**What goes in / what comes out.** The Review Session's ID, and `true` to check in or `false` to undo. It hands back `true` when a row changed, `false` when nothing did.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_checkin">
+  <Step lines="1-3">The function's name and what it is given. `global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>, and `$t` is the name of the Review Sessions <Term k="table">table</Term>.</Step>
+  <Step lines="4-6">To check in: one <Term k="sql">SQL</Term> `UPDATE` sets `checked_in` to the time now. `current_time( 'mysql', true )` gives it in UTC, the world's reference clock, so it reads the same whatever the <Term k="time-zone">time zone</Term>. The `WHERE` part changes the row only if it is still booked and not yet checked in.</Step>
+  <Step lines="7-10">To undo: the same, but it clears `checked_in`, and only if it was set.</Step>
+  <Step lines="11-12">`$wpdb->query` hands back how many rows changed, and `(bool)` turns that into `true` or `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** The conditions in the `WHERE` part are what make check-in safe when two staff press at once: the first changes the row, and the second finds nothing to change and is told "Nothing changed." Without them, both would write. The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "the grid moves a session and adds a walk-in", checks in a student and undoes it.
+
+**Related.** Called by [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions). The grid in [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid) shows the check-in time. The [Expo](/domain-words/#expo)'s check-in, in `careers-industry-core/inc/expo/day.php`, follows the same pattern.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sync_modes" hash="a71fba4076">
+<Summary>Works out which Reviewers must move to Zoom or into the room after a Review Event's [Event Format](/domain-words/#event-format) changes, and the [Reviewer Room](/domain-words/#reviewer-room) each one gets.</Summary>
+
+**When it runs.** Only inside [`cic_rev_do_settings`](#fn-cic_rev_do_settings), while it holds the Review Event's lock, when the save changed how the Review Event is held.
+
+**What goes in / what comes out.** The Review Event's ID and its new Event Format: `in-person`, `virtual` or `hybrid`. It hands back an <Term k="array">array</Term> with one entry for each Reviewer who must change, under their ID: their new [Reviewer Mode](/domain-words/#reviewer-mode) (`zoom` or `room`) and Reviewer Room. It saves nothing itself.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sync_modes">
+  <Step lines="1-4">At a hybrid Review Event, each Reviewer chooses, so nobody has to change.</Step>
+  <Step lines="5-6">A virtual one is all Zoom, and an in-person one is all in the room. `$changes` will hold the answer.</Step>
+  <Step lines="7-10">A <Term k="loop">loop</Term> over every Reviewer. One already in the right mode is skipped, and so is one who was declined or withdrew.</Step>
+  <Step lines="11-14">The change. A Reviewer moving to Zoom keeps their room number if they had one (`?:` falls through when it is 0), or gets the next free one from `cic_rev_next_room`, in `reviews/reviewers.php`. A Reviewer moving into the room gets room 0, which means none.</Step>
+  <Step lines="15-17">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers could be left on Zoom at an in-person Review Event, or the other way round, and their students' invites would point to the wrong place. Notice that `cic_rev_next_room` reads the rooms already saved, and nothing is saved until after this function. So when several Reviewers without a room move to Zoom in one save, each is given the same next free number.
+
+**Related.** Uses [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of). Called by [`cic_rev_do_settings`](#fn-cic_rev_do_settings), which saves each change as a Session Change.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_settings" hash="49c6e4d3ab">
+<Summary>Saves a Review Event's settings form and its Event Zoom Link. It refuses a change of [Slot](/domain-words/#slot) length or gap while Review Sessions are booked, and moves Reviewers to Zoom or into the room when the Event Format changes.</Summary>
+
+**When it runs.** When staff press Save settings on a Review Event's screen. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `settings` action.
+
+**What goes in / what comes out.** The Review Event's ID and the whole form as sent. It hands back a pair: `true` and "Saved.", or `false` and why not.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_settings">
+  <Step lines="1-6">It reads the Review Event with `cic_rev_event`, in `reviews/events.php`. One that doesn't exist, or was [Cancelled](/domain-words/#cancelled), can't be changed.</Step>
+  <Step lines="7">[`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean) checks the form against the settings now.</Step>
+  <Step lines="8-11">The Event Zoom Link may be empty. If it isn't, WordPress's `esc_url_raw` must accept it as an address starting `https://`, or it is an error too.</Step>
+  <Step lines="12-14">Any errors: their messages joined into one, and nothing is saved.</Step>
+  <Step lines="15-17">`cic_rev_with_event`, in `reviews/change.php`, runs the <Term k="anonymous-function">anonymous function</Term> that follows while it holds the Review Event's lock. `use` hands the function the values it needs from outside.</Step>
+  <Step lines="18-21">It reads the Review Event again inside the lock, because it may have gone or been cancelled while this save waited its turn.</Step>
+  <Step lines="22-25">`$times` is true when the Slot length or the gap changes. That moves every Slot, so it is refused while any Review Session is booked: the booked times would no longer match a Slot.</Step>
+  <Step lines="26-35">It notes the format before the change, then saves the new settings in the Review Events table as <Term k="json">JSON</Term>, with the time of the change. `(object)` makes it a JSON object, written `{…}`. `$row` gets the new settings too, for the steps that follow.</Step>
+  <Step lines="36-42">When the Slots moved, each Reviewer keeps only the offered times that are still Slots: `array_intersect` keeps what two lists share.</Step>
+  <Step lines="43-45">If the format changed, [`cic_rev_sync_modes`](#fn-cic_rev_sync_modes) works out who must move. That list is what the locked function hands back, and the lock is let go.</Step>
+  <Step lines="46-48">A refusal from inside the lock, or a busy Review Event, becomes the message.</Step>
+  <Step lines="49-57">Each Reviewer who must move is changed with a Session Change, `reviewer_room_changed`. When where they meet changes, the Reviewer and each of their students get an updated invite for every Review Session still to come.</Step>
+  <Step lines="58">`cic_rev_zoom_set`, in `reviews/notify.php`, saves the Event Zoom Link. When it is a new link, everyone with a Zoom Review Session still to come is emailed it.</Step>
+  <Step lines="59-61">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists of [Events](/domain-words/#event) and the [Site calendar](/domain-words/#site-calendar), so the public pages show the change. Then "Saved."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could break booked Review Sessions by changing the Slot length, or Reviewers could be left in the wrong place after a format change. `dev/checks.php` checks that the Review Event is read again and checked under the lock before its settings are used. The end-to-end test `22-portfolio-reviews`, "the Event settings are checked and saved", has a Slot length of 1 refused and a change of length refused while a Review Session is booked. "staff set the Zoom link and everyone virtual is told, with an updated invite" checks the Event Zoom Link.
+
+**Related.** Uses [`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean), [`cic_rev_booked_count`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_booked_count), [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of) and [`cic_rev_sync_modes`](#fn-cic_rev_sync_modes). The form is drawn by [`cic_rev_admin_settings`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_settings).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_reviewer" hash="41f01782ce">
+<Summary>Saves one Reviewer's row of the Reviewers table: in the room or on Zoom, their Reviewer Room, their table and whether they are listed.</Summary>
+
+**When it runs.** When staff press Save on a Reviewer's row. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `reviewer` action.
+
+**What goes in / what comes out.** The Reviewer's sign-up ID and the form: `mode`, `room`, `tbl` and `public`. It hands back a pair: whether it worked, and the message.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_reviewer">
+  <Step lines="1-7">It reads the Reviewer with `cic_rev_reviewer`, in `reviews/reviewers.php`, and their Review Event. Without both, "No such sign-up." (`global $wpdb` here is never used.)</Step>
+  <Step lines="8-12">The Reviewer Mode. A virtual Review Event is always Zoom and an in-person one always the room, whatever was sent. Only at a hybrid one does the form's choice count. A value that is neither `room` nor `zoom` keeps the mode they had.</Step>
+  <Step lines="13-16">The room starts at 0, which means none. On Zoom, the room is the number typed, or their room now, or the next free one. `absint` makes the number whole and not below 0, and each `?:` moves on when the one before is 0.</Step>
+  <Step lines="17-19">Rooms go up to 99.</Step>
+  <Step lines="20-25">No two Reviewers still taking part (waiting or approved) can be on Zoom in the same room. The message names the Reviewer who has it.</Step>
+  <Step lines="26-37">The save is a Session Change, `reviewer_room_changed`, with the new mode, room, table and Listed. `cic_rev_line` cleans the table to one line of at most 40 characters. An unticked Listed box isn't sent, so `empty()` makes it 0.</Step>
+  <Step lines="38-39">The change's error, or "Saved."</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could put two Reviewers in one Reviewer Room, or give a Reviewer a mode the Event Format doesn't allow. An unlisted Reviewer is left out of the Reviewers that `cic_rev_viewer_data`, in `reviews/reviewers.php`, shows a signed-in person on the Review Event's page, unless that person is an approved student or an Administrator, who see every approved Reviewer. The end-to-end test `22-portfolio-reviews`, "a Reviewer's mode, room and table are set on the screen", saves a table and has a forged form refused.
+
+**Related.** Uses [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of). The row is drawn by [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_status" hash="f332c502de">
+<Summary>Approves, declines or reinstates a Reviewer, and says they have been emailed.</Summary>
+
+**When it runs.** When staff press Approve, Decline or Reinstate on a Reviewer's row. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `status` action.
+
+**What goes in / what comes out.** The Reviewer's sign-up ID and what to do: `approve`, `decline` or `reinstate`. It hands back a pair: whether it worked, and the message.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_status">
+  <Step lines="1-5">No such Reviewer, no change.</Step>
+  <Step lines="6-8">Only the three known actions.</Step>
+  <Step lines="9-12">Nothing changes at a Review Event that is gone or Cancelled.</Step>
+  <Step lines="13-16">Decline. `cic_rev_set_status`, in `reviews/reviewers.php`, reads the Reviewer again under the Review Event's lock and refuses when they have Review Sessions booked and still to come. Otherwise it saves `declined` and emails them.</Step>
+  <Step lines="17-20">Approve and Reinstate both save `approved`.</Step>
+  <Step lines="21-22">The message names what was done.</Step>
+</Walkthrough>
+
+**If you changed this.** Reviewers would be approved or declined differently. Notice that `cic_rev_set_status` sends no email when the status is already the one asked for, as when the same button is pressed twice in two tabs, but this message still says "They've been emailed." The end-to-end tests in `22-portfolio-reviews` approve, decline and reinstate Reviewers.
+
+**Related.** Asks `cic_rev_set_status`, which asks [`cic_rev_reviewer_upcoming`](#fn-cic_rev_reviewer_upcoming) before a decline.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_reviewer_upcoming" hash="28a3aa953b">
+<Summary>Counts a Reviewer's booked Review Sessions that are still to come.</Summary>
+
+**When it runs.** Only in `cic_rev_set_status`, in `reviews/reviewers.php`, under the Review Event's lock, before a Reviewer is declined. It lives in this <Term k="file">file</Term> but is used there.
+
+**What goes in / what comes out.** The Reviewer's sign-up ID. It hands back the count.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_reviewer_upcoming">
+  <Step lines="1-4">The database link, the Review Sessions table, and a note for the <Term k="code">code</Term> checker.</Step>
+  <Step lines="5-6">Count this Reviewer's rows that are booked and start after now (`time()`).</Step>
+</Walkthrough>
+
+**If you changed this.** A Reviewer with students waiting for them could be declined, leaving those students with a Review Session and no Reviewer. `dev/checks.php` checks that the count is read inside the lock, before the status is saved.
+
+**Related.** Called by `cic_rev_set_status`, which [`cic_rev_do_status`](#fn-cic_rev_do_status) calls.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_move" hash="fd726c912b">
+<Summary>Moves a booked Review Session to another open cell of the grid: another time, another Reviewer, or both.</Summary>
+
+**When it runs.** When staff choose a cell in a booked cell's "Move to…" list and press Move. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `move` action.
+
+**What goes in / what comes out.** The Review Session's ID, and where to: a Reviewer's ID and a Slot's start, joined by `|`, like `12|1767225600`. It hands back a pair: whether it worked, and the message.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_move">
+  <Step lines="1-5">`explode` splits the text at `|`. It needs exactly two parts, each made only of digits (`ctype_digit`). Otherwise staff are asked to choose.</Step>
+  <Step lines="6-8">`cic_rev_move`, in `reviews/sessions.php`, makes it a Session Change, `staff_moved`. Inside the lock it checks that the Reviewer is approved, the Slot is offered and free, and the student isn't booked elsewhere then. Then both people get an updated invite.</Step>
+</Walkthrough>
+
+**If you changed this.** The grid's Move would behave differently. The rules themselves live in the Session Change. The end-to-end test `22-portfolio-reviews`, "the grid moves a session and adds a walk-in", moves a Review Session and checks the updated invite.
+
+**Related.** The list of cells is drawn by [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_cancel" hash="acad73d867">
+<Summary>Cancels one Review Session for staff, and says the student and the Reviewer were emailed.</Summary>
+
+**When it runs.** When staff press Cancel in a booked cell of the grid and confirm. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `cancel` action.
+
+**What goes in / what comes out.** The Review Session's ID. It hands back a pair: whether it worked, and the message.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_cancel">
+  <Step lines="1-2">`cic_rev_cancel`, in `reviews/sessions.php`, is told who is asking: this person's account (WordPress's `get_current_user_id`), as `staff`. It checks they may manage the site, then makes it a Session Change, `staff_cancelled`.</Step>
+  <Step lines="3-7">Its error, or the message.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's Cancel would change. The end-to-end test `22-portfolio-reviews`, "staff cancelling a session emails the student, with a cancellation for the calendar", presses it and checks the email.
+
+**Related.** The button is drawn by [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_walkin" hash="a75962e10e">
+<Summary>Adds a student, found by their email address, to an open cell of the grid: a walk-in.</Summary>
+
+**When it runs.** When staff open "Add walk-in" in an open cell, type an email address and press Add. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `walkin` action.
+
+**What goes in / what comes out.** The Reviewer's sign-up ID, the Slot's start, and the email address. It hands back a pair: whether it worked, and the message, which names the student.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_walkin">
+  <Step lines="1-5">WordPress's `is_email` checks the address looks like one, and `get_user_by` finds the account. `cic_rev_is_student`, in `reviews/sessions.php`, says whether it is an approved student, the only people who can have a Review Session. Anyone else is refused.</Step>
+  <Step lines="6-17">`cic_rev_book`, in `reviews/sessions.php`, books it with nothing shared: no [Expertise Areas](/domain-words/#expertise-area), note, link or portfolio file. The last <Term k="argument">argument</Term>, `true`, says staff are booking. That skips the opening and closing times, the limit per student, and the need for a portfolio and a note. It never skips that the Reviewer is approved, the Slot is offered and free, and the student isn't booked elsewhere then.</Step>
+  <Step lines="18-19">Its error, or "Added" and the student's name.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could add people who aren't approved students, or lose walk-ins on the day. The end-to-end test `22-portfolio-reviews`, "the grid moves a session and adds a walk-in", adds a walk-in, checks they are emailed, and has an address that isn't a student's refused.
+
+**Related.** The form is drawn by [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid).
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_areas" hash="fb2ac92740">
+<Summary>Saves the list of Expertise Areas from Settings › Expertise Areas, one per line, without blanks or repeats.</Summary>
+
+**When it runs.** When staff press Save areas on Settings › Expertise Areas. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `areas` action.
+
+**What goes in / what comes out.** The box's text. It hands back a pair: whether it worked, and the message, like "Saved. 12 areas."
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_areas">
+  <Step lines="1-2">The list starts empty.</Step>
+  <Step lines="3-8">`preg_split( '/\R/' )` splits the text at every line break, whatever kind. Each line is cleaned by `cic_rev_line` to one line of at most 40 characters. It is added unless it is empty or already in the list: the comparison is made in lowercase, so `UI/UX` and `ui/ux` count as one.</Step>
+  <Step lines="9-11">At most 40 areas.</Step>
+  <Step lines="12-16">An empty list, or one that matches the starting list (`cic_rev_areas_default`), deletes the saved <Term k="option">option</Term> `cic_rev_areas`, so the site goes back to the starting list. Otherwise the list is saved. The `false` asks WordPress not to load it on every page.</Step>
+  <Step lines="17-18">The message counts the areas now in use, read back by `cic_rev_areas`.</Step>
+</Walkthrough>
+
+**If you changed this.** The areas Reviewers pick from when they sign up, and students filter by, would change. Removing an area doesn't change sign-ups already made, as the page says.
+
+**Related.** The page is [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page). `cic_rev_areas` and `cic_rev_areas_default` are in `reviews/reviewers.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_actions" hash="250005e4b5">
+<Summary>Receives every staff form of Portfolio reviews. It checks who sent it and its <Term k="nonce">nonce</Term>, runs the action, keeps the message for the next screen, and sends staff back.</Summary>
+
+**When it runs.** At the <Term k="action">action</Term> `admin_init`, early on every <Term k="dashboard">dashboard</Term> page. The line after the function, `add_action( 'admin_init', 'cic_rev_admin_actions' )`, adds it. It does nothing unless the <Term k="request">request</Term> carries `cic_rev_do`.
+
+**What goes in / what comes out.** Nothing is handed in: it reads the sent form from `$_POST`. It hands nothing back. It ends with a <Term k="redirect">redirect</Term> and stops the request with `exit`, so the page it was sent to is never drawn for this request.
+
+<Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_actions">
+  <Step lines="1-4">Not one of this file's forms: return at once, and the page loads as usual.</Step>
+  <Step lines="5-7">Only people who may manage the site, `manage_options`. Anyone else gets WordPress's `wp_die` page, "Not allowed.", with the code 403, which means forbidden.</Step>
+  <Step lines="8-9">`sanitize_key` cleans the action's name. `check_admin_referer` checks the form's nonce for exactly this action, like `cic_rev_status`. A wrong or missing one stops here with "The link you followed has expired."</Step>
+  <Step lines="10-13">The form, with WordPress's added backslashes taken off. `$ev` keeps only the characters an ID can have, `$id` is a whole number, and `$to` is where to go back to: the Review Event's screen.</Step>
+  <Step lines="14-21">If the form names a Review Event, [`cic_rev_admin_refusal`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_refusal) may refuse: an Event's Review Event can't be shifted or cancelled here. Then a message, back to the screen, and stop. This holds even for a form someone made up with a real nonce.</Step>
+  <Step lines="22-25">`switch` picks the case that matches `$do`. Settings go to [`cic_rev_do_settings`](#fn-cic_rev_do_settings), with the whole form.</Step>
+  <Step lines="26-37">A Reviewer's row, their status, a move and a cancel, each to its own function, with the fields they need cleaned first.</Step>
+  <Step lines="38-41">Check-in. Undo sends `undo`, so `$on` is true only without it. [`cic_rev_checkin`](#fn-cic_rev_checkin) says whether anything changed, which picks the message.</Step>
+  <Step lines="42-44">A walk-in: the Slot as a whole number and the email cleaned by `sanitize_email`.</Step>
+  <Step lines="45-51">Shift, for the Expo's Review Event after the Expo moved. `cic_rev_shift_blocked`, in `reviews/lifecycle.php`, says why it can't, as when another Review Event is on the new date.</Step>
+  <Step lines="52-57">How far it moves, and how many Review Sessions still to come will get an updated invite, counted before the shift. `cic_rev_shift` makes the move a Session Change; `false` means the Review Event was busy and nothing changed.</Step>
+  <Step lines="58-60">The Expo's Review Event gets a new ID with its new date, so `$to` follows it there, through `cic_rev_next_id`. The message says how far, with [`cic_rev_delta_text`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_delta_text), and how many were emailed.</Step>
+  <Step lines="61-68">Cancel this Review Event. It counts first, then `cic_rev_cancel_event`, in `reviews/lifecycle.php`, cancels every Review Session still to come and emails everyone.</Step>
+  <Step lines="69-76">The survey and the areas come from the Settings pages, so `$to` goes back there. The survey's save, `cic_rev_do_survey`, is in `reviews/survey.php`.</Step>
+  <Step lines="77-79">Any other action does nothing.</Step>
+  <Step lines="80-83">`cic_flash` keeps the message for the next screen, `wp_safe_redirect` sends the <Term k="browser">browser</Term> back, and `exit` stops here. Because the browser then asks for the screen afresh, refreshing it can't send the form a second time.</Step>
+</Walkthrough>
+
+**If you changed this.** Every staff action passes through here. A check moved below the `switch` would let an action run unchecked. The end-to-end tests in `22-portfolio-reviews`, under "Staff", press each button and have a form without a nonce refused. `35-review-events-on-events` sends Cancel and Shift for an Event's Review Event, with a real nonce, and checks nothing changed.
+
+**Related.** Calls every `cic_rev_do_` function on this page and [`cic_rev_checkin`](#fn-cic_rev_checkin). Its forms are started by [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form), and the Settings pages' by [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
+</Function>
