@@ -6,7 +6,7 @@
   "scripts": {
     "copy-brand": "node scripts/copy-brand.mjs",
     "index": "node scripts/index-source.mjs",
-    "coverage": "node -e \"\"",
+    "coverage": "node scripts/coverage.mjs",
     "prebuild": "npm run copy-brand && npm run index",
     "dev": "npm run copy-brand && astro dev",
     "build": "astro build",

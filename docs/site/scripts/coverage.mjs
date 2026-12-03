@@ -1,0 +1,144 @@
+// Compares the source index with what the pages under src/content/docs/codebase/ document.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import YAML from 'yaml';
+import { findFunctionTags } from './page-scan.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+// A small glob matcher: ** crosses folders, * and ? stay inside one folder.
+export function globToRegExp(glob) {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*') {
+      if (glob[i + 1] === '*') {
+        i++;
+        if (glob[i + 1] === '/') {
+          i++;
+          re += '(?:.*/)?';
+        } else re += '.*';
+      } else re += '[^/]*';
+    } else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`);
+}
+
+export function parsePage(path, text) {
+  let data = {};
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (m) data = YAML.parse(m[1]) ?? {};
+  const functions = findFunctionTags(text)
+    .filter((t) => t.attrs.file && t.attrs.name)
+    .map((t) => ({ file: t.attrs.file.value, name: t.attrs.name.value, hash: t.attrs.hash?.value ?? '' }));
+  return {
+    path,
+    source: typeof data.source === 'string' ? data.source : undefined,
+    covers: Array.isArray(data.covers) ? data.covers.map(String) : [],
+    functions,
+  };
+}
+
+export function checkCoverage(index, pages) {
+  const sources = new Set(pages.map((p) => p.source).filter(Boolean));
+  const coverRes = pages.flatMap((p) => p.covers.map(globToRegExp));
+  const fileCovered = (f) => (f.kind === 'asset' ? coverRes.some((re) => re.test(f.path)) : sources.has(f.path));
+  const unitsById = new Map(index.units.map((u) => [u.id, u]));
+  const documented = new Set();
+  const orphans = [];
+  const stale = [];
+  for (const p of pages) {
+    for (const fn of p.functions) {
+      const id = `${fn.file}#${fn.name}`;
+      const unit = unitsById.get(id);
+      if (!unit) orphans.push({ page: p.path, id });
+      else {
+        documented.add(id);
+        if (unit.hash !== fn.hash) stale.push({ page: p.path, id, was: fn.hash, now: unit.hash });
+      }
+    }
+    if (p.source && !index.files.some((f) => f.path === p.source)) {
+      orphans.push({ page: p.path, id: p.source, file: true });
+    }
+  }
+  const missingFiles = index.files.filter((f) => !fileCovered(f)).map((f) => f.path);
+  const missingUnits = index.units.filter((u) => !documented.has(u.id)).map((u) => u.id);
+  const total = index.files.length + index.units.length;
+  const done = total - missingFiles.length - missingUnits.length;
+  const percent = total === 0 ? 100 : Math.floor((done / total) * 100);
+  return { missingFiles, missingUnits, orphans, stale, percent, total, covered: done, fileCovered, documented };
+}
+
+export function formatProblems(r, strict) {
+  const tag = strict ? '::error::' : '::warning::';
+  return [
+    ...r.missingFiles.map((p) => `${tag}missing file ${p}`),
+    ...r.missingUnits.map((id) => `${tag}missing ${id}`),
+    ...r.orphans.map((o) => `${tag}orphan ${o.page}: ${o.id} no longer exists`),
+    ...r.stale.map((s) => `${tag}stale ${s.page}: ${s.id} changed (was ${s.was}, now ${s.now})`),
+  ];
+}
+
+// Counts per top-level folder, for the Contributing > Coverage page.
+export function byFolder(index, r) {
+  const rows = new Map();
+  const row = (path) => {
+    const folder = path.includes('/') ? path.split('/')[0] : '(root files)';
+    if (!rows.has(folder)) rows.set(folder, { folder, filesCovered: 0, filesTotal: 0, functionsCovered: 0, functionsTotal: 0, stale: 0 });
+    return rows.get(folder);
+  };
+  for (const f of index.files) {
+    const x = row(f.path);
+    x.filesTotal++;
+    if (r.fileCovered(f)) x.filesCovered++;
+  }
+  for (const u of index.units) {
+    const x = row(u.file);
+    x.functionsTotal++;
+    if (r.documented.has(u.id)) x.functionsCovered++;
+  }
+  for (const s of r.stale) row(s.id.split('#')[0]).stale++;
+  return [...rows.values()].sort((a, b) => a.folder.localeCompare(b.folder));
+}
+
+function walk(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return walk(p);
+    return /\.mdx?$/.test(e.name) ? [p] : [];
+  });
+}
+
+export function loadPages(siteDir) {
+  const docs = resolve(siteDir, 'src/content/docs');
+  let files = [];
+  try {
+    files = walk(resolve(docs, 'codebase'));
+  } catch {
+    // no codebase folder yet
+  }
+  return files.sort().map((f) => parsePage(relative(docs, f).split('\\').join('/'), readFileSync(f, 'utf8')));
+}
+
+function main() {
+  const argv = process.argv.slice(2);
+  const i = argv.indexOf('--site');
+  const siteDir = i >= 0 ? resolve(argv[i + 1]) : resolve(here, '..');
+  const index = JSON.parse(readFileSync(resolve(siteDir, 'src/generated/source-index.json'), 'utf8'));
+  const { strict } = JSON.parse(readFileSync(resolve(siteDir, 'coverage.config.json'), 'utf8'));
+  const r = checkCoverage(index, loadPages(siteDir));
+  const problems = formatProblems(r, strict === true);
+  for (const line of problems) console.log(line);
+  console.log(`coverage: ${r.percent}% of ${r.total} files and functions`);
+  const out = resolve(siteDir, 'src/generated/coverage.json');
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(
+    out,
+    `${JSON.stringify({ percent: r.percent, total: r.total, covered: r.covered, strict: strict === true, folders: byFolder(index, r) }, null, 1)}\n`,
+  );
+  if (strict === true && problems.length > 0) process.exit(1);
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

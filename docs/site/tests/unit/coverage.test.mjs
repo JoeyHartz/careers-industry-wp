@@ -1,0 +1,132 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { checkCoverage, parsePage, formatProblems } from '../../scripts/coverage.mjs';
+import { stampText } from '../../scripts/stamp.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = readFileSync(resolve(here, '../fixtures/coverage/page.mdx'), 'utf8');
+
+const index = {
+  files: [
+    { path: 'a/one.php', kind: 'code', lang: 'php', lines: 10 },
+    { path: 'a/two.php', kind: 'code', lang: 'php', lines: 5 },
+    { path: 'a/logo.png', kind: 'asset', lang: 'binary', lines: 0 },
+  ],
+  units: [
+    { id: 'a/one.php#alpha', file: 'a/one.php', name: 'alpha', kind: 'function', lang: 'php', start: 1, end: 3, hash: 'aaaaaaaaaa' },
+    { id: 'a/one.php#beta', file: 'a/one.php', name: 'beta', kind: 'function', lang: 'php', start: 4, end: 6, hash: 'bbbbbbbbbb' },
+    { id: 'a/two.php#gamma', file: 'a/two.php', name: 'gamma', kind: 'function', lang: 'php', start: 1, end: 2, hash: 'cccccccccc' },
+  ],
+};
+const fn = (file, name, hash) => ({ file, name, hash });
+const page = (path, source, functions = [], covers = []) => ({ path, source, covers, functions });
+
+describe('checkCoverage', () => {
+  const full = [
+    page('codebase/one.mdx', 'a/one.php', [fn('a/one.php', 'alpha', 'aaaaaaaaaa'), fn('a/one.php', 'beta', 'bbbbbbbbbb')], ['a/*.png']),
+    page('codebase/two.mdx', 'a/two.php', [fn('a/two.php', 'gamma', 'cccccccccc')]),
+  ];
+
+  it('is complete when everything is documented', () => {
+    const r = checkCoverage(index, full);
+    expect(r).toMatchObject({ missingFiles: [], missingUnits: [], orphans: [], stale: [], percent: 100 });
+  });
+
+  it('a file with no page is missing', () => {
+    const r = checkCoverage(index, [full[0]]);
+    expect(r.missingFiles).toEqual(['a/two.php']);
+    expect(r.percent).toBeLessThan(100);
+  });
+
+  it('a function with no <Function> is missing', () => {
+    const r = checkCoverage(index, [page('codebase/one.mdx', 'a/one.php', [fn('a/one.php', 'alpha', 'aaaaaaaaaa')], ['a/*.png']), full[1]]);
+    expect(r.missingUnits).toEqual(['a/one.php#beta']);
+  });
+
+  it('an asset matched by covers is covered', () => {
+    expect(checkCoverage(index, [full[1], page('codebase/one.mdx', 'a/one.php', full[0].functions)]).missingFiles).toEqual(['a/logo.png']);
+    expect(checkCoverage(index, full).missingFiles).not.toContain('a/logo.png');
+  });
+
+  it('an entry whose function was removed is an orphan', () => {
+    const pages = [...full, page('codebase/three.mdx', 'a/one.php', [fn('a/one.php', 'gone', 'dddddddddd')])];
+    expect(checkCoverage(index, pages).orphans).toEqual([{ page: 'codebase/three.mdx', id: 'a/one.php#gone' }]);
+  });
+
+  it('an entry whose hash differs is stale, naming the page, the file and the function', () => {
+    const pages = [page('codebase/one.mdx', 'a/one.php', [fn('a/one.php', 'alpha', 'oldoldoldo'), fn('a/one.php', 'beta', 'bbbbbbbbbb')], ['a/*.png']), full[1]];
+    const r = checkCoverage(index, pages);
+    expect(r.stale).toEqual([{ page: 'codebase/one.mdx', id: 'a/one.php#alpha', was: 'oldoldoldo', now: 'aaaaaaaaaa' }]);
+    expect(formatProblems(r, false).join('\n')).toContain(
+      '::warning::stale codebase/one.mdx: a/one.php#alpha changed (was oldoldoldo, now aaaaaaaaaa)',
+    );
+  });
+
+  it('the same source split across two pages counts once', () => {
+    const pages = [
+      page('codebase/one-a.mdx', 'a/one.php', [fn('a/one.php', 'alpha', 'aaaaaaaaaa')], ['a/*.png']),
+      page('codebase/one-b.mdx', 'a/one.php', [fn('a/one.php', 'beta', 'bbbbbbbbbb')]),
+      full[1],
+    ];
+    const r = checkCoverage(index, pages);
+    expect(r.missingFiles).toEqual([]);
+    expect(r.missingUnits).toEqual([]);
+    expect(r.percent).toBe(100);
+  });
+});
+
+describe('parsePage', () => {
+  it('ignores fenced and inline code and reads frontmatter', () => {
+    const p = parsePage('codebase/page.mdx', fixture);
+    expect(p.source).toBe('a/one.php');
+    expect(p.functions).toEqual([fn('a/one.php', 'alpha', 'aaaaaaaaaa'), fn('a/one.php', 'beta', 'bbbbbbbbbb')]);
+  });
+});
+
+describe('CLI exit codes', () => {
+  const run = (strict) => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'cov-'));
+    mkdirSync(resolve(dir, 'src/generated'), { recursive: true });
+    mkdirSync(resolve(dir, 'src/content/docs/codebase'), { recursive: true });
+    writeFileSync(resolve(dir, 'src/generated/source-index.json'), JSON.stringify(index));
+    writeFileSync(resolve(dir, 'coverage.config.json'), JSON.stringify({ strict }));
+    const script = resolve(here, '../../scripts/coverage.mjs');
+    try {
+      const out = execFileSync('node', [script, '--site', dir], { encoding: 'utf8' });
+      return { code: 0, out };
+    } catch (e) {
+      return { code: e.status, out: String(e.stdout) };
+    }
+  };
+
+  it('strict:false exits 0 with ::warning lines; strict:true exits 1 with ::error lines', () => {
+    const soft = run(false);
+    expect(soft.code).toBe(0);
+    expect(soft.out).toContain('::warning::missing file a/one.php');
+    expect(soft.out).toContain('coverage: 0% of');
+    const hard = run(true);
+    expect(hard.code).toBe(1);
+    expect(hard.out).toContain('::error::missing file a/one.php');
+  });
+});
+
+describe('stampText', () => {
+  it('updates only hash attributes and leaves the rest of the file byte for byte', () => {
+    const out = stampText(fixture, index);
+    const expected = fixture.replace('hash="aaaaaaaaaa"', 'hash="aaaaaaaaaa"');
+    expect(out).toBe(expected); // already current
+    const stale = fixture.replace('hash="aaaaaaaaaa"', 'hash="zzzzzzzzzz"').replace('hash="bbbbbbbbbb"', 'hash="yyyyyyyyyy"');
+    expect(stampText(stale, index)).toBe(fixture);
+  });
+
+  it('leaves fenced and inline examples alone', () => {
+    const withIndex = { ...index, units: [{ ...index.units[0], name: 'fenced', id: 'a/one.php#fenced', hash: 'ffffffffff' }, ...index.units] };
+    const out = stampText(fixture, withIndex);
+    expect(out).toContain('name="fenced" hash="1111111111"');
+    expect(out).toContain('name="inline" hash="0000000000"');
+  });
+});
