@@ -53,6 +53,7 @@ function cic_ics_tzmap() {
 		'CST'                            => 'America/Chicago',
 		'CDT'                            => 'America/Chicago',
 		'US/Central'                     => 'America/Chicago',
+		'(UTC-06:00) Central Time (US & Canada)' => 'America/Chicago',
 	];
 }
 
@@ -119,7 +120,8 @@ function cic_ics_parse( $raw, $tzname = 'America/Chicago' ) {
 			'cancelled' => false,
 		];
 		foreach ( explode( "\n", $chunk ) as $line ) {
-			if ( ! preg_match( '/^([A-Z0-9-]+)((?:;[^:]*)?):(.*)$/', rtrim( $line ), $m ) ) {
+			// a quoted parameter value may hold a colon (TZID="(UTC-06:00) Central Time (US & Canada)"): the value starts after the first colon outside quotes
+			if ( ! preg_match( '/^([A-Z0-9-]+)((?:;(?:[^:"]|"[^"]*")*)?):(.*)$/', rtrim( $line ), $m ) ) {
 				continue;
 			}
 			[ , $k, $p, $v ] = $m;
@@ -290,10 +292,11 @@ function cic_ics_rrule_unsupported( array $e ) {
 		if ( isset( $r['BYDAY'] ) ) {
 			return 'BYDAY=' . $r['BYDAY'];
 		}
-		if ( isset( $r['BYMONTH'] ) && (string) (int) $r['BYMONTH'] !== $start->format( 'n' ) ) {
+		// one value, and that one the start's: a list (BYMONTH=11,12) has other dates the reader would not place
+		if ( isset( $r['BYMONTH'] ) && ( ! preg_match( '/^\d{1,2}$/', trim( $r['BYMONTH'] ) ) || (int) $r['BYMONTH'] !== (int) $start->format( 'n' ) ) ) {
 			return 'BYMONTH=' . $r['BYMONTH'];
 		}
-		if ( isset( $r['BYMONTHDAY'] ) && (string) (int) $r['BYMONTHDAY'] !== $start->format( 'j' ) ) {
+		if ( isset( $r['BYMONTHDAY'] ) && ( ! preg_match( '/^\d{1,2}$/', trim( $r['BYMONTHDAY'] ) ) || (int) $r['BYMONTHDAY'] !== (int) $start->format( 'j' ) ) ) {
 			return 'BYMONTHDAY=' . $r['BYMONTHDAY'];
 		}
 		return '';
@@ -462,7 +465,12 @@ function cic_ics_rrule_starts( array $e, $from, $to ) {
 			}
 			break;
 		case 'YEARLY':
-			for ( $d = $start; $guard++ < 200; $d = $d->modify( '+' . $int . ' year' ) ) {
+			// each year from DTSTART's own date, not the year before's: 29 February is skipped in a year without one (RFC 5545), not moved to 1 March
+			for ( $k = 0; $guard++ < 200; $k += $int ) {
+				$d = $start->setDate( (int) $start->format( 'Y' ) + $k, (int) $start->format( 'n' ), (int) $start->format( 'j' ) );
+				if ( $d->format( 'n-j' ) !== $start->format( 'n-j' ) ) {
+					continue;
+				}
 				if ( ! $emit( $d ) ) {
 					break;
 				}
