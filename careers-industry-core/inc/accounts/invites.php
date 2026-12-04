@@ -39,18 +39,18 @@ function cic_invite_find( $t ) {
 	return $r;
 }
 
-/** '' when this sign-up fits the invitation, or a message. */
+/** '' when this sign-up fits the invitation, or a message: plain text, which the Join page shows with textContent. */
 function cic_invite_allows( $inv, $d ) {
 	if ( $inv->role !== $d['role'] ) {
 		return 'This invitation is for a ' . ( CIC_INVITE_ROLE_LABELS[ $inv->role ] ?? $inv->role ) . ' account.';
 	}
 	if ( (string) ( $inv->email ?? '' ) !== '' && strtolower( trim( (string) $d['email'] ) ) !== strtolower( trim( (string) $inv->email ) ) ) {
-		return 'This invitation is for ' . esc_html( $inv->email ) . '. Use that email, or ask the person who invited you to send a new invitation.';
+		return 'This invitation is for ' . $inv->email . '. Use that email, or ask the person who invited you to send a new invitation.';
 	}
 	if ( $inv->org_id ) {
 		$o = cic_org_get( $inv->org_id );
 		if ( $o && $o['domains'] && ! in_array( cic_email_domain( $d['email'] ), $o['domains'], true ) ) {
-			return 'Use your ' . esc_html( $o['name'] ) . ' email (' . implode( ' or ', array_map( fn( $x ) => '@' . $x, $o['domains'] ) ) . ').';
+			return 'Use your ' . $o['name'] . ' email (' . implode( ' or ', array_map( fn( $x ) => '@' . $x, $o['domains'] ) ) . ').';
 		}
 	}
 	return '';
@@ -257,7 +257,7 @@ function cic_invite_send( $from_uid, $email, $role, $note = '' ) {
 	// Join), so the Invite tab doesn't tell them which addresses have accounts.
 	$has  = (bool) get_user_by( 'email', $email );
 	$tb   = cic_acct_tables()['invites'];
-	$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $tb WHERE email = %s AND status = 'sent' AND created > %s", $email, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) ) );
+	$dupe = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $tb WHERE email = %s AND status IN ('sent','student') AND created > %s", $email, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) ) ); // a student invitation is saved as 'student'
 	if ( $dupe ) {
 		return cic_bad( 'Someone already invited that person today.', [ 'email' => 'Already invited today.' ] );
 	}
