@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { checkCoverage, checkExtras, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
+import { checkCoverage, checkExtras, checkLearn, parsePage, formatProblems, formatSummary } from '../../scripts/coverage.mjs';
 import { stampText } from '../../scripts/stamp.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -139,11 +139,11 @@ describe('facts and code notes (warnings only)', () => {
     expect(r.noFacts).toEqual(['a/one.php#beta']);
   });
 
-  it('prints stale notes and orphans before missing, and no-facts last, always as warnings', () => {
+  it('prints stale notes (an error when strict) and orphans (always warnings) before missing, and no-facts last', () => {
     for (const strict of [false, true]) {
       const lines = formatProblems(r, strict);
       expect(lines.slice(0, 3)).toEqual([
-        '::warning::stale-note moved-note: a/one.php#alpha changed since the note was written (was 0000000000, now aaaaaaaaaa)',
+        `${strict ? '::error::' : '::warning::'}stale-note moved-note: a/one.php#alpha changed since the note was written (was 0000000000, now aaaaaaaaaa)`,
         '::warning::orphan-note old-note: a/two.php#removed no longer exists',
         '::warning::orphan-facts a/one.php#gone no longer exists (src/data/facts/a/one.php.json)',
       ]);
@@ -165,7 +165,7 @@ describe('facts and code notes (warnings only)', () => {
     expect(md).toContain('- orphan-facts a/one.php#gone no longer exists');
   });
 
-  it('the CLI reports them, writes their counts to coverage.json, and strict does not fail on them alone', () => {
+  it('the CLI reports them, writes their counts to coverage.json, and strict fails on a stale note', () => {
     const full = {
       'one.mdx': '---\nsource: a/one.php\ncovers: ["a/*.png"]\n---\n<Function file="a/one.php" name="alpha" hash="aaaaaaaaaa">\n</Function>\n<Function file="a/one.php" name="beta" hash="bbbbbbbbbb">\n</Function>\n',
       'two.mdx': '---\nsource: a/two.php\n---\n<Function file="a/two.php" name="gamma" hash="cccccccccc">\n</Function>\n',
@@ -174,8 +174,8 @@ describe('facts and code notes (warnings only)', () => {
       'src/data/facts/a/one.php.json': JSON.stringify({ alpha: {}, gamma: {} }),
       'src/data/code-notes.json': JSON.stringify([{ id: 'n1', unit: 'a/one.php#alpha', hash: '0000000000', kind: 'bug', status: 'open', summary: 'S.', found: 'test' }]),
     });
-    expect(res.code).toBe(0);
-    expect(res.out).toContain('::warning::stale-note n1');
+    expect(res.code).toBe(1);
+    expect(res.out).toContain('::error::stale-note n1');
     expect(res.out).toContain('::warning::orphan-facts a/one.php#gamma');
     expect(res.out).toContain('::warning::no-facts a/one.php#beta');
     const json = JSON.parse(readFileSync(resolve(res.dir, 'src/generated/coverage.json'), 'utf8'));
@@ -270,5 +270,41 @@ describe('stampText', () => {
     const out = stampText(fixture, withIndex);
     expect(out).toContain('name="fenced" hash="1111111111"');
     expect(out).toContain('name="inline" hash="0000000000"');
+  });
+});
+
+describe('checkLearn', () => {
+  const learn = (text) => [{ path: 'learn/01.mdx', text }];
+
+  it('is clean when every walkthrough carries its function\'s hash', () => {
+    const r = checkLearn(index, learn('<Walkthrough file="a/one.php" name="alpha" hash="aaaaaaaaaa">\n</Walkthrough>'));
+    expect(r).toEqual({ stale: [], orphans: [] });
+  });
+
+  it('a walkthrough whose function changed, or that has no hash yet, is stale', () => {
+    const r = checkLearn(index, learn('<Walkthrough file="a/one.php" name="alpha" hash="0000000000">\n<Walkthrough file="a/two.php" name="gamma">'));
+    expect(r.stale).toEqual([
+      { page: 'learn/01.mdx', id: 'a/one.php#alpha', was: '0000000000', now: 'aaaaaaaaaa' },
+      { page: 'learn/01.mdx', id: 'a/two.php#gamma', was: '(none)', now: 'cccccccccc' },
+    ]);
+  });
+
+  it('a walkthrough of a function that no longer exists is an orphan; one in a code example is ignored', () => {
+    const r = checkLearn(index, learn('<Walkthrough file="a/one.php" name="gone" hash="x">\n`<Walkthrough file="a/one.php" name="alpha">`'));
+    expect(r).toEqual({ stale: [], orphans: [{ page: 'learn/01.mdx', id: 'a/one.php#gone' }] });
+  });
+});
+
+describe('stampText on Learn walkthroughs', () => {
+  const text = '<Walkthrough file="a/one.php" name="alpha">\n<Walkthrough file="a/two.php" name="gamma" hash="0000000000">';
+
+  it('adds a missing hash and refreshes an old one', () => {
+    expect(stampText(text, index, { walkthroughs: true })).toBe(
+      '<Walkthrough file="a/one.php" name="alpha" hash="aaaaaaaaaa">\n<Walkthrough file="a/two.php" name="gamma" hash="cccccccccc">',
+    );
+  });
+
+  it('leaves walkthroughs alone unless asked (a Codebase walkthrough is covered by its Function\'s hash)', () => {
+    expect(stampText(text, index)).toBe(text);
   });
 });

@@ -1,4 +1,4 @@
-// Shared by coverage.mjs, stamp.mjs and agent-docs.mjs: finds <Function> tags in a page, skipping code examples and MDX
+// Shared by coverage.mjs, stamp.mjs and agent-docs.mjs: finds <Function> (and Learn <Walkthrough>) tags in a page, skipping code examples and MDX
 // comments, and reads the plain text the agent reference needs (summaries, a page's description and purpose).
 import YAML from 'yaml';
 
@@ -30,9 +30,14 @@ export function maskComments(text) {
 
 // Returns each real <Function ...> opening tag with its attributes and position.
 export function findFunctionTags(text) {
+  return findTags(text, 'Function');
+}
+
+// Returns each real opening tag of the named component (Function, Walkthrough…) with its attributes and position.
+export function findTags(text, tagName) {
   const masked = maskComments(maskCode(text));
   const tags = [];
-  for (const m of masked.matchAll(/<Function\s[^>]*>/g)) {
+  for (const m of masked.matchAll(new RegExp(`<${tagName}\\s[^>]*>`, 'g'))) {
     const attrs = {};
     for (const a of m[0].matchAll(/(\w+)="([^"]*)"/g)) {
       attrs[a[1]] = { value: a[2], index: m.index + a.index, length: a[0].length };

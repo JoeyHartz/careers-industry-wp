@@ -1,10 +1,11 @@
-// Compares the source index with what the pages under src/content/docs/codebase/ document.
+// Compares the source index with what the pages under src/content/docs/codebase/ document, and checks that the
+// walkthroughs in the Learn pages (src/content/docs/learn/) still match the functions they quote.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { loadFactsAndNotes } from '../src/lib/facts.mjs';
-import { findFunctionTags } from './page-scan.mjs';
+import { findFunctionTags, findTags } from './page-scan.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -79,7 +80,29 @@ export function checkCoverage(index, pages) {
 }
 
 /**
- * The facts and code-notes problems (warnings only: they never count toward the percentage or fail strict mode).
+ * The Learn pages' walkthroughs: each <Walkthrough file name hash> under learn/ quotes a function line by line, so it
+ * goes stale when the function changes, as a Codebase entry does. They never count toward the percentage. Returns the
+ * stale and orphan walkthroughs, in the shape checkCoverage uses; a walkthrough with no hash yet counts as stale.
+ */
+export function checkLearn(index, learnPages) {
+  const unitsById = new Map(index.units.map((u) => [u.id, u]));
+  const stale = [];
+  const orphans = [];
+  for (const p of learnPages) {
+    for (const t of findTags(p.text, 'Walkthrough')) {
+      if (!t.attrs.file || !t.attrs.name) continue;
+      const id = `${t.attrs.file.value}#${t.attrs.name.value}`;
+      const unit = unitsById.get(id);
+      const hash = t.attrs.hash?.value ?? '';
+      if (!unit) orphans.push({ page: p.path, id });
+      else if (unit.hash !== hash) stale.push({ page: p.path, id, was: hash || '(none)', now: unit.hash });
+    }
+  }
+  return { stale, orphans };
+}
+
+/**
+ * The facts and code-notes problems. They never count toward the percentage; only a stale note fails strict mode.
  * noFacts: a documented function with no facts entry. The rest come from loadFactsAndNotes (src/lib/facts.mjs).
  */
 export function checkExtras(r, { facts, orphanFacts, orphanNotes, staleNotes }) {
@@ -93,19 +116,19 @@ const staleNoteLine = (n) => `stale-note ${n.id}: ${n.unit} changed since the no
 const orphanNoteLine = (n) => `orphan-note ${n.id}: ${n.unit} no longer exists`;
 const orphanFactsLine = (id) => `orphan-facts ${id} no longer exists (src/data/facts/${id.split('#')[0]}.json)`;
 const extraLines = (r) => [
-  ...(r.staleNotes ?? []).map(staleNoteLine),
   ...(r.orphanNotes ?? []).map(orphanNoteLine),
   ...(r.orphanFacts ?? []).map(orphanFactsLine),
 ];
 
-// Orphan and stale first: they are few and need action, while missing runs to thousands of lines, and GitHub shows
-// only the first few annotations of a step. Then stale notes and orphan facts or notes, which are warnings even when
-// strict, and no-facts last.
+// Orphan, stale and stale notes first: they are few and need action, while missing runs to thousands of lines, and
+// GitHub shows only the first few annotations of a step. Then orphan facts or notes, which are warnings even when
+// strict (the build itself stops on them), and no-facts last.
 export function formatProblems(r, strict) {
   const tag = strict ? '::error::' : '::warning::';
   return [
     ...r.orphans.map((o) => tag + orphanLine(o)),
     ...r.stale.map((s) => tag + staleLine(s)),
+    ...(r.staleNotes ?? []).map((n) => tag + staleNoteLine(n)),
     ...extraLines(r).map((l) => `::warning::${l}`),
     ...r.missingFiles.map((p) => `${tag}missing file ${p}`),
     ...r.missingUnits.map((id) => `${tag}missing ${id}`),
@@ -113,8 +136,10 @@ export function formatProblems(r, strict) {
   ];
 }
 
-// The problems that fail the check when strict: not the facts and notes ones.
-const strictProblems = (r) => r.orphans.length + r.stale.length + r.missingFiles.length + r.missingUnits.length;
+// The problems that fail the check when strict: everything but no-facts and the orphan facts and notes (the build
+// stops on those). A stale note fails it, so a change that fixes or moves a code note's problem updates the note too.
+const strictProblems = (r) =>
+  r.orphans.length + r.stale.length + (r.staleNotes ?? []).length + r.missingFiles.length + r.missingUnits.length;
 
 // A short Markdown summary for the GitHub run's summary page: the counts, and every orphan and stale entry.
 export function formatSummary(r, strict) {
@@ -134,7 +159,7 @@ export function formatSummary(r, strict) {
     `| Orphan note | ${(r.orphanNotes ?? []).length} |`,
     `| Orphan facts | ${(r.orphanFacts ?? []).length} |`,
   ];
-  const listed = [...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...extraLines(r)];
+  const listed = [...r.orphans.map(orphanLine), ...r.stale.map(staleLine), ...(r.staleNotes ?? []).map(staleNoteLine), ...extraLines(r)];
   if (listed.length) lines.push('', ...listed.map((l) => `- ${l}`));
   return `${lines.join('\n')}\n`;
 }
@@ -169,16 +194,26 @@ function walk(dir) {
   });
 }
 
-/** Every page under src/content/docs/codebase/, sorted, as { path (from src/content/docs), text }. */
-export function readCodebasePages(siteDir) {
+/** Every page under src/content/docs/<folder>/, sorted, as { path (from src/content/docs), text }. */
+function readPages(siteDir, folder) {
   const docs = resolve(siteDir, 'src/content/docs');
   let files = [];
   try {
-    files = walk(resolve(docs, 'codebase'));
+    files = walk(resolve(docs, folder));
   } catch (e) {
-    if (e.code !== 'ENOENT') throw e; // no codebase folder yet is fine
+    if (e.code !== 'ENOENT') throw e; // no such folder yet is fine
   }
   return files.sort().map((f) => ({ path: relative(docs, f).split('\\').join('/'), text: readFileSync(f, 'utf8') }));
+}
+
+/** Every page under src/content/docs/codebase/, sorted, as { path (from src/content/docs), text }. */
+export function readCodebasePages(siteDir) {
+  return readPages(siteDir, 'codebase');
+}
+
+/** Every page under src/content/docs/learn/, sorted, as { path (from src/content/docs), text }. */
+export function readLearnPages(siteDir) {
+  return readPages(siteDir, 'learn');
 }
 
 export function loadPages(siteDir) {
@@ -196,6 +231,9 @@ function main() {
     throw new Error('coverage.config.json: "strict" must be true or false');
   }
   const base = checkCoverage(index, loadPages(siteDir));
+  const learn = checkLearn(index, readLearnPages(siteDir));
+  base.stale.push(...learn.stale);
+  base.orphans.push(...learn.orphans);
   const r = { ...base, ...checkExtras(base, loadFactsAndNotes(siteDir, index)) };
   const problems = formatProblems(r, strict);
   if (!report) for (const line of problems) console.log(line);
