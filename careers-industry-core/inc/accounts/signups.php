@@ -229,7 +229,8 @@ function cic_signup_list( $uid ) {
 	foreach ( (array) $rows as $r ) {
 		$pos = 0;
 		if ( $r->status === 'waitlist' ) {
-			$pos = 1 + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s AND event_ts = %d AND status = 'waitlist' AND id < %d", $r->event_key, $r->event_ts, $r->id ) );
+			// the waitlist's order is when each joined (signing up again reuses the person's old row, with a new created)
+			$pos = 1 + (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $t WHERE event_key = %s AND event_ts = %d AND status = 'waitlist' AND ( created < %s OR ( created = %s AND id < %d ) )", $r->event_key, $r->event_ts, $r->created, $r->created, $r->id ) );
 		}
 		$out[] = [
 			'key'       => $r->event_key,
@@ -448,7 +449,7 @@ function cic_signup_promote( $key, $ts, ?array &$mails = null ) {
 	$cap = cic_signup_cap( $key );
 	$c   = cic_signup_counts( $key, $ts );
 	while ( ( ! $cap || $c['confirmed'] < $cap ) && $c['waitlist'] > 0 ) {
-		$next = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND status = 'waitlist' ORDER BY id ASC LIMIT 1", $key, $ts ) );
+		$next = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND status = 'waitlist' ORDER BY created ASC, id ASC LIMIT 1", $key, $ts ) ); // first to join, as cic_signup_list() counts
 		if ( ! $next ) {
 			break;
 		}
@@ -716,8 +717,8 @@ function cic_signup_queue_reminders() {
 function cic_signup_people( $key, $ts ) {
 	global $wpdb;
 	$t = cic_acct_tables()['signups'];
-	// 'confirmed' sorts before 'waitlist', then first come, first served.
-	return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND status IN ('confirmed','waitlist') ORDER BY status ASC, id ASC", $key, $ts ) );
+	// 'confirmed' sorts before 'waitlist', then first come, first served (by when each signed up: a sign-up again reuses the old row).
+	return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND event_ts = %d AND status IN ('confirmed','waitlist') ORDER BY status ASC, created ASC, id ASC", $key, $ts ) );
 }
 
 function cic_signup_checkin( $id, $on = true ) {
