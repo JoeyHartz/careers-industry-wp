@@ -180,7 +180,7 @@ The comments above it talk about drawings filling their frames. They describe [`
 **Related.** Called by [`blocks`](#fn-window-CI_GUIDES-pgDoc-blocks) and [`pfSmartC`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfSmartC).
 </Function>
 
-<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgJourney" hash="566c98719b">
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgJourney" hash="7e451a7651">
 <Summary>Draws a journey map with its own stage names written under the line.</Summary>
 
 **When it runs.** In [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml), for a frame holding the `journey` drawing with a list of stages.
@@ -190,11 +190,11 @@ The comments above it talk about drawings filling their frames. They describe [`
 <Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgJourney">
   <Step lines="1">The function's name.</Step>
   <Step lines="2">`n`, the number of stages, between 2 and 8, and `st`, the space between them. `s` starts with a white background and the line.</Step>
-  <Step lines="3">A dot for each stage, and its name under it, made plain by [`plainName`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-plainName), <Term k="escape">escaped</Term>, then cut to 40 characters. More than six stages use smaller type.</Step>
+  <Step lines="3">A dot for each stage, and its name under it, made plain by [`plainName`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-plainName), cut to 40 characters, then <Term k="escape">escaped</Term>. More than six stages use smaller type.</Step>
   <Step lines="4-5">Hands back the SVG with the orange curve on top.</Step>
 </Walkthrough>
 
-**If you changed this.** Saved journey maps would draw differently. The name is cut after escaping, so a name with `&` near the 40th character can be cut in the middle of `&amp;`.
+**If you changed this.** Saved journey maps would draw differently. The name is cut before escaping, so the cut can't split an entity like `&amp;` and leave `&am` on the map.
 
 **Related.** Calls [`plainName`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-plainName). Called by [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml).
 </Function>

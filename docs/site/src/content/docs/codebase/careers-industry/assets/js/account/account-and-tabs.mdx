@@ -40,7 +40,7 @@ Read [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) firs
 Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#fn-markSaved) and the setup form:
 
 - **`visibilitychange` on the page.** When the person comes back to this browser tab, at least 20 seconds after the page opened or last refreshed this way, it asks for `GET /me` again and draws the open tab (or the whole account, for an account that is pending or needs to agree). It does nothing when the page isn't Your Account, the account hasn't loaded, an advising time is being moved, a follow-up is open, a dialog is open, a field has <Term k="focus">focus</Term>, a form has changes not saved yet ([`unsaved`](#fn-unsaved)), or a note is waiting to be saved. For an Administrator it also reloads the dashboard ([`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin)), because the queue changes while they are away. A failure is ignored.
-- **`hashchange` on the window.** When the part after `#` changes (a tab is chosen), it sets `TAB` with [`tabFromHash`](#fn-tabFromHash), draws the tab with [`renderTab`](#fn-renderTab), and scrolls back up to the tab row if it has scrolled out of view. It does nothing for an account that is pending or must agree to new terms.
+- **`hashchange` on the window.** When the part after `#` changes (a tab is chosen), it sets `TAB` with [`tabFromHash`](#fn-tabFromHash), or to `overview` when the person's tabs ([`tabsFor`](#fn-tabsFor)) don't include it, draws the tab with [`renderTab`](#fn-renderTab), and scrolls back up to the tab row if it has scrolled out of view. It does nothing for an account that is pending or must agree to new terms.
 
 ## Functions
 
@@ -193,7 +193,7 @@ Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#f
   <Step lines="24">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every tab is drawn through here. Each tab's function is only ever given the whole `D`, so a tab never needs anything passed in. The function draws whatever `TAB` holds: [`renderAccount`](#fn-renderAccount) checks it against the person's tabs, but the `hashchange` listener doesn't (the Known quirk below).
+**If you changed this.** Every tab is drawn through here. Each tab's function is only ever given the whole `D`, so a tab never needs anything passed in. The function draws whatever `TAB` holds: [`renderAccount`](#fn-renderAccount) and the `hashchange` listener check it against the person's tabs first.
 
 **Related.** Calls each tab's function, [`refreshTabs`](#fn-refreshTabs), [`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin) and [`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs).
 </Function>

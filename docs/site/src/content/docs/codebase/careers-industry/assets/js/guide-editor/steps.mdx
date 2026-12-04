@@ -186,7 +186,7 @@ Read [Pages](/codebase/careers-industry/assets/js/guide-editor/pages/) for how p
 **Related.** Uses [`setShown`](#fn-GuideLayoutEditor-setShown). Called by the page boxes in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
 </Function>
 
-<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goStep" hash="3257b84c0e">
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goStep" hash="1a5b5d766f">
 <Summary>Chooses a step, and shows the first page it shows.</Summary>
 
 **When it runs.** When staff choose a step in the list, press **Previous** or **Next**, switch to Steps mode, or press **Play**, whose timer calls it every 2.2 seconds through `GO`.
@@ -196,14 +196,14 @@ Read [Pages](/codebase/careers-industry/assets/js/guide-editor/pages/) for how p
 <Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goStep">
   <Step lines="1">The name.</Step>
   <Step lines="2">The steps as they are now, `n` kept within them, and the format.</Step>
-  <Step lines="3">Sets the step, and stops placing a pin, clears the selection and any editing, and closes the remove question.</Step>
+  <Step lines="3">Finishes any editing with [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit), so the words typed are kept. Then sets the step, stops placing a pin, clears the selection, and closes the remove question.</Step>
   <Step lines="4">If the step shows some pages (not all), the first of them is shown.</Step>
   <Step lines="5">The end.</Step>
 </Walkthrough>
 
 **If you changed this.** A step that shows the whole example leaves the page shown as it was.
 
-**Related.** Uses [`stepList`](#fn-GuideLayoutEditor-stepList), [`shownIn`](#fn-GuideLayoutEditor-shownIn) and [`pairsOf`](#fn-GuideLayoutEditor-pairsOf). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+**Related.** Uses [`stopEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-stopEdit), [`stepList`](#fn-GuideLayoutEditor-stepList), [`shownIn`](#fn-GuideLayoutEditor-shownIn) and [`pairsOf`](#fn-GuideLayoutEditor-pairsOf). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
 </Function>
 
 <Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pinFrame" hash="f91d41b5ce">

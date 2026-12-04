@@ -93,7 +93,7 @@ One list is set before these <Term k="function">functions</Term>: `PG_PAGE_KEYS`
 **Related.** Draws [`FieldsCards`](#fn-FieldsCards). Drawn by [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit).
 </Function>
 
-<Function file="careers-industry/assets/js/editor.js" name="FieldsCards" hash="d80836e221">
+<Function file="careers-industry/assets/js/editor.js" name="FieldsCards" hash="198a11d74c">
 <Summary>Builds one card per wording field: its label, an **Original** button when the block has changed it, its hint, where else it shows, and its form fields.</Summary>
 
 **When it runs.** Drawn by [`FieldsPanel`](#fn-FieldsPanel). Its cards are built again when the block's wording, the number of fields or `tick` changes, but not while staff are typing in one of them.
@@ -111,13 +111,13 @@ One list is set before these <Term k="function">functions</Term>: `PG_PAGE_KEYS`
   <Step lines="21">`v`, a copy of the block's value or the default.</Step>
   <Step lines="22">[`redraw`](#fn-FieldsCards-redraw), which the fields call when a list changes.</Step>
   <Step lines="23-24">The labels for the value's parts, from the hint. A portfolio design type's example also hides the parts only its example pages show (`PG_PAGE_KEYS`), and labels its process steps with `-` for the two parts the layout editor handles.</Step>
-  <Step lines="25">The fields, from `CIFields.editor`. Each change calls the block's `set` with the key and the whole new value.</Step>
+  <Step lines="25">The fields, from `CIFields.editor`. Each change calls the block's `set` with the key and a copy of the whole new value, because the fields go on changing their value in place.</Step>
   <Step lines="26-28">Stores the card's search text in `data-q` and adds the card.</Step>
   <Step lines="29">When to build the cards again: the wording, the number of fields, or `tick`.</Step>
   <Step lines="30-31">Hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** Every section's Wording panel would change. The cards only change the block's `t`, so visitors see a change to the wording only once staff update the page. Each change hands `set` the same object the fields keep changing in place, rather than a copy (see the code notes).
+**If you changed this.** Every section's Wording panel would change. The cards only change the block's `t`, so visitors see a change to the wording only once staff update the page. Each change hands `set` a copy: storing the object the fields keep changing would let a later change reach the block's earlier values too, so undo could not bring back a list or object.
 
 **Related.** Uses [`clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone), [`fieldText`](#fn-fieldText), and [`partsLabels`](/codebase/careers-industry/assets/js/field-editor/#fn-partsLabels) and [`editor`](/codebase/careers-industry/assets/js/field-editor/#fn-editor) from `field-editor.js`. Each change goes to [`SectionEdit.set`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-set).
 </Function>

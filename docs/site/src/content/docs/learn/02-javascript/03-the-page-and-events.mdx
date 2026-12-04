@@ -115,13 +115,13 @@ Each element in the tree is an object, and its <Term k="property">properties</Te
   <Step lines="3">`Object.keys` hands back an array of the object's property names, like `['name']`. `forEach` runs the <Term k="callback">callback</Term> once for each, with the name in `k`.</Step>
   <Step lines="4">Each field `account.js` draws sits in a box whose `id` is `ff-` and the field's name. `$` looks for it inside this form.</Step>
   <Step lines="5">If the box is there, `classList.add('bad')` marks it, and the CSS turns the line under it orange. The message goes into the box's `.err` line as `textContent`. `first || …` keeps the first input, menu or text area found.</Step>
-  <Step lines="6">A few fields, like the tick box for agreeing to the privacy notice, mark the place for their message with a `data-err` <Term k="attribute">attribute</Term> instead. The message goes there, and the first `input` around it is kept for the focus.</Step>
+  <Step lines="6">A few fields, like the tick box for agreeing to the privacy notice, mark the place for their message with a `data-err` <Term k="attribute">attribute</Term> instead. The message goes there, and the first `input` around it is kept for the focus. When the place sits straight in the form, only an `input` with the same name as the key is kept, so the focus doesn't jump to the form's first box.</Step>
   <Step lines="7">The end of the callback.</Step>
   <Step lines="8">The focus moves to the first place kept, so someone using the keyboard or a <Term k="screen-reader">screen reader</Term> lands on it.</Step>
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-Its partner, [`clearBad`](/codebase/careers-industry/assets/js/account/shared/#fn-clearBad), takes the `bad` marks and most messages away before each try. The entry for [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) lists where both run.
+Its partner, [`clearBad`](/codebase/careers-industry/assets/js/account/shared/#fn-clearBad), takes the `bad` marks and the messages away before each try. The entry for [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) lists where both run.
 
 ## Listening for something to happen
 

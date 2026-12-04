@@ -394,7 +394,7 @@
    }
   ],
   "assumes": [
-   "The value handed to `CIFields.editor` is a copy, but each change is stored as that same object, which the fields go on changing in place (see the code notes)."
+   "The value handed to `CIFields.editor` is a copy, and each change is stored as a fresh copy, because the fields go on changing their value in place."
   ]
  },
  "FieldsCards.b.onclick": {
@@ -1650,14 +1650,13 @@
   "calls": [
    "lib",
    "strip",
-   "clone",
    "useKey",
    "useLive",
    "StepEdit.onEdit",
    "StepEdit.pref",
    "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step",
    "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.processSteps",
-   "careers-industry/assets/js/field-editor.js#editor"
+   "StepEdit.build"
   ],
   "reads": [
    {
@@ -1670,7 +1669,7 @@
    {
     "kind": "other",
     "name": "block attribute `step`",
-    "note": "from the side panel's fields"
+    "note": "from the side panel's fields, through `build`"
    },
    {
     "kind": "dom",
@@ -1685,7 +1684,7 @@
    }
   ],
   "assumes": [
-   "Process-steps blocks count as the theme default Product Design process steps for every design type. The side panel is not rebuilt while the focus is in it (see the code notes).",
+   "Process-steps blocks count as the theme default Product Design process steps for every design type. The effect does not rebuild the side panel while the focus is in it; after a list button, `build` rebuilds it itself.",
    "It returns early for a process-steps block before calling the rest of its React hooks, which is safe only while a block's `process` flag never changes."
   ]
  },
@@ -1762,6 +1761,24 @@
  "isActive~2": {
   "assumes": [
    "PURE. A feature: same `s` and `c` set."
+  ]
+ },
+ "StepEdit.build": {
+  "calls": [
+   "clone",
+   "careers-industry/assets/js/field-editor.js#editor"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "block attribute `step`",
+    "note": "a fresh copy on each change, and again after a list button"
+   },
+   {
+    "kind": "dom",
+    "name": "the step's side-panel box",
+    "note": "emptied and built again"
+   }
   ]
  }
 }

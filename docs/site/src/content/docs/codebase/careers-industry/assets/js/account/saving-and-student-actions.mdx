@@ -39,7 +39,7 @@ Every listener is on the whole page, so it also answers buttons drawn after the 
 
 - `reload`: [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount) again. `admin-reload`: forgets the dashboard and calls [`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin).
 - `edit-setup` and `cancel-edit`: open or close the setup form, with [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
-- `save` and `unsave`: add the role's key to the saved list, or take it out, with [`saveSaved`](#fn-saveSaved), and say so ("Saved.", "Removed from saved") at once, before the server answers. `clear-gone`: keeps only the saved roles still on the job board.
+- `save` and `unsave`: add the role's key to the saved list, or take it out, with [`saveSaved`](#fn-saveSaved). The tab is drawn again at once; "Saved." or "Removed from saved" shows once the server has answered, and on a failure the tab is drawn again with the list as it was. `clear-gone`: keeps only the saved roles still on the job board.
 - `track`: adds the saved role to the tracker at Applied, dated today, unless it is there already ([`saveApps`](#fn-saveApps)). `app-del`: removes an application.
 - `ev-cancel`: after "Cancel this sign-up?", sends `POST /signups` with `cancel: true`, and draws the list it gets back. `ev-join`: sends `POST /signups`, then loads `GET /me`, and says "You're signed up." or "You're on the waitlist."
 - `file-del`: after "Remove this file?", sends `POST /me/file/remove`.
@@ -66,60 +66,65 @@ Every listener is on the whole page, so it also answers buttons drawn after the 
 
 **`submit` on any form whose id starts `ac-`.**
 
-- `ac-setup`: checks the form first (a role; a student's major and graduation year; the agreement), then sends `POST /me/onboard`, draws the account, and says "Sent." See the Known quirk on [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) about errors.
+- `ac-setup`: checks the form first (a role; a student's major and graduation year; the agreement), then sends `POST /me/onboard`, draws the account, and says "Sent." The server's field errors show by their fields; with none, its message is a toast.
 - `ac-ci-ask`: sends the ticks from [`ciAskPicked`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciAskPicked) to `POST /me/career-interests` with `asked: true`.
 - `ac-agree`: needs the box ticked, then sends `POST /me/agree`.
-- `ac-prof`: sends the Profile form to `POST /me/profile`, marks the form as saved ([`markSaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-markSaved)) without drawing it again, and changes the personal email's hint. A new personal email waits to be confirmed, and the toast says a link was sent to it.
+- `ac-prof`: sends the Profile form to `POST /me/profile`, marks the form as saved ([`markSaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-markSaved)) without drawing it again, and changes the personal email's hint. A new personal email waits to be confirmed, and the toast says a link was sent to it. Errors show as for `ac-setup`.
 - `ac-share`: needs at least one box ticked, then sends `POST /me/share`.
 - `ac-app-f`: needs Role and Company, then adds the application with [`saveApps`](#fn-saveApps).
 - `ac-move-f`: sends the new time to `POST /me/advising/move`. On a refusal the panel shows the message and loads the open times again.
 - `ac-fu-f`: needs a message, then sends `POST /me/inquiry/followup`. An error shows under the box.
-- `ac-del`: needs DELETE typed, then sends `POST /me/delete`, removes the saved-jobs copy (`ci-saved-roles-v2`) from <Term k="local-storage">local storage</Term>, and goes to the address the server gives back (the home page).
+- `ac-del`: needs DELETE typed, then sends `POST /me/delete`, removes the saved-jobs copy (`ci-saved-roles-v2`) from <Term k="local-storage">local storage</Term>, and goes to the address the server gives back (the home page). Errors show as for `ac-setup`.
 
 **`keydown` on the page.** Escape closes the Delete account dialog when it is open.
 
 ## Functions
 
-<Function file="careers-industry/assets/js/account.js" name="saveApps" hash="fa4a106713">
-<Summary>Saves the whole application tracker: it changes it on the page first, then sends it, and keeps what the server sends back.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="saveApps" hash="87fbd71ec0">
+<Summary>Saves the whole application tracker: it changes it on the page first, then sends it, and keeps what the server sends back, or puts the old list back when the save fails.</Summary>
 
 **When it runs.** From the `click` listener (Track application, Remove), the Stage menu's `change`, the `ac-app-f` form, and [`saveNotes`](#fn-saveNotes).
 
-**What goes in / what comes out.** The new list of applications, and a message to show when it is saved (optional). It changes `D.apps`. It hands back a <Term k="promise">promise</Term> that always ends well, even when the save failed.
+**What goes in / what comes out.** The new list of applications, and a message to show when it is saved (optional). It changes `D.apps`. It hands back a <Term k="promise">promise</Term> that always ends well: with `true` when saved, `false` when the save failed.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="saveApps">
   <Step lines="1">The function's name, the list, and the message.</Step>
-  <Step lines="2">Puts the list in `D.apps` straight away, before the server answers.</Step>
-  <Step lines="3">Sends `POST /me/apps` with the list. Saved: keeps the server's list, shows the message, and updates the tab counts. Failed: shows the server's message.</Step>
-  <Step lines="4">The end of the function.</Step>
+  <Step lines="2">Keeps the list as it was, in `was`.</Step>
+  <Step lines="3">Puts the new list in `D.apps` straight away, before the server answers.</Step>
+  <Step lines="4">Sends `POST /me/apps` with the list. Saved: keeps the server's list, shows the message, updates the tab counts, and hands back `true`.</Step>
+  <Step lines="5">Failed: puts `was` back in `D.apps`, unless a later save has changed it since, shows the server's message, updates the tab counts, and hands back `false`.</Step>
+  <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A failure is not undone: `D.apps` keeps the change, and the callers draw the tab as if it were saved (the Known quirk below). Every save sends the whole list, so two pages open at once can overwrite each other.
+**If you changed this.** The callers draw the tab again once it ends, so after a failure the tab shows the list as it was. Putting `was` back works only because callers hand in a new list and new objects for changed applications, never the objects in `D.apps` changed in place. Every save sends the whole list, so two pages open at once can overwrite each other.
 
 **Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast), [`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). The route is in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="saveSaved" hash="c706703398">
+<Function file="careers-industry/assets/js/account.js" name="saveSaved" hash="ddc6efd972">
 <Summary>Saves the list of saved jobs: on the page, in the browser's own copy, and on the server.</Summary>
 
 **When it runs.** From the `click` listener: Save, Remove, and Remove all closed roles.
 
-**What goes in / what comes out.** The new list of keys. It changes `D.saved` and the `ci-saved-roles-v2` entry in local storage. It hands back a promise that always ends well.
+**What goes in / what comes out.** The new list of keys. It changes `D.saved` and the `ci-saved-roles-v2` entry in local storage. It hands back a promise that always ends well: with `true` when saved, `false` when the save failed.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="saveSaved">
   <Step lines="1">The function's name and the list.</Step>
-  <Step lines="2">Puts the list in `D.saved`.</Step>
-  <Step lines="3">Keeps a copy in local storage, which `site.js` reads for the job board's bookmarks. A browser that refuses is ignored.</Step>
-  <Step lines="4">Sends `POST /me/saved` with the list. Saved: updates the tab counts. Failed: shows the server's message.</Step>
-  <Step lines="5">The end of the function.</Step>
+  <Step lines="2">Keeps the list as it was, in `was`.</Step>
+  <Step lines="3">Puts the new list in `D.saved`.</Step>
+  <Step lines="4">Keeps a copy in local storage, which `site.js` reads for the job board's bookmarks. A browser that refuses is ignored.</Step>
+  <Step lines="5">Sends `POST /me/saved` with the list. Saved: updates the tab counts and hands back `true`.</Step>
+  <Step lines="6">Failed: unless a later save has changed `D.saved` since, puts `was` back there and in local storage.</Step>
+  <Step lines="7">Shows the server's message, updates the tab counts, and hands back `false`.</Step>
+  <Step lines="8-9">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** As with [`saveApps`](#fn-saveApps), a failure leaves the change on the page and in local storage, and the listener has already said "Saved." The `ci-saved-roles-v2` name is shared with `site.js`, so change both together.
+**If you changed this.** As with [`saveApps`](#fn-saveApps), a failure puts the old list back, and the `click` listener draws the tab again; it says "Saved." only once the save worked. The `ci-saved-roles-v2` name is shared with `site.js`, so change both together.
 
 **Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="saveNotes" hash="515fd8ddbc">
+<Function file="careers-industry/assets/js/account.js" name="saveNotes" hash="5a45a83e3f">
 <Summary>Saves the tracker notes typed since the last save, normally through saveApps, or in one last request when the page is being left.</Summary>
 
 **When it runs.** 700 ms after typing in a note stops (the `input` listener), and when the page is hidden (`visibilitychange`) or closed (`pagehide`).
@@ -131,7 +136,7 @@ Every listener is on the whole page, so it also answers buttons drawn after the 
   <Step lines="2">Stops the 700 ms timer, if one is waiting.</Step>
   <Step lines="3">Takes the waiting notes and empties the list.</Step>
   <Step lines="4">With nothing waiting, or no account loaded, it stops.</Step>
-  <Step lines="5">Puts each new note on its application.</Step>
+  <Step lines="5">A new list with each new note on a copy of its application, so the list in `D.apps` stays as it was until the save.</Step>
   <Step lines="6">Leaving: keeps the list in `D.apps` and sends `POST /me/apps` with `keepalive`, so the <Term k="browser">browser</Term> finishes the request after the page is gone. Any error is ignored.</Step>
   <Step lines="7">Otherwise saves through [`saveApps`](#fn-saveApps).</Step>
   <Step lines="8">The end of the function.</Step>
