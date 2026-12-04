@@ -1,0 +1,574 @@
+---
+title: helpers.php
+description: Small tools the whole plugin shares. Reading feeds from other sites, signed links, limits on how often people can try things, sending email, locks, safe spreadsheet cells, one-time notices and the search box and pages of long staff lists.
+source: careers-industry-core/inc/helpers.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Some jobs come up in every feature: sending an <Term k="email">email</Term>, making a link only its owner can use, stopping a <Term k="form">form</Term> from being sent a thousand times, making sure two people can't take the last place at once. This <Term k="file">file</Term> holds one small <Term k="function">function</Term> for each such job, so every feature does it the same way. The plugin's main file loads it first, before any other file, because the rest use it.
+
+The functions come in groups, in this order:
+
+- **Time and feeds.** [`cic_tz`](#fn-cic_tz) (the Chicago <Term k="time-zone">time zone</Term>), [`cic_http_get`](#fn-cic_http_get) (reading another site) and [`cic_feed_copy`](#fn-cic_feed_copy) (a feed's last good copy).
+- **Signed links and caching.** [`cic_sign`](#fn-cic_sign) and [`cic_verify`](#fn-cic_verify) make and check a link's <Term k="signature">signature</Term>. [`cic_no_store`](#fn-cic_no_store) stops a personal page from being saved by a <Term k="browser">browser</Term>.
+- **Staff screens.** [`cic_status_line`](#fn-cic_status_line), a green or red line.
+- **Limits.** [`cic_client_ip`](#fn-cic_client_ip), [`cic_rate_key`](#fn-cic_rate_key) and [`cic_rate_ok`](#fn-cic_rate_ok) count tries. [`cic_send_cap`](#fn-cic_send_cap) caps the emails a public form sends.
+- **Email.** [`cic_mail`](#fn-cic_mail) sends one. [`cic_mail_unsub_headers`](#fn-cic_mail_unsub_headers), [`cic_mail_wrap`](#fn-cic_mail_wrap) and [`cic_mail_button`](#fn-cic_mail_button) build its parts.
+- **Spreadsheets.** [`cic_csv_safe`](#fn-cic_csv_safe) makes one cell of a <Term k="csv">CSV</Term> download safe.
+- **Locks.** [`cic_lock`](#fn-cic_lock), [`cic_unlock`](#fn-cic_unlock) and [`cic_lock_name`](#fn-cic_lock_name).
+- **Permissions and requests.** [`cic_admin_only_caps`](#fn-cic_admin_only_caps) and [`cic_is_post`](#fn-cic_is_post).
+- **One-time notices.** [`cic_flash`](#fn-cic_flash) and [`cic_flash_back`](#fn-cic_flash_back).
+- **Long lists on staff screens.** [`cic_list_q`](#fn-cic_list_q), [`cic_list_search`](#fn-cic_list_search) and [`cic_list_pager`](#fn-cic_list_pager).
+
+## Where it fits
+
+Almost every other file of the <Term k="plugin">plugin</Term> calls something here. A few examples:
+
+- Almost every email the plugin sends goes through [`cic_mail`](#fn-cic_mail): from `cic_email` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), and from the email queue that [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run) in `accounts/core.php` sends every few minutes. The sign-in and account security emails are the exception: [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) sends them with WordPress's `wp_mail`, in the same frame from [`cic_mail_wrap`](#fn-cic_mail_wrap).
+- The job board feed (`cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/)) and the advising calendar ([`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch)) read other sites with [`cic_http_get`](#fn-cic_http_get) and fall back on [`cic_feed_copy`](#fn-cic_feed_copy).
+- Booking, cancelling and changing things take a [`cic_lock`](#fn-cic_lock): Event sign-ups in [`accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [Session Changes](/domain-words/#session-change) in [`reviews/change.php`](/codebase/careers-industry-core/inc/reviews/change/), advising requests, and more.
+- Public forms and routes ask [`cic_rate_ok`](#fn-cic_rate_ok) first, from the contact form in `contact.php` to the [Expo](/domain-words/#expo)'s routes in [`expo/rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+- Staff forms report back with [`cic_flash`](#fn-cic_flash), as the account forms in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/) do.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term>, <Term k="response">responses</Term> and <Term k="header">headers</Term>. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Several functions here keep a count for a while in a <Term k="transient">transient</Term>, a value <Term k="wordpress">WordPress</Term> saves under a name and forgets after a set time.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file defines its functions and adds one <Term k="anonymous-function">anonymous function</Term> to the hook `admin_notices`. WordPress runs that hook near the top of every staff screen, where notices go.
+
+The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person signed in, if there is one. It reads the transient `cic_flash_<their account ID>`, and shows it only if its own delete of that transient worked. When the same person has two tabs loading at once, both read it, but only one delete can succeed, so the notice shows once. The notice gets WordPress's classes for its kind (`notice-success`, `notice-error` or `notice-warning`) and can be closed. Its text is <Term k="escape">escaped</Term>, or, when the notice was saved as <Term k="html">HTML</Term>, only links (`<a href>`) are let through.
+
+## Functions
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_tz" hash="c0ae88520e">
+<Summary>Gives a time zone by name, `America/Chicago` unless asked for another, and remembers each one it made.</Summary>
+
+**When it runs.** Whenever advising needs its time zone: [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) calls it with the zone set in Settings › Advising. That is its only caller. [Events](/domain-words/#event) use their own, `cic_ev_tz` in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
+
+**What goes in / what comes out.** `$name`, a time zone's name like `America/New_York`, or nothing. It hands back PHP's `DateTimeZone` object for it.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_tz">
+  <Step lines="1">The name and the zone's name, empty by default.</Step>
+  <Step lines="2">`static` keeps `$cache` between calls, for as long as this request runs, instead of starting it empty each time.</Step>
+  <Step lines="3">An empty name means `America/Chicago`. The site's own time zone setting in WordPress is not used.</Step>
+  <Step lines="4-6">If this name was made before, it hands back the same object.</Step>
+  <Step lines="7-10">`try` makes the zone. A name PHP doesn't know makes it throw an error; `catch` catches it and makes Chicago instead.</Step>
+  <Step lines="11-12">Keeps the result under the name it was asked for, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Advising's open times, its emails and its calendar invites would follow. A misspelled zone in Settings quietly gives Chicago, so a typo there doesn't show as an error.
+
+**Related.** Called by [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_http_get" hash="beab43d94f">
+<Summary>Reads an address on another site, with safe settings: it refuses local addresses, gives up after a set time, and stops reading at 8 megabytes.</Summary>
+
+**When it runs.** When a feed is read: the job board feed in `cic_jobs_fetch` (`jobs.php`), and the advising calendar in [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch). Both keep a saved copy, so they read the feed only when the copy has run out.
+
+**What goes in / what comes out.** `$url`, the address. `$accept`, the kinds of content it asks for (anything, unless told). `$timeout`, how many seconds to wait, 15 unless told; both callers pass 12. It hands back WordPress's answer: an <Term k="array">array</Term> with the status, headers and body, or a `WP_Error` (WordPress's way of saying "something went wrong") when the request failed.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_http_get">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2-4">WordPress's `wp_safe_remote_get` sends the request. Unlike `wp_remote_get`, it refuses addresses on this server or a private network, as the comment says, so a feed address set in Settings can't be used to reach inside.</Step>
+  <Step lines="5-6">Wait at most `$timeout` seconds, and follow at most 5 redirects.</Step>
+  <Step lines="7">The `User-Agent` header, which tells the other site who is asking: `CareersIndustry/` with the plugin's version, and this site's home address.</Step>
+  <Step lines="8">The `Accept` header, with the kinds of content asked for, like `application/json`.</Step>
+  <Step lines="9">Reads no more than 8 megabytes, so a feed that runs on and on can't use up the server's memory.</Step>
+  <Step lines="10-12">The end of the settings, the call and the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both feeds would follow: a longer wait, for one, would make a slow feed hold up whatever is waiting for it, like the Dashboard's health table. `dev/checks.php` reads `advising.php` to check that the calendar is read through this function only in the background or on a staff screen.
+
+**Related.** Called by `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_feed_copy" hash="d1819199fa">
+<Summary>Hands back a feed's last good copy if it is a copy of this same feed and young enough, or nothing.</Summary>
+
+**When it runs.** In `cic_jobs_fetch` (`jobs.php`) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), twice each. First when the short-term copy has run out, to serve the older copy while the feed is read again in the background. Then when reading the feed failed, to serve the older copy instead of an error.
+
+**What goes in / what comes out.** `$saved`, what the <Term k="option">option</Term> holds (`cic_jobs_stale` or `cic_adv_stale`): an array of `key` (which feed), `time` (when it was read) and `data`. `$key`, the feed's key now. `$max`, the oldest it may be, in seconds. `$now`, the time now. It hands back the `data`, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_feed_copy">
+  <Step lines="1">The name and the four things it is given.</Step>
+  <Step lines="2-4">`null` unless `$saved` is an array with a `key`, a `time` and an array of `data`, and its `key` is this feed's. A copy saved before the plugin kept the key (a bare list) fails this test, and so does a copy of the feed's old address after staff change it.</Step>
+  <Step lines="5">The data if the copy is at most `$max` seconds old, `null` if older.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** When a feed fails, staff and visitors would see the error sooner or later than now. Past `$max`, the feed counts as failed, and the Dashboard shows it red. `dev/checks.php` <Term k="test">tests</Term> this function: a copy of this address within its age is used, even exactly at its limit; a copy of another address, an older one, a bare list or `false` gives `null`; and an empty calendar is a good copy too.
+
+**Related.** Called by `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_sign" hash="8742f3356d">
+<Summary>Makes a signature for some text, a long code that only this site can make, so a link can carry its own proof that the site made it.</Summary>
+
+**When it runs.** Whenever the plugin makes a link that works without signing in: the confirm, decline and cancel buttons of an advising request ([`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link)), the [Session Survey](/domain-words/#session-survey) link ([`cic_rev_survey_link`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_link)), a [Reviewer](/domain-words/#reviewer)'s link to a student's portfolio ([`cic_rev_portfolio_link`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_portfolio_link)), a link to a shared file ([`cic_file_url`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_file_url)), and the Expo's opt-out, survey and Panel invitation links. [`cic_verify`](#fn-cic_verify) calls it to check one.
+
+**What goes in / what comes out.** `$data`, the text to sign, like a request's ID and what the button does. It hands back the signature as 64 letters and digits.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_sign">
+  <Step lines="1">The name and the text it is given.</Step>
+  <Step lines="2">PHP's `hash_hmac` mixes the text with a secret and boils it down to a fixed-length code with SHA-256. The secret is WordPress's `auth` salt (`wp_salt( 'auth' )`, made from random values kept in the site's settings file, `wp-config.php`), plus `|cic`. The same text always gives the same code, but nobody without the secret can make it.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every signed link already sent by email would stop working, because its signature would no longer match. The same happens if the site's salts are changed.
+
+**Related.** Called by [`cic_verify`](#fn-cic_verify) and the link makers named under "When it runs", among them [`cic_expo_optout_link`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_link), [`cic_expo_survey_link`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_link) and [`cic_expo_invite_link`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_link).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_verify" hash="0edc3fa70f">
+<Summary>Checks that a signature from a link is the one this site would make for the same text.</Summary>
+
+**When it runs.** When someone opens a signed link: the advising buttons, the Session Survey ([`cic_rev_survey_ok`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok)), the portfolio link, a shared file, and the Expo's links ([`cic_expo_optout_find`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_find), [`cic_expo_survey_find`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_find), [`cic_expo_invite_check`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_check)).
+
+**What goes in / what comes out.** `$data`, the text the signature should be for, rebuilt from the link. `$sig`, the signature the link carries. It hands back `true` when they match.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_verify">
+  <Step lines="1">The name and the two things it is given.</Step>
+  <Step lines="2">`$sig` must be a <Term k="string">string</Term>, and must equal what [`cic_sign`](#fn-cic_sign) makes for `$data`. PHP's `hash_equals` compares them in the same time however many characters match, so nobody can guess a signature letter by letter from how fast the answer comes.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every signed link would be checked differently. A mistake that let a wrong signature through would let anyone confirm requests or open portfolios by making up a link.
+
+**Related.** Uses [`cic_sign`](#fn-cic_sign). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_no_store" hash="886d1114e2">
+<Summary>Tells the browser, and any server in between, never to keep a copy of this page, because it carries a personal link.</Summary>
+
+**When it runs.** Before a page or redirect that may hold a <Term k="token">token</Term> or signed link is sent: a [Review Event](/domain-words/#review-event) address that isn't one, and an Event or Review Event page opened with a survey or Reviewer link (`reviews/events.php`); the Reviewer's portfolio redirect (`reviews/rest.php`); an Event's redirect that carries the address's query (`events/routes.php`); the account email links (`accounts/external.php`, `accounts/orgs.php`, `accounts/convert.php`); a signed file link (`accounts/files.php`); a Pathway page that isn't found, or a staff preview of one (`pathway-pages.php`); and the Expo's page and the pages under it (`expo/reps.php`).
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It sends headers.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_no_store">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">WordPress's `nocache_headers` sends its usual headers that say "don't reuse this".</Step>
+  <Step lines="3-5">If headers can still be sent, it sends its own `Cache-Control` header with `no-store` and `private` too. The comment says why: older versions of WordPress, 6.6 among those the site supports, send those two words only to people who are signed in, and these links are opened by people who aren't.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A browser, or a shared <Term k="cache">cache</Term> at a school or office, could keep a page with someone's private link, and show it to the next person. `dev/checks.php` checks that each of the places above calls this function, except the Pathway pages.
+
+**Related.** Called from the hooks in the files named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_status_line" hash="5c0dabebd6">
+<Summary>Writes a short status line for a staff screen: a green tick and the text, or a red cross and the text.</Summary>
+
+**When it runs.** On the staff screens that report on a feed or a service: the Dashboard's "Is everything working?" ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)), Settings › Job board feed (`cic_jobs_settings_page`), Settings › Advising ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)) and Settings › Accounts and sign-in ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)).
+
+**What goes in / what comes out.** `$ok`, true for good news. `$text`, what to say. It hands back the line's HTML.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_status_line">
+  <Step lines="1">The name and the two things it is given.</Step>
+  <Step lines="2-3">A dark green and a tick for good news, a dark red and a cross for bad.</Step>
+  <Step lines="4">A `<span>` in that color with the mark and the text. The text is escaped, so a message from a feed can't add HTML to the screen.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every status line on those screens would change together. Callers print the result without escaping it again, because it escapes its own text.
+
+**Related.** Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_client_ip" hash="7afc17e72f">
+<Summary>Gives the address of the computer making this request, so limits can count tries per connection.</Summary>
+
+**When it runs.** When a limit counts per connection: [`cic_rate_key`](#fn-cic_rate_key) asks it for every limit not tied to an account. The count of failed sign-ins (`cic_login_key` in `security.php`) and the robot check ([`cic_turnstile_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_check)) ask it too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the address as a string, or `x` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_client_ip">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">`REMOTE_ADDR` is the address the connection came from. It is cleaned before use.</Step>
+  <Step lines="3">The filter `cic_client_ip` lets a site behind a proxy or a content network give the real address instead. The comment above the function says a header like `X-Forwarded-For` is never trusted by itself, because anyone can send one.</Step>
+  <Step lines="4-5">An empty address becomes `x`, so the callers always get some text.</Step>
+</Walkthrough>
+
+**If you changed this.** Every per-connection limit would count differently. If it trusted a header a visitor sends, anyone could escape the limits by sending a new made-up address each time. `dev/checks.php` tests it: with `REMOTE_ADDR` set to `192.0.2.2` it gives that address, and it passes it through the `cic_client_ip` filter. It also checks that the limits and the sign-in count ask this function, not `REMOTE_ADDR`.
+
+**Related.** Called by [`cic_rate_key`](#fn-cic_rate_key), [`cic_turnstile_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_check) and `cic_login_key` in `security.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_rate_key" hash="b6f572492d">
+<Summary>Gives the name of the transient that counts tries for one limit: one account's count when an account is given, otherwise this connection's.</Summary>
+
+**When it runs.** In [`cic_rate_ok`](#fn-cic_rate_ok), every time a limit is checked. The Expo's Representative route (`expo/reps.php`) also reads the `expo_rep_bad` count directly with it, before it looks at a token.
+
+**What goes in / what comes out.** `$bucket`, the limit's name, like `inq` or `expo_rep_bad`. `$uid`, an account's ID, or 0. It hands back a name like `cic_rl_file_u7` or `cic_rl_join_` followed by a code made from the connection's address.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_rate_key">
+  <Step lines="1">The name and the two things it is given.</Step>
+  <Step lines="2">`cic_rl_`, the bucket, then `u` and the account's ID, or the md5 code of [`cic_client_ip`](#fn-cic_client_ip). md5 turns any text into 32 letters and digits, so the address itself isn't stored in the name.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every count in progress would start again from zero, because the names would change. `dev/checks.php` checks that a per-person count doesn't change with the address, that a per-connection count follows the address, and that the two never share a name.
+
+**Related.** Uses [`cic_client_ip`](#fn-cic_client_ip). Called by [`cic_rate_ok`](#fn-cic_rate_ok).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_rate_ok" hash="0ca1ffcac4">
+<Summary>Counts one more try against a limit, and says whether the try may go ahead. It answers `false` once the limit is reached.</Summary>
+
+**When it runs.** Before a public form or route does its work: the contact form (5 an hour), advising requests (6 an hour), Reviewer sign-up (5 an hour), joining and the account email routes, bad tokens on the Expo's opt-out, survey, Panel and Representative links (30 an hour each), Expo changes per account, file uploads, job and proposal submissions, invitations, Employer Partner requests, and more. [`cic_invite_send`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_send), [`cic_bot_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_bot_check), [`cic_expo_rest_rate`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_rest_rate) and [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) are among the callers.
+
+**What goes in / what comes out.** `$bucket`, the limit's name. `$limit`, how many tries are allowed. `$window`, for how many seconds the count is kept. `$uid`, an account's ID to count per account, or 0 to count per connection. It hands back `true` when the try may go ahead.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_rate_ok">
+  <Step lines="1">The name and the four things it is given.</Step>
+  <Step lines="2-3">The count's name, from [`cic_rate_key`](#fn-cic_rate_key), and a <Term k="lock">lock</Term>'s name made from it.</Step>
+  <Step lines="4-6">It takes the lock with [`cic_lock`](#fn-cic_lock), waiting up to 2 seconds. Without the lock, two requests at once could both read the same count and both go ahead. If it can't get the lock in time, it answers `false`, as if the limit were reached.</Step>
+  <Step lines="7-11">Inside `try`, it reads the count (none counts as 0). At the limit, it answers `false` and adds nothing.</Step>
+  <Step lines="12-13">Otherwise it saves the count plus one, kept for `$window` seconds, and answers `true`.</Step>
+  <Step lines="14-17">`finally` runs whichever way the `try` part ended, so the lock is always let go with [`cic_unlock`](#fn-cic_unlock).</Step>
+</Walkthrough>
+
+**If you changed this.** Every limit on the site would follow. Each counted try saves the count again for a whole `$window`, so the count runs out only after a whole window with no counted try, not "N tries in any hour". A refused try isn't counted, so a blocked visitor is let in again one window after their last allowed try. `dev/checks.php` checks how several callers use it, like the Expo's re-registration cap.
+
+**Related.** Uses [`cic_rate_key`](#fn-cic_rate_key), [`cic_lock`](#fn-cic_lock) and [`cic_unlock`](#fn-cic_unlock). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_send_cap" hash="da09632850">
+<Summary>Caps how many emails a public form sends to an address someone typed: a few a day to one address, and a larger number a day across the site.</Summary>
+
+**When it runs.** Before a public form sends an email to an address the visitor typed: an advising request, which sends a receipt (3 a day to one address, 60 across the site), the Reviewer sign-up confirmation for someone without an account (3 and 100), a copy of a contact form message (2 and 100), the personal email confirmation ([`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request), 3 and 300), and the resend and forgot-password emails in `accounts/external.php` (3 and 150).
+
+**What goes in / what comes out.** `$email`, the address. `$bucket`, the form's name. `$per`, how many a day to one address, 3 unless told. `$site`, how many a day across the site, 150 unless told. It hands back `true` when the email may go, and counts it then.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_send_cap">
+  <Step lines="1">The name and the four things it is given.</Step>
+  <Step lines="2">Today's date in the site's time zone, like `20261204`.</Step>
+  <Step lines="3-4">Two names for counts. The first is this address's for today: the address, lowercased and trimmed, joined to the date and turned into an md5 code. The second is the whole site's for today.</Step>
+  <Step lines="5-6">Reads both counts. None counts as 0.</Step>
+  <Step lines="7-9">If either is at its cap, it answers `false` and counts nothing.</Step>
+  <Step lines="10-13">Otherwise it adds one to each, kept for a day, and answers `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** The forms would send more or fewer emails before they stop. Most callers skip only the email when the cap is reached, and the form shows its usual message. Advising is different: a capped advising request is refused with a message saying there are a lot of requests for this email today, and no request is made. Unlike [`cic_rate_ok`](#fn-cic_rate_ok), this takes no lock, so two requests at the same moment can both read the same count and both send.
+
+**Related.** Called by the functions and routes named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_mail" hash="6ded2ed033">
+<Summary>Sends one email from the site: in the site's branded frame, from the address set in Settings, with an optional reply-to address, unsubscribe link and calendar invites.</Summary>
+
+**When it runs.** For almost every email the plugin sends. `cic_email` in [`emails.php`](/codebase/careers-industry-core/inc/emails/) sends each email by its ID through it, and Settings › Email's "Send me a test" does too. The email queue ([`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run)) sends each queued email through it, except the ones queued as system emails. The test invite on Settings › Advising and the copy of a contact form message call it directly. The sign-in and account security emails, queued or not, use `cic_mail_system` in `accounts/external.php` instead.
+
+**What goes in / what comes out.** `$to`, the address. `$subject`. `$html`, the message's inside, as HTML. `$args`, optional extras: `reply_to`, an address for replies; `unsubscribe`, a one-click unsubscribe address; `from`, a name and address to send from instead of the site's; `ical`, a calendar invite; `ical_method`, how the invite is meant (`REQUEST` unless told, or `CANCEL`); and `ical_more`, more invites. It hands back `true` when WordPress handed the email on to be sent.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_mail">
+  <Step lines="1">The name and the four things it is given.</Step>
+  <Step lines="2-3">The first header says the body is HTML. `$from` is the "Emails come from" setting, the option `cic_mail_from`.</Step>
+  <Step lines="4-6">When that setting holds a real address, a `From` header with its name (or "Careers & Industry") and the address.</Step>
+  <Step lines="7-9">A `Reply-To` header, when a real reply-to address was given.</Step>
+  <Step lines="10-12">When an unsubscribe address was given, the two unsubscribe headers from [`cic_mail_unsub_headers`](#fn-cic_mail_unsub_headers).</Step>
+  <Step lines="13-14">`$from_email` will be the address the email is really sent from: the setting's, or none.</Step>
+  <Step lines="15-19">When the caller gave its own `from` with a real address, it takes out any `From` header so far, adds one for the caller's, and sends from that address.</Step>
+  <Step lines="20-24">`$sender` is a small function for the hook `phpmailer_init`, which WordPress runs right before it sends. It sets the mailer's `Sender`, the "envelope" address mail servers see, to the From address, so mail apps don't show "sent on behalf of". It is added at priority 99, late, so it has the last word.</Step>
+  <Step lines="25-29">With a calendar invite: the invite's text, its method, and `$more`, any further invites that are text.</Step>
+  <Step lines="30-37">`$cb`, another small function for `phpmailer_init`. It puts the invite in as a calendar part of the email (`Ical`), which lets Outlook show Accept and Decline. It also attaches it as `invite.ics`, for mail apps that ignore that part, and attaches each further invite as `invite-2.ics`, `invite-3.ics` and so on.</Step>
+  <Step lines="38-42">It adds `$cb`, sends the email with WordPress's `wp_mail` (the inside wrapped by [`cic_mail_wrap`](#fn-cic_mail_wrap)), takes both small functions off the hook again so the next email doesn't get them, and hands back the result.</Step>
+  <Step lines="43-47">Without an invite: it sends the wrapped email, takes `$sender` off the hook, and hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email the site sends would change. A queued email is built when it is queued but sent through here later, so a change here reaches emails already in the queue too. Calendar invites depend on the `Ical` part; the end-to-end tests read invites by running the same `phpmailer_init` hooks (`tests/e2e/mu-plugins/ci-e2e.php`). Whether the email arrives at all depends on the server's mail setup, which the Dashboard's Email line reports.
+
+**Related.** Uses [`cic_mail_unsub_headers`](#fn-cic_mail_unsub_headers) and [`cic_mail_wrap`](#fn-cic_mail_wrap). Called by `cic_email` in `emails.php`, [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run), and the places named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_mail_unsub_headers" hash="cc931ad447">
+<Summary>Makes the two headers that let a mail app show a one-click Unsubscribe button, when the unsubscribe address is a plain `https` address.</Summary>
+
+**When it runs.** In [`cic_mail`](#fn-cic_mail), when the caller gave an `unsubscribe` address: for emails people can opt out of, like the Expo's [Return Invitations](/domain-words/#return-invitation).
+
+**What goes in / what comes out.** `$url`, the unsubscribe address. It hands back an array of two header lines, or an empty array.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_mail_unsub_headers">
+  <Step lines="1">The name, the address it is given (`string`), and `: array`: it hands back an array.</Step>
+  <Step lines="2-4">The address must start `https://` and hold no spaces, line breaks, `<` or `>`. Anything else gives no headers. A line break inside a header could add a header of an attacker's choosing, so this matters.</Step>
+  <Step lines="5">`List-Unsubscribe` with the address in angle brackets, and `List-Unsubscribe-Post`, which tells the mail app it may unsubscribe with one click.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Mail apps would show or hide their Unsubscribe button. `dev/checks.php` tests it: `https://x.test/u` gives both headers, and `http://x`, an empty string, and an address with a line break and a `Bcc:` after it give none.
+
+**Related.** Called by [`cic_mail`](#fn-cic_mail).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_mail_wrap" hash="11ab287f73">
+<Summary>Puts an email's message inside the site's branded frame: a cream background, a white card with an orange top edge, the "Careers & Industry" name, and a dark footer.</Summary>
+
+**When it runs.** In [`cic_mail`](#fn-cic_mail) for every email it sends, in `cic_mail_system` (`accounts/external.php`) for the account security emails, and in Settings › Email's preview (`cic_email_edit_page` in `emails.php`), so staff see the real frame.
+
+**What goes in / what comes out.** `$inner`, the message as HTML. It hands back the whole email as an HTML page.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_mail_wrap">
+  <Step lines="1">The name and the message it is given.</Step>
+  <Step lines="2">The start of the page. Every style is written on the tag itself (`style="…"`), because many mail apps ignore styles kept anywhere else.</Step>
+  <Step lines="3">An outer <Term k="table">table</Term> over the whole width, which centers what is inside. Emails use tables for layout because older mail apps, Outlook among them, don't understand newer ways of placing things.</Step>
+  <Step lines="4">The white card, at most 600 pixels wide, with a 6-pixel orange edge on top.</Step>
+  <Step lines="5">The heading row: "Careers & Industry" in a serif font, with the `&` in orange.</Step>
+  <Step lines="6">The message itself, as it was given.</Step>
+  <Step lines="7">The footer row on dark blue: Industry Relations & Careers, the School of Art & Design, and the university.</Step>
+  <Step lines="8-9">The ends of the tables and the page, and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email would look different from the next one sent, and so would the preview in Settings › Email. The comment in `emails.php` says the frame stays in code on purpose: staff change each email's words, not its frame.
+
+**Related.** Called by [`cic_mail`](#fn-cic_mail), [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) and `cic_email_edit_page` in `emails.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_mail_button" hash="111121dd9e">
+<Summary>Writes a button for an email: a rounded link in dark blue, or in orange for the main one, built so Outlook shows it as a button.</Summary>
+
+**When it runs.** When an email's wording has a line of only links, which shows as buttons: `cic_email_render_text` in `emails.php` turns each link into one, the first in orange.
+
+**What goes in / what comes out.** `$url`, where the button leads. `$label`, its words. `$hot`, true for the orange one. It hands back the button's HTML.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_mail_button">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2-3">The colors: orange with dark blue words when it is the main button, dark blue with white words otherwise.</Step>
+  <Step lines="4">A small table with one cell, with the background color and round corners. The comment above the function says why: Outlook draws a colored table cell reliably, where it would ignore a link's own background.</Step>
+  <Step lines="5">The link inside, its address and its words escaped, and the end of the table.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every button in every email would change the next time an email is built. Emails already in the queue keep the buttons they were built with.
+
+**Related.** Called by `cic_email_render_text` in [`emails.php`](/codebase/careers-industry-core/inc/emails/).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_csv_safe" hash="e015a64458">
+<Summary>Makes one cell of a CSV download safe to open in a spreadsheet: text that starts like a formula gets a `'` in front, so the spreadsheet shows it instead of running it.</Summary>
+
+**When it runs.** For each cell of each CSV download on the staff screens: the Portfolio reviews list in `reviews/admin.php`, Reports (`accounts/reports.php`), the accounts list (`accounts/admin.php`), the Partner Organization move (`accounts/org-move.php`), and the Expo's downloads ([`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv), [`cic_expo_survey_csv`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_csv), and those in `expo/schedule.php` and `expo/day.php`).
+
+**What goes in / what comes out.** `$c`, one cell's value. It hands back the value to write.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_csv_safe">
+  <Step lines="1">The name and the cell it is given.</Step>
+  <Step lines="2-4">Whole numbers, decimals, nothing and an empty string go back as they are.</Step>
+  <Step lines="5-8">Anything else becomes a string. A string that is a number, like `-5`, goes back as it is.</Step>
+  <Step lines="9">If it starts with `=`, `+`, `-`, `@`, a tab or a carriage return, which a spreadsheet may read as the start of a formula, it gets a `'` in front. Otherwise it goes back as it is.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A name or a note typed by a visitor, like `=HYPERLINK(…)`, could run as a formula when staff open a download. `dev/checks.php` tests it: `=1+1`, `+A1`, `-x`, `@SUM(A1)` and text starting with a tab or a carriage return get a `'`, and `Ann`, `-5`, `3.25`, `''` and `42` come back unchanged.
+
+**Related.** Called by the CSV downloads named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_lock" hash="5f96f72d7b">
+<Summary>Takes a named lock in the database, so only one request at a time can do a piece of work. It waits a few seconds for another request to finish, then gives up.</Summary>
+
+**When it runs.** Around every piece of work where two requests at once could both pass a "still free?" check and both write: Event sign-ups and their moves (`accounts/signups.php`), cancelling an Event (`events/lifecycle.php`), Session Changes (`reviews/change.php`), reminders and surveys, advising requests ([`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create)), the Expo's registrations and survey, organizations, account codes in `accounts/external.php`, the conversion of Pathways (`pathways.php`), and every limit, through [`cic_rate_ok`](#fn-cic_rate_ok).
+
+**What goes in / what comes out.** `$name`, the lock's name, like `signup_` and a code. `$wait`, how many seconds to wait at most, 5 unless told. It hands back `true` when this request holds the lock. Each caller must let it go with [`cic_unlock`](#fn-cic_unlock).
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_lock">
+  <Step lines="1">The name and the two things it is given.</Step>
+  <Step lines="2-3">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>. It turns off its error messages for a moment, keeping the old setting in `$suppress`.</Step>
+  <Step lines="4-5">It asks MySQL's `GET_LOCK` for the lock, under the full name from [`cic_lock_name`](#fn-cic_lock_name), waiting up to `$wait` seconds. Then it puts the error setting back.</Step>
+  <Step lines="6-8">MySQL answers 1 (got it) or 0 (timed out). If there was an answer, it hands back whether it was 1.</Step>
+  <Step lines="9-11">No answer means the database has no `GET_LOCK`. Then it uses an option as the lock. `$key` is its name, and `$until` the moment to give up.</Step>
+  <Step lines="12-15">`add_option` only works for the first request: the option's name must be unique, so a second request trying the same name fails. The option holds a time a minute from now. If adding it worked, this request holds the lock.</Step>
+  <Step lines="16-18">If the option is there and its minute is over, the request that made it must have died, so it deletes it and tries again.</Step>
+  <Step lines="19-21">It waits a tenth of a second and tries again, until `$until`. Then it gives up and hands back `false`.</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every booking, sign-up and limit on the site would depend on your change: a lock that let two requests through would let two people take the last place. `dev/checks.php` tests both ways: with `GET_LOCK`, a second lock fails until the first is let go; without it, the option works the same way, and a lock left behind by a request that died is taken over.
+
+**Related.** Uses [`cic_lock_name`](#fn-cic_lock_name). Called by [`cic_rate_ok`](#fn-cic_rate_ok), [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create), [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) and the others named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_unlock" hash="dc689cb02c">
+<Summary>Lets go of a lock [`cic_lock`](#fn-cic_lock) took, so the next request can take it.</Summary>
+
+**When it runs.** After each piece of work done under a lock, by the same callers as [`cic_lock`](#fn-cic_lock), usually in a `finally` so it runs even when the work fails.
+
+**What goes in / what comes out.** `$name`, the lock's name. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_unlock">
+  <Step lines="1">The name and the lock's name.</Step>
+  <Step lines="2-5">With the database's error messages off for a moment, it asks MySQL's `RELEASE_LOCK` to let go of the lock.</Step>
+  <Step lines="6">It also deletes the option the other way uses, whichever way the lock was taken. Deleting an option that isn't there does nothing.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A lock that is never let go makes everyone else wait `$wait` seconds and then fail. MySQL lets go of a request's locks when it ends, and the option way gives up on a lock after a minute, so a missed unlock heals by itself, slowly.
+
+**Related.** Uses [`cic_lock_name`](#fn-cic_lock_name). Called by [`cic_rate_ok`](#fn-cic_rate_ok) and the callers of [`cic_lock`](#fn-cic_lock).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_lock_name" hash="8bfe2f2877">
+<Summary>Makes a lock's full name for MySQL: the site's table prefix, `cic_`, and the name, cut to 64 characters.</Summary>
+
+**When it runs.** In [`cic_lock`](#fn-cic_lock) and [`cic_unlock`](#fn-cic_unlock), every time. `dev/checks.php` and the end-to-end tests' helper plugin call it to find a lock by name.
+
+**What goes in / what comes out.** `$name`, the short name. It hands back the full name, like `wp_cic_signup_…`.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_lock_name">
+  <Step lines="1">The name and the short name.</Step>
+  <Step lines="2-3">WordPress's table prefix (`wp_` on most sites) keeps two sites that share one database apart. `substr` cuts the result to 64 characters, the longest name MySQL allows.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A request still holding a lock under the old name wouldn't block one asking under the new name, for as long as the change rolls out. Two short names that only differ after the 64th character would share a lock.
+
+**Related.** Called by [`cic_lock`](#fn-cic_lock) and [`cic_unlock`](#fn-cic_unlock).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_admin_only_caps" hash="f386c2a330">
+<Summary>Gives the permissions for a private post type that only Administrators may read or change: every permission WordPress asks for becomes `manage_options`.</Summary>
+
+**When it runs.** When the plugin registers two private post types on `init`: Inquiries (`ci_inquiry`, in `contact.php`), where nobody may make one in the staff screens, and Partner Organizations (`ci_org`, in `accounts/orgs.php`).
+
+**What goes in / what comes out.** `$create`, the permission needed to make a new one, `manage_options` unless told. It hands back an array that maps each of WordPress's post permissions to the one needed here.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_admin_only_caps">
+  <Step lines="1">The name and the permission for making one.</Step>
+  <Step lines="2-5">For ten permissions, editing, publishing, reading private ones and deleting, of one's own posts or others', it sets `manage_options`.</Step>
+  <Step lines="6">Making a new one needs `$create`. `contact.php` passes `do_not_allow`, which nobody has, because inquiries only come from the contact form.</Step>
+  <Step lines="7-8">Hands back the array.</Step>
+</Walkthrough>
+
+**If you changed this.** Editors and Authors could read people's contact details, or change organizations, in the staff screens and through WordPress's <Term k="rest-api">REST API</Term>. `dev/checks.php` tests it: reading private posts needs `manage_options`, nothing maps to an Editor's permission, and making one can be refused outright.
+
+**Related.** Called from `init` code in [`contact.php`](/codebase/careers-industry-core/inc/contact/) and [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_is_post" hash="17c4d5e25f">
+<Summary>Says whether this request is a POST, a form being sent, rather than a page being opened.</Summary>
+
+**When it runs.** Where a link must not act merely by being opened: the advising confirm, decline and cancel links, which show a button first; the account email links in `accounts/convert.php` and `accounts/external.php`; "Switch back" after acting as someone (`accounts/actas.php`); and the old-address redirects in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which leave sent forms alone.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` for a POST.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_is_post">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">It reads the request's method (`GET` when there is none), cleans it, and compares it in capitals with `POST`. The comment above says why this matters: the signed-link pages act only when a button is pressed, never when the link is opened. Some mail systems open every link in an email to check it.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A mail scanner opening an advising link could confirm or decline a request by itself.
+
+**Related.** Called by the places named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_flash" hash="998844f05b">
+<Summary>Saves a notice for the staff member signed in, to show once on the next screen they open: green for done, red for refused, yellow for done with something left to do.</Summary>
+
+**When it runs.** In staff form handlers, right before they send the browser back: the account forms run from [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields), the advising and job feed forms, and the Expo day screens.
+
+**What goes in / what comes out.** `$ok`: `true`, `false`, or the word `'warning'`. `$text`, the notice as plain text. `$html`, the same notice as HTML with links, already escaped, shown instead of `$text` when given. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_flash">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2">A comment on what `$html` is for.</Step>
+  <Step lines="3">It saves the transient `cic_flash_` and the account's ID for 5 minutes, holding the kind (`success`, `error` or `warning`), the text and the HTML. A second notice before the first shows replaces it.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see their notices differently. The `admin_notices` code at the top of this page shows them, once, on any staff screen. One opened more than 5 minutes later shows nothing.
+
+**Related.** Called by the handlers named under "When it runs". Usually followed by [`cic_flash_back`](#fn-cic_flash_back).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_flash_back" hash="c9b436e5fd">
+<Summary>Sends the browser back to the screen the form came from, and stops.</Summary>
+
+**When it runs.** Straight after [`cic_flash`](#fn-cic_flash), in the account form code of [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), and in the advising and job board feed forms (`advising.php`, `jobs.php`).
+
+**What goes in / what comes out.** Nothing goes in. It never hands back: it ends the request.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_flash_back">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">A <Term k="redirect">redirect</Term> to the page the form was sent from (WordPress's `wp_get_referer`), or to the staff home if that isn't known. `wp_safe_redirect` only goes to this site.</Step>
+  <Step lines="3-4">`exit` stops PHP here, so nothing else is printed or done.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the redirect, pressing Refresh after a form would send it again: a second approval, a second email. The pattern exists to stop that.
+
+**Related.** Usually follows [`cic_flash`](#fn-cic_flash).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_list_q" hash="8a3aac0c03">
+<Summary>Reads a staff list's page number and search words from the address.</Summary>
+
+**When it runs.** When a long staff list is drawn: Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)). [`cic_list_search`](#fn-cic_list_search) and [`cic_list_pager`](#fn-cic_list_pager) call it too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a pair: the page number, at least 1, and the search words, cleaned and trimmed.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_q">
+  <Step lines="1-2">The name, and the start of the pair.</Step>
+  <Step lines="3">`paged` from the address, as a whole number of at least 1.</Step>
+  <Step lines="4">`s` from the address, with tags and extra spaces removed.</Step>
+  <Step lines="5-6">The end of the pair and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every paged staff list would read its page and search differently, and the search box and the pager with them, since all three read the same two values.
+
+**Related.** Called by [`cic_list_search`](#fn-cic_list_search), [`cic_list_pager`](#fn-cic_list_pager) and the lists named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_list_search" hash="5259df1c6c">
+<Summary>Writes a search box for a staff list, which keeps the screen's other settings (its page, tab and filter) when it is sent.</Summary>
+
+**When it runs.** On Advising's list of requests: [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page) calls it with "Find someone by name or email". It is the only caller.
+
+**What goes in / what comes out.** `$placeholder`, the grey hint in the empty box, also used as its hidden label. `$anchor`, a part of the page to jump to after searching, or nothing. It hands back the form's HTML.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_search">
+  <Step lines="1">The name and the two things it is given.</Step>
+  <Step lines="2">The search words now, from [`cic_list_q`](#fn-cic_list_q). The empty first place in `[ , $s ]` skips the page number.</Step>
+  <Step lines="3">The form: sent with GET, so the search shows in the address, to `admin.php`, with `#` and the anchor when there is one.</Step>
+  <Step lines="4-8">For each other value in the address, except the search, the page number and a message, a hidden field with its name and value, cleaned and escaped. So the screen's page, tab and filters go along with the search.</Step>
+  <Step lines="9">A hidden label for <Term k="screen-reader">screen readers</Term>, the search box with its words, a Search button, and a Clear link when something is being searched. Clear goes to the same address without the search and the page number.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Advising's search would change. The box always has the id `cic-ls`, so a screen with two of these boxes would have two elements with the same id.
+
+**Related.** Uses [`cic_list_q`](#fn-cic_list_q). Called by [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/helpers.php" name="cic_list_pager" hash="624ee88abb">
+<Summary>Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff list, or only the count when everything fits on one page.</Summary>
+
+**When it runs.** Under Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), and above and below All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)).
+
+**What goes in / what comes out.** `$total`, how many items the list has. `$per`, how many show on a page. `$anchor`, a part of the page to jump to, or nothing. It hands back the line's HTML.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_pager">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2">The page number now, from [`cic_list_q`](#fn-cic_list_q).</Step>
+  <Step lines="3">How many pages: the total divided by the number per page, rounded up. `max( 1, $per )` stops a division by zero.</Step>
+  <Step lines="4-6">One page or none: only "1 item" or "N items".</Step>
+  <Step lines="7-8">`$a` is the anchor with its `#`. The line starts with the count and "page X of Y". X is never shown above Y, even when the address asks for a later page.</Step>
+  <Step lines="9-11">A Previous button when this isn't the first page. It links to the same address with the page number one lower.</Step>
+  <Step lines="12-14">A Next button when this isn't the last page.</Step>
+  <Step lines="15-16">Closes the line, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** The three lists' pagers would change. On an address with a page past the end, like `paged=9` of 5, the line says "page 5 of 5" but Previous leads to page 8, which is past the end too. `dev/checks.php` checks that All accounts prints the pager twice, with its total.
+
+**Related.** Uses [`cic_list_q`](#fn-cic_list_q). Called by the lists named under "When it runs".
+</Function>

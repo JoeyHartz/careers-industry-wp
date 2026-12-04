@@ -1,0 +1,35 @@
+{
+ "cic_smtp_ready": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wp_filter",
+    "note": "whether anything has joined `phpmailer_init` (`has_action`)"
+   },
+   {
+    "kind": "other",
+    "name": "wp_mail_smtp(), PostmanOptions, FLUENTMAIL, EasyWPSMTP",
+    "note": "whether a known mail plugin defined these names"
+   }
+  ],
+  "assumes": [
+   "Any code joined to `phpmailer_init` counts as a mail plugin, whatever it does there.",
+   "`cic_mail` adds its own `phpmailer_init` code only while it sends, so it never makes this true on the Dashboard."
+  ]
+ },
+ "cic_site_settings_page": {
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email_settings_page"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the whole Settings › Email screen, through `cic_email_settings_page`"
+   }
+  ],
+  "assumes": [
+   "Nothing in the repository calls it: the Email tab of Settings calls `cic_email_settings_page` directly."
+  ]
+ }
+}

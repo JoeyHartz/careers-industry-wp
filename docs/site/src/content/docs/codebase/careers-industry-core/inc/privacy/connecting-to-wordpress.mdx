@@ -1,0 +1,92 @@
+---
+title: Connecting to WordPress
+description: The third part of privacy.php. Who an email address belongs to, how the groups become WordPress's exporters and erasers, what is erased when an account is deleted, and the plugin's part of the privacy policy guide.
+source: careers-industry-core/inc/privacy.php
+sidebar:
+  label: Connecting to WordPress
+  order: 3
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`privacy.php`](/codebase/careers-industry-core/inc/privacy/) connects the groups from [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups) to <Term k="wordpress">WordPress</Term>. It holds one small <Term k="function">function</Term>, [`cic_priv_person`](#fn-cic_priv_person), which works out whose <Term k="email">email</Term> address WordPress is asking about. The rest is code waiting at WordPress's <Term k="hook">hooks</Term>, explained below:
+
+- two pieces that hand the groups to WordPress's Export Personal Data and Erase Personal Data tools,
+- one that erases some groups when an account is deleted,
+- and one that adds the <Term k="plugin">plugin</Term>'s summary to the privacy policy guide.
+
+## Where it fits
+
+- WordPress runs the first two whenever its tools need the list of exporters or erasers. Each exporter and eraser then calls `cic_priv_person` and the group's own code.
+- WordPress runs the third right before it deletes an account, whoever deletes it: staff on WordPress's Users screen or the plugin's Accounts screen, the person from their account page, or the daily clean-ups that delete declined sign-ups after 90 days (`accounts/core.php`) and unconfirmed ones after 7 days (`accounts/external.php`).
+- The plugin has more code at the same hook: [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `accounts/core.php` and [`cic_photo_remove`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_remove) in `accounts/alumni.php` remove files, [Event](/domain-words/#event) sign-ups, consent, waiting requests to list an organization, [Expo Attendee](/domain-words/#expo-attendee) rows and the photo. `cic_acct_delete_user_data` also runs the [Expo](/domain-words/#expo)'s two erasers again. This file's code runs before them.
+
+## Before reading this
+
+Read [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/) first: it explains what an export and an eraser hand back. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="filter">filters</Term> and <Term k="action">actions</Term>.
+
+## What runs at the hooks
+
+Four <Term k="anonymous-function">anonymous functions</Term> in this part wait at WordPress's hooks. They have no names, so they have no entries of their own below.
+
+**The exporters, at the filter `wp_privacy_personal_data_exporters`.** WordPress hands over its list of exporters, and the function adds one for each group, under the group's ID. Its name, which staff see, is "Careers & Industry: " and the group's label. Its <Term k="callback">callback</Term>, the code WordPress runs to export, does three things:
+
+- It asks `cic_priv_person` for the cleaned address and its account.
+- With an address, it runs the group's export. Without one, it lists nothing.
+- It answers with the items, and `done` set to true. Each group lists everything at once, so WordPress never needs to ask for a second page.
+
+**The erasers, at the filter `wp_privacy_personal_data_erasers`.** The same, with the groups' erasers. `[ $label, , $erase ]` skips the second item of each group, the export. The callback:
+
+- asks `cic_priv_person` for the address and its account;
+- refuses an account that can manage the site (`manage_options`, which Administrators have). It answers that nothing was removed and something was kept, with the message "Administrators’ data isn’t erased this way.";
+- otherwise runs the group's eraser. `+ [ false, false, [], true ]` fills in any value the eraser left out, so an eraser that gives only three values counts as done;
+- answers WordPress with `items_removed`, `items_retained`, `messages` and `done`. When `done` is false, WordPress runs this eraser again.
+
+`dev/checks.php` reads this file's text and checks that both filters go through `cic_priv_groups` once, in exactly this way.
+
+**Deleting an account, at the action `delete_user`, with priority 5.** WordPress runs this action right before it deletes an account. The priority 5 makes this code run before the plugin's other code at the same action, which waits at the usual 10. It:
+
+- reads the account, and stops if there is none;
+- decides whether the account owns its address. [`cic_email_verified`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_email_verified) must say the address is proven theirs, and the account's `cic_status` must not be `unverified` or `declined`. The comment explains why: someone could sign up with another person's address and never confirm it. Deleting that sign-up must not take the real owner's inquiries or advising requests with it;
+- runs the erasers of these groups, in this order: advising requests, inquiries, invitations, portfolio review surveys, sign-ups, sessions and waitlists, the Expo, emails from the site, and job postings and studio proposals. Each gets the address only if the account owns it, or an empty address otherwise. It always gets the account, and `$must` set to true: this runs once, so a busy [Review Event](/domain-words/#review-event) or Expo is waited for and then gone ahead with;
+- skips the advising requests and inquiries groups for an Administrator's account. Staff work on other people's requests in the dashboard, and those must not go with them.
+
+What these erasers find by account is still erased or unlinked when the address isn't owned, such as the account's [Review Sessions](/domain-words/#review-session) and the job postings it sent. The Expo's two erasers, [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) and [`cic_expo_erase_after`](/codebase/careers-industry-core/inc/expo/survey/personal-data/#fn-cic_expo_erase_after), also look up the account's own address themselves, and `cic_acct_delete_user_data` runs them again with that address. So the Expo's [Program](/domain-words/#program) and [Expo Survey](/domain-words/#expo-survey) data that matches the address goes even when the account never proved the address was theirs.
+
+The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/16-privacy.spec.js` check this hook: deleting an account removes its advising requests, inquiries and queued emails, and deleting an unconfirmed sign-up that used someone else's address leaves that person's inquiry alone.
+
+**The privacy policy guide, at the action `admin_init`.** WordPress runs `admin_init` early on every <Term k="dashboard">dashboard</Term> page. If WordPress has `wp_add_privacy_policy_content`, the function hands it a summary under the name "Careers & Industry Core". WordPress shows it in Settings › Privacy, in the guide that helps staff write the site's privacy policy. The summary is four paragraphs of <Term k="html">HTML</Term>:
+
+- **Accounts**: what an account keeps, and that uploaded files are in a private folder that isn't reachable from the web.
+- **Forms**: what advising requests, inquiries, Event sign-ups, [Reviewer](/domain-words/#reviewer) sign-ups and Review Sessions keep.
+- **How long**: the activity log and sent emails go after 90 days, declined account requests after 90 days, and unverified sign-ups after 7 days. Advising requests and inquiries go on the schedule set in Settings.
+- **Your data**: anyone can ask for a copy or for it to be erased, and people can delete their own account.
+
+These are words for people to read, kept in the code. If what the plugin keeps changes, the summary must be changed by hand to match.
+
+## Functions
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_person" hash="48c3eb23c1">
+<Summary>Works out who an email address belongs to: it cleans the address and finds the account that uses it, if there is one.</Summary>
+
+**When it runs.** At the start of every exporter and every eraser this file gives WordPress, in the two anonymous functions described above.
+
+**What goes in / what comes out.** The address WordPress was given. It hands back a list of two: the cleaned address, and the account (a WordPress user) or `null` when no account uses it. An address that isn't valid comes back empty, with no account.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_person">
+  <Step lines="1">The name and the address it is given.</Step>
+  <Step lines="2">WordPress's `sanitize_email` cleans the address. It removes characters an address can't hold, and gives back an empty <Term k="string">string</Term> when what is left isn't an address.</Step>
+  <Step lines="3">It hands back the address and the account. With an address, `get_user_by( 'email', … )` finds the account, and `?: null` turns WordPress's `false` for "none" into `null`. Without an address there is no account to look for.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every group would look for data under the address and account this gives. Finding no account would leave every group that finds data by account empty. Erasing then would keep all of that data, and an export would show none of it. Nothing stores the result.
+
+**Related.** Called by the exporters and erasers above. Each then runs a group from [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>

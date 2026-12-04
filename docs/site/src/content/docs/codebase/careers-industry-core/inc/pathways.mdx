@@ -1,0 +1,233 @@
+---
+title: pathways.php
+description: Pathways as records of their own. How the Pathways page groups Role Titles under them, the one-time change from the old typed labels, and the rule that a Pathway with Role Titles can't be deleted.
+source: careers-industry-core/inc/pathways.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+A [Pathway](/domain-words/#pathway) is a kind of design work, like "Brand & identity". Staff keep each one as an entry of the <Term k="post-type">post type</Term> `ci_pathway`, and each [Role Title](/domain-words/#role-title) points at its Pathway with one piece of <Term k="post-meta">post meta</Term> per major: `ci_pathway_gd` for Graphic Design and `ci_pathway_id` for Industrial Design. The value is the Pathway's ID. The name is easy to misread: `ci_pathway_id` is the Pathway for Industrial Design, not "the Pathway's ID".
+
+It wasn't always so. Before, a Role Title carried a label staff typed for each major (`ci_area_gd`, `ci_area_id`), and Role Titles with the same label were shown together. This <Term k="file">file</Term> holds the change from those labels to Pathway records, which runs once on an older site. It also holds the <Term k="pure-function">pure functions</Term> that plan that change and group the Role Titles for the Pathways page, the count of a Pathway's Role Titles, and the rule that stops staff deleting a Pathway that still has some.
+
+## Where it fits
+
+On a site from before Pathways were records, the first request after the update runs the change. Choose Next to follow it.
+
+<Flow title="Old labels become Pathways">
+  <Stage label="init" who="wordpress">A request arrives, and <Term k="wordpress">WordPress</Term> reaches its `init` <Term k="action">action</Term>. After the collections (priority 10) and the majors (20) are ready, [`cic_pathways_convert`](#fn-cic_pathways_convert) runs at 30.</Stage>
+  <Stage label="Done?" who="database">It reads the <Term k="option">option</Term> `cic_pathways_v`. On every site that has already changed, it is `'1'`, and the function stops here.</Stage>
+  <Stage label="Lock" who="plugin">Otherwise it takes a <Term k="lock">lock</Term>, so only one request does the change, and reads every Role Title's labels.</Stage>
+  <Stage label="Plan" who="plugin">[`cic_pathway_plan`](#fn-cic_pathway_plan) works out which Pathways the labels need, in what order, and which one each Role Title points at.</Stage>
+  <Stage label="Write" who="database">It makes each missing Pathway, points every Role Title at its own, and deletes the old labels.</Stage>
+  <Stage label="Finish" who="plugin">It stores any nearly-the-same names for staff to look at, sets `cic_pathways_v` to `'1'`, clears the saved site data and lets go of the lock.</Stage>
+</Flow>
+
+- The Pathways page is drawn from the site data. [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) in `site-data.php` asks [`cic_pathway_name`](#fn-cic_pathway_name) for each Pathway's name and [`cic_pathway_groups`](#fn-cic_pathway_groups) for each major's groups.
+- A new site never needs the change: [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways) in `seed.php` makes Pathway records from the start, with the same [`cic_pathway_plan`](#fn-cic_pathway_plan).
+- [`cic_pathway_name`](#fn-cic_pathway_name) is also used by [`collections.php`](/codebase/careers-industry-core/inc/collections/), [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) for [Career Interests](/domain-words/#career-interests), and the privacy code in [`privacy.php`](/codebase/careers-industry-core/inc/privacy/).
+- The Pathways list in the <Term k="dashboard">dashboard</Term> shows [`cic_pathway_role_count`](#fn-cic_pathway_role_count) in its Role Titles column, from `collections.php`.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [`collections.php`](/codebase/careers-industry-core/inc/collections/) page explains the post types, the `CIC_MAJORS` list and the `ci_major` <Term k="taxonomy">taxonomy</Term> this file uses.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then:
+
+- **At the action `init`**, priority 30, [`cic_pathways_convert`](#fn-cic_pathways_convert).
+- **At the <Term k="filter">filters</Term> `pre_trash_post` and `pre_delete_post`**, an <Term k="anonymous-function">anonymous function</Term> asks [`cic_pathway_in_use`](#fn-cic_pathway_in_use) about the post. If it gives a reason, the Pathway is neither trashed nor deleted. In the dashboard WordPress's `wp_die` shows the reason on a page of its own, with the <Term k="status-code">status code</Term> 409 and a link back. Anywhere else, like the background requests the dashboard sends, the function answers `false`, which stops WordPress quietly.
+- **At the filter `post_row_actions`**, another one removes the Trash and Delete links from a Pathway's row in the list while [`cic_pathway_in_use`](#fn-cic_pathway_in_use) gives a reason.
+- **At the action `admin_notices`**, one shows a yellow notice on the Pathways and Role Titles screens and on the Site Content page (`cic-content`), to people who can `edit_posts`. It lists the pairs of nearly-the-same names stored in the option `cic_pathways_similar`, asks staff to merge any that are meant to be one, and ends with a Dismiss link.
+- **At the action `admin_post_cic_pathways_similar_dismiss`**, one answers that link. It checks the link's <Term k="nonce">nonce</Term> and that the person can `edit_posts`, deletes `cic_pathways_similar`, and <Term k="redirect">redirects</Term> back to the screen they came from, or to the Pathways list.
+
+## Functions
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_key" hash="cef848e29b">
+<Summary>Turns a label into the form that decides whether two labels are the same Pathway: capitals and extra spaces don't count.</Summary>
+
+**When it runs.** While the change from labels is planned, in [`cic_pathway_plan`](#fn-cic_pathway_plan) and [`cic_pathways_convert`](#fn-cic_pathways_convert), and when [`cic_pathway_similar`](#fn-cic_pathway_similar) compares names. `dev/checks.php` <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** A label, as a <Term k="string">string</Term>. It hands back the label in lowercase with its spaces tidied, or `''` for an empty one.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_key">
+  <Step lines="1">The name, the label, and `: string`.</Step>
+  <Step lines="2-3">Read it from the inside out. The <Term k="regular-expression">regular expression</Term> `\s+` turns each run of spaces, tabs and line breaks into one space. `trim` cuts spaces off both ends, and `mb_strtolower` lowercases every letter, accented ones too.</Step>
+</Walkthrough>
+
+**If you changed this.** Two labels would count as one Pathway, or as two, by your new rule. That decides how many Pathways the change makes, and which existing Pathway it reuses. `dev/checks.php` checks that `"  Brand  &\tIdentity "` gives `brand & identity`, and that spaces alone give `''`.
+
+**Related.** Called by [`cic_pathway_plan`](#fn-cic_pathway_plan), [`cic_pathway_similar`](#fn-cic_pathway_similar) and [`cic_pathways_convert`](#fn-cic_pathways_convert).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_name" hash="cd7393d010">
+<Summary>Gives a Pathway's name as plain text, turning codes like `&amp;` back into the characters they stand for.</Summary>
+
+**When it runs.** Wherever a Pathway's name is shown or compared: [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) for the Pathways page, [`cic_render_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_render_field) for the Role Title screen's lists, [`cic_pathways_convert`](#fn-cic_pathways_convert), the Pathway and Industry pages in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options), and the privacy code in `privacy.php`. The list columns in `collections.php` use it too.
+
+**What goes in / what comes out.** A post's title. It hands back the same text with every <Term k="html">HTML</Term> code decoded.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_name">
+  <Step lines="1">The name and the title it is given.</Step>
+  <Step lines="2-3">PHP's `html_entity_decode` turns each code back into its character: `&amp;` into `&`, `&#039;` into `'`. The comment above the function says why. WordPress keeps a title as HTML text. When it cleans a title (for example when a visitor's request runs the change from labels and makes a Pathway, or an Administrator on a network of sites saves one), `Brand & identity` is stored as `Brand &amp; identity`. The Pathways page <Term k="escape">escapes</Term> what it is given, so a stored code would show on the page as the code itself.</Step>
+</Walkthrough>
+
+**If you changed this.** Names with `&` or `'` could show as codes on the Pathways page, and the change from labels could fail to find a Pathway it already made, and make a second. `dev/checks.php` checks that `Brand &amp; identity` and `Brand & identity` both give `Brand & identity`, and `Kids&#039; goods` gives `Kids' goods`. It also reads `site-data.php` to make sure the Pathways page is given plain names.
+
+**Related.** Called by [`cic_pathways_convert`](#fn-cic_pathways_convert), [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), [`cic_render_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_render_field), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options), and functions in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) and `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_plan" hash="70490fb521">
+<Summary>Works out, from Role Titles' labels, which Pathways are needed, in what order and in which majors, and which Pathway each Role Title points at.</Summary>
+
+**When it runs.** In [`cic_pathways_convert`](#fn-cic_pathways_convert), on an older site's first request after the update, and in [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways) when a new site is filled from `data/pathways.json`. It writes nothing, so `dev/checks.php` tests it with made-up Role Titles and with the shipped file.
+
+**What goes in / what comes out.** `$roles`, a list of Role Titles in the order the Pathways page showed them, each with an `id` and its `areas`: major key to label. `$majors`, the major keys in the order of `CIC_MAJORS`, which is `id` then `gd`. It hands back an <Term k="array">array</Term> with two parts. `pathways` is the list of Pathways, each with its `key`, `name`, `majors` and `order` (0, 1, 2…). `roles` gives, for each Role Title's ID, the key of its Pathway in each major.
+
+The order needs care. Under each major the page showed the Pathways in the order of the first Role Title using each. A Pathway in both majors has only one order number, so the two majors' orders are merged into one list. The first major's is laid down. Each later major's new Pathways then go in straight after the Pathway before them in that major's own order.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_plan">
+  <Step lines="1">The name, the two lists it is given, and `: array`.</Step>
+  <Step lines="2-8">Four empty arrays: the name of each key, the majors each key is in, each major's keys in order (`$seqs`), and where each Role Title points. Each major starts with an empty order.</Step>
+  <Step lines="9-12">For each Role Title, and each major, it takes the label (empty if there is none) and its key from [`cic_pathway_key`](#fn-cic_pathway_key).</Step>
+  <Step lines="13-15">An empty key means no Pathway for that major, so it moves on.</Step>
+  <Step lines="16-21">It records four things. The name, only the first time the key is met, so the first spelling wins, with its spaces tidied. That the key is in this major. That it comes next in this major's order: an array keeps keys in the order they were first added. And that this Role Title points at this key for this major.</Step>
+  <Step lines="22-24">Now the merge. `$merged` is the single order. For each major, `$prev` remembers the last key placed.</Step>
+  <Step lines="25-27">For each key in this major's order. `(string)` is needed because a label made only of digits comes back from `array_keys` as a number. If the key isn't in the merged list yet…</Step>
+  <Step lines="28-29">…it goes straight after `$prev`, or first when it is the major's first key. `array_splice` inserts it at that place.</Step>
+  <Step lines="30-33">Either way, this key becomes `$prev` for the next one.</Step>
+  <Step lines="34-42">It builds each Pathway from the merged order: its key, the first name met, its majors (in the order of `$majors`), and its place in the list as `order`.</Step>
+  <Step lines="43-47">It hands back the Pathways and the Role Titles' pointers.</Step>
+</Walkthrough>
+
+**If you changed this.** On an older site the change would make other Pathways, or put them in another order, and the Pathways page would look different after the update. A new site would be filled differently too. `dev/checks.php` checks the details: one Pathway per label with the first spelling kept, orders from 0, a label in both majors becoming one Pathway in both, and each major's order kept. When two orders can't both be kept (`A` before `B` in one major, after it in the other), the first major's wins. On the shipped `data/pathways.json` it checks there are 20 Pathways, one of them in both majors, and that each major's order is what the page showed before.
+
+**Related.** Uses [`cic_pathway_key`](#fn-cic_pathway_key). Called by [`cic_pathways_convert`](#fn-cic_pathways_convert) and [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_similar" hash="1514e1451f">
+<Summary>Finds pairs of Pathway names that are nearly the same but not the same Pathway, which are likely typos for staff to look at.</Summary>
+
+**When it runs.** At the end of a finished change from labels, in [`cic_pathways_convert`](#fn-cic_pathways_convert), over every Pathway's name. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** A list of names. It hands back a list of pairs, each pair two names as given.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_similar">
+  <Step lines="1">The name and the list.</Step>
+  <Step lines="2-3">Every name as a string, numbered from 0, and an empty list of pairs.</Step>
+  <Step lines="4-5">Two <Term k="loop">loops</Term> compare each name with every name after it, so each pair is looked at once.</Step>
+  <Step lines="6-10">Both names' keys, from [`cic_pathway_key`](#fn-cic_pathway_key). Two names with the same key are the same Pathway, not a typo, so they are skipped.</Step>
+  <Step lines="11-14">PHP's `similar_text` rates how alike the keys are, as a percentage in `$pct`. At 85% or more, the two names are a pair.</Step>
+  <Step lines="15-18">The ends of the loops, and the list of pairs.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would be warned about more pairs or fewer. The warning shows only after a change from labels, so a new site never sees it. `dev/checks.php` checks that `Brand & identity` and `Brand & identty` are a pair, that `Type` and `type ` are not, and that the shipped data has no pairs.
+
+**Related.** Uses [`cic_pathway_key`](#fn-cic_pathway_key). Called by [`cic_pathways_convert`](#fn-cic_pathways_convert).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_groups" hash="dea91ea962">
+<Summary>Builds one major's part of the Pathways page: each of its Pathways, in order, with the Role Titles in it.</Summary>
+
+**When it runs.** When [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) builds the site data, once for each major. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** `$pathways`: each Pathway's `id`, `name`, `majors` and `order`. `$roles`: each Role Title's `title` and its Pathway ID for each major, in the page's order. `$major`: the major's key. It hands back a list of pairs: a Pathway's name, and the titles of its Role Titles.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_groups">
+  <Step lines="1">The name and the three things it is given.</Step>
+  <Step lines="2">Keeps only the Pathways in this major.</Step>
+  <Step lines="3">Sorts them by order number, then by name. The `<=>` operator compares two lists item by item, so the name decides only between equal orders.</Step>
+  <Step lines="4-10">Groups the Role Titles' titles by the Pathway they point at for this major. A Role Title with 0 for this major is in no Pathway here and is skipped.</Step>
+  <Step lines="11-18">For each Pathway in order, a pair of its name and its titles. A Pathway no Role Title points at is left out. So is a Role Title whose Pathway isn't in this major's list, because no Pathway there collects it.</Step>
+</Walkthrough>
+
+**If you changed this.** The Pathways page would group Role Titles differently, once the saved site data is rebuilt. `dev/checks.php` checks the order, that an empty Pathway and a Role Title pointing nowhere are left out, and that on the shipped data the groups equal what the page showed before Pathways were records. The end-to-end test `37-pathways.spec.js` checks the page itself.
+
+**Related.** Called by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathways_convert" hash="908453a201">
+<Summary>Once, on a site from before Pathways were records: turns every Role Title's typed labels into Pathways, points each Role Title at its own, and deletes the labels.</Summary>
+
+**When it runs.** At WordPress's `init` action, priority 30, on every request. On a site that has finished it, the first check stops it at once. The end-to-end tests' helper plugin calls it too, from a test-only address.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array: `done` (true once the change is finished, now or before), `created` (how many Pathways it made), `roles` (how many Role Titles it went through) and `similar` (the pairs of nearly-the-same names).
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathways_convert">
+  <Step lines="1">The name, and `: array`.</Step>
+  <Step lines="2-7">The answer to hand back, filled in for "already done".</Step>
+  <Step lines="8-10">If the option `cic_pathways_v` is `'1'`, the change happened before, and it hands that answer back. This is where it stops on almost every request.</Step>
+  <Step lines="11">From here on, `done` is false until the end says otherwise.</Step>
+  <Step lines="12-14">If the post type doesn't exist yet, or another request holds the lock, it stops. [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock) is given 0 seconds to wait, so this request doesn't wait: the next request will find the work done.</Step>
+  <Step lines="15-16">WordPress keeps options in a <Term k="cache">cache</Term> for the request. These two lines throw away the cached copies, so the next line reads the option as it is now that the lock is held.</Step>
+  <Step lines="17-21">If another request finished the change in the meantime, it lets go of the lock and hands back "done".</Step>
+  <Step lines="22-34">It reads every Role Title in any state, drafts and the trash too, by order number then title. One in draft or the trash may be published or restored later, so it needs its Pathway as well.</Step>
+  <Step lines="35-40">It puts the published Role Titles first. Only they were on the page, so they decide each Pathway's place and spelling. A Pathway that only unpublished ones use comes after the ones the page showed.</Step>
+  <Step lines="41-51">For each Role Title, its ID and its label for each major, from the post meta `ci_area_id` and `ci_area_gd`.</Step>
+  <Step lines="52">[`cic_pathway_plan`](#fn-cic_pathway_plan) works out the Pathways and where each Role Title points.</Step>
+  <Step lines="53-66">The published Pathways that already exist, oldest first, by key: a run that stopped halfway may have made some. Only published ones count, as the comment says: pointing a Role Title at a draft or a trashed one would take it off the page.</Step>
+  <Step lines="67-68">`$ids` will hold each key's Pathway ID. `$failed` notes whether anything went wrong.</Step>
+  <Step lines="69-70">For each planned Pathway, the ID of an existing one with the same key, or 0.</Step>
+  <Step lines="71-79">None yet: it makes one with `wp_insert_post`, published, named and ordered as planned.</Step>
+  <Step lines="80-85">If that fails, it notes the failure and moves on to the next. Otherwise it counts one more made.</Step>
+  <Step lines="86-88">It adds the planned majors to the Pathway's own, keeping any it had, and remembers its ID.</Step>
+  <Step lines="89-94">Now each Role Title, for each major. Its key, or `''` if it had no label. If its Pathway couldn't be made, it skips this major, and the label stays for the next request to try again.</Step>
+  <Step lines="95-101">It stores the Pathway's ID in `ci_pathway_<major>`, then reads it back. WordPress runs the field's own cleaning, [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field), on every save. If that refused the value, the label is now the only record, so it notes a failure and keeps the label.</Step>
+  <Step lines="102-103">Only then is the old label deleted. A major without a label gets here too, and its empty label is deleted.</Step>
+  <Step lines="104-106">[`cic_role_sync_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_role_sync_majors) sets the Role Title's majors to match, and it counts one more Role Title.</Step>
+  <Step lines="107-123">If nothing failed, it reads the names of every Pathway not in the trash and asks [`cic_pathway_similar`](#fn-cic_pathway_similar) for nearly-the-same pairs.</Step>
+  <Step lines="124-128">It stores the pairs in `cic_pathways_similar`, which the notice in this file shows to staff, or deletes the option when there are none. The `false` keeps it out of the options loaded on every request.</Step>
+  <Step lines="129-131">It sets `cic_pathways_v` to `'1'`: the change is finished, and every later request stops at the top.</Step>
+  <Step lines="132-135">Whether or not it finished, it clears the saved site data with [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data), lets go of the lock with [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock) and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** On an older site, the Pathways page right after the update would show what your change made. The aim, which the tests check, is that the page looks the same before and after. Once `cic_pathways_v` is `'1'`, the function never does anything again, so a fix would reach only sites that haven't changed yet. While it isn't `'1'`, [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) builds the site data each time it is asked for and saves none, because the Pathways may be half done. The end-to-end test `37-pathways.spec.js` covers the change: labels that differ in capitals or spacing become one Pathway, drafts and trashed Role Titles are changed too, a draft decides neither place nor spelling, a trashed Pathway of the same name is not used, and running it again, or twice at once, changes nothing.
+
+**Related.** Uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock), [`cic_pathway_plan`](#fn-cic_pathway_plan), [`cic_pathway_key`](#fn-cic_pathway_key), [`cic_pathway_name`](#fn-cic_pathway_name), [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of), [`cic_role_sync_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_role_sync_majors), [`cic_pathway_similar`](#fn-cic_pathway_similar) and [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data).
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_role_count" hash="21a4b8be25">
+<Summary>Counts the Role Titles that point at a Pathway, in either major, not counting those in the trash.</Summary>
+
+**When it runs.** For the Role Titles column of the Pathways list in the dashboard, from `collections.php`, once per row. [`cic_pathway_in_use`](#fn-cic_pathway_in_use) asks it before a Pathway may be trashed or deleted.
+
+**What goes in / what comes out.** The Pathway's ID. It hands back a whole number. A Role Title that points at the Pathway in both majors counts once.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_role_count">
+  <Step lines="1">The name, the ID, and `: int`.</Step>
+  <Step lines="2-9">A search on post meta: `ci_pathway_<major>` equal to the ID, for each major, joined by `OR`, so either one is enough. `NUMERIC` compares the values as numbers.</Step>
+  <Step lines="10-21">WordPress's `get_posts` finds the matching Role Titles in every state but the trash, asking only for their IDs, and `count` counts them. The comment explains why a search on post meta, which can be slow, is fine here: it runs on a staff screen, over about a hundred Role Titles.</Step>
+</Walkthrough>
+
+**If you changed this.** The Pathways list would show other counts, and the rule against deleting a Pathway in use would follow your count. Counting the trash too would stop staff deleting a Pathway whose only Role Titles are in the trash. The end-to-end test `37-pathways.spec.js` checks the list's counts.
+
+**Related.** Called by [`cic_pathway_in_use`](#fn-cic_pathway_in_use) and the list columns in `collections.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_in_use" hash="8322bb47cb">
+<Summary>Says why a Pathway can't be trashed or deleted yet, or gives an empty string when it can: Role Titles would be left pointing at nothing.</Summary>
+
+**When it runs.** Before any post is trashed or deleted, from this file's code at `pre_trash_post` and `pre_delete_post`, and for each row of a post list, at `post_row_actions`, to hide the Trash and Delete links.
+
+**What goes in / what comes out.** A post or a post's ID. It hands back a sentence for staff, like "This Pathway still has 3 Role Titles. Move them to another Pathway first.", or `''`.
+
+<Walkthrough file="careers-industry-core/inc/pathways.php" name="cic_pathway_in_use">
+  <Step lines="1">The name, the post, and `: string`.</Step>
+  <Step lines="2-5">WordPress's `get_post` finds the post. Anything that isn't a Pathway gets `''`, so other posts are never stopped.</Step>
+  <Step lines="6">[`cic_pathway_role_count`](#fn-cic_pathway_role_count) counts its Role Titles.</Step>
+  <Step lines="7-8">With any, the sentence, with "1 Role Title" or the number and "Role Titles". With none, `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could delete a Pathway that still has Role Titles. Those Role Titles would point at a post that no longer exists, and would drop off the Pathways page under that major. The rule works from every screen and from code, because the filters stop WordPress itself. The end-to-end test `37-pathways.spec.js` checks that a Pathway with Role Titles can't be trashed or deleted, and an empty one can.
+
+**Related.** Uses [`cic_pathway_role_count`](#fn-cic_pathway_role_count). Called by this file's code at `pre_trash_post`, `pre_delete_post` and `post_row_actions`.
+</Function>

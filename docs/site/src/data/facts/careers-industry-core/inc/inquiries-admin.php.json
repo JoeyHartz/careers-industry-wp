@@ -1,0 +1,163 @@
+{
+ "cic_inq_fields": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "manage_ci_inquiry_posts_custom_column",
+    "note": "the From, Topic and Status columns, from the anonymous function in this file, which reads the parts for every column it draws"
+   },
+   {
+    "kind": "filter",
+    "name": "post_row_actions",
+    "note": "the Reply by email link under each inquiry's row"
+   },
+   {
+    "kind": "admin",
+    "name": "meta box Inquiry (cic-inq)",
+    "note": "added on `add_meta_boxes_ci_inquiry`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "the From column shows the organization; the details box shows the message and a Reply by email button"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_inquiry",
+    "note": "`post_content`, through `get_post`"
+   }
+  ],
+  "assumes": [
+   "The text is the shape `contact.php`'s route writes: `Interest:`, `Name:`, `Organization:` and `Email:` lines, a blank line, then the message.",
+   "Only the first blank line splits details from message; lines before it that match none of the four names are ignored.",
+   "With no post, every part is an empty string."
+  ]
+ },
+ "cic_inq_status": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "manage_ci_inquiry_posts_custom_column",
+    "note": "the Status column"
+   },
+   {
+    "kind": "filter",
+    "name": "post_row_actions",
+    "note": "to leave out the \"Mark\" link for the status it already has"
+   },
+   {
+    "kind": "admin",
+    "name": "meta box Inquiry (cic-inq)",
+    "note": "the checked status radio button"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "the Status column reads New, then Replied"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_inq_status"
+   }
+  ],
+  "assumes": [
+   "No status, or one that isn't a key of `CIC_INQ_STATUS`, is `new`."
+  ]
+ },
+ "cic_inq_new_count": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_menu",
+    "note": "the badge on the Inquiries menu entry, at priority 99, for `manage_options` only"
+   },
+   {
+    "kind": "filter",
+    "name": "views_edit-ci_inquiry",
+    "note": "the count beside New above the list"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "the menu badge is shown for a new inquiry"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_inq_new"
+   },
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "`ci_inquiry` posts that are `private` or `publish`, in one SQL count"
+   },
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "`ci_inq_status`, joined: no row or `new` counts"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_inq_new",
+    "note": "the count, for 5 minutes, when it had to count afresh"
+   }
+  ],
+  "assumes": [
+   "The saved count is cleared on every save of an inquiry and every status change, but not when an inquiry is deleted for good, so it can lag up to 5 minutes then."
+  ]
+ },
+ "cic_inq_set_status": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_inq_status",
+    "note": "a \"Mark …\" link under a row, after `check_admin_referer` and `edit_post`"
+   },
+   {
+    "kind": "filter",
+    "name": "handle_bulk_actions-edit-ci_inquiry",
+    "note": "the \"Mark …\" bulk actions, for each chosen inquiry the person may edit"
+   },
+   {
+    "kind": "hook",
+    "name": "save_post_ci_inquiry",
+    "note": "priority 20, from the details box's radio buttons, after its nonce `cic_inq_save` and `edit_post`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "marks an inquiry Replied from its row"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_inquiry",
+    "note": "the post's type, through `get_post_type`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "ci_inq_status",
+    "note": "`new`, `replied` or `closed`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_inq_new",
+    "note": "deleted"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and that the person may edit the inquiry.",
+   "An unknown status, or a post that isn't an inquiry, is ignored without an error."
+  ]
+ }
+}

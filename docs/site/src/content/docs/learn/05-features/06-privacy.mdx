@@ -1,0 +1,155 @@
+---
+title: Personal data, a guided tour
+description: Follow a person's data through the code, from a request for a copy or an erasure to an account being deleted, the clean-ups that run every day, and what deleting the plugin removes, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+The earlier tours followed things people make on the site: [Events](/domain-words/#event), [Review Sessions](/domain-words/#review-session), accounts and advising requests. Each one holds something about a person, such as a name, an <Term k="email">email</Term> address or a note. This tour follows that personal data. A person may ask for a copy of it, or ask for it to be erased. They may delete their account. And some of it is deleted by the site on its own, after a while. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+
+## What you'll learn
+
+- Say how staff export or erase what the <Term k="plugin">plugin</Term> keeps about a person, and what WordPress does and what the plugin does.
+- Explain what erasing keeps, and why a booked Review Session is cancelled before it is erased.
+- Follow an account deletion from the Delete my account button to the last record removed.
+- Name the clean-ups that delete old data each day, and say what deleting the plugin removes.
+
+## Where personal data lives
+
+<Term k="wordpress">WordPress</Term> keeps people's accounts, and the plugin keeps everything else it knows about them in many places. Profiles are <Term k="user-meta">user meta</Term> on the account. Advising requests and inquiries are <Term k="post">posts</Term>. Event sign-ups, Reviewer sign-ups, the [Expo](/domain-words/#expo)'s records and the line of emails waiting to go out are rows in the plugin's own <Term k="table">tables</Term> in the <Term k="database">database</Term>. Resumes, portfolios and photos are files in a private <Term k="folder">folder</Term>.
+
+WordPress has two tools for requests about personal data, in its <Term k="dashboard">dashboard</Term> under Tools: **Export Personal Data** and **Erase Personal Data**. Staff type the person's email address. WordPress knows only its own data, so it asks every plugin to answer for itself.
+
+The plugin's answer is [`privacy.php`](/codebase/careers-industry-core/inc/privacy/). Its biggest function, [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups), splits what the plugin keeps into groups: the account and profile, consent, uploaded files, Event sign-ups, saved jobs, advising requests, inquiries, job postings and studio proposals, invitations, groups for portfolio reviews, the Expo, emails from the site and the account activity log. Each group is an <Term k="array">array</Term> of three things: a label staff read, a piece of code that lists the data, and a piece of code that erases it. [The groups at a glance](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) has the whole table.
+
+Two <Term k="filter">filters</Term> hand the groups to WordPress. At `wp_privacy_personal_data_exporters` the plugin adds one exporter per group, and at `wp_privacy_personal_data_erasers` one eraser per group. Each is named "Careers & Industry: " and the group's label, so staff see which part of the plugin answered.
+
+## Whose address is this?
+
+Every exporter and eraser starts the same way. It asks one small function who the address belongs to. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_person">
+  <Step lines="1">It is given the email address that staff typed.</Step>
+  <Step lines="2">`sanitize_email` cleans it, taking out characters an email address can't hold. A value that can't be an address comes back empty. `(string)` makes sure it is text first.</Step>
+  <Step lines="3">It hands back two things: the cleaned address, and the account that uses it, if there is one. `get_user_by` looks the account up. When nothing matches, `?: null` gives `null`, which means "no account". With an empty address it doesn't look at all.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+The second answer matters. A person who never made an account can still be in the plugin's records: they wrote an inquiry, signed up as a [Reviewer](/domain-words/#reviewer) with their email address, or were named on an Expo [Program Pitch](/domain-words/#program-pitch). Groups like those search by address. Groups that belong to an account, like the profile or Event sign-ups, search by account, and find nothing when there is none.
+
+## A person asks for a copy
+
+1. **The request.** Staff add an export request for the address on Tools › Export Personal Data. WordPress usually emails the person first, to confirm the request is theirs.
+2. **Each exporter.** When staff choose to export, WordPress runs every exporter in turn. The plugin's calls [`cic_priv_person`](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#fn-cic_priv_person), then the group's own list code.
+3. **The items.** Each group answers with items, one per record: one per Event sign-up, one per advising request, one per Review Session. Each item is a list of name and value pairs, like "Event" and its title. [`cic_priv_pairs`](/codebase/careers-industry-core/inc/privacy/finding-records/#fn-cic_priv_pairs) makes those pairs and leaves out every empty value, so the copy holds no blank lines.
+4. **All at once.** Each exporter answers `done` as true. Each group lists everything in one go, so WordPress never asks it for a second page.
+5. **The file.** WordPress puts every group's items into one file, a <Term k="zip">zip file</Term>, which staff download or send to the person.
+
+Some things are left out on purpose. The private link that lets a Reviewer manage their sign-up is a secret, so it is never exported. Uploaded files are listed by name, size and date, with the note "Kept privately; download it from your account page on the site." The files themselves are not in the copy.
+
+## A person asks to be erased
+
+Erasing starts the same way, on Tools › Erase Personal Data. WordPress runs each eraser, and the plugin's eraser asks `cic_priv_person` whose address it is. Then:
+
+- **Administrators are refused.** If the account can manage the site, the eraser changes nothing and says "Administrators’ data isn’t erased this way."
+- **The account stays.** The account group deletes the profile and the plugin's other user meta, but keeps the account itself: name, email address and <Term k="role">role</Term>. A short list, `CIC_PRIV_KEEP_META`, keeps the account working too: its status, its two-step sign-in, and the wish not to get Expo [Return Invitations](/domain-words/#return-invitation). Staff see the message "The account itself (name, email address and role) is kept. Delete the user to remove it."
+- **Bookings are cancelled first.** A booked Review Session still to come is cancelled the way a student's own cancel is, through a [Session Change](/domain-words/#session-change) in [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change). The Reviewer is emailed a calendar cancellation. A Reviewer's sign-up is withdrawn the same way, and each of their students still to come is emailed. An advising request still to come is cancelled with [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status), so the adviser is told and the time is free again. A confirmed place at an Event goes to the next person on its waitlist, through [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now).
+- **Some records stay, without the person.** Job postings and studio proposals belong to the organization, so they stay, no longer linked to the person. The activity log keeps what happened and when, with its details wiped. A Reviewer's past Review Sessions stay as history.
+
+The careful part is the <Term k="lock">lock</Term>. Changing a [Review Event](/domain-words/#review-event) or an Expo means taking its lock, so two changes never collide. If one is busy, the eraser changes nothing there and answers `done` as false, with a message like "A Portfolio review event was busy, so its part is left for the next run." WordPress then runs that eraser again, until it says it is done. An advising request that someone else is changing at that moment is left for the next run in the same way.
+
+The end-to-end <Term k="test">test</Term> file `tests/e2e/specs/16-privacy.spec.js` checks each of these: what is exported, that erasing keeps the account, and that a busy Review Event changes nothing until the eraser runs again.
+
+## A person deletes their account
+
+Erasing keeps the account. Deleting it removes the account too. A person can do that from their own account page, and staff can do it on WordPress's Users screen. Choose Next to follow a student deleting their own account.
+
+<Flow title="A student deletes their account">
+  <Stage label="Ask" who="browser">On their account page, the student chooses Delete my account and types DELETE to confirm. The <Term k="theme">theme</Term>'s `account.js` sends that to the plugin's <Term k="rest-api">REST API</Term>, at `ci/v1/me/delete`.</Stage>
+  <Stage label="Check" who="plugin">The code at that address, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), refuses an Administrator, and anything but the word DELETE. Then it asks WordPress's `wp_delete_user` to delete the account.</Stage>
+  <Stage label="Before" who="wordpress">Right before it deletes an account, WordPress runs the <Term k="action">action</Term> `delete_user`. Several pieces of the plugin wait there.</Stage>
+  <Stage label="Erase" who="plugin">First, at priority 5, which runs before the usual 10, `privacy.php` runs the erasers of these groups: advising requests, inquiries, invitations, the portfolio review groups, the Expo, emails from the site, and job postings and studio proposals. It searches by email only if the account proved the address is theirs. This runs once, so it goes ahead even if a Review Event or Expo is busy.</Stage>
+  <Stage label="Clear" who="plugin">Then [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) removes the uploaded files, Event sign-ups and consent, and the Expo records. [`cic_photo_remove`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_remove) removes the photo. The activity log notes that the account was deleted.</Stage>
+  <Stage label="Remove" who="database">WordPress deletes the account and all its user meta from the database.</Stage>
+  <Stage label="Leave" who="browser">The plugin clears the sign-in <Term k="cookie">cookie</Term>, and the <Term k="browser">browser</Term> goes to the home page.</Stage>
+</Flow>
+
+Why check that the address is theirs? Someone could start a sign-up with another person's address and never confirm it. Deleting that sign-up must not take the real owner's inquiries or advising requests with it. The [connecting page](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#what-runs-at-the-hooks) walks through this code, and the end-to-end tests check both cases.
+
+## What the site forgets on its own
+
+Some data is deleted after a while, with no one asking. These clean-ups run on WordPress's <Term k="cron">cron</Term>, which runs scheduled jobs when someone visits the site. The plugin's daily job, `cic_acct_daily`, is set for 7 am, Chicago time. Its last step is [`cic_acct_retention`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_retention). Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_retention">
+  <Step lines="1-3">The function needs no <Term k="argument">arguments</Term>. `$wpdb` is WordPress's way into the database, and `cic_acct_tables` gives the names of the plugin's account tables.</Step>
+  <Step lines="4">The cut-off: the moment 90 days ago, written as a date and time. `DAY_IN_SECONDS` is the number of seconds in a day.</Step>
+  <Step lines="5">Activity log rows older than the cut-off are deleted.</Step>
+  <Step lines="6">Emails that were sent before the cut-off are deleted from the line of emails.</Step>
+  <Step lines="7">So are emails the site gave up sending, after its last try failed more than 90 days ago.</Step>
+  <Step lines="8-16">It asks WordPress for up to 200 accounts that were declined. A declined account keeps the waiting role, `ci_pending`, with the status `declined`.</Step>
+  <Step lines="17-18">If there are any, it loads WordPress's code for deleting accounts.</Step>
+  <Step lines="19-21">For each one, it reads when it was declined, and goes on only if that was more than 90 days ago.</Step>
+  <Step lines="22-23">It removes the account's data, then the account itself.</Step>
+  <Step lines="24-26">The end of the loop, the check and the function.</Step>
+</Walkthrough>
+
+The entry for `cic_acct_retention` lists two known quirks: each account's data is removed twice, because `wp_delete_user` runs `delete_user` again, and only the first 200 declined accounts are looked at each day.
+
+Three more clean-ups:
+
+- **Unconfirmed sign-ups.** The same daily job deletes accounts whose email was never confirmed, 7 days after they joined. This is in the [sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#the-daily-clean-up).
+- **Advising requests.** [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending) runs on a cron job every five minutes. Once a day it also deletes requests whose appointment was longer ago than the Advising setting "Delete requests … days after the appointment". The default is 365 days, and 0 keeps them.
+- **Inquiries.** [`contact.php`](/codebase/careers-industry-core/inc/contact/) deletes, once a day, inquiries older than the setting "Keep inquiries for … days" in Settings › Inquiries. The default is 730 days, and 0 keeps them.
+
+Each of these three handles at most 200 records a day, so a large backlog takes several days to clear.
+
+## The privacy policy guide
+
+A privacy policy tells visitors what a site keeps about them and for how long. WordPress helps staff write one: Settings › Privacy has a guide where each plugin can add a summary. On the action `admin_init`, which runs on every dashboard page, `privacy.php` hands WordPress its summary, under the name "Careers & Industry Core". It says what accounts and forms keep, how long things are kept, and that anyone can ask for a copy or an erasure.
+
+That summary is words typed into the code. When what the plugin keeps changes, someone must change the summary by hand to match.
+
+## Deleting the plugin
+
+The last place data can go is the whole plugin. When staff delete a plugin on the Plugins screen, WordPress runs its file named `uninstall.php`. Here is this plugin's, all of it.
+
+<Code file="careers-industry-core/uninstall.php" />
+
+It stops at once unless WordPress is deleting the plugin (`WP_UNINSTALL_PLUGIN`). Then it reads the <Term k="option">option</Term> `cic_uninstall_wipe`. If that is off, it stops there, so the data stays and reinstalling the plugin brings everything back. Staff turn it on with the box **Also delete all of its data** in Settings › Personal data, drawn by [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings).
+
+When it is on, [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) removes the plugin's tables, its posts (Events among them), its settings, the private files folder (only one marked as this site's), and its roles. People left with no role become Subscribers, WordPress's plainest role. WordPress accounts and the site's own pages stay, apart from the policy pages the plugin made. The [`uninstall.php` page](/codebase/careers-industry-core/uninstall/) and the [`uninstall-wipe.php` page](/codebase/careers-industry-core/inc/uninstall-wipe/) list the rest.
+
+## Try it
+
+The live site from earlier lessons can't show this feature. It holds three made-up Events and no people, so there is nothing to export or erase, and the tools are in the dashboard, which it doesn't open. Follow the Flow and the walkthroughs above instead.
+
+## Check your understanding
+
+<Quiz question="Someone never made an account. They wrote an inquiry, and later signed up as a Reviewer with the same email address. Staff export their data. What does the copy hold?">
+  <Choice>Nothing, because they have no account<span slot="why">That would be true if every group searched by account. Groups like inquiries and Reviewer sign-ups search by email address too, because people can be in them without an account.</span></Choice>
+  <Choice correct>The inquiry, the Reviewer sign-up, and anything else found by that address, such as emails the site sent to it<span slot="why">Yes. cic_priv_person finds no account, so the groups that belong to an account list nothing. The groups that search by address still find the inquiry, the sign-up, and the emails the site still holds for that address.</span></Choice>
+  <Choice>The inquiry, the Reviewer sign-up and the private link to manage it<span slot="why">The two records are there, but not the link. It works like a password for the sign-up, so it is never exported.</span></Choice>
+</Quiz>
+
+<Quiz question="Staff erase a student who has a Review Session tomorrow. At that moment, the Review Event is busy with another change. What happens?">
+  <Choice>The session is deleted, and the Reviewer is never told<span slot="why">The eraser never deletes a booked session still to come without cancelling it first. While the lock is taken, it changes nothing at all.</span></Choice>
+  <Choice correct>That eraser changes nothing, says it isn't done, and WordPress runs it again<span slot="why">Yes. On a run that finds the lock free, the session is cancelled through a Session Change, the Reviewer is emailed, and then the student's sessions are removed.</span></Choice>
+  <Choice>The erasure fails, and staff must start again<span slot="why">A busy Review Event doesn't make it fail. The eraser answers done as false, and WordPress keeps running it until it is done.</span></Choice>
+</Quiz>
+
+<Quiz question="Staff want to delete the plugin and install a newer copy. The box Also delete all of its data was never ticked. What happens to the site's Events and accounts?">
+  <Choice correct>Everything stays, and the new copy finds it all again<span slot="why">Yes. uninstall.php returns early while cic_uninstall_wipe is off, so nothing is removed.</span></Choice>
+  <Choice>The Events are deleted, and the accounts stay<span slot="why">That is close to what happens with the box ticked: the plugin's posts, Events among them, go, and WordPress accounts stay. Without it, nothing is removed.</span></Choice>
+  <Choice>Everything is deleted, because the plugin is gone<span slot="why">Deleting a plugin removes its code. Its data in the database stays unless its uninstall.php removes it, and this one does that only when the box is ticked.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the personal data tour. To read any part in full, start with the [privacy.php overview](/codebase/careers-industry-core/inc/privacy/), then [the groups](/codebase/careers-industry-core/inc/privacy/the-groups/) and [connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/). The [Accounts tour](/learn/05-features/04-accounts/) shows the account page where people delete their own account. The next tour, [Partners, inquiries and the job board](/learn/05-features/07-partners/), follows the partner side of the site.

@@ -1,0 +1,74 @@
+---
+title: privacy.php
+description: Personal data. WordPress's Export Personal Data and Erase Personal Data tools find what the plugin keeps about a person, deleting an account removes the records that held its email, the privacy policy guide gets a summary, and Settings › Personal data chooses whether deleting the plugin deletes its data.
+source: careers-industry-core/inc/privacy.php
+sidebar:
+  label: About privacy.php
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+People may ask a site for a copy of what it keeps about them, or ask for it to be erased. <Term k="wordpress">WordPress</Term> has two tools for this in its <Term k="dashboard">dashboard</Term>, under Tools: **Export Personal Data** and **Erase Personal Data**. Staff type the person's <Term k="email">email</Term> address, and WordPress asks every <Term k="plugin">plugin</Term> what it keeps about that address. WordPress only knows about its own data, so each plugin must answer for itself.
+
+This <Term k="file">file</Term> is the plugin's answer. It does four things:
+
+- **Export and erase.** It splits everything the plugin keeps about a person into groups (the account and profile, uploaded files, [Event](/domain-words/#event) sign-ups, advising requests, portfolio reviews, the [Expo](/domain-words/#expo), the emails queued for them, and more). For each group it gives WordPress one piece of code that lists the data and one that erases it.
+- **Deleting an account.** When an account is deleted, it also removes the records that held the account's email, such as advising requests and inquiries.
+- **The privacy policy guide.** It adds a short summary of what the plugin keeps, and for how long, to WordPress's guide for writing a privacy policy.
+- **Settings › Personal data.** It draws that settings tab, with one checkbox: whether deleting the plugin also deletes all of its data.
+
+Erasing never deletes the WordPress account itself (its name, email address and <Term k="role">role</Term>). That is a separate step: staff delete the user.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Finding a person's records](/codebase/careers-industry-core/inc/privacy/finding-records/) | The lists of profile fields at the top of the file, and the small <Term k="function">functions</Term> that find a person's posts and Review Sessions and turn values into readable text. |
+| [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/) | [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups): every group, what its export lists and what its eraser does. |
+| [Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/) | Who an email address belongs to, how the groups are handed to WordPress, what happens when an account is deleted, and the privacy policy summary. |
+| [Settings › Personal data](/codebase/careers-industry-core/inc/privacy/settings/) | The settings tab, and the code that saves its checkbox. |
+
+## Where it fits
+
+Choose Next to follow one erasure through the file: staff erase the data of a student who is booked for a portfolio review next week.
+
+<Flow title="Staff erase a person's data">
+  <Stage label="Ask" who="browser">On Tools › Erase Personal Data, staff add a request for the student's email address. When the request is ready, they choose to erase the data. The <Term k="browser">browser</Term> asks WordPress to run each eraser in turn.</Stage>
+  <Stage label="List" who="wordpress">WordPress runs the <Term k="filter">filter</Term> `wp_privacy_personal_data_erasers` to collect every eraser. This file adds one per group, each named "Careers & Industry: " and the group's label.</Stage>
+  <Stage label="Find" who="plugin">The eraser asks [`cic_priv_person`](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#fn-cic_priv_person) whose address it is. It hands back the cleaned address and the account that uses it, if there is one. An Administrator's data is never erased this way.</Stage>
+  <Stage label="Cancel" who="plugin">The portfolio review sessions group cancels the student's booked [Review Session](/domain-words/#review-session) first, through a [Session Change](/domain-words/#session-change) in `reviews/change.php`. The [Reviewer](/domain-words/#reviewer) is emailed a calendar cancellation.</Stage>
+  <Stage label="Erase" who="database">Then the group deletes the student's Review Sessions and their survey answers from the <Term k="database">database</Term>.</Stage>
+  <Stage label="Answer" who="plugin">Each eraser answers WordPress with four things: whether it removed anything, whether it kept anything, messages for staff, and whether it is done. If the [Review Event](/domain-words/#review-event) was busy, it changed nothing and says it is not done.</Stage>
+  <Stage label="Again" who="wordpress">An eraser that is not done is run again by WordPress, until it says it is done. Then WordPress shows staff the messages.</Stage>
+</Flow>
+
+Other files reach this one in a few places:
+
+- `careers-industry-core/careers-industry-core.php`, the plugin's main file, loads it.
+- `careers-industry-core/inc/admin-menu.php` puts [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings) on the Settings page as its Personal data tab.
+- `careers-industry-core/uninstall.php`, which WordPress runs when the plugin is deleted, reads the setting that tab saves, `cic_uninstall_wipe`.
+- The erasers ask the files that own each kind of data to do the careful parts: [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) for portfolio reviews, the Expo's files in `inc/expo/`, `cic_adv_set_status` in `inc/advising.php` for advising requests, and [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now) for Event waitlists.
+- [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `accounts/core.php` removes the rest when an account is deleted: files, Event sign-ups, consent, waiting requests to list an organization and [Expo Attendee](/domain-words/#expo-attendee) rows. It also runs the Expo's own two erasers again.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The [portfolio reviews tour](/learn/05-features/03-reviews/) and the [Expo tour](/learn/05-features/02-expo/) explain the data the two biggest groups hold.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it loads `careers-industry-core/inc/uninstall-wipe.php`, so the function that deletes all of the plugin's data is always there to be called. Next come three lists, explained on [Finding a person's records](/codebase/careers-industry-core/inc/privacy/finding-records/#the-lists-at-the-top). The rest of the file is functions and code waiting at hooks:
+
+- **At the filters `wp_privacy_personal_data_exporters` and `wp_privacy_personal_data_erasers`**, two <Term k="anonymous-function">anonymous functions</Term> hand WordPress the groups.
+- **At the <Term k="action">action</Term> `delete_user`**, an anonymous function runs some of the erasers before an account is deleted.
+- **At the action `admin_init`**, an anonymous function adds the privacy policy summary.
+
+[Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#what-runs-at-the-hooks) explains these four. One more waits at `admin_post_cic_privacy_save` and saves the checkbox, on [Settings › Personal data](/codebase/careers-industry-core/inc/privacy/settings/#saving-the-checkbox).
+
+The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/16-privacy.spec.js` run the exporters and erasers on a throwaway student with a record of every kind, and check what is found, what is erased and what is kept.

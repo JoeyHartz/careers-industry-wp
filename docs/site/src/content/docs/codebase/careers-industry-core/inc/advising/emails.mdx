@@ -1,0 +1,238 @@
+---
+title: Emails
+description: The fifth part of advising.php. The table of details in every advising email, the eleven advising emails and the functions that send them, and the meetings' copy of each one.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: Emails
+  order: 5
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+Every change to a request sends <Term k="email">email</Term>. This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) holds three kinds of code:
+
+- **The email definitions.** Each email is added when the file loads with `cic_email_def`, from `careers-industry-core/inc/emails.php`. A definition gives the email's name, its group and label on Settings › Email, who it goes to, its subject and body, the placeholders it may use (like `{name}` and `{when}`), the placeholders it can't work without, and sample values for the preview. Staff can change the subject and body on Settings › Email; the code here is only the starting wording. A body is written in a small form of Markdown, which `emails.php` turns into HTML: `# ` at the start of a paragraph makes a heading, `**…**` is bold, `[text](address)` is a link, a paragraph of only links shows them as buttons, and `~ ` at the start makes a small grey line. A placeholder alone on its line, like `{details}`, can stand for a whole block, such as a table.
+- **The functions that send them**, one per kind of change, named `cic_adv_mail_` and the change. Each fills in the placeholders and hands the email to `cic_email`, in `emails.php`.
+- **The details table** that most emails show, and two sample tables for the previews.
+
+## The advising emails
+
+These are the eleven advising emails, in the order the file defines them. The function that sends each is in the last column.
+
+| Name | Goes to | When | Sent by |
+|---|---|---|---|
+| `adv_new_adviser` | the adviser | a new request, with Confirm and Decline buttons | [`cic_adv_mail_new`](#fn-cic_adv_mail_new) |
+| `adv_new_student` | the person who booked | a new request, with a Cancel link | [`cic_adv_mail_new`](#fn-cic_adv_mail_new) |
+| `adv_confirmed_student` | the person | confirmed, with the invite | [`cic_adv_mail_confirmed`](#fn-cic_adv_mail_confirmed) |
+| `adv_confirmed_adviser_self` | the adviser | confirmed, when invites come from the adviser's own address | [`cic_adv_mail_confirmed`](#fn-cic_adv_mail_confirmed) |
+| `adv_confirmed_adviser` | the adviser | confirmed, when invites come from another address | [`cic_adv_mail_confirmed`](#fn-cic_adv_mail_confirmed) |
+| `adv_declined` | the person | declined, with the adviser's note | [`cic_adv_mail_declined`](#fn-cic_adv_mail_declined) |
+| `adv_expired_student` | the person | nobody answered in time | [`cic_adv_mail_expired`](#fn-cic_adv_mail_expired) |
+| `adv_expired_adviser` | the adviser | nobody answered in time | [`cic_adv_mail_expired`](#fn-cic_adv_mail_expired) |
+| `adv_cancelled_student` | the person | cancelled, with any note | [`cic_adv_mail_cancelled`](#fn-cic_adv_mail_cancelled) |
+| `adv_cancelled_adviser` | the adviser | cancelled | [`cic_adv_mail_cancelled`](#fn-cic_adv_mail_cancelled) |
+| `adv_cancelled_adviser_self` | the adviser | a confirmed appointment cancelled, when invites come from the adviser's own address | [`cic_adv_mail_cancelled`](#fn-cic_adv_mail_cancelled) |
+
+`adv_new_adviser` needs `{confirm_url}` and `{decline_url}`, and the emails with a Cancel link need `{cancel_url}`: Settings › Email won't save an edit that drops them.
+
+## The meetings' copies
+
+After the advising emails, a <Term k="loop">loop</Term> makes a copy of each one for meetings, named `mtg_` instead of `adv_`, in its own group, Meetings, on Settings › Email. Each copy gets its own label, subject and body from a list in the loop, so it can say "meeting" and speak to a partner or alum. The rest is copied from the advising email, with small changes:
+
+- The placeholder `{advising_url}` is renamed `{booking_url}`, described as the Start an Inquiry page. The others keep their names, and in their descriptions "The student’s" becomes "Their", "student, major" becomes "who, organization", and "appointment" becomes "meeting".
+- The sample name is Grace Hopper, the sample details come from [`cic_mtg_sample_details`](#fn-cic_mtg_sample_details), and the sample booking link is the contact page's meeting form.
+- In "Goes to", "The student" becomes "The partner or alum who booked".
+- The required placeholders are the same.
+
+After the loop, `unset` removes the loop's <Term k="variable">variables</Term>, which would otherwise stay behind as global variables for the rest of the request. [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek) picks the `mtg_` copy whenever the request is a meeting.
+
+## Where it fits
+
+- [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) calls [`cic_adv_mail_new`](#fn-cic_adv_mail_new). [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked) calls the other four sending functions.
+- `cic_email`, in `careers-industry-core/inc/emails.php`, fills in the wording staff chose and hands the email to `cic_mail` in `careers-industry-core/inc/helpers.php`, which sends it, with any <Term k="calendar-file">calendar file</Term> attached. These emails are sent at once, not through the mail queue.
+- [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics) writes the calendar files.
+- The email links' pages and the test invite on the Advising screen show [`cic_adv_details_html`](#fn-cic_adv_details_html) too.
+
+## Before reading this
+
+Read [Requests](/codebase/careers-industry-core/inc/advising/requests/) and [Calendar invites](/codebase/careers-industry-core/inc/advising/invites/) first.
+
+## Functions
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_details_html" hash="972e4d2ad1">
+<Summary>Builds the table of an appointment's details, as <Term k="html">HTML</Term>: when, who, topic, format and notes, with each label in small orange capitals.</Summary>
+
+**When it runs.** For every advising email's `{details}`, through [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars); on the pages the email links show; in the Send me a test invite email; and for the previews on Settings › Email.
+
+**What goes in / what comes out.** A request. It hands back the table as text.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_details_html">
+  <Step lines="1-2">The function's name, and the format in words.</Step>
+  <Step lines="3-9">A meeting's rows: When, With (the name and address), Organization, Topic, Format and Notes.</Step>
+  <Step lines="10-17">Career advising's rows: When, Student, Major / year, Topic, Format and Notes. `trim( …, ' ·' )` takes off a stray dot when the major or the year is empty.</Step>
+  <Step lines="18">The start of the table. Its colors are written on each element (`style="…"`), because many email programs ignore anything else.</Step>
+  <Step lines="19-23">One row per detail, skipping empty ones. `esc_html` <Term k="escape">escapes</Term> the value, so a name with `<` in it shows as text, and `nl2br` keeps the notes' line breaks.</Step>
+  <Step lines="24-25">It closes the table and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every advising and meeting email, and the email links' pages, would show the change. Emails already sent keep the old table.
+
+**Related.** Uses [`cic_adv_is_meeting`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_is_meeting) and [`cic_adv_when`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_when). Called by [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars), [`cic_adv_sample_details`](#fn-cic_adv_sample_details), [`cic_mtg_sample_details`](#fn-cic_mtg_sample_details), the email links and the test invite.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_sample_details" hash="c4855c2578">
+<Summary>Builds a details table for a made-up student, for the preview of the advising emails on Settings › Email.</Summary>
+
+**When it runs.** Only for a preview. Each advising definition names this function as its sample `details`, and `cic_email_sample_vars`, in `careers-industry-core/inc/emails.php`, calls a sample that names a function.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the table, wrapped by `cic_email_block` so it is placed as HTML on its own line.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_sample_details">
+  <Step lines="1">The function's name. The comment above it, "Placeholders every advising email can use", belongs to [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars), further down.</Step>
+  <Step lines="2">The start: 9:00 next Tuesday. `strtotime` reads that in PHP's own time zone, which WordPress sets to UTC, so in Chicago the sample shows 3 or 4 in the morning.</Step>
+  <Step lines="3-16">A made-up student, Ada Student, in Industrial Design, asking about a portfolio, in person, for 30 minutes.</Step>
+  <Step lines="17-18">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the previews on Settings › Email would change. No real email uses it.
+
+**Related.** Uses [`cic_email_block`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_block) and [`cic_adv_details_html`](#fn-cic_adv_details_html). Called by name from [`cic_email_sample_vars`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_sample_vars).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_mail_vars" hash="7f4bbce49d">
+<Summary>Fills in the placeholders every advising email can use: the person's name and first name, the adviser, the time three ways, and the details table.</Summary>
+
+**When it runs.** At the start of each sending function.
+
+**What goes in / what comes out.** A request. It hands back an array: `name`, `first`, `adviser`, `when`, `start` (like "Tue Dec 1, 9:00 am"), `day` (like "Tue Dec 1") and `details`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_mail_vars">
+  <Step lines="1-2">The function's name, and the advising <Term k="time-zone">time zone</Term>.</Step>
+  <Step lines="3-12">The placeholders. `strtok( $r['name'], ' ' )` takes the name up to its first space, as the first name. `details` is the table, wrapped by `cic_email_block`.</Step>
+</Walkthrough>
+
+**If you changed this.** A new placeholder here is available to every advising and meeting email, but staff see it on Settings › Email only once a definition's list of placeholders names it.
+
+**Related.** Uses [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz), [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_when`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_when), [`cic_email_block`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_block) and [`cic_adv_details_html`](#fn-cic_adv_details_html). Called by every `cic_adv_mail_` function.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_mail_new" hash="bd9355eee5">
+<Summary>Sends the two emails for a new request: to the adviser, with Confirm and Decline buttons, and to the person who booked, saying it isn't confirmed yet.</Summary>
+
+**When it runs.** From [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create), once the request is saved and the lock released.
+
+**What goes in / what comes out.** The new request's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_mail_new">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">The request, the settings and the shared placeholders.</Step>
+  <Step lines="5-15">To the adviser's address (`notify`): `adv_new_adviser`, or `mtg_new_adviser` for a meeting. It adds the expiry hours, signed Confirm and Decline links from [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link), and a link to the requests on the Advising screen. `reply_to` means the adviser's Reply goes to the person who booked.</Step>
+  <Step lines="16-17">To the person: `adv_new_student` or `mtg_new_student`, with a signed Cancel link.</Step>
+</Walkthrough>
+
+**If you changed this.** The adviser's Confirm and Decline links are the only way to answer without signing in, so an email without them leaves the request to expire. The end-to-end test "an advising request is held, then confirmed from the adviser’s email" finds the Confirm link in this email and uses it.
+
+**Related.** Uses [`cic_adv_req`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_req), [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars), [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email), [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek) and [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link). Called by [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_mail_confirmed" hash="4f6632a085">
+<Summary>Sends the invite once a request is confirmed: to the person who booked, and a copy to the adviser, either as an invitation or, when the adviser organizes, as an entry to add to their own calendar.</Summary>
+
+**When it runs.** From [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked), when a request becomes `confirmed`.
+
+**What goes in / what comes out.** The request, already confirmed. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_mail_confirmed">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">The settings, the invitation from [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics), and the shared placeholders.</Step>
+  <Step lines="5">For a virtual appointment with a video link set, a "Join:" line with the link. Otherwise nothing.</Step>
+  <Step lines="6-17">To the person: `adv_confirmed_student` (or the meeting copy), with the join line, a signed Cancel link, and the invitation attached as a `REQUEST`.</Step>
+  <Step lines="18-29">If the adviser is the organizer ([`cic_adv_self`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_self)), an invitation to themselves is unreliable in Outlook. So they get `adv_confirmed_adviser_self` with a `PUBLISH` copy to add to their calendar.</Step>
+  <Step lines="30-41">Otherwise the adviser gets `adv_confirmed_adviser` with the same invitation as the person, to accept.</Step>
+  <Step lines="42">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The adviser must end up with the appointment in their calendar, or the time won't show as busy there for anyone who looks. The site itself won't offer the time again either way, because a confirmed request keeps holding it. The end-to-end test "an advising request is held, then confirmed from the adviser’s email" waits for the person's "Confirmed" email.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics), [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars), [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email), [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek), [`cic_email_block`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_block), [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link) and [`cic_adv_self`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_self). Called by [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_mail_declined" hash="879f8a052c">
+<Summary>Tells the person the adviser can't meet at that time, with the adviser's note if they wrote one, and a button to pick another time.</Summary>
+
+**When it runs.** From [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked), when a request becomes `declined`.
+
+**What goes in / what comes out.** The request, already declined. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_mail_declined">
+  <Step lines="1-2">The function's name, and where to book again, from [`cic_adv_book_url`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_book_url).</Step>
+  <Step lines="3-12">`adv_declined` (or the meeting copy), to the person. `cic_email_note` puts the note in a warm-colored box, or nothing if it is empty. The address goes in under both names, `advising_url` and `booking_url`, because the advising email uses one and the meeting copy the other.</Step>
+</Walkthrough>
+
+**If you changed this.** The person loses the time, so this email is their only way to know. The adviser gets no copy.
+
+**Related.** Uses [`cic_adv_book_url`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_book_url), [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email), [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek), [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars) and [`cic_email_note`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_note). Called by [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_mail_expired" hash="420cf34b5f">
+<Summary>Tells both people that nobody answered in time and the hold was released: the person, with a button to pick another time, and the adviser.</Summary>
+
+**When it runs.** From [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked), when [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending) makes a request `expired`.
+
+**What goes in / what comes out.** The request, already expired. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_mail_expired">
+  <Step lines="1-3">The function's name, where to book again, and the shared placeholders.</Step>
+  <Step lines="4-11">`adv_expired_student` (or the meeting copy) to the person, with the address under both names.</Step>
+  <Step lines="12-13">`adv_expired_adviser` (or the meeting copy) to the adviser.</Step>
+</Walkthrough>
+
+**If you changed this.** These emails go from the background task, so nobody sees an error if one fails. The request is already marked expired either way.
+
+**Related.** Uses [`cic_adv_book_url`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_book_url), [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars), [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email), [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek) and [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called by [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_mail_cancelled" hash="ecf58134a9">
+<Summary>Tells both people an appointment or request is cancelled. If it was confirmed, the emails carry a calendar file that takes it out of their calendars.</Summary>
+
+**When it runs.** From [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked), when a request becomes `cancelled`.
+
+**What goes in / what comes out.** The request, already cancelled, and its status before, `pending` or `confirmed`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_mail_cancelled">
+  <Step lines="1-2">The function's name and its two arguments, and the settings.</Step>
+  <Step lines="3-6">Only a confirmed appointment was in anyone's calendar, so only then is a `CANCEL` file attached. Its `seq` is one more than the invite's, so calendar apps take it as the newer version.</Step>
+  <Step lines="7">The shared placeholders.</Step>
+  <Step lines="8">To the person: `adv_cancelled_student` (or the meeting copy), with the note in a box if there is one, and the file if any.</Step>
+  <Step lines="9-10">To the adviser. If it was confirmed and the adviser organizes, they get `adv_cancelled_adviser_self`, which asks them to delete it themselves, with no file. Otherwise `adv_cancelled_adviser`, with the file if any.</Step>
+</Walkthrough>
+
+**If you changed this.** A confirmed appointment that is cancelled without the `CANCEL` file stays in both calendars, and the adviser's stays busy. A cancellation by the person from the email link carries no note; one from the Advising screen can.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics), [`cic_adv_mail_vars`](#fn-cic_adv_mail_vars), [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email), [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek), [`cic_email_note`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_note) and [`cic_adv_self`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_self). Called by [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_mtg_sample_details" hash="9aedf0cd17">
+<Summary>Builds a details table for a made-up meeting, for the preview of the meeting emails on Settings › Email.</Summary>
+
+**When it runs.** Only for a preview of a `mtg_` email: the loop names this function as each copy's sample `details`, and `cic_email_sample_vars` in `emails.php` calls it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the table, wrapped by `cic_email_block`.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_mtg_sample_details">
+  <Step lines="1">The function's name. The comment above it says the meeting emails' placeholders are the advising ones "plus `{organization}`", but no such placeholder is ever filled in: the organization appears only as a row of the details table.</Step>
+  <Step lines="2">The start: 9:00 next Tuesday, read in UTC like [`cic_adv_sample_details`](#fn-cic_adv_sample_details).</Step>
+  <Step lines="3-16">A made-up meeting with Grace Hopper of Acme Design about a sponsored studio project, virtual, for 30 minutes.</Step>
+  <Step lines="17-18">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the previews of the meeting emails would change.
+
+**Related.** Uses [`cic_email_block`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_block) and [`cic_adv_details_html`](#fn-cic_adv_details_html). Called by name from [`cic_email_sample_vars`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_sample_vars).
+</Function>

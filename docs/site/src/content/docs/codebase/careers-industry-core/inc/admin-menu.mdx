@@ -1,0 +1,333 @@
+---
+title: admin-menu.php
+description: The staff menus. It adds the Careers & Industry and Site Content menus, puts their items in order, sends old addresses to their new place, shows tabbed screens, and draws the Dashboard and the Site Content overview.
+source: careers-industry-core/inc/admin-menu.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+When staff sign in to <Term k="wordpress">WordPress</Term>, the menu down the left side of the <Term k="dashboard">dashboard</Term> leads to every screen. This <Term k="file">file</Term> builds the two menus the <Term k="plugin">plugin</Term> adds, organized by job:
+
+- **Careers & Industry**, for running the program: Dashboard, Accounts, Advising, Inquiries, Events, Reports and Settings.
+- **Site Content**, for what the public pages show: an overview, Pages, the collections (Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title), [Industries](/domain-words/#industry)), Majors, Menus and the theme's Site messages screen.
+
+Most items open a screen with tabs along the top, like Events › All events, Sign-ups and check-in, Portfolio reviews and Illinois Design Expo. This file draws those tabs, and puts each tab's own screen under them. It also draws two screens of its own: the Dashboard, which says what needs attention and whether the feeds and email work, and the Site Content overview.
+
+Screens move over time. So the file also sends old addresses, kept in bookmarks and old emails, to where those screens live now.
+
+## Where it fits
+
+Here is what happens when an Administrator opens Events › Sign-ups and check-in. Choose Next to follow it.
+
+<Flow title="Opening a tab of a Careers & Industry screen">
+  <Stage label="Menus" who="wordpress">On every staff screen, WordPress runs the hook `admin_menu`. This file's code adds the two menus and their items, each naming the <Term k="function">function</Term> that draws its screen. A second piece of code puts the items in order.</Stage>
+  <Stage label="Old address?" who="plugin">On `admin_init`, the file checks the address. An old one, like `page=cic-signups`, is sent on to its new place with a <Term k="redirect">redirect</Term>: `page=cic-events&tab=signups`.</Stage>
+  <Stage label="Screen" who="wordpress">WordPress calls the function the menu named for `cic-events`: [`cic_events_hub`](#fn-cic_events_hub).</Stage>
+  <Stage label="Tabs" who="plugin">[`cic_hub`](#fn-cic_hub) prints the title and the row of tabs, and picks the open tab from the address.</Stage>
+  <Stage label="Tab's screen" who="plugin">[`cic_embed`](#fn-cic_embed) runs that tab's own screen, `cic_signups_page` in `accounts/admin.php`, catches what it prints, takes off its own title, and hands it back to be printed under the tabs.</Stage>
+</Flow>
+
+The screens under the tabs belong to other files: Accounts and Reports to [`inc/accounts/`](/codebase/careers-industry-core/inc/accounts/), Advising to [`advising.php`](/codebase/careers-industry-core/inc/advising/), the Event list to [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/), Portfolio reviews to [`reviews/admin.php`](/codebase/careers-industry-core/inc/reviews/admin/), the Expo to [`expo/admin.php`](/codebase/careers-industry-core/inc/expo/admin/), and Settings to the files of each feature. The Dashboard reads the counts from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) and the feature files. Its styles are in [`assets/admin.css`](/codebase/careers-industry-core/assets/admin-css/). The Help tab of each screen is in [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Many lines here print <Term k="html">HTML</Term> with `echo`, the <Term k="php">PHP</Term> word that writes text into the page. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains how that page reaches the <Term k="browser">browser</Term>.
+
+Two words come up often. A <Term k="capability">capability</Term> is one permission an account has: `manage_options` belongs to Administrators, and `edit_posts` to anyone who may write content. And WordPress calls each item of a menu by its address's `page` part, its slug, like `cic-events`.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file defines its functions and adds five <Term k="anonymous-function">anonymous functions</Term> to hooks.
+
+**The menus** (`admin_menu`, at priority 9, so before most other code adds its items):
+
+- It works out two counts for the red badges beside the menu names: advising requests still pending, and accounts waiting for a decision (`cic_pending_count` in `accounts/admin.php`). Only Administrators see them, so for anyone else it skips the work and uses zero. The counts are kept in the <Term k="transient">transient</Term> `cic_menu_counts` for a minute, so the <Term k="query">queries</Term> don't run on every staff screen. That also means a badge can be up to a minute behind.
+- It adds the Careers & Industry menu (slug `cic-collections`, at position 25) for anyone with `edit_posts`, with the total of both counts as its badge. Its first item, Dashboard, opens [`cic_dashboard_page`](#fn-cic_dashboard_page). Accounts, Advising, Events, Reports and Settings need `manage_options`, and open `cic_accounts_page`, [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_events_hub`](#fn-cic_events_hub), [`cic_reports_hub`](#fn-cic_reports_hub) and [`cic_settings_hub`](#fn-cic_settings_hub). Accounts and Advising carry their own count.
+- It adds three hidden items, `cic-jobs`, `cic-signups` and `cic-site`. They show nothing. They exist so WordPress accepts those old addresses long enough for the redirect below to send them on.
+- It adds the Site Content menu (slug `cic-content`, at position 26) for anyone with `edit_posts`. Its items are the Overview ([`cic_content_page`](#fn-cic_content_page)), WordPress's Pages list (for `edit_pages`), the Majors list (for `manage_categories`) and Menus (for `edit_theme_options`). The collections join this menu by themselves when they are registered, and the theme adds its Site messages screen, `ci-footer`, for people who may change the theme's options.
+
+**The order** (`admin_menu` again, at priority 999, after everything else has added its items). For each of the two menus, it sorts the items into a fixed list: Dashboard, Accounts, Advising, Inquiries, Events, Reports, Settings; and Overview, Pages, Student Portfolios, Pathways, Role Titles, Industries, Majors, Menus, Site messages. Anything not in the list goes at the end.
+
+**The open menu** (the <Term k="filter">filter</Term> `parent_file`). On some of WordPress's own screens, WordPress wouldn't know they belong to Site Content, so the wrong menu would be open. This filter answers `cic-content` for the Menus screen opened with `?ci=1` (as the Site Content links open it), for the Majors list, and for the lists and editors of Student Portfolios, Pathways, Role Titles and Industries.
+
+**Old addresses** (`admin_init`). For a plain visit to a plugin screen (not a background request, not a sent <Term k="form">form</Term>), it reads `page` and `tab` from the address and sends some on with WordPress's `wp_safe_redirect`:
+
+| Old address | Goes to |
+|---|---|
+| `page=cic-signups` | Events › Sign-ups and check-in, keeping the rest of the address |
+| `page=cic-events&tab=calendar` (the calendar screen, now gone) | Events › All events, keeping the rest of the address |
+| `page=cic-jobs` | Settings › Job board feed |
+| `page=cic-site` | Settings › Email |
+| `page=cic-accounts` with `tab=reports`, `activity`, `settings` or `perms` | the same tab under Reports or Settings, keeping the rest of the address |
+
+**Account forms** (`admin_init` again). When an Administrator sends a form on any staff screen, it runs the four account form handlers in turn: `cic_accounts_actions`, `cic_perms_actions`, `cic_convert_actions` and `cic_admins_actions`. Each one looks for its own field in the form, checks the form's <Term k="nonce">nonce</Term>, and does nothing if the form isn't its own. The first one to hand back a message wins. A `WP_Error` (WordPress's way of saying "something went wrong") is saved as a red notice, and any other message as a green one, with [`cic_flash`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash). Then [`cic_flash_back`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash_back) sends the browser back to the screen it came from, where the notice shows once. Because the page is then loaded fresh, pressing Refresh can't send the form again. Most handlers hand back a refusal as plain text, so a refusal shows as a green notice too.
+
+## Functions
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_admin_url" hash="249e9e8490">
+<Summary>Makes the address of a plugin screen, with an optional tab and other settings: `cic_admin_url( 'cic-settings', 'email' )` gives `…/wp-admin/admin.php?page=cic-settings&tab=email`.</Summary>
+
+**When it runs.** Whenever code needs a link to a plugin screen. This file uses it for its redirects, its tabs, the Dashboard's cards and links, and the Health table. Many other files use it too: the help text in [`admin-help.php`](/codebase/careers-industry-core/inc/admin-help/), the Event screens in `events/admin.php`, the Portfolio review screens in `reviews/admin.php`, Settings › Email in `emails.php`, the staff alert email in `reviews/notify.php`, and more.
+
+**What goes in / what comes out.** `$page`, the screen's slug. `$tab`, the tab's name, or nothing. `$args`, an <Term k="array">array</Term> of other settings to add to the address, like `[ 'expo' => 12 ]`. It hands back the address as a <Term k="string">string</Term>. It is not <Term k="escape">escaped</Term>: the caller escapes it before printing it.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_admin_url">
+  <Step lines="1">The name and the three things it is given. `$tab` and `$args` have defaults, so a caller can leave them out.</Step>
+  <Step lines="2">Read it from the inside out. `admin_url( 'admin.php' )` is the address of WordPress's staff page. `array_merge` joins three arrays into one: `page`, then `tab` only when a tab was given, then `$args`. WordPress's `add_query_arg` adds them all to the address after a `?`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to a plugin screen goes through here, so a mistake would break links across the staff screens and the emails that link to them, like the staff alert for Portfolio reviews. Nothing stores the addresses it makes, except emails already sent.
+
+**Related.** Called by [`cic_hub`](#fn-cic_hub), [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_settings_hub`](#fn-cic_settings_hub), [`cic_dashboard_page`](#fn-cic_dashboard_page), [`cic_dashboard_edit`](#fn-cic_dashboard_edit), [`cic_dashboard_health`](#fn-cic_dashboard_health), [`cic_help_tabs`](/codebase/careers-industry-core/inc/admin-help/#fn-cic_help_tabs), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url), [`cic_expo_admin_url`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_admin_url), [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page), [`cic_dash_links`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_links) and others.
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_embed" hash="70ddd3c95a">
+<Summary>Runs a screen that was written to stand on its own, catches what it prints, and takes off its outer box and its title, so it can sit inside a tab.</Summary>
+
+**When it runs.** Once each time a tabbed screen opens: [`cic_hub`](#fn-cic_hub) calls it with the open tab's screen function.
+
+**What goes in / what comes out.** `$fn`, the screen to run: a function's name as a string, like `'cic_signups_page'`, or an arrow function. It hands back the screen's HTML as a string.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_embed">
+  <Step lines="1">The name and the screen it is given.</Step>
+  <Step lines="2-4">`ob_start` tells PHP to keep everything printed from now on, instead of sending it to the browser. `call_user_func` runs the screen. `ob_get_clean` hands back what was kept, and stops keeping.</Step>
+  <Step lines="5">A stand-alone WordPress screen starts with `<div class="wrap …">`. This <Term k="regular-expression">regular expression</Term> changes the first one into `<div class="cic-tabbody …">`, keeping any other classes it had. The `1` at the end means only the first match is changed.</Step>
+  <Step lines="6">Removes the first `<h1>…</h1>`, the screen's own title, because the tabbed screen already has one. The `s` after the pattern lets `.` match line breaks too, so a title split over lines is still found.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Each tab's screen would show differently: two titles, for example, if the `<h1>` stayed. `.cic-tabbody` is in [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), which takes the top gap off a row of tabs inside it, so a screen with its own tabs sits snugly under the main ones.
+
+**Related.** Called by [`cic_hub`](#fn-cic_hub).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_hub" hash="87d5182499">
+<Summary>Draws a screen with tabs: its title, an optional sentence under it, any notice, the row of tabs, and the open tab's own screen under them.</Summary>
+
+**When it runs.** When an Administrator opens Advising, Events, Reports or Settings: [`cic_advising_hub`](#fn-cic_advising_hub), [`cic_events_hub`](#fn-cic_events_hub), [`cic_reports_hub`](#fn-cic_reports_hub) and [`cic_settings_hub`](#fn-cic_settings_hub) each call it with their own tabs.
+
+**What goes in / what comes out.** `$page`, the screen's slug, used for the tabs' links. `$title`, the screen's title. `$tabs`, an array with one entry per tab: its name in the address, then a pair of its label and its screen function. `$intro`, an optional sentence of HTML. It hands nothing back: it prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_hub">
+  <Step lines="1">The name and the four things it is given.</Step>
+  <Step lines="2-4">Only Administrators (`manage_options`) see anything. For anyone else it stops, and the screen stays empty.</Step>
+  <Step lines="5-8">It reads `tab` from the address and cleans it with `sanitize_key`. If no tab has that name, it opens the first one: `array_key_first` gives the first name in `$tabs`.</Step>
+  <Step lines="9-15">It runs the four account form handlers in turn and keeps the first message one hands back. In practice this finds nothing. On a plain visit no form was sent, so each handler hands back an empty message at once. When a form was sent, the `admin_init` code above already ran the same handlers before the screen was drawn, and if one had a message it redirected. So here each handler runs a second time and again has nothing to say.</Step>
+  <Step lines="16">The outer box, with the classes `wrap` (WordPress's usual screen box) and `cic-admin` (the plugin's), and the title, escaped.</Step>
+  <Step lines="17-19">The sentence under the title, if there is one. `wp_kses_post` lets through the safe tags a post may hold, like links, and removes the rest.</Step>
+  <Step lines="20-22">A green notice with the handlers' message, if there was one.</Step>
+  <Step lines="23-25">"Saved." when the address says `settings-updated`. WordPress adds that when it has saved a settings form, like Settings › Email.</Step>
+  <Step lines="26-29">The row of tabs. Each is a link made with [`cic_admin_url`](#fn-cic_admin_url). The open one also gets the class `nav-tab-active`, which WordPress's styles draw as the front tab.</Step>
+  <Step lines="30-32">A box with the class `cic-hub-body`, holding the open tab's screen from [`cic_embed`](#fn-cic_embed). It is printed without escaping, because each tab's screen escapes its own output. Then the boxes are closed.</Step>
+  <Step lines="33">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** All four tabbed screens would change together. Only the open tab's screen runs on each visit, so a slow tab slows only itself. If you take out the handler loop, the forms keep working, because the `admin_init` code handles them. The end-to-end test `33-site-events.spec.js` checks that Events has an All events tab, no calendar tab, and that the old calendar address opens All events.
+
+**Related.** Uses [`cic_admin_url`](#fn-cic_admin_url) and [`cic_embed`](#fn-cic_embed), and the account form handlers [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_perms_actions`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_perms_actions), [`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions) and [`cic_admins_actions`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_admins_actions). Called by the four functions below.
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_advising_hub" hash="bebe8be18c">
+<Summary>Draws Careers & Industry › Advising: one tab, "Requests and open times", with the number of pending requests beside its label.</Summary>
+
+**When it runs.** When an Administrator opens Advising. The `admin_menu` code names it as that menu item's screen.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_advising_hub">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-13">Counts the advising requests still waiting: <Term k="post">posts</Term> of the type `ci_adv_request`, saved as `private`, whose `ci_status` is `pending`. `'fields' => 'ids'` asks only for their ID numbers, which is all a count needs. This count is fresh each time, unlike the menu's badge, which can be a minute old.</Step>
+  <Step lines="14-21">Calls [`cic_hub`](#fn-cic_hub) with the title "Advising" and one tab. Its label adds the count in brackets when there are any, and its screen is `cic_adv_admin_page( 'requests' )`, in an arrow function so the word `'requests'` goes with it. The sentence under the title links to Settings › Advising, where the hours, the calendar link and the booking rules are.</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on Advising. The same `'requests'` part of [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page) draws the requests and the open times. The `'settings'` part of the same function is the Settings › Advising tab, from [`cic_settings_hub`](#fn-cic_settings_hub).
+
+**Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_admin_url`](#fn-cic_admin_url) and [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_events_hub" hash="4b4ce3ad2c">
+<Summary>Draws Careers & Industry › Events, with four tabs: All events, Sign-ups and check-in, Portfolio reviews, and Illinois Design Expo.</Summary>
+
+**When it runs.** When an Administrator opens Events. The `admin_menu` code names it as that menu item's screen. Many links lead here, like the Dashboard's Event sign-ups and Portfolio reviews cards.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_events_hub">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-5">Calls [`cic_hub`](#fn-cic_hub) for the screen `cic-events`, titled "Events".</Step>
+  <Step lines="6-9">The four tabs, each a label and the name of its screen function: [`cic_events_admin_page`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_events_admin_page) lists every [Event](/domain-words/#event), [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page) shows who signed up, [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page) runs the [Review Events](/domain-words/#review-event), and [`cic_expo_admin_page`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_page) runs the [Expo](/domain-words/#expo).</Step>
+  <Step lines="10-12">The end of the tabs, of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new tab would need its name added to the old-address code only if an old address should lead to it. The first tab, All events, is the one that opens when no tab is named. `dev/checks.php` checks that the All events tab exists and that the old calendar screen's function is gone.
+
+**Related.** Uses [`cic_hub`](#fn-cic_hub) and the four tab screens named above.
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_reports_hub" hash="f5455ae196">
+<Summary>Draws Careers & Industry › Reports, with two tabs: Reports and the Activity log.</Summary>
+
+**When it runs.** When an Administrator opens Reports. The `admin_menu` code names it as that menu item's screen. The old addresses `page=cic-accounts&tab=reports` and `tab=activity` are sent here too.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_reports_hub">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-9">Calls [`cic_hub`](#fn-cic_hub) for `cic-reports`, titled "Reports", with two tabs: [`cic_accounts_reports`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_reports) for the counts and their <Term k="csv">CSV</Term> download, and [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity) for the record of what staff and people did.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on Reports. Both tab screens are in the accounts folder.
+
+**Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_accounts_reports`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_accounts_reports) and [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub" hash="1cf119ce47">
+<Summary>Draws Careers & Industry › Settings, with a tab for each part of the site staff can change, and a Guides tab when the theme offers one.</Summary>
+
+**When it runs.** When an Administrator opens Settings. The `admin_menu` code names it as that menu item's screen. The old addresses `page=cic-jobs`, `page=cic-site`, and `page=cic-accounts` with `tab=settings` or `tab=perms` are sent here too.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen through [`cic_hub`](#fn-cic_hub).
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_settings_hub">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">The Guides tab comes from the theme. If the theme's `ci_guide_settings_form` exists, `$guides` holds that one tab; otherwise it is empty.</Step>
+  <Step lines="3-16">Calls [`cic_hub`](#fn-cic_hub) for `cic-settings`, titled "Settings", with nine tabs: Accounts and sign-in, Permissions, Advising, Inquiries, Email, [Expertise Areas](/domain-words/#expertise-area), [Session Survey](/domain-words/#session-survey), Job board feed and Personal data. `+ $guides` adds the Guides tab at the end when there is one.</Step>
+  <Step lines="17-18">The sentence under the title: everything that changes how the site works, and a link to Events › All events, where Events are added and changed.</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change on Settings. Some Settings forms post back to their tab's address, so renaming a tab's name in the address (like `review-survey`) would also need those forms changed. Settings › Session Survey's form, for one, posts to `tab=review-survey`. The file's top comment and the Dashboard's "Where things are" list name only some of these tabs.
+
+**Related.** Uses [`cic_hub`](#fn-cic_hub), [`cic_admin_url`](#fn-cic_admin_url) and the tab screens: [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings), [`cic_accounts_perms`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_accounts_perms), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), `cic_inquiry_settings_form` in [`contact.php`](/codebase/careers-industry-core/inc/contact/), `cic_email_settings_page` in [`emails.php`](/codebase/careers-industry-core/inc/emails/), [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page), [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), `cic_jobs_settings_page` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings), and the theme's `ci_guide_settings_form`.
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dash_card" hash="b44dfdb7c8">
+<Summary>Writes one card of the Dashboard's "Needs attention" row: a big number, a label, a short line under it, and a link.</Summary>
+
+**When it runs.** Up to six times each time an Administrator opens the Dashboard: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for each card.
+
+**What goes in / what comes out.** `$n`, the number. `$label`, the card's name. `$sub`, the line under it. `$url`, where the card leads. `$due`, whether a number above zero means something is waiting; it is `true` unless the caller says otherwise. It hands back the card's HTML as a string.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dash_card">
+  <Step lines="1">The name and the five things it is given.</Step>
+  <Step lines="2">The whole card is one link with the class `cic-card`. When the number is above zero and `$due` is true, it also gets `is-due`, which [`admin.css`](/codebase/careers-industry-core/assets/admin-css/) draws as an orange bar down its left side. Inside are the number (made a whole number with `(int)`), the label in bold, and the line under it, each escaped.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Dashboard card would change together. The end-to-end tests find cards by the class `cic-card` and their label: `11-admin-workflow.spec.js` checks the Portfolio reviews card, and `24-expo-registrations.spec.js` the Illinois Design Expo card, so keep both if you change the markup.
+
+**Related.** Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page" hash="1722a1c310">
+<Summary>Draws Careers & Industry › Dashboard: what needs attention, whether the feeds and email work, links to edit the site, and a map of where things are.</Summary>
+
+**When it runs.** When anyone with `edit_posts` opens the Careers & Industry menu or its Dashboard item. The `admin_menu` code names it as the screen of both.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen. What it shows depends on who is looking. Administrators see everything. Others who may edit pages see the "Edit the site" links and the map.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_page">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-3">`$admin` is whether the person is an Administrator. Then the outer box and the title.</Step>
+  <Step lines="4-9">For an Administrator, when the accounts code is loaded, it gathers four lists from [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/): everything waiting for a decision ([`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue), oldest first), advising ([`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising)), inquiries ([`cic_dash_inquiries`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_inquiries)) and upcoming Event sign-ups ([`cic_dash_events`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events)). `$su` adds up the confirmed sign-ups across those Events.</Step>
+  <Step lines="10-12">The heading "Needs attention" and the first two cards, made with [`cic_dash_card`](#fn-cic_dash_card). "To review" counts what waits, and says since when the oldest has waited, or "All caught up". "Advising requests" counts those pending, or says how many are booked in the next 3 weeks.</Step>
+  <Step lines="13-15">"New inquiries" counts the inquiries not yet answered, from `cic_inq_new_count` in `inquiries-admin.php`, and links to the Inquiries list showing only those. "Event sign-ups" shows `$su` and how many Events are in the list. Its `false` means it is never marked as waiting: sign-ups are good news, not work.</Step>
+  <Step lines="16-25">The Portfolio reviews card, only when there are upcoming Review Events. [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) counts those that changed (moved) and those with [Reviewers](/domain-words/#reviewer) waiting for a decision. The line under the card names whichever are above zero, joined by `·`, or else how many upcoming Review Events there are.</Step>
+  <Step lines="26-29">The Illinois Design Expo card, only while there is a current Expo ([`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash)). Its number is the [Table Registrations](/domain-words/#table-registration) waiting, and its link opens that Expo.</Step>
+  <Step lines="30-37">The end of the cards. Then, when anything waits, a table of the first 6 of them: what kind of thing it is, who, a detail line, since when, and a Review button that opens it.</Step>
+  <Step lines="38-41">For an Administrator only, the "Is everything working?" table, from [`cic_dashboard_health`](#fn-cic_dashboard_health).</Step>
+  <Step lines="42">The "Edit the site" links and "Recently changed", from [`cic_dashboard_edit`](#fn-cic_dashboard_edit). That function checks its own permission.</Step>
+  <Step lines="43-52">"Where things are": a fixed list of seven parts of the staff screens, each a name, what is there and its address.</Step>
+  <Step lines="53-57">Each part is printed as a link with its name in bold and its description under it, escaped. Then the boxes are closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it the next time they open the Dashboard. Each count is read afresh on each visit, so nothing needs clearing. Some lines under the cards say a little less than the numbers hold. "Event sign-ups" says "12 upcoming events" at most, because [`cic_dash_events`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_events) lists only the next 12 Events that have sign-ups. The Expo card says "table registrations to confirm", but its number also counts requests to withdraw. The end-to-end tests check the Portfolio reviews card (`11-admin-workflow.spec.js`) and the Expo card's "1 table registration to confirm" (`24-expo-registrations.spec.js`).
+
+**Related.** Uses [`cic_dash_card`](#fn-cic_dash_card), [`cic_dashboard_health`](#fn-cic_dashboard_health), [`cic_dashboard_edit`](#fn-cic_dashboard_edit), [`cic_admin_url`](#fn-cic_admin_url), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), the four lists in [`accounts/dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), `cic_inq_new_count`, [`cic_rev_dash`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_dash) and [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_edit" hash="85a61dda14">
+<Summary>The Dashboard's "Edit the site" part: a link to each public page's editor and to the site-wide wording, then a table of what was changed most recently.</Summary>
+
+**When it runs.** Each time the Dashboard opens: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for everyone. It shows only to people who may edit pages.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints its part of the screen.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_edit">
+  <Step lines="1-4">The name. Anyone without `edit_pages` sees nothing.</Step>
+  <Step lines="5">The heading "Edit the site", a line saying that each page's wording is edited on the page itself, and the start of the box of links.</Step>
+  <Step lines="6-9">The <Term k="option">option</Term> `ci_pages` holds the theme's pages, as a list of the page each part of the site uses (like `events` or `account`) and that page's ID. It keeps the IDs above zero. `_prime_post_caches` then loads all those pages in one query, so the loop below doesn't ask the <Term k="database">database</Term> once per page.</Step>
+  <Step lines="10-15">One link per page, to its editor, labeled with its title. It skips the account, sign-in and join pages, and any page that isn't published.</Step>
+  <Step lines="16-18">For people who may change the theme's options: three more links, drawn a little differently (`is-other`). They lead to Site messages (the theme's `ci-footer` screen), the header and footer in the Site Editor, and Menus.</Step>
+  <Step lines="19-22">For Administrators: a link to Settings › Email. Then the box is closed.</Step>
+  <Step lines="23-24">The start of "Recently changed". `$items` will hold one entry per change.</Step>
+  <Step lines="25-39">The 8 most recently changed posts: pages, Role Titles, Industries, and the collections `cic_fields` in `collections.php` describes, published, Draft or waiting for review. For each, it reads when it was changed. A Draft WordPress hasn't dated gives 0 and is skipped. Each entry holds that time, the title (or "(no title)"), its editor's address, its kind (the post type's name, like "Page"), and who changed it last, from the <Term k="post-meta">post meta</Term> `_edit_last`.</Step>
+  <Step lines="40-47">For Administrators, when the email code is loaded: each email whose wording staff changed, from `cic_email_saved` in `emails.php`, with when and by whom. Its label comes from `cic_email_defs`, and its link opens it in Settings › Email.</Step>
+  <Step lines="48">Sorts everything newest first. `<=>` compares two numbers and says which is bigger.</Step>
+  <Step lines="49-56">When there is anything, a table of the first 8: how long ago (WordPress's `human_time_diff`, like "3 hours"), the linked title with its kind, and the name of who changed it.</Step>
+  <Step lines="57">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it on the Dashboard the next time it opens. Nothing is stored. The list of pages follows the `ci_pages` option, which the theme keeps, so a new page of the theme's shows here by itself.
+
+**Related.** Uses [`cic_admin_url`](#fn-cic_admin_url), `cic_fields` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), and `cic_email_saved` and `cic_email_defs` in [`emails.php`](/codebase/careers-industry-core/inc/emails/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_content_page" hash="66c0fe1dec">
+<Summary>Draws Site Content › Overview: links to the Pages, Menus and header and footer screens, and a table of the collections with how many of each are published and how many are Drafts.</Summary>
+
+**When it runs.** When anyone with `edit_posts` opens the Site Content menu or its Overview item. The `admin_menu` code names it as the screen of both.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_content_page">
+  <Step lines="1-5">`$cnt` is a small function kept in a <Term k="variable">variable</Term>. Given a post type, it asks WordPress's `wp_count_posts` for the counts, and hands back two numbers: published, and Draft.</Step>
+  <Step lines="6">The outer box, the title "Site Content", and a sentence on what is edited where. It says that [Partner Organizations](/domain-words/#partner-organization)' logos and details are managed in Accounts › Organizations.</Step>
+  <Step lines="7-12">Cards like the Dashboard's map, in a `cic-map` box: Pages, Menus (opened with `?ci=1`, so the `parent_file` filter keeps Site Content open), and "Header & footer", only when the theme's `ci_footer_page` exists.</Step>
+  <Step lines="13">The heading "Collections" and the start of the table: Collection, Published, Drafts, Shows on.</Step>
+  <Step lines="14-25">One row for each of four collections: Student portfolios, Pathways, Role Titles and Industries, with the public page each shows on. A collection that isn't registered is skipped. Each row links to its list, and prints its two counts.</Step>
+  <Step lines="26-27">A row for Partner organizations. Administrators get a link to Accounts › Organizations. When old Employers, Community Partners or Alumni entries still wait to be moved into Partner Organizations ([`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending)), it adds a warning in bold, with a "move them" link for Administrators.</Step>
+  <Step lines="28-33">A row for Majors: a link to their list and how many there are, empty ones included.</Step>
+  <Step lines="34">The end of the table, a note that sample Drafts never show on the site, and the end of the box.</Step>
+  <Step lines="35">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: `37-pathways.spec.js` and `32-partner-orgs.spec.js` check what it shows about Pathways and Partner Organizations, so run them after a change.
+
+**Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
+</Function>
+
+<Function file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health" hash="ee6538c9d8">
+<Summary>The Dashboard's "Is everything working?" table: one line each for the job board feed, the advising calendar, email, and updates, each green or red with what it found.</Summary>
+
+**When it runs.** Each time an Administrator opens the Dashboard: [`cic_dashboard_page`](#fn-cic_dashboard_page) calls it for Administrators only.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back: it prints its part of the screen.
+
+<Walkthrough file="careers-industry-core/inc/admin-menu.php" name="cic_dashboard_health">
+  <Step lines="1-2">The name, and the heading "Is everything working?".</Step>
+  <Step lines="3-4">It asks for the two feeds: the job postings (`cic_jobs_fetch` in `jobs.php`) and the advising calendar's busy times ([`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch)). Each hands back its saved copy when it has a fresh one. When it doesn't, it serves its last good copy, if that is young enough, and reads the feed again in the background. Only when there is no such copy, and the feed hasn't failed in the last 5 minutes, does it read the feed over the internet now, so the Dashboard waits for it.</Step>
+  <Step lines="5-9">A feed that failed is served from its last good copy for a while. To say so, it reads each feed's record of its last failure: the options `cic_jobs_last_error` and `cic_adv_log`. When there is one, `$jnow` or `$anow` holds a few words with the time and the reason, like "(the last good copy: the feed failed Dec 3, 9:15 am: …)".</Step>
+  <Step lines="10-13">The table starts. `$row` is a small function that writes one row: the line's name as a link, and its status. The comments explain why the next lines print without escaping: `$row` escapes its name and link, and every status comes from [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), which escapes its text.</Step>
+  <Step lines="14">Job board feed: red with the error, or green with how many postings, plus `$jnow` if it is a saved copy. It links to Settings › Job board feed.</Step>
+  <Step lines="15">Advising calendar: red with the error, or green with "Busy times are being read", plus `$anow`. It links to Settings › Advising.</Step>
+  <Step lines="16">Email: green "An SMTP mailer is active" when [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready) finds a mail plugin, otherwise a red warning that email may not arrive. It links to Settings › Email.</Step>
+  <Step lines="17-19">Updates, when the updater is loaded: `CI_GitHub_Updater::status` in `updater.php` says whether it can reach the latest release on GitHub. It links to WordPress's Updates screen.</Step>
+  <Step lines="20-22">The end of the table and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Administrators would see it on the Dashboard. Each of the three outside checks (jobs, calendar, updates) keeps its own saved copy, so a visit usually waits on none of them. When even the last good copy is too old, the Dashboard can wait, up to 12 seconds for each, while it is read again. `dev/checks.php` checks that the jobs and calendar lines add the "last good copy" words.
+
+**Related.** Uses `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), [`cic_smtp_ready`](/codebase/careers-industry-core/inc/admin/#fn-cic_smtp_ready), [`cic_status_line`](/codebase/careers-industry-core/inc/helpers/#fn-cic_status_line), [`cic_admin_url`](#fn-cic_admin_url) and `CI_GitHub_Updater::status` in [`updater.php`](/codebase/careers-industry-core/inc/updater/). Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
+</Function>

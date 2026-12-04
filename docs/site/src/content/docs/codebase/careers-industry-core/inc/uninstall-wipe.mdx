@@ -1,0 +1,143 @@
+---
+title: uninstall-wipe.php
+description: Removes everything the plugin stored, when staff delete the plugin with "Also delete all of its data" on. Its tables, posts, majors, roles, settings, scheduled tasks, private files folder and .htaccess rules.
+source: careers-industry-core/inc/uninstall-wipe.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> removes the <Term k="plugin">plugin</Term>'s data from a site for good. It runs only when staff delete the plugin on the Plugins screen after ticking **Also delete all of its data** in Settings › Personal data.
+
+It removes the plugin's own <Term k="table">tables</Term>, the <Term k="post">posts</Term> of its <Term k="post-type">post types</Term>, the majors, its <Term k="role">roles</Term>, its settings and stored copies, its scheduled tasks, the private folder of students' files, and the rules it added to the <Term k="server">server</Term>'s `.htaccess` file. It also removes the Privacy Notice and Terms of Use pages it recorded, and the <Term k="theme">theme</Term>'s page snapshots.
+
+It keeps <Term k="wordpress">WordPress</Term> user accounts (people with one of the plugin's roles become Subscribers), the site's other pages and the theme's settings.
+
+## Where it fits
+
+<Flow title="Deleting the plugin with its data">
+  <Stage label="Delete" who="browser">Staff turn the plugin off, then press Delete on the Plugins screen.</Stage>
+  <Stage label="Uninstall" who="wordpress">WordPress opens [`uninstall.php`](/codebase/careers-industry-core/uninstall/), and nothing else of the plugin. The <Term k="option">option</Term> `cic_uninstall_wipe` is on, so that file loads this one and calls [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe).</Stage>
+  <Stage label="Remove" who="database">`cic_uninstall_wipe` deletes the plugin's data from the <Term k="database">database</Term>, part by part.</Stage>
+  <Stage label="Files" who="server">It deletes the private files folder, but only if [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) finds this site's mark in it, and empties the plugin's part of `.htaccess`.</Stage>
+</Flow>
+
+Because the rest of the plugin isn't loaded, this file can't use the plugin's other <Term k="function">functions</Term>, and WordPress doesn't know the plugin's post types or its majors <Term k="taxonomy">taxonomy</Term>. So it removes most things with its own <Term k="sql">SQL</Term>, written straight to the database. It never calls the plugin's other files.
+
+One other place calls it: a test-only <Term k="rest-api">REST</Term> route in `tests/e2e/mu-plugins/ci-e2e.php` asks it for a dry run, which lists what would be removed and removes nothing. `tests/e2e/specs/16-privacy.spec.js` checks that list.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains posts, options and the <Term k="dashboard">dashboard</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read the functions below. [`uninstall.php`](/codebase/careers-industry-core/uninstall/) shows when this file is loaded.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't set, which means WordPress didn't load it. Then it names its <Term k="constant">constants</Term>, lists that say what belongs to the plugin:
+
+- **`CIC_WIPE_POST_TYPES`**: the plugin's post types, including Events and the old Employers, Community Partners and Alumni collections, plus two of the theme's: page snapshots (`ci_snap`) and a converted page's content from before (`ci_conv_before`).
+- **`CIC_WIPE_ROLES`**: the plugin's roles, from `ci_pending` to `ci_alumni`.
+- **`CIC_WIPE_CAPS`**: the <Term k="capability">capabilities</Term> the plugin gives the Administrator role.
+- **`CIC_WIPE_TABLES`**: the plugin's own tables, without the site's prefix: accounts, Portfolio reviews and the [Expo](/domain-words/#expo).
+- **`CIC_WIPE_CRON`**: every <Term k="cron">cron</Term> <Term k="hook">hook</Term> the plugin has used.
+- **`CIC_WIPE_PAGE_META`**: the notes the theme's snapshots and page conversions leave on the site's pages.
+- **`CIC_WIPE_OPTION_LIKE`**: patterns for the plugin's option names: its settings (`cic_…`), its <Term k="transient">transients</Term>, and the updater's stored release (`ci_gh_…`). In these patterns `%` means "anything", and `\_` means a real underscore.
+
+`dev/checks.php` keeps these lists honest: it checks that every table the plugin creates, every post type it registers and every role it makes is in its list here, and that the old post types and Events stay listed.
+
+## Functions
+
+<Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_private_dirs" hash="69dab1b4d9">
+<Summary>Finds the private files folder this site used, the one holding students' resumes, portfolios and photos, but only if the folder carries this site's mark.</Summary>
+
+**When it runs.** From [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe), before the options that record the folder are deleted.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of folders that are safe to delete: none, or the one it found.
+
+<Walkthrough file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_private_dirs">
+  <Step lines="1-2">Works out this site's mark: the words `careers-industry-core`, a space, and a <Term k="hash">hash</Term> of the site's address. `cic_private_dir_mark` in `inc/accounts/files.php` makes the same mark; it is written out again here because that file isn't loaded.</Step>
+  <Step lines="3">Reads the folder `cic_private_dir` recorded in the option `cic_private_dir_used`. `array_filter` drops it when it is empty.</Step>
+  <Step lines="4-11">If nothing was recorded, it tries the places `cic_private_dir` would have used: the folder named in `CIC_PRIVATE_DIR` in `wp-config.php`, if there is one, then `cic-private` beside the WordPress folder, then `cic-private` in the uploads folder.</Step>
+  <Step lines="12-17">Keeps each folder only if it is a real folder (not a link to somewhere else), and its `.cic-private` file holds exactly this site's mark.</Step>
+  <Step lines="18-19">Hands back the folders it kept.</Step>
+</Walkthrough>
+
+**If you changed this.** The mark is what stops the wipe from deleting a folder another site shares, or one an Administrator pointed somewhere else. Loosening the check could delete files that aren't this site's. The mark includes the site's address, so a site that moved to a new address no longer matches the mark written before the move, and its folder is kept. `dev/checks.php` checks that the mark file and the link check are both here.
+
+**Related.** Called by [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe). The folder it finds goes to [`cic_wipe_rmdir`](#fn-cic_wipe_rmdir). [`cic_private_dir`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir) makes the folder and its mark.
+</Function>
+
+<Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_rmdir" hash="187acc1834">
+<Summary>Deletes a folder and everything in it, without following a link out of it.</Summary>
+
+**When it runs.** From [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe), once for each folder [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) found.
+
+**What goes in / what comes out.** The folder's path. It hands back `true` if the folder itself was removed, `false` if not.
+
+<Walkthrough file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_rmdir">
+  <Step lines="1-3">Sets up a walk through everything in the folder, deepest first (`CHILD_FIRST`), so each inner folder is empty by the time it is reached. `SKIP_DOTS` leaves out the `.` and `..` entries every folder has.</Step>
+  <Step lines="4-10">An inner folder that is a real folder is removed with `rmdir`. Everything else, files and links alike, is removed with `unlink`. A link is deleted, never followed, so nothing it points to is touched. The `@` hides any error.</Step>
+  <Step lines="11-13">If the folder can't be read, PHP throws an error, which `catch` takes. It then hands back `false` and leaves whatever is left.</Step>
+  <Step lines="14-15">Last, removes the folder itself and hands back whether that worked.</Step>
+</Walkthrough>
+
+**If you changed this.** Following links would risk deleting files outside the folder. The function doesn't check what it is given, so it must only ever get a folder that [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) has checked.
+
+**Related.** Called by [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe).
+</Function>
+
+<Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_option_where" hash="ee5db25b3f">
+<Summary>Builds the part of a database <Term k="query">query</Term> that picks out the plugin's options by name.</Summary>
+
+**When it runs.** From [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe), once, before it counts and deletes the options.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term> of SQL, like `option_name LIKE 'cic\_%' OR option_name LIKE '\_transient\_cic\_%' OR …`, one part for each pattern in `CIC_WIPE_OPTION_LIKE`.
+
+<Walkthrough file="careers-industry-core/inc/uninstall-wipe.php" name="cic_wipe_option_where">
+  <Step lines="1-2">The function's name, and `$wpdb`, WordPress's connection to the database.</Step>
+  <Step lines="3-4">For each pattern, `$wpdb->prepare` makes `option_name LIKE '…'`, with the pattern safely quoted. `implode` joins them with ` OR `.</Step>
+</Walkthrough>
+
+**If you changed this.** A pattern that is too wide would delete other plugins' options. `dev/checks.php` checks that the patterns start with the plugin's own prefix rather than matching `cic` anywhere in a name.
+
+**Related.** Called by [`cic_uninstall_wipe`](#fn-cic_uninstall_wipe).
+</Function>
+
+<Function file="careers-industry-core/inc/uninstall-wipe.php" name="cic_uninstall_wipe" hash="ec968f8091">
+<Summary>Removes all of the plugin's data, part by part. With `$dry` set, it removes nothing and lists what it would remove.</Summary>
+
+**When it runs.** From [`uninstall.php`](/codebase/careers-industry-core/uninstall/), when staff delete the plugin with **Also delete all of its data** on. The end-to-end tests also call it with `$dry` set, through a test-only route.
+
+**What goes in / what comes out.** One <Term k="argument">argument</Term>, `$dry`: `false` (the default) to remove, `true` to look only. It hands back an <Term k="array">array</Term> saying what it found: the tables, how many posts, the post types, how many policy pages, how many majors, the roles, how many user settings and options, and the folders.
+
+<Walkthrough file="careers-industry-core/inc/uninstall-wipe.php" name="cic_uninstall_wipe">
+  <Step lines="1-3">The name and `$dry`. `$wpdb` is WordPress's connection to the database. The comment turns off some coding-standard warnings: these queries are written straight to the database on purpose.</Step>
+  <Step lines="4-10">When removing for real, it lifts PHP's time limit and asks for more memory, because a big site has a lot to delete. Then it starts the answer, `$out`.</Step>
+  <Step lines="11-22">**Tables.** For each name in `CIC_WIPE_TABLES`, it adds the site's prefix (usually `wp_`) and asks the database whether that table exists. Each one that does goes in the answer and, when removing, is dropped.</Step>
+  <Step lines="23-29">**Posts: counting.** Builds the list of post types as SQL text, reads the IDs of the policy pages from the option `cic_policy_pages`, and counts the posts of those types.</Step>
+  <Step lines="30-35">**Posts: deleting.** `$ids` is a query for the IDs of every post of those types, and of every revision whose parent is one. The comment says attachments go too, but the query takes only revisions, so pictures uploaded to those posts stay in the Media Library. Their <Term k="post-meta">post meta</Term>, their links to terms, and then the posts themselves are deleted.</Step>
+  <Step lines="36">Deletes the theme's snapshot and conversion notes (`CIC_WIPE_PAGE_META`) from every post that has them.</Step>
+  <Step lines="37-41">Deletes each policy page through WordPress's own `wp_delete_post`, for good rather than to the Trash. The list can hold a page staff made themselves: if a page at `/privacy-notice/` or `/terms-of-use/` already existed when the plugin was activated, [`cic_policy_pages_install`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_pages_install) recorded that page instead of making a new one. Then it calls `clean_post_cache( 0 )`. That WordPress function clears the stored copy of one post, and 0 names no post, so it clears nothing; `wp_cache_flush` further down empties everything anyway.</Step>
+  <Step lines="42-45">**Majors.** Finds the rows of the `ci_major` taxonomy and counts them.</Step>
+  <Step lines="46-55">When removing, deletes the posts' links to the majors and the taxonomy's rows. A term and its meta go only if no other taxonomy still uses the term. Then it tells WordPress its stored terms are out of date.</Step>
+  <Step lines="56-58">**Roles.** Keeps the names in `CIC_WIPE_ROLES` that exist on this site.</Step>
+  <Step lines="59-79">When removing, for each role it fetches up to 200 users with it, takes the role away, and gives anyone left with no role the Subscriber role. It repeats while a full batch of 200 came back, so a site with thousands of accounts is done in pieces. Then it removes the role itself.</Step>
+  <Step lines="80-86">Takes the plugin's capabilities away from the Administrator role.</Step>
+  <Step lines="87-92">**Settings.** Counts the user settings (<Term k="user-meta">user meta</Term>) whose names start with `cic_`, and the options that match [`cic_wipe_option_where`](#fn-cic_wipe_option_where). It also finds the files folder now ([`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs)), because the option that records the folder is about to go.</Step>
+  <Step lines="93-98">When removing, deletes those user settings and options, then empties WordPress's stored copies of everything (`wp_cache_flush`).</Step>
+  <Step lines="99-105">**Scheduled tasks.** Clears every hook in `CIC_WIPE_CRON`.</Step>
+  <Step lines="106-113">**Files.** Puts the folders in the answer and, when removing, deletes each with [`cic_wipe_rmdir`](#fn-cic_wipe_rmdir).</Step>
+  <Step lines="114-121">**`.htaccess`.** If the site's `.htaccess` file exists and can be written, WordPress's `insert_with_markers` empties the block between the `Careers & Industry` markers, which `inc/security.php` wrote.</Step>
+  <Step lines="122-123">Hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Whatever you add here is gone for good on a site that deletes the plugin with its data, and there is no undo. Whatever you leave out stays behind in the database. When the plugin gains a table, a post type or a role, `dev/checks.php` fails until it is added to the lists at the top of this file. The end-to-end test `tests/e2e/specs/16-privacy.spec.js` checks the dry run's tables, post types, roles, posts, options and folder, then checks that the dry run removed no tables.
+
+**Related.** Called by [`uninstall.php`](/codebase/careers-industry-core/uninstall/). Calls [`cic_wipe_option_where`](#fn-cic_wipe_option_where), [`cic_wipe_private_dirs`](#fn-cic_wipe_private_dirs) and [`cic_wipe_rmdir`](#fn-cic_wipe_rmdir). The tick box that turns it on is drawn by [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings).
+</Function>

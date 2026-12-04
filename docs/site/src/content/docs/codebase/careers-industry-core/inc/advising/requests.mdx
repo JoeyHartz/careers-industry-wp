@@ -1,0 +1,282 @@
+---
+title: Requests
+description: The third part of advising.php. Reading a request, its time in words, the signed links in emails, holding a new request under a lock, changing its status, and releasing requests nobody answered.
+source: careers-industry-core/inc/advising.php
+sidebar:
+  label: Requests
+  order: 3
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+A request is one <Term k="post">post</Term> of the type `ci_adv_request`, with its details in <Term k="post-meta">post meta</Term>. Its `ci_status` moves through a small set of steps:
+
+- It starts **pending** when someone books.
+- From pending, the adviser can make it **confirmed** or **declined**, nobody answering makes it **expired**, and a cancellation, by the person or by the site, makes it **cancelled**.
+- From confirmed, it can only become **cancelled**.
+
+This part of [`advising.php`](/codebase/careers-industry-core/inc/advising/) does everything to a request except draw it: reads it, puts its time into words, makes the signed links for emails, holds a new one, changes its status and sends the emails that go with the change, and releases the ones nobody answered.
+
+Two of these jobs take a <Term k="lock">lock</Term>, so that two requests at the same moment can't both pass a check. Holding a new time takes one lock for the whole site, `adv_book`. Changing a status takes one lock per request, `adv_req_` and its ID. `cic_lock` and `cic_unlock`, in `careers-industry-core/inc/helpers.php`, make the locks.
+
+## Where it fits
+
+- The booking address, in [Booking addresses and email links](/codebase/careers-industry-core/inc/advising/routes-and-links/), calls [`cic_adv_create`](#fn-cic_adv_create). The Confirm, Decline and Cancel links on the same page call [`cic_adv_set_status`](#fn-cic_adv_set_status).
+- The [Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/)'s buttons call `cic_adv_set_status`, and opening the screen runs [`cic_adv_expire_pending_throttled`](#fn-cic_adv_expire_pending_throttled).
+- The `cic_cron_advising` task in `careers-industry-core/careers-industry-core.php` runs [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending) every 5 minutes.
+- On the account page, the routes in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) cancel with `cic_adv_set_status` and move with `cic_adv_create` and then `cic_adv_set_status`. [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising) lists requests with [`cic_adv_req`](#fn-cic_adv_req) and [`cic_adv_when`](#fn-cic_adv_when), and [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) adds [`cic_adv_link`](#fn-cic_adv_link) for the staff dashboard.
+- `careers-industry-core/inc/privacy.php` cancels a person's upcoming requests with `cic_adv_set_status` before it deletes their data.
+- Every status change ends in an email from [Emails](/codebase/careers-industry-core/inc/advising/emails/).
+
+## Before reading this
+
+Read [The calendar and the open times](/codebase/careers-industry-core/inc/advising/open-times/) first: a new request is checked against [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains posts and post meta.
+
+## Functions
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_req" hash="b14cd1e0b0">
+<Summary>Reads one request and hands back all its details as one array, or nothing if there is no such request.</Summary>
+
+**When it runs.** Whenever a request is needed by its ID: the email links, the screen's list, the emails, the account page, and the staff dashboard.
+
+**What goes in / what comes out.** The request's ID. It hands back an <Term k="array">array</Term> with `id`, `type`, `start`, `end`, `status`, the person's `name`, `email`, `org`, `major` and `year`, the `topic`, `format` and `notes`, when it was `created`, its `seq` number and the adviser's `reply`. It hands back `null` if the post doesn't exist or isn't a request.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_req">
+  <Step lines="1">The function's name and the ID.</Step>
+  <Step lines="2-5">`get_post` reads the post. If there is none, or it is another type, it hands back `null`. Checking the type means an inquiry's ID can't be read as a request.</Step>
+  <Step lines="6">`$g` is a short <Term k="anonymous-function">anonymous function</Term>: given `name`, it reads the post meta `ci_name`.</Step>
+  <Step lines="7-25">The array. Times and numbers are turned into whole numbers with `(int)`. `type` is `meeting` only if saved as `meeting`, and `advising` otherwise.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows or emails a request reads it through here, so a field added here appears everywhere it is used. Nothing caches the result.
+
+**Related.** Called by [`cic_adv_link`](#fn-cic_adv_link), [`cic_adv_set_status_locked`](#fn-cic_adv_set_status_locked), [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending), [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new), [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page), [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising), the email links, the booking address and the routes in `manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_when" hash="90797efeff">
+<Summary>Writes a request's day and time in words, with its time zone: "Tuesday, December 1, 9–9:30 am (Central)".</Summary>
+
+**When it runs.** In every email's details, in the answer to a booking, on the account page and in its log lines, and on the staff dashboard.
+
+**What goes in / what comes out.** A request array with `start` and `end`. It hands back the text.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_when">
+  <Step lines="1-2">The function's name, and the advising <Term k="time-zone">time zone</Term>.</Step>
+  <Step lines="3-4">The weekday, month and day, then the start and end times with `:00` dropped, joined by an en dash, then the zone's name from [`cic_adv_tz_label`](#fn-cic_adv_tz_label) in brackets.</Step>
+</Walkthrough>
+
+**If you changed this.** Every email and page that names an appointment's time would change. Emails already sent keep the old wording. `dev/checks.php` checks, by reading the code, that the zone's name comes from `cic_adv_tz_label` and is not always "Central".
+
+**Related.** Uses [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) and [`cic_adv_tz_label`](#fn-cic_adv_tz_label). Called by [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html), [`cic_adv_mail_vars`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_vars), the booking address, [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) and the routes in `manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_tz_label" hash="a9f1dad0c0">
+<Summary>Turns a time zone's name into words for a person: "Central" for America/Chicago, "Kuala Lumpur time" for Asia/Kuala_Lumpur.</Summary>
+
+**When it runs.** Inside [`cic_adv_when`](#fn-cic_adv_when).
+
+**What goes in / what comes out.** A zone's name, like `America/Chicago`. It hands back the words.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_tz_label">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-8">The usual names for five United States zones. Phoenix is Mountain, like Denver.</Step>
+  <Step lines="9-11">One of those five gets its usual name. A name with no `/` in it, like `UTC`, is used as it is.</Step>
+  <Step lines="12-13">Anything else: the part after the last `/`, with `_` turned into spaces, and " time" on the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words in brackets after each time would change. `dev/checks.php` tests it: Chicago is Central, New York Eastern, Los Angeles Pacific, `Asia/Kuala_Lumpur` is "Kuala Lumpur time", and `UTC` stays `UTC`.
+
+**Related.** Called by [`cic_adv_when`](#fn-cic_adv_when).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_link" hash="37e2041b87">
+<Summary>Makes a signed link for an email: Confirm or Decline for the adviser, Cancel for the person who booked.</Summary>
+
+**When it runs.** When the emails for a new or confirmed request are sent, and when the staff dashboard lists waiting requests.
+
+**What goes in / what comes out.** The request's ID and the action, `confirm`, `decline` or `cancel`. It hands back a <Term k="url">web address</Term> on the home page with three parts added: `cic_adv` (the action), `r` (the ID) and `s` (the <Term k="signature">signature</Term>).
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_link">
+  <Step lines="1">The function's name and its two arguments. The comment above it says `$who = adviser | student`, but the second argument is the action.</Step>
+  <Step lines="2">It reads the request, for the time it was created.</Step>
+  <Step lines="3">`cic_sign`, in `careers-industry-core/inc/helpers.php`, signs the action, the ID and the created time together, with a secret only the site knows. Change any of the three and the signature no longer fits.</Step>
+  <Step lines="4-12">WordPress's `add_query_arg` adds the three parts to the home page's address.</Step>
+</Walkthrough>
+
+**If you changed this.** Links in emails already sent must still work, so the signed text has to stay the same as the check at `template_redirect` uses. Because the action is signed, a Cancel link can't be turned into a Confirm link by editing it. The end-to-end test "a forged advising link is refused" checks that a made-up signature gets a 403.
+
+**Related.** Uses [`cic_adv_req`](#fn-cic_adv_req) and [`cic_sign`](/codebase/careers-industry-core/inc/helpers/#fn-cic_sign). Called by [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new), [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) and [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_create" hash="f7144db32e">
+<Summary>Holds a new request: under a lock for the whole site, it checks the time is still open and saves the request. Then, with the lock released, it sends the two emails.</Summary>
+
+**When it runs.** When the booking address accepts a request, and when someone moves an appointment from their account page.
+
+**What goes in / what comes out.** The request's details, as an array: the start `ts`, `type`, `name`, `email`, `org`, `major`, `year`, `topic`, `format`, `notes`, and `one_open` to allow only one waiting request per email. It hands back the new request's ID, or a `WP_Error` saying why not.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_create">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">It waits up to 10 seconds for the lock `adv_book`. If it doesn't get it, the answer is "Lots of requests right now", with the <Term k="status-code">status code</Term> 503.</Step>
+  <Step lines="6-10">[`cic_adv_create_locked`](#fn-cic_adv_create_locked) does the checking and saving. `finally` releases the lock whatever happens, even if something inside throws an error.</Step>
+  <Step lines="11-14">Only after the lock is released, and only if a request was saved, [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new) sends the emails. The next booking doesn't wait for the mail server.</Step>
+  <Step lines="15-16">It hands back the ID or the error.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the lock, two people could book the same time at the same moment: both would see it open, and both would save. `dev/checks.php` checks, by reading the code, that the emails go after the lock is released and that nothing is emailed under it. The end-to-end test "an advising request is held, then confirmed from the adviser’s email" books a time through here.
+
+**Related.** Uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), [`cic_adv_create_locked`](#fn-cic_adv_create_locked), [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock) and [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new). Called by the booking address and the move route in `manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_past_release" hash="04d0a31d83">
+<Summary>Says whether a pending request should be let go: nobody has answered it for the expiry hours, or its time is within the release hours.</Summary>
+
+**When it runs.** In [`cic_adv_holds`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_holds), so a released request stops holding its time at once; in [`cic_adv_open_for`](#fn-cic_adv_open_for); and in [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending), which marks it expired.
+
+**What goes in / what comes out.** When it was created, when it starts, the settings (for `expiry` and `release`) and the time now. It hands back `true` or `false`. It reads nothing else, so it is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_past_release">
+  <Step lines="1">The function's name and its four arguments. Passing in `$now` makes it easy to test.</Step>
+  <Step lines="2-3">Two ways to be past release, either one enough: now is more than `expiry` hours after it was made, or less than `release` hours before it starts.</Step>
+</Walkthrough>
+
+**If you changed this.** Requests would be released sooner or later, on the page, in the "one waiting request" check, and in the expiry emails, all together. `dev/checks.php` tests it with an expiry of 48 hours and a release of 2: a request made an hour ago for five days from now is held; one made 49 hours ago is released; one made an hour ago for an hour from now is released.
+
+**Related.** Called by [`cic_adv_holds`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_holds), [`cic_adv_open_for`](#fn-cic_adv_open_for) and [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_open_for" hash="d44a9f1d58">
+<Summary>Lists an email address's waiting requests: pending ones not yet past their release.</Summary>
+
+**When it runs.** Inside [`cic_adv_create_locked`](#fn-cic_adv_create_locked), when the booking form asks for only one waiting request per email.
+
+**What goes in / what comes out.** The email address. It hands back a list of request IDs, empty if there are none.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_open_for">
+  <Step lines="1-2">The function's name and the settings.</Step>
+  <Step lines="3-21">A <Term k="query">query</Term> for every request whose `ci_email` is this address and whose `ci_status` is `pending`.</Step>
+  <Step lines="22-23">It keeps only those not past their release ([`cic_adv_past_release`](#fn-cic_adv_past_release)).</Step>
+</Walkthrough>
+
+**If you changed this.** Who may book again would change. A confirmed appointment doesn't count, so someone with one confirmed appointment can still ask for another.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts) and [`cic_adv_past_release`](#fn-cic_adv_past_release). Called by [`cic_adv_create_locked`](#fn-cic_adv_create_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_create_locked" hash="c6986ae62d">
+<Summary>The checks and the saving for a new request, run while [`cic_adv_create`](#fn-cic_adv_create) holds the lock: one waiting request per email, the calendar was read, the time is offered and still open. Then it saves the request as pending.</Summary>
+
+**When it runs.** Only inside [`cic_adv_create`](#fn-cic_adv_create).
+
+**What goes in / what comes out.** The same details as `cic_adv_create`. It hands back the new ID, or a `WP_Error` with a message for the person and a status code: 409 when the time or the email is the problem, 503 when the calendar can't be checked, or WordPress's own error if the post can't be saved.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_create_locked">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The settings, which nothing below uses, and the start time asked for, as a whole number.</Step>
+  <Step lines="4-7">If `one_open` is set and [`cic_adv_open_for`](#fn-cic_adv_open_for) finds a waiting request for this email: "You already have a request waiting for confirmation." It is checked here, under the lock, so two requests at once can't both pass.</Step>
+  <Step lines="8-9">No time found yet, and every time from [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots).</Step>
+  <Step lines="10-13">If the calendar can't be read, busy times are unknown, so nothing can be booked: "Open times can't be checked right now."</Step>
+  <Step lines="14-20">It looks through every day for the time whose start matches.</Step>
+  <Step lines="21-23">Not found: a 409, "That time isn't offered."</Step>
+  <Step lines="24-26">Found, but no longer open: a 409 saying someone else asked for that time first or it is no longer free.</Step>
+  <Step lines="27">The name, cleaned with WordPress's `sanitize_text_field` and cut to 120 characters.</Step>
+  <Step lines="28-35">WordPress's `wp_insert_post` saves a private `ci_adv_request`. Its title is the name and the time, with "Meeting: " in front for a meeting. The `true` at the end asks for a `WP_Error` instead of 0 if it fails.</Step>
+  <Step lines="36-38">If saving failed, that error goes back.</Step>
+  <Step lines="39-54">The details to save. The status is `pending`, `created` is now and `seq` is 0. Every text field is cleaned, and most are cut to a fixed length: the organization to 160 characters, the notes to 2,000.</Step>
+  <Step lines="55-57">If someone is signed in, the request is theirs: its `user` is their account ID.</Step>
+  <Step lines="58-60">Each detail is saved as post meta, `ci_` and its name.</Step>
+  <Step lines="61-62">It hands back the new ID.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks here are the last word on whether a time can be booked: the page only shows open times, but someone else may take one while a person fills in the form. `dev/checks.php` checks, by reading the code, that the one-waiting-request check comes before the request is written, that nothing here sends an email, and that a signed-in booking saves `ci_user`.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_open_for`](#fn-cic_adv_open_for), [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots) and [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz). Called by [`cic_adv_create`](#fn-cic_adv_create).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_set_status" hash="1243752575">
+<Summary>Changes a request's status, under a lock for that request, so an adviser confirming and a student cancelling at the same moment can't both succeed.</Summary>
+
+**When it runs.** When the adviser or the person uses a link from an email, when staff press a button on the Advising screen, when [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending) releases a request, when someone cancels or moves from their account page, and when the site deletes a person's data.
+
+**What goes in / what comes out.** The request's ID, the new status (`confirmed`, `declined`, `expired` or `cancelled`), and an optional note to the person. It hands back `true`, or a `WP_Error` saying why not.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_set_status">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-5">It waits up to 10 seconds for the lock `adv_req_` and the ID. If it can't get it: "This request is being updated."</Step>
+  <Step lines="6-12">`wp_cache_delete` throws away this request's post meta that WordPress already loaded, so the status is read as it is now, not as it was when this page started. Then [`cic_adv_set_status_locked`](#fn-cic_adv_set_status_locked) does the work, and `finally` releases the lock.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the lock and the fresh read, both a confirm and a cancel could see `pending` and both succeed, and the person would get an invite and a cancellation. Notice that the emails go out while the lock is held, unlike [`cic_adv_create`](#fn-cic_adv_create).
+
+**Related.** Uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), [`cic_adv_set_status_locked`](#fn-cic_adv_set_status_locked) and [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock). Called by [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending), the email links, the Advising screen's buttons, the routes in `manage.php`, and `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked" hash="c2780af8fd">
+<Summary>Checks the change is allowed from the request's current status, saves it, and sends the emails for it.</Summary>
+
+**When it runs.** Only inside [`cic_adv_set_status`](#fn-cic_adv_set_status), with the lock held.
+
+**What goes in / what comes out.** The same as `cic_adv_set_status`. It hands back `true`, or a `WP_Error`: "Request not found." or "This request is already confirmed." (with whatever its status is).
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">It reads the request. None: "Request not found."</Step>
+  <Step lines="6-11">The allowed changes, as a list of which statuses each new status may come from. Only `cancelled` may come from `confirmed`.</Step>
+  <Step lines="12-14">If the current status isn't on the list for the new one, nothing changes. A status not in the list at all, like a typo, is never allowed.</Step>
+  <Step lines="15-19">It saves the new `ci_status`, the time of the decision in `ci_decided`, and the note in `ci_reply` if there is one.</Step>
+  <Step lines="20-21">It remembers the old status, and reads the request again so the emails see the new one.</Step>
+  <Step lines="22-33">One email function per new status. The cancellation email is told the old status, because cancelling a confirmed appointment must also take it out of calendars.</Step>
+  <Step lines="34-35">It hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** A change to the allowed list changes what every link and button can do. A second confirm, for example, is refused here because the status has already moved on. (Opening a used Confirm link stops even earlier, at the page that shows "Already confirmed", which the end-to-end test "an advising request is held, then confirmed from the adviser’s email" checks.)
+
+**Related.** Uses [`cic_adv_req`](#fn-cic_adv_req), [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed), [`cic_adv_mail_declined`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_declined), [`cic_adv_mail_expired`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_expired) and [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled). Called by [`cic_adv_set_status`](#fn-cic_adv_set_status).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_expire_pending_throttled" hash="c66445be64">
+<Summary>Runs [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending) at most once a minute, outside the background task.</Summary>
+
+**When it runs.** Each time the [Advising screen](/codebase/careers-industry-core/inc/advising/admin-screen/) is opened, so the list staff see is up to date even when <Term k="cron">cron</Term> is late. WordPress's cron runs only when someone visits the site.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_expire_pending_throttled">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">If the <Term k="transient">transient</Term> `cic_adv_expiry_ran` is there, it ran less than a minute ago: stop.</Step>
+  <Step lines="5-7">It sets the transient for a minute, then releases unanswered requests.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the minute's gap, staff moving around the screen would run the release check on every page.
+
+**Related.** Uses [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending). Called by [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
+</Function>
+
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_expire_pending" hash="fa236300b6">
+<Summary>Marks expired every pending request nobody answered in time, which emails both people. Once a day it also deletes requests whose time is older than the keep-for setting.</Summary>
+
+**When it runs.** Every 5 minutes, from the `cic_cron_advising` task in `careers-industry-core/careers-industry-core.php`, and when the Advising screen opens, through [`cic_adv_expire_pending_throttled`](#fn-cic_adv_expire_pending_throttled).
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_expire_pending">
+  <Step lines="1-2">The function's name and the settings.</Step>
+  <Step lines="3-12">The IDs of every pending request.</Step>
+  <Step lines="13-15">Their post meta, loaded in one go.</Step>
+  <Step lines="16-21">For each one past its release ([`cic_adv_past_release`](#fn-cic_adv_past_release)), [`cic_adv_set_status`](#fn-cic_adv_set_status) makes it `expired`, which emails the person and the adviser.</Step>
+  <Step lines="22-23">If requests are kept for a set number of days (`retention` above 0), and the clean-up hasn't run today, it marks the transient `cic_adv_purged` for a day and goes on.</Step>
+  <Step lines="24-39">Up to 200 requests, of any status, whose start is more than `retention` days ago.</Step>
+  <Step lines="40-42">Each is deleted for good. `true` skips the trash.</Step>
+  <Step lines="43-44">The ends of the blocks.</Step>
+</Walkthrough>
+
+**If you changed this.** People would be told their request expired sooner or later, or old requests would be kept longer. The deleting matters for privacy: a request holds a student's name, email and notes. It deletes 200 a day at most, so a large backlog takes several days.
+
+**Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_adv_req`](#fn-cic_adv_req), [`cic_adv_past_release`](#fn-cic_adv_past_release) and [`cic_adv_set_status`](#fn-cic_adv_set_status). Called by [`cic_adv_expire_pending_throttled`](#fn-cic_adv_expire_pending_throttled) and the `cic_cron_advising` task.
+</Function>

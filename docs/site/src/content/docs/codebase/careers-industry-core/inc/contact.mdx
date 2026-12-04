@@ -1,0 +1,219 @@
+---
+title: contact.php
+description: The Start an inquiry form's back end. The address the form sends to, the private copy of each inquiry, the emails to Industry Relations and to the person who wrote, the Settings › Inquiries screen, and the daily clean-up of old inquiries.
+source: careers-industry-core/inc/contact.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+The site has a Start an inquiry page, where employer partners, community partners and alumni write to Industry Relations. They pick a topic, like Recruiting or Career fair, and leave their name, email address and a message.
+
+This <Term k="file">file</Term> is everything behind that <Term k="form">form</Term>. It adds the address the form sends to, checks what arrives, keeps a private copy of each inquiry in <Term k="wordpress">WordPress</Term>, <Term k="email">emails</Term> Industry Relations, and can email a short confirmation to the person who wrote. It also holds the inquiry settings (where inquiries go, the topics, the confirmation's wording, how long to keep them), the screen where staff change them, and the clean-up that deletes old inquiries.
+
+The copy is kept in case an email goes missing. Staff read the copies under Careers & Industry › Inquiries, which [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) turns into a list with a status for each inquiry.
+
+## Where it fits
+
+Here is what happens when someone sends the form. Choose Next to follow it.
+
+<Flow title="Sending an inquiry">
+  <Stage label="Send" who="browser">The <Term k="theme">theme</Term>'s script `careers-industry/assets/js/site.js` listens for the form `#inq` being sent. It checks that there is a name and something shaped like an email address, then sends a <Term k="request">request</Term> to `/wp-json/ci/v1/inquiry` with the topic, name, organization, email, message, a hidden field called `website`, and the robot check's answer.</Stage>
+  <Stage label="Check" who="plugin">The route this file adds checks who may send ([`cic_inquiry_allowed`](#fn-cic_inquiry_allowed)), how often this connection has sent, and the robot check. Then it cleans every field and checks the name and email address.</Stage>
+  <Stage label="Keep" who="database">It saves the inquiry as a private <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_inquiry`. A save <Term k="hook">hook</Term> in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) then copies the email address and topic into the post's <Term k="post-meta">post meta</Term>.</Stage>
+  <Stage label="Email" who="server">It emails "New inquiry" to the addresses in [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients). Replying to that email answers the person who wrote. If the confirmation is turned on, the person gets one too.</Stage>
+  <Stage label="Thank" who="browser">The route answers with <Term k="status-code">status code</Term> 201 and the person's first name and topic. The script draws the thank-you screen.</Stage>
+</Flow>
+
+Other code that uses this file:
+
+- [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) in `site-data.php` hands the theme the topics, the hint under each one, the follow-up time and the public contact email, from [`cic_interests`](#fn-cic_interests), [`cic_interest_map`](#fn-cic_interest_map) and [`cic_site_opts`](#fn-cic_site_opts).
+- [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` shows [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form) as the Inquiries tab of Careers & Industry › Settings.
+- The account page lists a person's inquiries ([`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries)) and lets them add a follow-up (in [`accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/)). Both ask `cic_inquiry_allowed` first, and the follow-up is emailed to `cic_inquiry_recipients`.
+- [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) reads the text this file saves back into its parts.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains requests and <Term k="response">responses</Term>. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+The settings live in one <Term k="option">option</Term> called `cic_site`: a setting WordPress keeps in its <Term k="database">database</Term> until someone changes it. It holds a list of named values, an <Term k="array">array</Term>.
+
+## What runs when the file loads
+
+After the usual first lines (the file stops if WordPress didn't load it), the file defines its functions, registers one email, and adds <Term k="anonymous-function">anonymous functions</Term> to hooks. They have no names, so they have no entries of their own below.
+
+**The post type** (the hook `init`). It registers `ci_inquiry`. Inquiries are not public and have no web address of their own. They show under the Careers & Industry collections menu, with a title and text. Their <Term k="capability">capabilities</Term> come from `cic_admin_only_caps( 'do_not_allow' )` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/#fn-cic_admin_only_caps): every one of them needs `manage_options`, so only Administrators can read or change inquiries, because they hold people's contact details. Nobody can add one from the <Term k="dashboard">dashboard</Term>: `do_not_allow` refuses that outright, so new inquiries come only from the form.
+
+**The "New inquiry" email.** It calls [`cic_email_def`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_def) in `emails.php` to register the email `inq_new`, "New inquiry (to you)", in the group Inquiries. Its subject is `Inquiry: {topic} from {name}`, with the topic and name filled in. Its body is a heading, the table of details, the message, and a line saying that replying answers the person directly. Staff can change the wording under Settings › Email. Its preview and test email fill the placeholders with the sample values listed here.
+
+**The address** (the hook `rest_api_init`). It adds the route `POST /ci/v1/inquiry` to the site's <Term k="rest-api">REST API</Term>, open to everyone. Its answer, in order:
+
+1. If the hidden `website` field has anything in it, it answers `{ ok: true }` with status 200 and does nothing else. People never see that field, so only a robot filling every box fills it in, and the robot is told it worked.
+2. If [`cic_inquiry_allowed`](#fn-cic_inquiry_allowed) says no (a signed-in student or faculty member), it answers 403: "Inquiries are for employer partners, community partners and alumni."
+3. [`cic_rate_ok`](/codebase/careers-industry-core/inc/helpers/#fn-cic_rate_ok) counts sends from this connection. Once five are counted, the next is refused with 429, "Too many messages from this connection. Please try again later.", until an hour has passed since the last counted one.
+4. Someone who isn't signed in also passes the robot check, [`cic_turnstile_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_check) in `external.php`. It lets everything through until the site has its robot check keys.
+5. It cleans each field: the name (at most 120 characters), the email address, the organization (at most 160) and the message (at most 5,000, with its line breaks kept). A topic that isn't one of [`cic_interests`](#fn-cic_interests) becomes `Other`.
+6. With no name, or an email address that isn't one, it answers 400, "Check the highlighted fields.", with a message for each field. The script shows them under the boxes.
+7. It writes the text it keeps: four lines (`Interest:`, `Name:`, `Organization:` and `Email:`), a blank line, then the message. It saves a private `ci_inquiry` post titled like "Recruiting: Grace Hopper (Acme Design)". It passes the post through `wp_slash` first, because `wp_insert_post` takes one backslash away from everything it is given, and a backslash in a message would be lost. When the person is signed in, the post meta `ci_user` records their account, so the inquiry shows on their account page.
+8. It builds a small table of the topic, name, organization and email (empty ones left out), with every value <Term k="escape">escaped</Term>, and sends `inq_new` to every address in [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients), through [`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email). Its Reply-To is the person's address.
+9. If the confirmation is on, and [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap) allows it (at most 2 a day to one address, and 100 a day for the whole site), it emails the person a confirmation with [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail). The cap stops anyone using the form to send mail to a stranger again and again. The subject and message come from the settings, with `{first_name}`, `{name}`, `{topic}`, `{followup}` and `{organization}` filled in. Each blank line starts a new paragraph. A first paragraph under 60 characters becomes a large heading. With "Include a copy of their message" on, the message is added at the end. Its Reply-To is the first recipient, so a reply reaches Industry Relations.
+10. It answers 201 with `ok`, the first word of the name, the topic and the email address.
+
+**The setting** (`admin_init`). It registers the option `cic_site` in the settings group `cic_inquiries`, so the settings form can save it through WordPress's `options.php`. Before it is saved, a <Term k="callback">callback</Term> cleans each field. The recipients keep only real email addresses, joined with commas. The follow-up time falls back to its default when left empty. The two checkboxes become 0 or 1, and "Keep inquiries for" stays between 0 and 3650 days. The callback also deletes the theme's saved copy of the site data, with [`cic_bust_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_bust_site_data), so the page shows the new topics.
+
+**The note on the Inquiries list** (`all_admin_notices`). On the list of inquiries, and only for someone with `manage_options`, it prints a note: "Sent to" and the recipients, with a link to Settings › Inquiries.
+
+**The clean-up** (the <Term k="cron">cron</Term> hook `cic_cron_advising`). The <Term k="plugin">plugin</Term>'s main file runs that hook every 5 minutes, for career advising. This function does its work at most once a day: it stops if "Keep inquiries for" is 0, or while the <Term k="transient">transient</Term> `cic_inq_purged` exists, and sets that transient for a day before it starts. It finds up to 200 inquiries received more than that many days ago and deletes them for good, without moving them to the Trash first. Inquiries already in the Trash are not among them: WordPress's `any` status leaves the Trash out.
+
+## Functions
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_defaults" hash="ed3b8e0d17">
+<Summary>The inquiry settings a site starts with, before staff save their own.</Summary>
+
+**When it runs.** [`cic_site_opts`](#fn-cic_site_opts) fills every missing setting from it. The settings' cleaning callback, added on `admin_init`, uses it for a field the form didn't send.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of nine settings.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_inquiry_defaults">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2-4">The recipients and the public contact email start empty. An empty recipient list means the site's admin email address, as [`cic_site_opts`](#fn-cic_site_opts) and [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients) work out.</Step>
+  <Step lines="5">The six starting topics, one per line, each as `Topic | hint`. The hint is shown under the message box when that topic is picked. `\n` in the <Term k="string">string</Term> is a line break.</Step>
+  <Step lines="6">The follow-up time, which finishes the sentence "We'll follow up …".</Step>
+  <Step lines="7-9">The confirmation email is on, with its starting subject and message. The words in braces are filled in when it is sent.</Step>
+  <Step lines="10">A copy of the person's message in the confirmation is off. The comment says why: with it on, anyone could make the site send any text they like to any address.</Step>
+  <Step lines="11">Inquiries are kept for 730 days, about two years.</Step>
+  <Step lines="12-13">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only sites that never saved Settings › Inquiries would see the change, because a saved setting wins. Changing a default topic's name also matters to the buttons across the site that pick a topic by name: the settings screen warns staff to keep those names.
+
+**Related.** Called by [`cic_site_opts`](#fn-cic_site_opts) and the settings' cleaning callback.
+</Function>
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_site_opts" hash="d3bce64557">
+<Summary>Reads the inquiry settings, with the defaults filling any gap and the site's admin email standing in for empty recipients.</Summary>
+
+**When it runs.** Whenever an inquiry setting is needed: for the topics ([`cic_interest_map`](#fn-cic_interest_map)), the recipients ([`cic_inquiry_recipients`](#fn-cic_inquiry_recipients)), the confirmation email in the route, the settings screen, and the daily clean-up. [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) reads the follow-up time and public contact email from it for the theme.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the nine settings as an array.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_site_opts">
+  <Step lines="1">The function's name. Its name says "site", but it holds only the inquiry settings.</Step>
+  <Step lines="2">Reads the option `cic_site` (an empty array if it was never saved). WordPress's `wp_parse_args` fills each missing key from [`cic_inquiry_defaults`](#fn-cic_inquiry_defaults).</Step>
+  <Step lines="3-5">With no recipients, it uses the site's admin email address, WordPress's option `admin_email`.</Step>
+  <Step lines="6-7">Hands back the settings.</Step>
+</Walkthrough>
+
+**If you changed this.** Every part of the inquiry form would read your change: the topics on the page, where inquiries go, and the confirmation. The theme keeps its own copy of the topics and follow-up time for up to 12 hours (the transient `cic_site_data`), cleared when the settings are saved.
+
+**Related.** Uses [`cic_inquiry_defaults`](#fn-cic_inquiry_defaults). Called by [`cic_interest_map`](#fn-cic_interest_map), [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients), [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form), [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), and the route and clean-up described above.
+</Function>
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_interest_map" hash="a0766ed339">
+<Summary>Turns the Topics setting into a list of topics, each with the hint shown under the message box.</Summary>
+
+**When it runs.** [`cic_interests`](#fn-cic_interests) asks it for the topic names, and [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) hands its whole list to the theme as `hints`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array that maps each topic to its hint, like `Career fair` to "Which fair, and how many representatives you plan to bring."
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interest_map">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">Starts with an empty array.</Step>
+  <Step lines="3">Reads the Topics setting from [`cic_site_opts`](#fn-cic_site_opts) and splits it into lines. `\R` in the <Term k="regular-expression">regular expression</Term> matches any kind of line break.</Step>
+  <Step lines="4">Splits the line at the first `|` only, so a hint may hold another `|`. `trim` takes the spaces off both parts.</Step>
+  <Step lines="5-8">A line with a topic name is added, with its hint, or an empty hint when the line has no `|`. A blank line is skipped. A topic written twice keeps the later hint.</Step>
+  <Step lines="9-10">Hands back the list. If no line had a topic, it hands back `Other` alone, so the form always has a topic.</Step>
+</Walkthrough>
+
+**If you changed this.** The topic buttons and hints on the Start an inquiry page would change, after the theme's 12-hour copy of the site data is cleared. The route would accept other topics too, because it checks against [`cic_interests`](#fn-cic_interests).
+
+**Related.** Uses [`cic_site_opts`](#fn-cic_site_opts). Called by [`cic_interests`](#fn-cic_interests) and [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data).
+</Function>
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_interests" hash="fd39210196">
+<Summary>The names of the topics, without their hints.</Summary>
+
+**When it runs.** The route checks the topic sent with each inquiry against this list. [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) hands it to the theme as `interests`, the buttons on the form.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of topic names, like `Recruiting` and `Other`.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interests">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">PHP's `array_keys` keeps only the names from [`cic_interest_map`](#fn-cic_interest_map). The closing brace sits on the same line.</Step>
+</Walkthrough>
+
+**If you changed this.** A topic missing from this list is saved as `Other` when someone sends it. So if staff rename a topic while a visitor has the page open, that visitor's inquiry arrives as `Other`.
+
+**Related.** Uses [`cic_interest_map`](#fn-cic_interest_map). Called by the route and [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data).
+</Function>
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_allowed" hash="9e482d4328">
+<Summary>Says whether someone may send inquiries and see their own: everyone signed out, and every account except students and faculty.</Summary>
+
+**When it runs.** At the start of the route, for whoever is sending. [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries) asks it before listing a person's inquiries on their account page, and the follow-up address `POST /ci/v1/me/inquiry/followup` in [`accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) asks it before taking a follow-up. Students book career advising instead, as the comment above the function says.
+
+**What goes in / what comes out.** An account's ID, or nothing, which means whoever is signed in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_inquiry_allowed">
+  <Step lines="1">The name, and the one <Term k="argument">argument</Term>, which is `null` when left out.</Step>
+  <Step lines="2">With no ID given, it uses the signed-in account's, which is 0 for someone signed out. A given ID is turned into a whole number.</Step>
+  <Step lines="3">Any one of three things is enough for `true`: nobody is signed in; the accounts code isn't loaded, so there is no [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) to ask; or the account is neither a student nor faculty. An Administrator, a partner, an alum or an account still waiting for approval may send.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route, the account page and follow-ups would change together, because all three ask this function. The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/23-meetings.spec.js` check that a student and a faculty member get no inquiry form, are refused with 403, and see no inquiries on their account, and that someone signed out can still send one.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) in `accounts/core.php`. Called by the route, [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries), and the follow-up address in `accounts/manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_recipients" hash="b7bed8e80e">
+<Summary>The email addresses inquiries go to, read from the "Send inquiries to" setting.</Summary>
+
+**When it runs.** When an inquiry arrives, for the "New inquiry" email, and for the confirmation's Reply-To (its first address). When a person adds a follow-up on their account page, in [`accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/). It also fills the "Sent to" line on the settings screen and on the Inquiries list.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of one or more email addresses.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_inquiry_recipients">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2">Reads "Send inquiries to" from [`cic_site_opts`](#fn-cic_site_opts) and splits it at every run of spaces, line breaks, commas or semicolons. Each piece is trimmed, and WordPress's `is_email` drops any piece that isn't an email address.</Step>
+  <Step lines="3">Hands back the addresses, renumbered from 0 with `array_values`. If none were left, it hands back the site's admin email address.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Inquiries and follow-ups would go to other people. The confirmation always gives the first address as its Reply-To, so the order of the addresses matters there.
+
+**Related.** Uses [`cic_site_opts`](#fn-cic_site_opts). Called by [`cic_inquiry_settings_form`](#fn-cic_inquiry_settings_form), the route, the note on the Inquiries list, and the follow-up address in `accounts/manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form" hash="f9ecbc53db">
+<Summary>Draws Careers & Industry › Settings › Inquiries: where inquiries go, the topics, the confirmation email, and how long inquiries are kept.</Summary>
+
+**When it runs.** When an Administrator opens the Inquiries tab of Careers & Industry › Settings. [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) in `admin-menu.php` lists it as that tab's screen.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It prints the screen's <Term k="html">HTML</Term>.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_inquiry_settings_form">
+  <Step lines="1">The function's name. It takes nothing.</Step>
+  <Step lines="2-4">Anyone without `manage_options` sees nothing.</Step>
+  <Step lines="5-6">Reads the settings, and counts the private inquiries with WordPress's `wp_count_posts`.</Step>
+  <Step lines="7-8">`?>` leaves PHP and starts plain HTML. The first line says where inquiries go ([`cic_inquiry_recipients`](#fn-cic_inquiry_recipients)) and how many are saved, with a link to the Inquiries list. Every value printed is escaped.</Step>
+  <Step lines="9-10">The form sends its fields to WordPress's `options.php`. WordPress's `settings_fields` adds the hidden fields that say which settings group this is (`cic_inquiries`) and its <Term k="nonce">nonce</Term>.</Step>
+  <Step lines="11-12">"Send inquiries to" and "Public contact email". Each box is named `cic_site[…]`, so its value lands in that part of the option. The public email is shown on the Start an inquiry page with a Copy button.</Step>
+  <Step lines="13-14">The topics, one per line, and the follow-up time. The help text names the six starting topics, because buttons across the site link to them by name.</Step>
+  <Step lines="15-20">The confirmation email: whether to send it, its subject and message, the placeholders staff can use, and whether to add a copy of the person's message. Its help says the confirmation comes from the address set in Settings › Email.</Step>
+  <Step lines="21">How many days to keep inquiries, from 0 (forever) to 3650.</Step>
+  <Step lines="22-24">The end of the table, the "Save inquiry settings" button, and the end of the form.</Step>
+  <Step lines="25-26">Back into PHP, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the screen would change. What is saved is decided by the cleaning callback added on `admin_init` (see "What runs when the file loads"), so a new box here needs a matching line there, or its value is thrown away.
+
+**Related.** Uses [`cic_site_opts`](#fn-cic_site_opts) and [`cic_inquiry_recipients`](#fn-cic_inquiry_recipients). Called by [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+</Function>

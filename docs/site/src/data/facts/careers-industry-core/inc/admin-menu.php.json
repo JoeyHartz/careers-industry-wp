@@ -1,0 +1,322 @@
+{
+ "cic_admin_url": {
+  "assumes": [
+   "PURE apart from WordPress's `admin_url`. Gives `admin.php?page=<page>`, with `tab` only when one is given, then any other arguments."
+  ]
+ },
+ "cic_embed": {
+  "assumes": [
+   "`$fn` is a function name or a closure that prints a stand-alone screen.",
+   "Only the first `<div class=\"wrap…\">` becomes `cic-tabbody` (its other classes kept), and only the first `<h1>…</h1>` is removed."
+  ]
+ },
+ "cic_hub": {
+  "calls": [
+   "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
+   "careers-industry-core/inc/accounts/perms.php#cic_perms_actions",
+   "careers-industry-core/inc/accounts/convert.php#cic_convert_actions",
+   "careers-industry-core/inc/accounts/reports.php#cic_admins_actions",
+   "cic_admin_url",
+   "cic_embed"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "$_GET[tab]"
+   },
+   {
+    "kind": "request",
+    "name": "$_GET[settings-updated]",
+    "note": "shows \"Saved.\" after WordPress's settings form"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the heading, intro, notices, tabs and the chosen tab's screen"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `manage_options`.",
+   "An unknown `tab` shows the first tab.",
+   "The four account handlers already ran on `admin_init` for any POST and redirected when one had a message, so here each finds nothing: on a GET it returns at once, and on a POST it runs a second time with nothing to say."
+  ]
+ },
+ "cic_advising_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Advising"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "cic_admin_url",
+   "careers-industry-core/inc/advising.php#cic_adv_admin_page"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "private requests with `ci_status` = pending, counted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ]
+ },
+ "cic_events_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Events"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "careers-industry-core/inc/events/admin.php#cic_events_admin_page",
+   "careers-industry-core/inc/accounts/admin.php#cic_signups_page",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_admin_page"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ]
+ },
+ "cic_reports_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Reports"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "careers-industry-core/inc/accounts/reports.php#cic_accounts_reports",
+   "careers-industry-core/inc/accounts/admin.php#cic_accounts_activity"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ]
+ },
+ "cic_settings_hub": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Settings"
+   }
+  ],
+  "calls": [
+   "cic_hub",
+   "cic_admin_url",
+   "careers-industry-core/inc/accounts/admin.php#cic_accounts_settings",
+   "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
+   "careers-industry-core/inc/advising.php#cic_adv_admin_page",
+   "careers-industry-core/inc/contact.php#cic_inquiry_settings_form",
+   "careers-industry-core/inc/emails.php#cic_email_settings_page",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_areas_page",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_survey_page",
+   "careers-industry-core/inc/jobs.php#cic_jobs_settings_page",
+   "careers-industry-core/inc/privacy.php#cic_privacy_settings",
+   "careers-industry/inc/guide-layout.php#ci_guide_settings_form"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ],
+  "assumes": [
+   "The Guides tab shows only when the theme defines `ci_guide_settings_form`."
+  ]
+ },
+ "cic_dash_card": {
+  "assumes": [
+   "PURE apart from escaping. A card gets `is-due` only when `$n` is not 0 and `$due` is true."
+  ]
+ },
+ "cic_dashboard_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Dashboard"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
+   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising",
+   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_inquiries",
+   "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
+   "careers-industry-core/inc/inquiries-admin.php#cic_inq_new_count",
+   "careers-industry-core/inc/reviews/admin.php#cic_rev_dash",
+   "careers-industry-core/inc/expo/admin.php#cic_expo_dash",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "cic_dash_card",
+   "cic_admin_url",
+   "cic_dashboard_health",
+   "cic_dashboard_edit"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`, through `current_user_can`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "Needs attention cards and the oldest 6 waiting items (Administrators), health, Edit the site, and the Where things are map"
+   }
+  ],
+  "assumes": [
+   "The Needs attention part shows only to Administrators and only when `cic_dash_queue` exists.",
+   "The Event sign-ups card counts the Events `cic_dash_events` hands back, at most 12, and calls them \"upcoming events\".",
+   "The Expo card's count is `cic_expo_dash()[need]`, which also counts requests to withdraw, but the card says \"table registrations to confirm\"."
+  ]
+ },
+ "cic_dashboard_edit": {
+  "calls": [
+   "careers-industry-core/inc/collections.php#cic_fields",
+   "careers-industry-core/inc/emails.php#cic_email_saved",
+   "careers-industry-core/inc/emails.php#cic_email_defs",
+   "cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the site's page IDs by view"
+   },
+   {
+    "kind": "post",
+    "name": "page, ci_role, ci_industry and the collections' post types",
+    "note": "the 8 most recently changed, published, draft or pending"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_edit_last",
+    "note": "who changed it last"
+   },
+   {
+    "kind": "option",
+    "name": "cic_emails",
+    "note": "edited emails with when and by whom, through `cic_email_saved`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`edit_pages`, `edit_theme_options`, `manage_options`"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the display name of who changed each item (`get_userdata`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "Edit the site links and the Recently changed table"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for anyone without `edit_pages`.",
+   "Skips the account, sign-in and join pages, and pages that are not published."
+  ]
+ },
+ "cic_content_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Site Content › Overview"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/org-move.php#cic_org_move_pending",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_portfolio, ci_pathway, ci_role, ci_industry",
+    "note": "published and draft counts (`wp_count_posts`)"
+   },
+   {
+    "kind": "other",
+    "name": "ci_major terms",
+    "note": "how many (`wp_count_terms`)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`manage_options`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML"
+   }
+  ],
+  "assumes": [
+   "The Header & footer box shows only when the theme defines `ci_footer_page`."
+  ]
+ },
+ "cic_dashboard_health": {
+  "calls": [
+   "careers-industry-core/inc/jobs.php#cic_jobs_fetch",
+   "careers-industry-core/inc/advising.php#cic_adv_fetch",
+   "careers-industry-core/inc/helpers.php#cic_status_line",
+   "careers-industry-core/inc/admin.php#cic_smtp_ready",
+   "careers-industry-core/inc/updater.php#CI_GitHub_Updater::status",
+   "cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_jobs_last_error"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv_log"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "HTML",
+    "note": "the Is everything working? table"
+   },
+   {
+    "kind": "http",
+    "name": "job board feed, advising calendar, GitHub releases",
+    "note": "through the functions it calls: the job feed and the calendar only when there is no young-enough last good copy and no failure in the last 5 minutes; GitHub when its saved release has run out; each waits up to 12 seconds"
+   }
+  ],
+  "assumes": [
+   "Called only for Administrators, by `cic_dashboard_page`."
+  ]
+ }
+}

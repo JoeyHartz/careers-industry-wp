@@ -1,0 +1,22 @@
+{
+ "cic_help_tabs": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "current_screen",
+    "note": "the anonymous function in this file calls it on every staff screen, then keeps the part for `$_GET[page]`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/events/calendar.php#cic_event_cal_url"
+  ],
+  "assumes": [
+   "Its parts are named by the screens' `page` values: `cic-collections`, `cic-accounts`, `cic-advising`, `cic-events`, `cic-reports`, `cic-settings`. A screen without a part gets no Help tabs.",
+   "The Settings tab's list of Settings tabs leaves out Expertise Areas, Session Survey and Personal data.",
+   "The Dashboard's tab calls the health table \"Health\" (the screen says \"Is everything working?\") and names only four of the Needs attention cards.",
+   "Falls back to `/site-calendar.ics` on the site when `cic_event_cal_url` is not defined.",
+   "`dev/checks.php` reads this file's text for what the Help says about the Webtools calendar."
+  ]
+ }
+}

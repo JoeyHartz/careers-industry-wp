@@ -1,0 +1,1244 @@
+{
+ "cic_adv_opts": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv"
+   },
+   {
+    "kind": "option",
+    "name": "admin_email",
+    "note": "when `notify` is empty"
+   }
+  ],
+  "assumes": [
+   "Saved settings are laid over `CIC_ADV_DEFAULTS` one level deep (`wp_parse_args`): a saved `hours` replaces the whole default `hours`.",
+   "`dev/checks.php` defines its own stand-in for this function (for `cic_adv_blocked_dates`), so the real one is not tested."
+  ]
+ },
+ "cic_adv_tz": {
+  "calls": [
+   "cic_adv_opts",
+   "careers-industry-core/inc/helpers.php#cic_tz"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`tz`, through `cic_adv_opts`"
+   }
+  ],
+  "assumes": [
+   "An unknown zone name falls back to America/Chicago inside `cic_tz`."
+  ]
+ },
+ "cic_adv_can_book": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "from the route callback, before any other check after the hidden field"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "the account's roles, through `cic_user_kind`"
+   }
+  ],
+  "assumes": [
+   "Anything but `meeting` is treated as `advising`.",
+   "Signed out (uid 0) may book advising, never a meeting; `admin` may book both; `faculty` neither; any other kind (student, pending…) may book advising only."
+  ]
+ },
+ "cic_adv_is_meeting": {
+  "assumes": [
+   "PURE. Only `type` === `meeting` is a meeting; a missing `type` is advising."
+  ]
+ },
+ "cic_adv_ek": {
+  "calls": [
+   "cic_adv_is_meeting"
+  ],
+  "assumes": [
+   "PURE. `$id` starts with the three letters `adv`; they are swapped for `mtg` for a meeting, and that `mtg_` email must have been defined by the loop in this file."
+  ]
+ },
+ "cic_adv_book_url": {
+  "calls": [
+   "cic_adv_is_meeting",
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "assumes": [
+   "Without the theme (`ci_page_url` missing) it gives the home page."
+  ]
+ },
+ "cic_adv_fetch": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_adv_refresh",
+    "note": "a single event this function schedules; the anonymous function in this file calls it with `true`"
+   },
+   {
+    "kind": "cron",
+    "name": "cic_cron_advising",
+    "note": "every 5 minutes (`cic_5min`), from the anonymous function in `careers-industry-core/careers-industry-core.php`, with `true`"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_init: Refresh calendar now (`cic_adv_refresh`)",
+    "note": "from the anonymous function in this file that answers the Advising screen's buttons"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: no feed read before the stale/`is_admin()` branch, and two `cic_feed_copy` reads"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "careers-industry-core/inc/helpers.php#cic_feed_copy",
+   "careers-industry-core/inc/helpers.php#cic_http_get",
+   "careers-industry-core/inc/ics.php#cic_ics_unsupported",
+   "careers-industry-core/inc/ics.php#cic_ics_parse",
+   "careers-industry-core/inc/ics.php#cic_ics_expand"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`feed`, `window`, `cache`, `tz`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_adv_<md5(feed|window)>",
+    "note": "the short copy of the busy times"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv_stale",
+    "note": "the long copy, used up to `CIC_ADV_STALE_MAX` (6 hours)"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_adv_err"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_adv_<md5(feed|window)>",
+    "note": "`cache` minutes (at least 2) after a good read; 3 minutes holding the long copy after a failed one; deleted when a read fails with no usable copy"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv_stale",
+    "note": "`{ key, time, data }`, not autoloaded"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_adv_err",
+    "note": "the failure message for 5 minutes; deleted after a good read"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv_log",
+    "note": "`{ time, ok, msg }` (and `bytes` on success), not autoloaded"
+   },
+   {
+    "kind": "other",
+    "name": "cron event cic_adv_refresh",
+    "note": "`wp_schedule_single_event( time() )` when not forced and serving a copy or outside the dashboard"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the adviser's published calendar (`feed`)",
+    "note": "`webcal://` turned into `https://`; 12-second timeout, through `cic_http_get`"
+   }
+  ],
+  "assumes": [
+   "Not forced and outside wp-admin, it never reads the feed: it serves the copy (or a WP_Error) and schedules the background read.",
+   "A repeating entry whose rule `ics.php` can't follow makes the whole read count as failed."
+  ]
+ },
+ "cic_adv_ranges": {
+  "calls": [
+   "cic_adv_min"
+  ],
+  "assumes": [
+   "PURE. A range that doesn't end after it starts (like `9-5` with no am/pm) is dropped silently.",
+   "The settings screen's time pickers repeat the same pattern in JavaScript inside `cic_adv_admin_page`."
+  ]
+ },
+ "cic_adv_min": {
+  "assumes": [
+   "PURE. Without am/pm the hour is read on a 24-hour clock; 12pm is noon and 12am midnight."
+  ]
+ },
+ "cic_adv_date_ok": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   },
+   {
+    "kind": "filter",
+    "name": "sanitize_option_cic_adv",
+    "note": "the `cic_adv` settings' sanitize callback (anonymous function in this file, given to `register_setting` at `admin_init`), for each blocked-date line"
+   }
+  ],
+  "assumes": [
+   "PURE. Exactly `YYYY-MM-DD` and a real calendar date (`checkdate`)."
+  ]
+ },
+ "cic_adv_blocked_dates": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_date_ok",
+   "cic_adv_tz"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`blocked`"
+   }
+  ],
+  "assumes": [
+   "A line whose first or second date is impossible is skipped; a range adds at most 400 days."
+  ]
+ },
+ "cic_adv_holds": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: a pending request past its release holds no slot"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_past_release"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "private; `ci_status` pending or confirmed and `ci_start` from a day ago on"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_end"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_created"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`expiry`, `release`"
+   }
+  ]
+ },
+ "cic_adv_slots": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: it never calls `cic_adv_expire_pending`"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_tz",
+   "cic_adv_fetch",
+   "cic_adv_holds",
+   "cic_adv_blocked_dates",
+   "cic_adv_ranges"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`block`, `length`, `step`, `buffer`, `lead`, `window`, `hours`, `daily`"
+   }
+  ],
+  "assumes": [
+   "Status precedence: blocked day, then inside the lead time (`soon`), then a hold's status, then `busy`, then `full`. A held time inside the lead time shows as `soon`.",
+   "With `$for_admin` false, blocked days are left out entirely."
+  ]
+ },
+ "cic_adv_topics": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "from the route callback, to check the topic sent"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`topics` or `mtopics`"
+   }
+  ]
+ },
+ "cic_adv_formats": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "from the route callback, to check the format sent"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`in_person`, `room`, `virtual`"
+   }
+  ],
+  "assumes": [
+   "With neither format ticked the list is empty and every booking fails the format check."
+  ]
+ },
+ "cic_adv_public": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/advising",
+    "note": "from the route callback; `?type=meeting` for the meeting topics"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: no day is sent while `feed_ok` is false"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/01-public.spec.js",
+    "note": "the job feed, the Events and advising times come through"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_slots",
+   "cic_adv_can_book",
+   "cic_adv_topics",
+   "cic_adv_formats"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`length`, `adviser`, `illinois`, `backup`, `lead`, `window`"
+   }
+  ],
+  "assumes": [
+   "Only open times leave the server, each as `{ ts, label, open }`; the route adds `Cache-Control: no-store`."
+  ]
+ },
+ "cic_adv_req": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "from the route callback, for the answer"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/cancel",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_type"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_end"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_name"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_org"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_major"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_year"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_topic"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_format"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_notes"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_created"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_seq"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_reply"
+   }
+  ],
+  "assumes": [
+   "Returns null for a missing post or one of another type."
+  ]
+ },
+ "cic_adv_when": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "from the route callback, for the answer"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/cancel",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: the zone's name comes from `cic_adv_tz_label`"
+   }
+  ],
+  "calls": [
+   "cic_adv_tz",
+   "cic_adv_tz_label"
+  ]
+ },
+ "cic_adv_tz_label": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Five US zones get their usual names; a name with no `/` is used as is; any other gives its city and \" time\"."
+  ]
+ },
+ "cic_adv_link": {
+  "calls": [
+   "cic_adv_req",
+   "careers-industry-core/inc/helpers.php#cic_sign"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_created",
+    "note": "through `cic_adv_req`"
+   }
+  ],
+  "assumes": [
+   "The signed text is `action|id|created`, the same the `template_redirect` check verifies; its docblock's `$who = adviser | student` is out of date."
+  ]
+ },
+ "cic_adv_create": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: the emails go after the lock is released"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_adv_create_locked",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_adv_mail_new"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "lock adv_book",
+    "note": "site-wide booking lock through `cic_lock`, waiting up to 10 seconds"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_busy (503)",
+    "note": "when the lock can't be had"
+   }
+  ]
+ },
+ "cic_adv_past_release": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Past release when now is more than `expiry` hours after creation, or less than `release` hours before the start."
+  ]
+ },
+ "cic_adv_open_for": {
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_past_release"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_created"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start"
+   }
+  ],
+  "assumes": [
+   "Only `pending` requests count: a confirmed appointment doesn't stop another booking."
+  ]
+ },
+ "cic_adv_create_locked": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its source: one-open check before `wp_insert_post`, no `cic_adv_mail_` call, `ci_user` saved when signed in"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_open_for",
+   "cic_adv_slots",
+   "cic_adv_tz"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "private, titled with the name and time (\"Meeting: \" first for a meeting)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_end"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_created"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_seq"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_type"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_name"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_org"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_major"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_year"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_topic"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_format"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_notes"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_user",
+    "note": "only when someone is signed in"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error cic_dupe (409)"
+   },
+   {
+    "kind": "response",
+    "name": "WP_Error cic_slot (409 or 503)"
+   }
+  ],
+  "assumes": [
+   "The caller holds the `adv_book` lock.",
+   "`topic` and `format` were checked against the lists by the caller; here they are only cleaned.",
+   "It reads the settings (`cic_adv_opts`) but never uses them."
+  ]
+ },
+ "cic_adv_set_status": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_init: Confirm, Decline or Cancel (`cic_adv_act`)",
+    "note": "from the anonymous function in this file that answers the Advising screen's buttons"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/cancel",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback in `careers-industry-core/inc/accounts/manage.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "cic_adv_set_status_locked",
+   "careers-industry-core/inc/helpers.php#cic_unlock"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "lock adv_req_<id>",
+    "note": "per-request lock, waiting up to 10 seconds"
+   },
+   {
+    "kind": "other",
+    "name": "object cache post_meta/<id>",
+    "note": "`wp_cache_delete`, so the status is read fresh"
+   }
+  ],
+  "assumes": [
+   "The emails for the change are sent while the lock is held."
+  ]
+ },
+ "cic_adv_set_status_locked": {
+  "calls": [
+   "cic_adv_req",
+   "cic_adv_mail_confirmed",
+   "cic_adv_mail_declined",
+   "cic_adv_mail_expired",
+   "cic_adv_mail_cancelled"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "ci_status",
+    "note": "through `cic_adv_req`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_decided"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_reply",
+    "note": "only when a note is given"
+   }
+  ],
+  "assumes": [
+   "Allowed: confirmed, declined and expired from pending; cancelled from pending or confirmed. Any other status is refused."
+  ]
+ },
+ "cic_adv_expire_pending_throttled": {
+  "calls": [
+   "cic_adv_expire_pending"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_adv_expiry_ran"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_adv_expiry_ran",
+    "note": "one minute"
+   }
+  ]
+ },
+ "cic_adv_expire_pending": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_cron_advising",
+    "note": "every 5 minutes, from the anonymous function in `careers-industry-core/careers-industry-core.php`"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_req",
+   "cic_adv_past_release",
+   "cic_adv_set_status"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_adv_purged"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`expiry`, `release`, `retention`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_adv_purged",
+    "note": "one day"
+   },
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "up to 200 a day, any status, whose start is more than `retention` days ago, deleted for good"
+   }
+  ],
+  "assumes": [
+   "Each expiry emails both people through `cic_adv_set_status`."
+  ]
+ },
+ "cic_ics_escape": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Every line break (CRLF, CR or LF) becomes the two characters `\\n`; other control characters are removed; `\\`, `;` and `,` get a backslash."
+  ]
+ },
+ "cic_ics_param": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run through `cic_rev_ics`'s checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Double quotes become single quotes and line breaks spaces, then the value is wrapped in double quotes."
+  ]
+ },
+ "cic_ics_fold": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run through the Site calendar's and `cic_rev_ics`'s checks"
+   }
+  ],
+  "assumes": [
+   "PURE. The input is valid UTF-8: a run of 74 or more continuation bytes makes `$cut` reach 0 and the loop never ends."
+  ]
+ },
+ "cic_adv_org": {
+  "calls": [
+   "cic_adv_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`from_email`, `from_name`, `notify`, `adviser`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_mail_from"
+   }
+  ],
+  "assumes": [
+   "It names the invite's ORGANIZER only; the email's From header comes from `cic_mail_from` in `cic_mail`."
+  ]
+ },
+ "cic_adv_self": {
+  "calls": [
+   "cic_adv_org",
+   "cic_adv_opts"
+  ]
+ },
+ "cic_adv_ics": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_init: Send me a test invite (`cic_adv_test`)",
+    "note": "from the anonymous function in this file that answers the Advising screen's buttons"
+   }
+  ],
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_org",
+   "cic_adv_is_meeting",
+   "cic_ics_escape",
+   "cic_ics_param",
+   "cic_adv_self",
+   "cic_ics_fold"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "`vlink`, `room`, `adviser`, `notify`"
+   }
+  ],
+  "assumes": [
+   "The UID is `advising-<id>-<created>@<host>`, so a CANCEL matches its REQUEST; callers raise `seq` for a cancellation.",
+   "Attendees are left out for PUBLISH; the adviser is an attendee only when `cic_adv_self()` is false."
+  ]
+ },
+ "cic_adv_details_html": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the email links' pages, from the anonymous function in this file"
+   },
+   {
+    "kind": "admin",
+    "name": "admin_init: Send me a test invite (`cic_adv_test`)",
+    "note": "from the anonymous function in this file that answers the Advising screen's buttons"
+   }
+  ],
+  "calls": [
+   "cic_adv_is_meeting",
+   "cic_adv_when"
+  ],
+  "assumes": [
+   "Every value is escaped with `esc_html`; empty rows are skipped."
+  ]
+ },
+ "cic_adv_sample_details": {
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "cic_adv_details_html"
+  ],
+  "assumes": [
+   "Called by name as the `details` sample of each `adv_` email, only for previews.",
+   "`strtotime( 'next tuesday 9:00' )` is read in PHP's zone (UTC under WordPress), so the preview shows about 3 or 4 am Central."
+  ],
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Email: an advising email's preview",
+    "note": "called by name, as the `details` sample of each `adv_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`"
+   }
+  ]
+ },
+ "cic_adv_mail_vars": {
+  "calls": [
+   "cic_adv_tz",
+   "cic_adv_opts",
+   "cic_adv_when",
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "cic_adv_details_html"
+  ]
+ },
+ "cic_adv_mail_new": {
+  "calls": [
+   "cic_adv_req",
+   "cic_adv_opts",
+   "cic_adv_mail_vars",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_adv_ek",
+   "cic_adv_link"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "adv_new_adviser / mtg_new_adviser",
+    "note": "to `notify`, Reply-To the person, with Confirm and Decline links"
+   },
+   {
+    "kind": "email",
+    "name": "adv_new_student / mtg_new_student",
+    "note": "to the person, with a Cancel link"
+   }
+  ]
+ },
+ "cic_adv_mail_confirmed": {
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_ics",
+   "cic_adv_mail_vars",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_adv_ek",
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "cic_adv_link",
+   "cic_adv_self"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "adv_confirmed_student / mtg_confirmed_student",
+    "note": "with the REQUEST invite and a Cancel link"
+   },
+   {
+    "kind": "email",
+    "name": "adv_confirmed_adviser_self / mtg_confirmed_adviser_self",
+    "note": "when `cic_adv_self()`: a PUBLISH copy"
+   },
+   {
+    "kind": "email",
+    "name": "adv_confirmed_adviser / mtg_confirmed_adviser",
+    "note": "otherwise: the same REQUEST invite"
+   }
+  ],
+  "assumes": [
+   "The adviser's note (`reply`) is not part of any confirmed email."
+  ]
+ },
+ "cic_adv_mail_declined": {
+  "calls": [
+   "cic_adv_book_url",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_adv_ek",
+   "cic_adv_mail_vars",
+   "careers-industry-core/inc/emails.php#cic_email_note"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "adv_declined / mtg_declined",
+    "note": "to the person only, with the note and the booking link (as `advising_url` and `booking_url`)"
+   }
+  ]
+ },
+ "cic_adv_mail_expired": {
+  "calls": [
+   "cic_adv_book_url",
+   "cic_adv_mail_vars",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_adv_ek",
+   "cic_adv_opts"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "adv_expired_student / mtg_expired_student"
+   },
+   {
+    "kind": "email",
+    "name": "adv_expired_adviser / mtg_expired_adviser",
+    "note": "to `notify`"
+   }
+  ]
+ },
+ "cic_adv_mail_cancelled": {
+  "calls": [
+   "cic_adv_opts",
+   "cic_adv_ics",
+   "cic_adv_mail_vars",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "cic_adv_ek",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "cic_adv_self"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "adv_cancelled_student / mtg_cancelled_student",
+    "note": "with a CANCEL file (seq + 1) when it was confirmed"
+   },
+   {
+    "kind": "email",
+    "name": "adv_cancelled_adviser_self / mtg_cancelled_adviser_self",
+    "note": "when it was confirmed and `cic_adv_self()`; no file"
+   },
+   {
+    "kind": "email",
+    "name": "adv_cancelled_adviser / mtg_cancelled_adviser",
+    "note": "otherwise; with the CANCEL file when it was confirmed"
+   }
+  ]
+ },
+ "cic_mtg_sample_details": {
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "cic_adv_details_html"
+  ],
+  "assumes": [
+   "Called by name as the `details` sample of each `mtg_` email, only for previews; the start is read in UTC as in `cic_adv_sample_details`."
+  ],
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Email: a meeting email's preview",
+    "note": "called by name, as the `details` sample of each `mtg_` definition, from `cic_email_sample_vars` in `careers-industry-core/inc/emails.php`"
+   }
+  ]
+ },
+ "cic_adv_page": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "nocache_headers()",
+    "note": "WordPress's no-cache headers, not `cic_no_store`"
+   },
+   {
+    "kind": "response",
+    "name": "status code",
+    "note": "200, or 403 for an invalid link"
+   },
+   {
+    "kind": "output",
+    "name": "a standalone branded HTML page",
+    "note": "`noindex`; `$body` printed as given"
+   }
+  ],
+  "assumes": [
+   "Every caller builds `$body` from escaped parts; it ends the request with `exit`."
+  ]
+ },
+ "cic_adv_admin_page": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "advising requests can be filtered and searched; weekly hours with time pickers"
+   }
+  ],
+  "calls": [
+   "cic_adv_expire_pending_throttled",
+   "cic_adv_opts",
+   "cic_adv_slots",
+   "cic_adv_tz",
+   "cic_adv_org",
+   "cic_adv_self",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/helpers.php#cic_list_q",
+   "careers-industry-core/inc/helpers.php#cic_list_search",
+   "careers-industry-core/inc/helpers.php#cic_list_pager",
+   "cic_adv_req",
+   "cic_adv_is_meeting",
+   "careers-industry-core/inc/helpers.php#cic_status_line"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_adv_log"
+   },
+   {
+    "kind": "request",
+    "name": "show",
+    "note": "the list filter"
+   },
+   {
+    "kind": "request",
+    "name": "paged",
+    "note": "through `cic_list_q`"
+   },
+   {
+    "kind": "request",
+    "name": "s",
+    "note": "the search, through `cic_list_q`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "25 a page, by `ci_start`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_name"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "through `cic_adv_opts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".cic-hours-text",
+    "note": "the inline script hides each day's box and builds `.cic-hours-grid` time pickers that write back to it"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Advising screen",
+    "note": "`requests`: grid and list; `settings`: the form and the two buttons; '' both"
+   }
+  ],
+  "assumes": [
+   "Only `manage_options` users see anything.",
+   "The \"Optional note to them\" box is offered beside Confirm, but a confirm's note is saved to `ci_reply` and never emailed."
+  ]
+ }
+}

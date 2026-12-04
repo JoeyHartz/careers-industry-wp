@@ -1,0 +1,179 @@
+---
+title: admin.js
+description: The plugin's one script for staff screens. It runs the image picker, the question editor of the survey screens, the search box of the Expo's check-in, and the count on the Send button of Return Invitations.
+source: careers-industry-core/assets/admin.js
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Most Careers & Industry staff screens work without any <Term k="javascript">JavaScript</Term>: a <Term k="form">form</Term> is sent, the <Term k="server">server</Term> does the work, and the screen comes back. This <Term k="file">file</Term> adds the few things that are easier in the <Term k="browser">browser</Term>. It has four independent parts, and each one looks for its own <Term k="element">elements</Term> and does nothing on a screen without them:
+
+1. **An image picker.** A Choose button opens WordPress's Media Library, and a Remove link empties the choice.
+2. **A question editor** for the survey screens: add a question, delete one, and move one up or down, with buttons or by dragging.
+3. **A search box** on the Expo's check-in screen that hides the rows that don't match as you type.
+4. **A Send button** on the Expo's Return Invitations screen that says how many people are ticked, and a "Tick all / none" button for each group.
+
+## Where it fits
+
+[`admin.php`](/codebase/careers-industry-core/inc/admin/) loads this file, with [`admin.css`](/codebase/careers-industry-core/assets/admin-css/), on every menu page the plugin adds. The PHP that draws each part's elements is elsewhere:
+
+- The image picker is drawn by [`cic_expo_item_rows`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_item_rows), for a [Program Item](/domain-words/#program-item)'s image. That is the only place today.
+- The question editor is drawn on Settings › Session Survey by [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), and on the Expo's screens by `cic_expo_survey_list_html` in `expo/survey.php`, for the Expo Survey questions every new [Expo](/domain-words/#expo) starts with and for each Expo's own list.
+- The check-in screen is [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin).
+- The Return Invitations screen is `cic_expo_admin_returns` in `expo/returns.php`.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains what runs where, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 2, JavaScript, will cover <Term k="event-listener">event listeners</Term> and <Term k="selector">selectors</Term> in more depth.
+
+Each part but the first is wrapped in `(function () { … })();`: a function that runs straight away. Its <Term k="variable">variables</Term> stay inside it, so the parts can't step on each other's names.
+
+## What runs when the file loads
+
+The script is loaded at the end of the page, so the elements it looks for are already there. Four things happen, one per part.
+
+**The image picker.** One listener for clicks anywhere on the page. A click on something inside `[data-cic-pick]` (the Choose button) or `[data-cic-clear]` (the Remove link) is handled, and any other click is left alone. It finds the box around the button, `[data-cic-photo]`, and in it the number field, the image and the Remove link.
+
+- Remove empties the field, shows the image's fallback picture if it has one (or hides the image), and hides the Remove link.
+- Choose opens WordPress's Media Library, titled "Choose photo", showing only images, with a "Use this photo" button. When an image is picked, it puts the image's ID in the field and shows its medium or thumbnail size, or the full image. It shows the Remove link, and takes away a "no photo" note (`.cic-ph__none`) if there is one. If the Media Library isn't loaded, the button does nothing.
+
+The comment above it says it is for "the Events Calendar settings page". That screen no longer exists; the Program Item's image is the only picker now, and its button says "Choose image".
+
+**The question editor.** It looks for the first form marked `[data-cic-survey]` and stops if there is none. In it, the list of questions is `[data-cic-sv-list]`, and each question is a row, `[data-cic-sv-row]`. `made` counts the questions added on this screen, and `drag` holds the row being dragged. The helpers [`rows`](#fn-rows), [`sync`](#fn-sync), [`names`](#fn-names) and [`edges`](#fn-edges) are defined, then these listeners are added:
+
+- Typing in a question's wording updates that row's button names ([`names`](#fn-names)).
+- Changing anything in a row shows or hides its choices ([`sync`](#fn-sync)).
+- A click on a button in the form:
+  - **Add question** copies the hidden `<template id="cic-sv-new">`, which holds an empty row. It puts `n1`, `n2` and so on in place of `__K__` in its field names, so each new question's fields get their own names. It adds the row to the end of the list, updates the buttons ([`edges`](#fn-edges)), and puts the <Term k="focus">focus</Term> in the new wording box.
+  - **Delete** asks "Delete “…”? Answers already given are kept." and stops if staff say no. It removes the row and updates the buttons. Then it puts the focus in the next question's wording box, or the one before, or on the Add button when no question is left, so someone using the keyboard isn't sent back to the top of the page.
+  - **Move up** and **Move down** move the row past its neighbor, update the buttons, and keep the focus on the button that was pressed.
+- Dragging: pressing the mouse on a row's grip (`[data-cic-sv-grip]`, the ⠿ mark) makes that row draggable. When the drag starts, the row is remembered and gets the class `is-dragging`. As it moves over another row, it goes before or after that row, depending on which half the pointer is in. When the drag ends, the row is made not draggable again and the buttons are updated.
+
+Last, every row's choices are shown or hidden and the buttons are set, once, as the screen opens.
+
+A comment in the code notes that a disabled select isn't sent with the form. For a built-in question, the server keeps its kind and audience itself.
+
+**The check-in search.** It looks for the box `#expo-find` and stops if there is none. Typing in it runs [`run`](#fn-run), and it runs once as the screen opens, so a search kept after a reload filters the rows straight away.
+
+**The Return Invitations count.** It looks for the form `#expo-returns-form` and stops if there is none. A click on "Tick all / none" (`[data-cic-ret-all]`) ticks every box in that group, or, when all are already ticked, unticks them all. Any tick changes the form, and every change runs [`count`](#fn-count). It also runs once as the screen opens.
+
+## Functions
+
+<Function file="careers-industry-core/assets/admin.js" name="rows" hash="b47c2d5bc6">
+<Summary>Gives the question editor's rows, in order, as a plain list.</Summary>
+
+**When it runs.** Inside [`edges`](#fn-edges), each time the buttons are updated, and once as the editor starts, to set up every row.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of the list's child elements, the rows.
+
+<Walkthrough file="careers-industry-core/assets/admin.js" name="rows">
+  <Step lines="1">`list.children` is a live collection, not an array. `Array.prototype.slice.call` copies it into a real array, so `forEach` works on it in every browser.</Step>
+</Walkthrough>
+
+**If you changed this.** Every part of the editor that walks the rows would follow, since all of them ask this.
+
+**Related.** Called by [`edges`](#fn-edges) and the editor's start-up code.
+</Function>
+
+<Function file="careers-industry-core/assets/admin.js" name="sync" hash="796450bd0d">
+<Summary>Shows a question's box of choices only when its kind is "choice".</Summary>
+
+**When it runs.** When anything in a row changes, like its kind, and for every row as the editor starts.
+
+**What goes in / what comes out.** `row`, one question's row. It hands nothing back. It shows or hides the row's `.cic-sv__opts`.
+
+<Walkthrough file="careers-industry-core/assets/admin.js" name="sync">
+  <Step lines="1">The name and the row.</Step>
+  <Step lines="2">`t`, the row's kind select (`data-sv="type"`), and `o`, its box of choices.</Step>
+  <Step lines="3">If both are there, the box is hidden unless the kind is `choice`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The choices box would show for other kinds, or not at all. The server decides what is saved, so a hidden box's words are still sent with the form. The end-to-end tests in `tests/e2e/specs/22-portfolio-reviews.spec.js` add a question, switch its kind to choice, type its choices, and check the choices are still there after a save the server refuses.
+
+**Related.** Called by the editor's change listener and start-up code.
+</Function>
+
+<Function file="careers-industry-core/assets/admin.js" name="names" hash="56e97dc171">
+<Summary>Gives a question's Move up, Move down and Delete buttons names that say which question they act on, like "Delete: How prepared was the student?".</Summary>
+
+**When it runs.** As staff type a question's wording, and inside [`edges`](#fn-edges) for every row.
+
+**What goes in / what comes out.** `row`, one question's row. It hands nothing back. It sets the buttons' `aria-label`.
+
+<Walkthrough file="careers-industry-core/assets/admin.js" name="names">
+  <Step lines="1">The name and the row.</Step>
+  <Step lines="2">`w` is the wording, trimmed, or "new question" when it is empty.</Step>
+  <Step lines="3-5">For each of the three buttons, if it is there, its `aria-label` becomes the button's word, a colon and the wording.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A <Term k="screen-reader">screen reader</Term> reads the `aria-label` instead of the button's own text. Without it, a list of questions would sound like "Delete, Delete, Delete". The end-to-end tests find the buttons by these names ("Move up").
+
+**Related.** Called by [`edges`](#fn-edges) and the editor's input listener.
+</Function>
+
+<Function file="careers-industry-core/assets/admin.js" name="edges" hash="2836ad2592">
+<Summary>Updates every row's buttons after the list changes: names them, and turns off Move up on the first question and Move down on the last.</Summary>
+
+**When it runs.** As the editor starts, and after each add, delete, move and drag.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back.
+
+<Walkthrough file="careers-industry-core/assets/admin.js" name="edges">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">`r`, the rows, from [`rows`](#fn-rows).</Step>
+  <Step lines="3-8">For each row and its place `i`: it names its buttons with [`names`](#fn-names), then turns off Move up when it is first (`i === 0`) and Move down when it is last.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A Move up on the first question would be pressable but do nothing. `tests/e2e/specs/22-portfolio-reviews.spec.js` moves an added question to the top and checks that its Move up is then turned off.
+
+**Related.** Uses [`rows`](#fn-rows) and [`names`](#fn-names). Called by the editor's listeners and start-up code.
+</Function>
+
+<Function file="careers-industry-core/assets/admin.js" name="run" hash="1529b6a535">
+<Summary>Filters the Expo's check-in list as staff type: it hides every row that doesn't hold the words, and copies the words into each row's form so the search is kept after a check-in.</Summary>
+
+**When it runs.** Each time the text in the check-in search box (`#expo-find`) changes, and once as the screen opens.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It hides rows and sets fields.
+
+<Walkthrough file="careers-industry-core/assets/admin.js" name="run">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">`q`, the box's text, trimmed and in lowercase.</Step>
+  <Step lines="3">For each row with a `data-find` <Term k="attribute">attribute</Term> (the PHP puts the person's or table's searchable words there, in lowercase), the row is hidden when `q` isn't empty and isn't found in it.</Step>
+  <Step lines="4">Every field named `q` in the list gets the box's text. Each row's check-in form has one, so when a check-in is sent and the screen comes back, the server can put the same search in the box.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff checking people in at the door on a phone would lose their search after each check-in, or see rows that don't match.
+
+**Related.** Called by the check-in part's input listener and start-up code. The rows come from [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin).
+</Function>
+
+<Function file="careers-industry-core/assets/admin.js" name="count" hash="b94ef1a54d">
+<Summary>Writes how many people are ticked on the Return Invitations Send button, like "Send 3 Return Invitations", and turns the button off when none are.</Summary>
+
+**When it runs.** On every change in the Return Invitations form, after each "Tick all / none", and once as the screen opens.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It changes the button `[data-cic-ret-send]`.
+
+<Walkthrough file="careers-industry-core/assets/admin.js" name="count">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2">`n`, how many boxes named `u[]` are ticked.</Step>
+  <Step lines="3">The button's words: "Send", the number, and "Return Invitation", with an "s" unless the number is 1.</Step>
+  <Step lines="4">The button is turned off when nothing is ticked.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different count before sending. `tests/e2e/specs/31-expo-return.spec.js` checks the button's words, like "Send 3 Return Invitations" and, after "Tick all / none", "Send 5 Return Invitations".
+
+**Related.** Called by the Return Invitations part's listeners and start-up code. The form comes from `cic_expo_admin_returns` in `expo/returns.php`.
+</Function>

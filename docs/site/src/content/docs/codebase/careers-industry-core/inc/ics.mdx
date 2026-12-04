@@ -1,0 +1,297 @@
+---
+title: ics.php
+description: The calendar file reader career advising uses. It reads the adviser's published Outlook calendar, works out every time a repeating entry happens, and reports the repeating entries it can't follow.
+source: careers-industry-core/inc/ics.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Students book career advising at times the adviser is free. The adviser keeps their diary in Outlook, and Outlook can publish it at a web address as a <Term k="calendar-file">calendar file</Term>: plain text in the iCalendar format, often with the ending `.ics`. Career advising reads that file to learn when the adviser is busy.
+
+This <Term k="file">file</Term> is the reader. It turns the text into a list of entries, then works out every time each entry happens inside a stretch of days, including repeating ones like "every Tuesday at 10". It also finds the repeating entries whose rule it can't follow, so that career advising can refuse the whole calendar rather than offer the adviser's busy time as free.
+
+It uses only <Term k="php">PHP</Term>'s own tools and never calls <Term k="wordpress">WordPress</Term>. That lets `dev/checks.php` load it and <Term k="test">test</Term> it without WordPress.
+
+## Where it fits
+
+Here is what happens when career advising reads the adviser's calendar. Choose Next to follow it.
+
+<Flow title="Reading the adviser's calendar">
+  <Stage label="Fetch" who="server">[`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) in `advising.php` downloads the calendar file from its address.</Stage>
+  <Stage label="Read" who="plugin">[`cic_ics_parse`](#fn-cic_ics_parse) turns the text into a list of entries, each with its start, end, repeat rule and whether it marks the adviser busy.</Stage>
+  <Stage label="Check" who="plugin">[`cic_ics_unsupported`](#fn-cic_ics_unsupported) lists the repeating entries, still going from a day ago on, whose rule this file can't follow. If there is any, the read counts as failed, and `cic_adv_fetch` reports it by name.</Stage>
+  <Stage label="Expand" who="plugin">[`cic_ics_expand`](#fn-cic_ics_expand) lists every time an entry happens from a day ago until a few days past the booking window. It asks [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) for each repeating entry's start times.</Stage>
+  <Stage label="Keep" who="database">`cic_adv_fetch` keeps each one's start, end and busy status, and saves the list so the next visitors don't wait for Outlook.</Stage>
+</Flow>
+
+Nothing else in the <Term k="plugin">plugin</Term> calls this file. The checks in `dev/checks.php` call its functions with small calendars of their own, and also read back the plugin's own [Site calendar](/domain-words/#site-calendar) file with `cic_ics_parse`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Part 3, PHP basics, will cover the PHP in more depth.
+
+Every moment here is a <Term k="timestamp">timestamp</Term>, a count of seconds, or a PHP date object that knows its <Term k="time-zone">time zone</Term>. A day is 86400 seconds.
+
+A calendar file is made of lines. Each line has a name, then sometimes extra details after a `;`, then a `:`, then a value. An entry runs from `BEGIN:VEVENT` to `END:VEVENT`. Here is a made-up entry for a meeting every Tuesday at 10, four times:
+
+```text
+BEGIN:VEVENT
+UID:staff-meeting-1
+SUMMARY:Staff meeting
+DTSTART;TZID=Central Standard Time:20261103T100000
+DTEND;TZID=Central Standard Time:20261103T113000
+RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=TU
+END:VEVENT
+```
+
+`DTSTART` is the start: 3 November 2026 at 10:00:00, in the time zone named by `TZID`. `RRULE` is the repeat rule. Its parts say how often it repeats (`FREQ`), how many times (`COUNT`) and on which days (`BYDAY`, here `TU` for Tuesday). Other parts this file reads are `INTERVAL` (every 2nd week, say), `UNTIL` (the last date) and `BYMONTHDAY` (a day of the month). A long line may be folded onto the next line, which then starts with a space.
+
+## What runs when the file loads
+
+Only the first lines: the file stops unless WordPress loaded it (`ABSPATH` is set) or the checks did (`CIC_TESTING` is set). Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_tzmap" hash="f5bd2081a5">
+<Summary>A table that turns the time zone names Outlook writes, like "Central Standard Time", into the names PHP knows, like "America/Chicago".</Summary>
+
+**When it runs.** [`cic_ics_tz`](#fn-cic_ics_tz) looks every time zone name up in it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> that maps each Outlook name to a PHP name.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_tzmap">
+  <Step lines="1-2">The function's name. It hands back the table that follows.</Step>
+  <Step lines="3-15">The zones of North and Central America, from Central Standard Time to Newfoundland. Outlook names a zone after Windows, which calls Chicago's zone "Central Standard Time" even in summer.</Step>
+  <Step lines="16-17">Two names for UTC, the clock the world's computers share.</Step>
+  <Step lines="18-40">Zones in Europe, the Middle East, Asia, Australia, New Zealand and South America, one city for each.</Step>
+  <Step lines="41-43">Three other names some calendars use for Chicago's zone.</Step>
+  <Step lines="44-45">The end of the table and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A name missing here still works if PHP knows it, like `America/Chicago`. A name neither knows falls back to the calendar's default zone, so its entries would be read hours off. `dev/checks.php` reads a weekly entry in "Central Standard Time" and expects its four times.
+
+**Related.** Called by [`cic_ics_tz`](#fn-cic_ics_tz).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_tz" hash="d99ee50385">
+<Summary>Turns a time zone name from a calendar file into a PHP time zone, or gives the fallback when it can't.</Summary>
+
+**When it runs.** [`cic_ics_dt`](#fn-cic_ics_dt) asks it about every `TZID`, and [`cic_ics_parse`](#fn-cic_ics_parse) asks it once for the calendar's default zone.
+
+**What goes in / what comes out.** The name, and the zone to use when the name is empty or unknown. It hands back a `DateTimeZone`, PHP's own kind of value for a time zone.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_tz">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Takes off any double quotes around the name. A calendar file quotes a name that holds unusual characters.</Step>
+  <Step lines="3-5">An empty name gets the fallback.</Step>
+  <Step lines="6">Fetches the table from [`cic_ics_tzmap`](#fn-cic_ics_tzmap).</Step>
+  <Step lines="7-8">Makes the zone from the table's PHP name, or from the name itself when the table doesn't have it.</Step>
+  <Step lines="9-10">PHP stops with an error, an exception, for a name it doesn't know. `catch` catches it, and the fallback is handed back instead.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An entry in a zone this can't read is placed in the default zone. For the adviser's calendar that is the advising time zone setting, so an entry in another zone could land at the wrong hour.
+
+**Related.** Uses [`cic_ics_tzmap`](#fn-cic_ics_tzmap). Called by [`cic_ics_dt`](#fn-cic_ics_dt) and [`cic_ics_parse`](#fn-cic_ics_parse).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_dt" hash="bf554acb59">
+<Summary>Reads one date or date-and-time from a calendar file, like `20261103T100000`, and says whether it is a whole day.</Summary>
+
+**When it runs.** [`cic_ics_parse`](#fn-cic_ics_parse) uses it for each `DTSTART`, `DTEND`, `EXDATE` and `RECURRENCE-ID`. [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) and [`cic_ics_unsupported`](#fn-cic_ics_unsupported) use it for a rule's `UNTIL`.
+
+**What goes in / what comes out.** The value, the line's extra details (where `TZID` and `VALUE=DATE` are written), and the zone to use when there is no `TZID`. It hands back two things in an array: the moment as a PHP date (`DateTimeImmutable`), or `null` when it can't be read, and `true` for a whole day.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_dt">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-3">Trims the value, and starts with the default zone.</Step>
+  <Step lines="4-6">If the details name a zone with `TZID=`, quoted or not, [`cic_ics_tz`](#fn-cic_ics_tz) turns it into a zone.</Step>
+  <Step lines="7">It is a whole day when the details say `VALUE=DATE` (but not `VALUE=DATE-TIME`), or when the value is exactly eight digits, like `20261103`.</Step>
+  <Step lines="8-11">A whole day starts at midnight in the default zone. The `!` in the format sets every part it doesn't read to zero. This uses the default zone even when the line names another one.</Step>
+  <Step lines="12-14">A time written without seconds, like `T1000`, gets `00` seconds added.</Step>
+  <Step lines="15-19">A value ending in `Z` is in UTC. Any other is read in the zone found above, using its first 15 characters.</Step>
+  <Step lines="20-21">Hands back the date, or `null` when PHP couldn't read it, and `false` for "not a whole day".</Step>
+</Walkthrough>
+
+**If you changed this.** Every time read from the adviser's calendar passes through here. A mistake would move busy times, so students could book over a meeting. The checks in `dev/checks.php` read the plugin's own Site calendar file back through `cic_ics_parse` and expect each start and end to match.
+
+**Related.** Uses [`cic_ics_tz`](#fn-cic_ics_tz). Called by [`cic_ics_parse`](#fn-cic_ics_parse), [`cic_ics_unsupported`](#fn-cic_ics_unsupported) and [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_parse" hash="bfe9a69c42">
+<Summary>Reads a whole calendar file into a list of entries, each with its start and end, repeat rule, skipped dates, busy status and whether it was cancelled.</Summary>
+
+**When it runs.** When career advising reads the adviser's calendar, in [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch). The checks in `dev/checks.php` also call it.
+
+**What goes in / what comes out.** The file's text, and the name of the zone to use for times with no zone (`America/Chicago` unless given; `cic_adv_fetch` passes the advising time zone setting). It hands back a list. Each entry is an array with `uid` (the entry's ID), `summary` (its title), `start` and `end` (PHP dates), `allday`, `rrule` (the repeat rule's parts, or `null`), `exdates` (timestamps of skipped times), `rid` (for a changed copy of one time: which time it replaces), `busy`, `transp` and `cancelled`.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_parse">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">The default zone, from the name, with Chicago if the name can't be read.</Step>
+  <Step lines="3-5">Tidies the text. It removes the invisible mark some programs put at the very start of a file. It turns Windows line endings (`\r\n`) into plain ones (`\n`). It joins each folded line back onto the line before.</Step>
+  <Step lines="6-9">Finds every block from `BEGIN:VEVENT` to `END:VEVENT`. With none, it hands back an empty list. Other blocks, like the file's own time zone descriptions, are skipped.</Step>
+  <Step lines="10-23">For each entry, it starts with every field empty: not a whole day, not cancelled, no rule.</Step>
+  <Step lines="24-28">Goes through the entry's lines. A <Term k="regular-expression">regular expression</Term> splits each into its name (capital letters, digits and hyphens), its details (from a `;` up to the first `:`) and its value. A line that doesn't fit is skipped.</Step>
+  <Step lines="29-35">`switch` picks what to do by the line's name. `UID` and `SUMMARY` are kept as they are.</Step>
+  <Step lines="36-41">`DTSTART` gives the start and whether it is a whole day. `DTEND` gives the end. Both go through [`cic_ics_dt`](#fn-cic_ics_dt).</Step>
+  <Step lines="42-44">`DURATION`, like `PT1H` for an hour, is kept for later, in case there is no `DTEND`.</Step>
+  <Step lines="45-55">`RRULE` is split at each `;` into its parts, like `FREQ` → `WEEKLY` and `COUNT` → `4`. The line's details are kept with them as `_params`.</Step>
+  <Step lines="56-63">`EXDATE` lists times the repeat skips, separated by commas. Each one is read and kept as a timestamp.</Step>
+  <Step lines="64-67">`RECURRENCE-ID` marks this entry as a changed copy of one time of a repeating entry. It keeps which time, as a timestamp.</Step>
+  <Step lines="68-73">`X-MICROSOFT-CDO-BUSYSTATUS` is Outlook's own busy status, like `BUSY`, `FREE` or `TENTATIVE`. `TRANSP` is the standard way to say whether an entry blocks time.</Step>
+  <Step lines="74-79">`STATUS:CANCELLED` marks the entry cancelled. Then the `switch` and the loop over lines end.</Step>
+  <Step lines="80-82">An entry with no start it could read is dropped.</Step>
+  <Step lines="83-89">With no end, it tries the duration: PHP's `DateInterval` reads it, and the end is the start plus that. A duration PHP can't read leaves no end.</Step>
+  <Step lines="90-93">Still no end: a whole-day entry lasts one day, and any other ends as it starts.</Step>
+  <Step lines="94-96">With no Outlook busy status, an entry marked `TRANSPARENT` is `FREE`, and any other is `BUSY`.</Step>
+  <Step lines="97-99">Drops the kept duration and adds the entry to the list.</Step>
+  <Step lines="100-101">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every entry career advising sees comes from here, so a change can open or close times students can book. The checks in `dev/checks.php` read a weekly Outlook entry and expect four times, read entries back from the plugin's own Site calendar file with their start, end, title, whole-day and cancelled marks, and run the repeat rule checks through this function.
+
+**Related.** Uses [`cic_ics_tz`](#fn-cic_ics_tz) and [`cic_ics_dt`](#fn-cic_ics_dt). Called by [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_wd" hash="7cdd40fde7">
+<Summary>Turns a two-letter day code, like `TU`, into a day number from 1 (Monday) to 7 (Sunday).</Summary>
+
+**When it runs.** [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) uses it for each day in a rule's `BYDAY`. [`cic_ics_rrule_unsupported`](#fn-cic_ics_rrule_unsupported) uses it for the week start, `WKST`.
+
+**What goes in / what comes out.** The code, in capitals or not. It hands back the day's number, or `null` for a code it doesn't know.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_wd">
+  <Step lines="1">The name and the code it is given.</Step>
+  <Step lines="2-10">A table from `MO` to `SU`, looked up straight away with the code in capitals. `?? null` gives `null` when the code isn't in the table.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The numbers match PHP's own day numbers (the `N` format), which the weekly and monthly repeats compare them with. Changing them would put weekly entries on the wrong days.
+
+**Related.** Called by [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) and [`cic_ics_rrule_unsupported`](#fn-cic_ics_rrule_unsupported).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_expand" hash="36e29f0f41">
+<Summary>Lists every time the calendar's entries happen within a stretch of time, with repeating entries worked out one by one, skipped and changed times taken into account, sorted by start.</Summary>
+
+**When it runs.** In [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), after the entries are read and checked, from a day ago until the booking window plus two days. `dev/checks.php` calls it too.
+
+**What goes in / what comes out.** The entries from [`cic_ics_parse`](#fn-cic_ics_parse), and the stretch as two timestamps: from (included) and to (not included). It hands back a list of times, each with `start` and `end` timestamps, `busy`, `allday` and `uid`.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_expand">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-8">First it notes every changed copy (`rid`), by the entry's ID and the time it replaces. The original time is then left out below, because the copy stands in for it. This includes cancelled copies, so a single cancelled time of a repeating entry disappears.</Step>
+  <Step lines="9-11">A blank line, the empty list of times, and the loop over entries.</Step>
+  <Step lines="12-14">A cancelled entry is skipped.</Step>
+  <Step lines="15">How long the entry lasts, in seconds.</Step>
+  <Step lines="16-28">A changed copy, or an entry that doesn't repeat, happens once. It is kept if it starts before the end of the stretch and ends after its start. An entry that ends as it starts counts as lasting one second here, so it isn't lost.</Step>
+  <Step lines="29">A repeating entry: [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) gives its start times. It asks from the stretch's start minus the entry's length, so a time that began before the stretch but is still going is included.</Step>
+  <Step lines="30-35">A time listed in `EXDATE`, or replaced by a changed copy, is skipped. Both compare exact timestamps.</Step>
+  <Step lines="36-44">Every other time is added, with the entry's length, busy status, whole-day mark and ID.</Step>
+  <Step lines="45-47">Sorts the times by start and hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** Busy times in career advising would change, so the open times students see would too. A missing time means students can book over a meeting, and an extra one hides a free time. `dev/checks.php` checks that a weekly entry with `COUNT=4` gives four times in November and December 2026.
+
+**Related.** Uses [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts). Called by [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_rrule_unsupported" hash="18e9172aa2">
+<Summary>Finds the part of a repeat rule that [`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) doesn't follow, like `BYSETPOS=-1`, or gives an empty <Term k="string">string</Term> when it follows the whole rule.</Summary>
+
+**When it runs.** [`cic_ics_unsupported`](#fn-cic_ics_unsupported) asks it about each repeating entry that could block time.
+
+**What goes in / what comes out.** One entry from [`cic_ics_parse`](#fn-cic_ics_parse) that has a rule. It hands back the part it can't follow, written as `NAME=value`, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_rrule_unsupported">
+  <Step lines="1">The name and the entry it is given.</Step>
+  <Step lines="2-3">The rule's parts, and how often it repeats, in capitals.</Step>
+  <Step lines="4-6">Only daily, weekly, monthly and yearly repeats are followed. Anything else, like `HOURLY`, is reported.</Step>
+  <Step lines="7-11">Six parts are never followed: which of several times to keep (`BYSETPOS`), a day or week of the year (`BYYEARDAY`, `BYWEEKNO`), and a time of day (`BYHOUR`, `BYMINUTE`, `BYSECOND`). The first one found is reported.</Step>
+  <Step lines="12-18">Reads each day in `BYDAY`. A day must be a two-letter code, with an optional number before it (`2TU`, the second Tuesday). Anything else reports the whole `BYDAY`. The days are kept for the week start check below.</Step>
+  <Step lines="19-20">The entry's start, and a comment on yearly rules.</Step>
+  <Step lines="21-32">A yearly entry repeats on its start's date. So any `BYDAY` is reported, and so is a `BYMONTH` or `BYMONTHDAY` that is not the start's own month or day. The comparison reads only the first number, so a list like `BYMONTH=11,12` passes when its first month is the start's.</Step>
+  <Step lines="33-35">For the other repeats, `BYMONTH` is never followed.</Step>
+  <Step lines="36-38">A daily rule with `BYDAY` is reported.</Step>
+  <Step lines="39-41">`BYMONTHDAY` is followed only by a monthly rule without `BYDAY`.</Step>
+  <Step lines="42-44">A comment about the week start, explained in the next step.</Step>
+  <Step lines="45-51">[`cic_ics_rrule_starts`](#fn-cic_ics_rrule_starts) counts weeks from Monday. A rule can say its weeks start another day (`WKST`). That only matters for "every 2nd week" or more, and only when the rule's days, with the start's own day, fall on both sides of that week start. Then it is reported.</Step>
+  <Step lines="52-53">Nothing found: an empty string. A part this function doesn't know at all, like `RSCALE`, is not reported either.</Step>
+</Walkthrough>
+
+**If you changed this.** A rule reported here makes career advising refuse the whole calendar and show staff which entry it can't read, and students see no times until it is fixed. A rule that passes here but isn't followed would be placed on the wrong days, and the adviser's real busy time would be offered to students. `dev/checks.php` has two lists of rules: ones that must be read, like `FREQ=MONTHLY;BYDAY=2TU`, and ones that must be reported, like `FREQ=DAILY;BYDAY=MO,TU` and `FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,TU;WKST=SU`.
+
+**Related.** Uses [`cic_ics_wd`](#fn-cic_ics_wd). Called by [`cic_ics_unsupported`](#fn-cic_ics_unsupported).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_unsupported" hash="9fca6493b3">
+<Summary>Lists the repeating entries that could block time from a given moment on and whose rule this file can't follow, each as "title: rule part".</Summary>
+
+**When it runs.** In [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch), right after the calendar is read, from a day ago on. If the list isn't empty, the read counts as failed, with a message like "The calendar has a repeating event this site can't read: Staff meeting: BYSETPOS=-1."
+
+**What goes in / what comes out.** The entries from [`cic_ics_parse`](#fn-cic_ics_parse) and a timestamp. It hands back a list of strings, empty when every rule can be followed.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_unsupported">
+  <Step lines="1-3">The name, the empty list, and the loop over entries.</Step>
+  <Step lines="4-6">Skips entries that can't matter: one that doesn't repeat, a changed copy of one time, a cancelled one, and one marked `FREE`, which blocks nothing.</Step>
+  <Step lines="7-12">Skips a repeat whose `UNTIL` date is before the moment given, because it has ended. The date is read in the entry's start's zone.</Step>
+  <Step lines="13">Asks [`cic_ics_rrule_unsupported`](#fn-cic_ics_rrule_unsupported) about the rule.</Step>
+  <Step lines="14-16">If it found a part it can't follow, it adds the entry's title (or its ID, when it has no title), a colon, and that part.</Step>
+  <Step lines="17-19">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Career advising would refuse calendars in other cases. A repeat that ended, or one that is free, never stops the calendar being read. `dev/checks.php` checks both: a free yearly entry with `BYMONTH=12` is not reported, and neither is one that ended in 2020.
+
+**Related.** Uses [`cic_ics_dt`](#fn-cic_ics_dt) and [`cic_ics_rrule_unsupported`](#fn-cic_ics_rrule_unsupported). Called by [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
+</Function>
+
+<Function file="careers-industry-core/inc/ics.php" name="cic_ics_rrule_starts" hash="28bd1949fa">
+<Summary>Works out the start times of a repeating entry, from its first time up to a given moment, and keeps those from another given moment on.</Summary>
+
+**When it runs.** [`cic_ics_expand`](#fn-cic_ics_expand) asks it about each repeating entry. `dev/checks.php` calls it too.
+
+**What goes in / what comes out.** The entry from [`cic_ics_parse`](#fn-cic_ics_parse), and two timestamps: keep times from the first (included), and stop at the second (not included). It hands back a list of start timestamps, in order.
+
+<Walkthrough file="careers-industry-core/inc/ics.php" name="cic_ics_rrule_starts">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2-6">The rule, the first start, its zone, how often it repeats, and the `INTERVAL` (every how many days, weeks, months or years, at least 1).</Step>
+  <Step lines="7">`COUNT`, how many times in all, or 0 for no limit.</Step>
+  <Step lines="8-14">`UNTIL`, the last moment it may happen, as a timestamp. A whole-day `UNTIL` lasts to 23:59:59 that day.</Step>
+  <Step lines="15-22">The days in `BYDAY`, each kept as a pair: its number in front (0 when there is none, negative counting from the month's end), and the day's number from [`cic_ics_wd`](#fn-cic_ics_wd).</Step>
+  <Step lines="23">The days of the month in `BYMONTHDAY`, as whole numbers.</Step>
+  <Step lines="24-26">The first start's hour, minute and second. The weekly and monthly repeats set every time to them, so an entry stays at 10:00 when the clocks change. The daily and yearly repeats add days or years to the time before, which PHP also does on the clock of the entry's zone.</Step>
+  <Step lines="27-30">The list of times, how many have been counted, and the first start as a timestamp.</Step>
+  <Step lines="31-32">`$emit` is a small <Term k="anonymous-function">anonymous function</Term> each kind of repeat hands every candidate time to. `use` lets it see and change the values around it. It hands back `true` to go on and `false` to stop.</Step>
+  <Step lines="33-35">A candidate before the first start is ignored, and the search goes on. A week or month can begin before the entry does.</Step>
+  <Step lines="36-38">Past `UNTIL`: stop.</Step>
+  <Step lines="39-41">`COUNT` reached: stop.</Step>
+  <Step lines="42">Counts this time. Times before the stretch, and times `EXDATE` will skip later, count toward `COUNT` too.</Step>
+  <Step lines="43-45">At or past the end of the stretch: stop.</Step>
+  <Step lines="46-50">Keeps the time when it is at or after the start of the stretch, and goes on.</Step>
+  <Step lines="51-53">A blank line, a guard that counts the loops, and `switch` by how often it repeats.</Step>
+  <Step lines="54-60">Daily: from the first start, every `INTERVAL` days, for at most 20,000 steps. With `INTERVAL=1` that reaches about 54 years past the start.</Step>
+  <Step lines="61-63">Weekly: the days are the `BYDAY` days (any number before them is ignored), or the first start's day. `sort` puts them in order, Monday first.</Step>
+  <Step lines="64-73">The week starts on the Monday of the first start's week. For each week, every `INTERVAL` weeks and at most 3,000 of them, it hands each day of that week to `$emit`. `break 2` leaves both loops.</Step>
+  <Step lines="74-76">Monthly: from the first day of the first start's month, every `INTERVAL` months, for at most 1,200 steps.</Step>
+  <Step lines="77-78">The candidates for this month, and how many days it has (`t`).</Step>
+  <Step lines="79-85">With `BYMONTHDAY`: each day given, where a negative one counts from the end (`-1` is the last day). A day the month doesn't have is skipped.</Step>
+  <Step lines="86-102">With `BYDAY` instead: it finds every date in the month on that weekday. With no number, all of them. With `2`, the second. With `-1`, the last. One the month doesn't have is skipped.</Step>
+  <Step lines="103-108">With neither: the first start's day of the month, skipped in a month too short to have it, like the 31st in April.</Step>
+  <Step lines="109-116">Sorts the month's candidates and hands each to `$emit`.</Step>
+  <Step lines="117-123">Yearly: from the first start, adding `INTERVAL` years each time, for at most 200 steps.</Step>
+  <Step lines="124-126">Any other kind of repeat gives only the first start.</Step>
+  <Step lines="127-128">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Every repeating busy time in career advising comes from here. A mistake would put a weekly meeting on the wrong day, and students could book over it. `dev/checks.php` checks that a meeting every 2 weeks on Tuesday and Thursday, with weeks starting on Sunday, falls on 3, 5, 17 and 19 November 2026, and that a daily entry that began 16 years ago still has its seven times in a week of November 2026.
+
+**Related.** Uses [`cic_ics_dt`](#fn-cic_ics_dt) and [`cic_ics_wd`](#fn-cic_ics_wd). Called by [`cic_ics_expand`](#fn-cic_ics_expand).
+</Function>

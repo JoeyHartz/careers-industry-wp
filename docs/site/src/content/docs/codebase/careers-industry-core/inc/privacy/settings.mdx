@@ -1,0 +1,68 @@
+---
+title: Settings › Personal data
+description: The last part of privacy.php. The Personal data tab of the plugin's Settings page, which points staff to WordPress's privacy tools and chooses whether deleting the plugin deletes all of its data.
+source: careers-industry-core/inc/privacy.php
+sidebar:
+  label: Settings › Personal data
+  order: 4
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`privacy.php`](/codebase/careers-industry-core/inc/privacy/). It draws the **Personal data** tab of the <Term k="plugin">plugin</Term>'s Settings page in the <Term k="dashboard">dashboard</Term>, and saves what staff choose there. The tab has two jobs:
+
+- It tells staff to answer requests about personal data with <Term k="wordpress">WordPress</Term>'s Export Personal Data and Erase Personal Data tools, with links to both.
+- It holds one checkbox, "Also delete all of its data". It decides what happens when someone deletes the plugin on WordPress's Plugins screen.
+
+## Where it fits
+
+- `careers-industry-core/inc/admin-menu.php` lists the Settings page's tabs. Its `data` tab is "Personal data", drawn by [`cic_privacy_settings`](#fn-cic_privacy_settings). The tab's address is `admin.php?page=cic-settings&tab=data`, and only people who can manage the site (`manage_options`) can open the Settings page.
+- The checkbox is saved as the <Term k="option">option</Term> `cic_uninstall_wipe`.
+- `careers-industry-core/uninstall.php` is the <Term k="file">file</Term> WordPress runs when the plugin is deleted. It reads `cic_uninstall_wipe`. When it is off, it stops and leaves all the data in place. When it is on, it runs `cic_uninstall_wipe`, in `inc/uninstall-wipe.php`, which removes everything the plugin stored.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) shows the dashboard and <Term k="hook">hooks</Term>. [About privacy.php](/codebase/careers-industry-core/inc/privacy/) covers the file as a whole.
+
+## Saving the checkbox
+
+When staff press Save, the <Term k="form">form</Term> is sent to WordPress's `admin-post.php`, with `action` set to `cic_privacy_save`. WordPress then runs the <Term k="action">action</Term> `admin_post_cic_privacy_save`, where an <Term k="anonymous-function">anonymous function</Term> from this file waits. It has no name, so it has no entry of its own below. It:
+
+- stops with "Not allowed." unless the person can manage the site;
+- checks the form's <Term k="nonce">nonce</Term> with `check_admin_referer`, so a form made somewhere else, or one that is too old, is refused;
+- saves `cic_uninstall_wipe` as 1 when the box was ticked and 0 when it wasn't. The last <Term k="argument">argument</Term>, `false`, tells WordPress not to load this option on every page, since only deleting the plugin needs it;
+- sends the <Term k="browser">browser</Term> back to the Personal data tab with `saved=1` added to the address, through a <Term k="redirect">redirect</Term>, and stops.
+
+The redirect means that refreshing the page afterwards can't send the form a second time. The end-to-end <Term k="test">test</Term> "the privacy guide has the plugin’s summary, and deleting the plugin keeps its data unless that’s turned on", in `tests/e2e/specs/16-privacy.spec.js`, checks that the box starts off, can be turned on and off, and shows "Saved" after each save. It also checks that deleting the plugin with the box off leaves every <Term k="table">table</Term> in place.
+
+## Functions
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings" hash="e27db74253">
+<Summary>Draws the Personal data tab: a note on how to answer requests about personal data, and the form with the "Also delete all of its data" checkbox.</Summary>
+
+**When it runs.** When staff open Settings › Personal data. The Settings page, made by `cic_settings_hub` in `inc/admin-menu.php`, runs the function named for the tab it shows.
+
+**What goes in / what comes out.** Nothing goes in, and it hands nothing back. It prints the tab's <Term k="html">HTML</Term>. It reads `saved` from the address and the option `cic_uninstall_wipe`.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_privacy_settings">
+  <Step lines="1">The name. It takes nothing.</Step>
+  <Step lines="2-4">If the address has `saved`, which the save adds before it sends staff back here, a green "Saved." notice is printed. Nothing secret is shown, so no nonce is checked for it.</Step>
+  <Step lines="5">The first heading and its note. It links to WordPress's Export Personal Data and Erase Personal Data screens, with addresses from `admin_url`, and `esc_url` makes each one safe to print. The note lists what the tools cover and says that erasing keeps the account.</Step>
+  <Step lines="6">The second heading, and the start of the form, which is sent to `admin-post.php`.</Step>
+  <Step lines="7">`wp_nonce_field` adds the hidden nonce for the action `cic_privacy_save`.</Step>
+  <Step lines="8">A hidden field, `action`, tells WordPress which code should take the form.</Step>
+  <Step lines="9">The checkbox, named `wipe`. WordPress's `checked` adds `checked` to it when the option is on, so the box shows what is saved now.</Step>
+  <Step lines="10">A description of both choices. Off: deleting the plugin leaves its data, so reinstalling it brings everything back. On: deleting it also removes the plugin's data, and this can't be undone. WordPress's user accounts and the site's pages stay.</Step>
+  <Step lines="11-13">WordPress's `submit_button` prints the Save button, then the form is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the change the next time they open the tab. The wording is typed into the code, so it must be kept true by hand. The note says the tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, emails sent and the activity log". The tools cover more than that today: job postings and studio proposals, portfolio reviews and the Expo too, as [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/#the-groups-at-a-glance) shows. Renaming the checkbox's `wipe` would need the same change in the code that saves it.
+
+**Related.** Shown by `cic_settings_hub` in `inc/admin-menu.php`. The saving code is described above.
+</Function>

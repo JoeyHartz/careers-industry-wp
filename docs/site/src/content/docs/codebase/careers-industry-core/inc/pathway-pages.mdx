@@ -1,0 +1,358 @@
+---
+title: pathway-pages.php
+description: A Pathway's or Industry's own page. When it has one, its address and how that address is kept when staff change it, serving the address, what the page shows, the sitemap and staff's links.
+source: careers-industry-core/inc/pathway-pages.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Each [Pathway](/domain-words/#pathway) and [Industry](/domain-words/#industry) is a name on the Pathways page. Staff can also give one a page of its own, with a summary, a photo and links, by turning on "Show its page" in its Details box. A Pathway or Industry that is published and has that switch on and an address [has a page](/domain-words/#has-a-page). [`cic_pp_has_page`](#fn-cic_pp_has_page) is the one test for that, and everything public follows it: the page, the links to it and the <Term k="sitemap">sitemap</Term>.
+
+This <Term k="file">file</Term> holds the rest too. It works out each page's address and keeps an old one working when staff change it. It serves the addresses, shows staff a preview of a page that is off, gathers what the page shows, and lists the pages in the sitemap. The <Term k="theme">theme</Term> draws the page, in `careers-industry/inc/pathway-page.php`.
+
+## Where it fits
+
+Choose Next to follow a visitor opening a Pathway's page at `/pathways/brand-identity/`.
+
+<Flow title="A visitor opens a Pathway's page">
+  <Stage label="Ask" who="browser">The <Term k="browser">browser</Term> asks for `/pathways/brand-identity/`.</Stage>
+  <Stage label="Rules" who="wordpress"><Term k="wordpress">WordPress</Term> matches the address against its <Term k="rewrite-rule">rewrite rules</Term>. This file's rule says it means the Pathways page, with the <Term k="query-variable">query variable</Term> `ci_pw` set to `brand-identity`.</Stage>
+  <Stage label="Check" who="plugin">This file's `request` <Term k="filter">filter</Term> checks the variable came from that rule, and that no real page sits at the same address.</Stage>
+  <Stage label="Find" who="plugin">[`cic_pp_requested`](#fn-cic_pp_requested) finds the Pathway whose address is `brand-identity`, and whether it has a page.</Stage>
+  <Stage label="Answer" who="plugin">At `template_redirect` this file's code decides: an old address <Term k="redirect">redirects</Term>, a page that is off gives "not found" (or a preview for staff), and a page that is on is served.</Stage>
+  <Stage label="Draw" who="theme">The theme's `ci_render_page_area` sees the request is a Pathway's page, and `ci_render_pathway_page` draws it from [`cic_pp_view`](#fn-cic_pp_view).</Stage>
+</Flow>
+
+- [`collections.php`](/codebase/careers-industry-core/inc/collections/) defines the fields this file reads: "Show its page" (`ci_page`), "Page address" (`ci_slug`), and the text of each page. Its list columns show [`cic_pp_url`](#fn-cic_pp_url) as "On".
+- [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) asks [`cic_pp_url`](#fn-cic_pp_url) for each Pathway's and Industry's address, so the Pathways page and the account pages can link a name that has a page.
+- The theme asks [`cic_pp_requested`](#fn-cic_pp_requested) in `ci_current_view`, `ci_render_page_area`, `ci_meta_description` and the code that loads its scripts, and asks [`cic_pp_view`](#fn-cic_pp_view) for the page's content and its description in search results.
+- This file uses [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), `cic_q` and `cic_majors_of` from [`site-data.php`](/codebase/careers-industry-core/inc/site-data/), [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store), and the Partner Organization functions in [`accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and [`accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [`collections.php`](/codebase/careers-industry-core/inc/collections/) page explains the post types and their fields, and [`pathways.php`](/codebase/careers-industry-core/inc/pathways/) how Role Titles point at Pathways. Part 4, WordPress, will cover how WordPress turns an address into a page.
+
+A page's address has three parts. The Pathways page's own address, like `/pathways/`. For an Industry, `industries/`. Then the entry's <Term k="slug">slug</Term>, like `brand-identity`. The slug is a field of the plugin's own, not WordPress's, because these <Term k="post-type">post types</Term> have no address of their own. Three pieces of <Term k="post-meta">post meta</Term> hold it:
+
+| Post meta | What it holds |
+|---|---|
+| `ci_slug` | The "Page address" box: what staff typed, put back to the settled address after each save. |
+| `ci_slug_set` | The settled address, the one the page really has. Empty until the first time it is settled. |
+| `ci_old_slugs` | Addresses the entry had before. Each one redirects to the current address. |
+
+A fourth, `ci_url_shown`, remembers the address the links last had (see [`cic_pp_links_changed`](#fn-cic_pp_links_changed)).
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. It sets the <Term k="constant">constant</Term> `CIC_PP_TYPES`: `ci_pathway` is `pathways` and `ci_industry` is `industries`. Then a number of <Term k="anonymous-function">anonymous functions</Term> wait at WordPress's hooks.
+
+**After a save.**
+
+- **At the <Term k="action">action</Term> `save_post`**, priority 20, for a Pathway or Industry and not during an autosave: [`cic_pp_settle`](#fn-cic_pp_settle) settles the address, `cic_bust_site_data` clears the saved site data, and [`cic_pp_links_changed`](#fn-cic_pp_links_changed) checks whether the links must change. Priority 20 is after `collections.php` has stored the Details fields, at 10.
+- **At the action `transition_post_status`**, priority 20, when a Pathway's or Industry's <Term k="post-status">status</Term> really changes (into or out of the trash, or to a draft): [`cic_pp_links_changed`](#fn-cic_pp_links_changed). The comment beside it gives the reason: a move into or out of the trash, or to a draft, "without a save of the fields".
+
+**Serving the addresses.**
+
+- **At the filter `query_vars`**, it tells WordPress about two query variables: `ci_pw` for a Pathway's slug, and `ci_ind` for an Industry's, which is `-` for `/industries/` alone.
+- **At the action `init`**, priority 22, it adds three rewrite rules under the Pathways page from [`cic_pp_base`](#fn-cic_pp_base): `<path>/industries/` alone, `<path>/industries/<slug>/` and `<path>/<slug>/`. Each sends the address to the Pathways page with the slug in `ci_ind` or `ci_pw`. A slug may hold only lowercase letters, digits and hyphens. It then compares a short note of the page's ID and path with the <Term k="option">option</Term> `cic_pp_rewrite`. When they differ (the first time, or after the Pathways page moved), it saves the new note, asks WordPress to rebuild its saved rules with `flush_rewrite_rules`, clears the saved site data, and fires `cic_snapshots_stale` for the Pathways page, because both hold addresses under the old path. Rebuilding the rules is slow, so it happens only then. The comment says priority 22 is after the Events' and the Reviews page's rules (19 to 21).
+- **At the filter `request`**, it checks a request that has `ci_pw` or `ci_ind`. They count only as the rules above set them: one of the two, a plain slug, on the Pathways page. Added by hand to another address (`/jobs/?ci_pw=x`), sent as a list, or sent in the address's `?` part, they are dropped. Then, if a real published page sits at the same address under the Pathways page (like `/pathways/faq/`), the request becomes that page: a real page wins.
+- **At the action `template_redirect`**, priority 1, it answers the request with [`cic_pp_requested`](#fn-cic_pp_requested). `/industries/` alone redirects (<Term k="status-code">status code</Term> 302) to the Industries part of the Pathways page (`#pw-industries`). An old address of an entry that has a page redirects for good (301) to its current address. An address nobody has, and a page that is off, both get the same "not found" (404), sent with [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store) so nothing keeps a copy. A staff preview is served, also with `cic_no_store`.
+- **At the filter `redirect_canonical`**, it stops WordPress sending a page's address on to the Pathways page's own address, which WordPress would otherwise do because the request is for that page.
+- **At the filter `get_canonical_url`**, the page's canonical link, the address search engines are told to use, is its own address from [`cic_pp_url`](#fn-cic_pp_url) when it has a page.
+- **At the filter `document_title_parts`**, the browser tab's title is the Pathway's or Industry's plain name.
+
+**The sitemap.** At the action `init`, when WordPress's sitemaps are available, it adds a sitemap of its own, `pathways`, made from an anonymous <Term k="object">object</Term> that extends WordPress's `WP_Sitemaps_Provider`. It lists every published Pathway and Industry that has a page, with its address and when it was last changed. WordPress serves it as `wp-sitemap-pathways-1.xml`. With no page to list, it reports no pages, so WordPress leaves it out of the sitemap index.
+
+**Staff's links.** At the action `edit_form_after_title` a Pathway's or Industry's edit screen shows "Page:" and its address, or "The page is not shown yet." with a link to preview it. At the filter `post_row_actions` each row of the list gets "View page" or "Preview page". Both come from [`cic_pp_staff_link`](#fn-cic_pp_staff_link).
+
+## Functions
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_slug" hash="1949d5dda2">
+<Summary>Makes the last part of a page's address from what staff typed, or from the name when they typed nothing usable, and adds a number when it is taken.</Summary>
+
+**When it runs.** When [`cic_pp_settle`](#fn-cic_pp_settle) settles an address after a save. `dev/checks.php` <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** What was typed, the name to fall back on, the addresses other entries already have, and addresses that are never allowed (`industries` for a Pathway). It hands back the slug as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_slug">
+  <Step lines="1">The name, its four <Term k="argument">arguments</Term>, and `: string`.</Step>
+  <Step lines="2-7">`$clean` is a small function kept in a <Term k="variable">variable</Term>. WordPress's `remove_accents` turns `é` into `e` (when WordPress is loaded). Then the text is lowercased, each run of anything that isn't `a`–`z` or `0`–`9` becomes one hyphen, hyphens are trimmed off both ends, and the result is cut to 80 characters. The cut comes after the trim, so a long name cut right after a hyphen keeps that hyphen at its end.</Step>
+  <Step lines="8-14">The cleaned typed text. If nothing is left, the cleaned name. If still nothing, `page`.</Step>
+  <Step lines="15-16">`$no` is every address it may not use: the taken ones and the never-allowed ones, all as strings.</Step>
+  <Step lines="17-19">While the slug is on that list, it tries the base with `-2`, then `-3`, and so on.</Step>
+  <Step lines="20-21">It hands back the first free one.</Step>
+</Walkthrough>
+
+**If you changed this.** New addresses would be made differently. Pages that already have an address keep it, because [`cic_pp_settle`](#fn-cic_pp_settle) runs on what is in the "Page address" box, which holds the settled address. `dev/checks.php` checks that ` Brand & Identity ` gives `brand-identity`; that nothing typed, or `!!!`, gives the name's address (`type-lettering`); that `&&` with no name gives `page`; that a taken `brand` gives `brand-2` and then `brand-3`; and that a Pathway asking for `industries` gets `industries-2`.
+
+**Related.** Called by [`cic_pp_settle`](#fn-cic_pp_settle).
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_has_page" hash="d3a08a8a29">
+<Summary>Says whether a Pathway or Industry has a page: it is published, "Show its page" is on, and it has an address.</Summary>
+
+**When it runs.** Everywhere a page might be shown or linked. [`cic_pp_url`](#fn-cic_pp_url) asks it before handing out an address. [`cic_pp_requested`](#fn-cic_pp_requested) asks it to decide between the page and a preview. [`cic_pp_view`](#fn-cic_pp_view) and [`cic_pp_staff_link`](#fn-cic_pp_staff_link) ask it, and so do this file's code at `template_redirect` and `get_canonical_url` and the sitemap.
+
+**What goes in / what comes out.** The entry's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_has_page">
+  <Step lines="1">The name, the ID, and `: bool`.</Step>
+  <Step lines="2">WordPress's `get_post` finds the post.</Step>
+  <Step lines="3-4">All of these must be true: there is a post, it is a Pathway or Industry, its status is `publish`, the post meta `ci_page` (the switch) is on, and `ci_slug_set` is not empty.</Step>
+</Walkthrough>
+
+**If you changed this.** Every public sign of a page would follow your rule together: the page itself, the links on the Pathways page and the account pages, the redirects from old addresses, and the sitemap. The end-to-end test `39-pathway-pages.spec.js` checks that a page needs both the switch and a published entry, and that turning it off, drafting or trashing the entry takes the address away at once.
+
+**Related.** Called by [`cic_pp_url`](#fn-cic_pp_url), [`cic_pp_requested`](#fn-cic_pp_requested), [`cic_pp_view`](#fn-cic_pp_view), [`cic_pp_staff_link`](#fn-cic_pp_staff_link), and this file's code at `template_redirect`, `get_canonical_url` and the sitemap.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_base" hash="f409af0012">
+<Summary>Finds the Pathways page that every Pathway's and Industry's page lives under: its ID and its path, or nothing when there is no published one.</Summary>
+
+**When it runs.** At `init`, to add the rewrite rules. In the `request` filter and at `template_redirect`. [`cic_pp_address`](#fn-cic_pp_address) and [`cic_pp_view`](#fn-cic_pp_view) ask it too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of two things, the page's ID and its path (like `pathways`), or `null`.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_base">
+  <Step lines="1">The name. `?array` means it hands back an <Term k="array">array</Term> or `null`.</Step>
+  <Step lines="2-3">The option `ci_pages` holds the IDs of the theme's pages. It takes the one under `pathways`, or 0.</Step>
+  <Step lines="4-6">No ID, or a page that isn't published: `null`.</Step>
+  <Step lines="7-9">WordPress's `get_page_uri` gives the page's path, with any parent pages in front. With a path, it hands back the ID and the path; otherwise `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** With no Pathways page there are no rules, no addresses and no pages, and links fall back to none. When staff move the Pathways page, its path changes here, and the `init` code rebuilds the rules on the next request. The end-to-end test `39-pathway-pages.spec.js` checks that when the Pathways page moves, the pages and every link move with it.
+
+**Related.** Called by [`cic_pp_address`](#fn-cic_pp_address), [`cic_pp_view`](#fn-cic_pp_view), and this file's code at `init`, `request` and `template_redirect`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_address" hash="875781c481">
+<Summary>Gives the full address where a Pathway's or Industry's page is, whether or not it is shown, or an empty string when it has no address yet.</Summary>
+
+**When it runs.** [`cic_pp_url`](#fn-cic_pp_url) asks it for a page that is shown. [`cic_pp_staff_link`](#fn-cic_pp_staff_link) asks it for staff's View or Preview link, and [`cic_pp_view`](#fn-cic_pp_view) for the page's own `url`.
+
+**What goes in / what comes out.** The entry's ID. It hands back an address like `https://…/pathways/brand-identity/`, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_address">
+  <Step lines="1">The name, the ID, and `: string`.</Step>
+  <Step lines="2-4">The post, the Pathways page from [`cic_pp_base`](#fn-cic_pp_base), and the settled slug from `ci_slug_set`.</Step>
+  <Step lines="5-7">No post, no Pathways page, no slug, or not a Pathway or Industry: `''`.</Step>
+  <Step lines="8-9">The Pathways page's path, `industries/` for an Industry, and the slug. WordPress's `user_trailingslashit` adds the closing `/` when the site's addresses use one, and `home_url` puts the site's own address in front.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to a page, the redirects and the sitemap would use the new form, but the rewrite rules in this file's `init` code would still only serve the old one. Change both together.
+
+**Related.** Uses [`cic_pp_base`](#fn-cic_pp_base). Called by [`cic_pp_url`](#fn-cic_pp_url), [`cic_pp_staff_link`](#fn-cic_pp_staff_link) and [`cic_pp_view`](#fn-cic_pp_view).
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_url" hash="e3333ccf85">
+<Summary>Gives a page's address only when it has a page, and an empty string otherwise. Every public link uses this.</Summary>
+
+**When it runs.** Whenever a name might be a link. [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) asks it for every Pathway and Industry, for the Pathways page and the account pages. [`cic_pp_view`](#fn-cic_pp_view) asks it for each linked name, and [`cic_pp_links_changed`](#fn-cic_pp_links_changed) to compare. This file's `template_redirect`, `get_canonical_url` and sitemap code use it, and so does the Page column in `collections.php`.
+
+**What goes in / what comes out.** The entry's ID. It hands back the address or `''`.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_url">
+  <Step lines="1">The name, the ID, and `: string`.</Step>
+  <Step lines="2-3">If [`cic_pp_has_page`](#fn-cic_pp_has_page) says yes, the address from [`cic_pp_address`](#fn-cic_pp_address); otherwise `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Links would appear for pages that aren't shown, which give "not found" to visitors. The Pathways page's saved snapshot and the saved site data hold these addresses, which is why [`cic_pp_links_changed`](#fn-cic_pp_links_changed) and the `save_post` code clear them when an address appears or goes. The end-to-end test `39-pathway-pages.spec.js` checks that turning a page off takes the links away everywhere.
+
+**Related.** Uses [`cic_pp_has_page`](#fn-cic_pp_has_page) and [`cic_pp_address`](#fn-cic_pp_address). Called by [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options), [`cic_pp_view`](#fn-cic_pp_view), [`cic_pp_links_changed`](#fn-cic_pp_links_changed), and code in this file and `collections.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_settle" hash="d297af773a">
+<Summary>After a Pathway or Industry is saved, turns what staff typed in "Page address" into a valid address of its own, and remembers the old one when it changes.</Summary>
+
+**When it runs.** After every save of a Pathway or Industry, from this file's `save_post` code, priority 20. The end-to-end tests' helper plugin calls it after it saves one.
+
+**What goes in / what comes out.** The entry's ID. It hands nothing back.
+
+The rules, from the comment above it. With something typed, that becomes the address, cleaned and made unique. With nothing typed, the address comes from the name, but only once the page is switched on; before that the entry has no address. While the page is off, an address it already has is kept.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_settle">
+  <Step lines="1">The name, the ID, and `: void`: it hands nothing back.</Step>
+  <Step lines="2-5">Only a Pathway or Industry, and not one in the trash or a new, empty one (`auto-draft`).</Step>
+  <Step lines="6-8">What was typed, the settled address it had (`$was`), and whether the switch is on.</Step>
+  <Step lines="9-14">Nothing typed and the switch off: if it had an address, that goes back in the box, so the address isn't lost. Then it stops.</Step>
+  <Step lines="15-28">The IDs of every other entry of the same post type that isn't in the trash, and their settled addresses. `array_filter` later drops the empty ones. A Pathway and an Industry may share an address, because an Industry's is under `/industries/`.</Step>
+  <Step lines="29">[`cic_pp_slug`](#fn-cic_pp_slug) makes the address from what was typed, or the plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), avoiding the others' addresses. A Pathway may never be `industries`, which would clash with the Industries' part of the address.</Step>
+  <Step lines="30-33">The box gets the cleaned address, so staff see what they really have. If it is the address it already had, there is nothing more to do.</Step>
+  <Step lines="34">The new address is settled in `ci_slug_set`.</Step>
+  <Step lines="35-39">The old addresses: the list it had, without the new address (it is current again), plus the address it had until now. Each comes once.</Step>
+  <Step lines="40-46">An address someone has now is no longer anyone's old one, so it takes the new address out of every other entry's old list.</Step>
+</Walkthrough>
+
+**If you changed this.** Addresses would be settled by other rules, and links people saved could stop working: the old list is what lets an old address redirect. Renaming an entry never changes its address, because the box holds the settled address after the first save. Two entries saved at the same moment could settle on the same address, since nothing here takes a <Term k="lock">lock</Term>. The end-to-end test `39-pathway-pages.spec.js` checks the switch gives an address from the name, that renaming changes no address, that addresses never collide, that a Pathway is never `industries`, and that an old address is remembered.
+
+**Related.** Uses [`cic_pp_slug`](#fn-cic_pp_slug) and [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). Called by this file's `save_post` code.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_links_changed" hash="cbdfa836cb">
+<Summary>When the address people reach a page by appears, goes or changes, marks the Pathways page's saved snapshot out of date, so it stops linking to the old address.</Summary>
+
+**When it runs.** After each save of a Pathway or Industry (this file's `save_post` code), and when its status changes (this file's `transition_post_status` code). The end-to-end tests' helper plugin calls it too.
+
+**What goes in / what comes out.** The entry's ID. It hands nothing back.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_links_changed">
+  <Step lines="1">The name, the ID, and `: void`.</Step>
+  <Step lines="2-5">Only a Pathway or Industry.</Step>
+  <Step lines="6">The address it has now from [`cic_pp_url`](#fn-cic_pp_url): an address when it has a page, `''` when not.</Step>
+  <Step lines="7-11">If that differs from `ci_url_shown`, the address the links last had, it stores the new one and fires the action `cic_snapshots_stale` with `pathways`. The theme's `ci_snapshot_mark_stale`, waiting at that action, marks the Pathways page's snapshot (a saved copy of the drawn page, links and all) out of date.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, the Pathways page could go on linking to a page that is off, or miss a link to one newly turned on, until something else refreshed its snapshot. Firing on every save would refresh the snapshot far more often than needed. The end-to-end test `39-pathway-pages.spec.js` checks that turning a page on or off marks the snapshot out of date, and other edits don't.
+
+**Related.** Uses [`cic_pp_url`](#fn-cic_pp_url). Called by this file's code at `save_post` and `transition_post_status`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_resolve" hash="a01954908c">
+<Summary>Says whose page an address is: an address in use wins, an old one is found as "moved", and anything else is nobody's.</Summary>
+
+**When it runs.** In [`cic_pp_requested`](#fn-cic_pp_requested), once per request for a page's address. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The slug, the addresses in use (slug to ID), and the old addresses (slug to ID). It hands back the entry's `id` (0 for none) and `moved`.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_resolve">
+  <Step lines="1">The name, the three arguments, and `: array`.</Step>
+  <Step lines="2-7">If the slug is an address in use, that entry, not moved.</Step>
+  <Step lines="8-12">Otherwise the entry it was once the address of, marked as moved, or 0 and not moved when nobody had it.</Step>
+</Walkthrough>
+
+**If you changed this.** Checking old addresses first would send a visitor away from a page that has that address now. `dev/checks.php` checks that `brand` finds 7, `old-brand` finds 7 as moved, `nope` finds nothing, and that an address someone has now beats the same address in another entry's past.
+
+**Related.** Called by [`cic_pp_requested`](#fn-cic_pp_requested).
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_requested" hash="24a906dc58">
+<Summary>Works out which Pathway or Industry this request's address is for, and whether the person asking may see it, once per request.</Summary>
+
+**When it runs.** Several times in a request for a page, and the first answer is kept. This file's code at `template_redirect`, `get_canonical_url` and `document_title_parts` asks it. So does the theme: `ci_current_view`, `ci_render_page_area`, `ci_render_pathway_page` and `ci_meta_description`, and the code that loads the theme's scripts.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array: `kind` (`pathways`, `industries`, or `''` when the address isn't a page's), `id`, `moved` (reached by an old address), `preview` (a page that is off, shown to staff), `found` and `index` (the address was `/industries/` alone).
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_requested">
+  <Step lines="1">The name, and `: array`.</Step>
+  <Step lines="2-5">`static $r` keeps its value between calls in the same request. Once the answer is kept, it is handed back at once.</Step>
+  <Step lines="6-13">The answer for "not a page's address".</Step>
+  <Step lines="14-16">The two query variables, and which post type they mean.</Step>
+  <Step lines="17-22">Neither is set. If WordPress has already read the request (the action `wp` has run), that is the answer for good, and it is kept. Before then the variables are always empty, so it answers without keeping anything, and a later call looks again.</Step>
+  <Step lines="23">The kind, from `CIC_PP_TYPES`.</Step>
+  <Step lines="24-28">`/industries/` alone: `index` is true, and it is kept.</Step>
+  <Step lines="29-47">For every entry of that type not in the trash, it collects its settled address into `$current` and each of its old addresses into `$old`. The `??` keeps the first entry found for an old address.</Step>
+  <Step lines="48">[`cic_pp_resolve`](#fn-cic_pp_resolve) says whose the address is.</Step>
+  <Step lines="49-55">If someone's: its ID, and `moved`. `found` is true when it has a page ([`cic_pp_has_page`](#fn-cic_pp_has_page)), or when the person asking may edit that entry (WordPress's `current_user_can` with `edit_post`). In the second case without a page, `preview` is true.</Step>
+  <Step lines="56-58">It keeps the answer and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Who sees which page, and what "not found" covers, would change. The answer is kept for the request, so it must not be asked before WordPress has read the address; the early check makes sure an early question isn't kept. The end-to-end test `39-pathway-pages.spec.js` checks that a page that is off is "not found" for visitors, students, faculty and partners while staff get a preview, that a Contributor (who can't edit the entry) gets no preview, and that the "not found" is the same as for an address nobody has.
+
+**Related.** Uses [`cic_pp_resolve`](#fn-cic_pp_resolve) and [`cic_pp_has_page`](#fn-cic_pp_has_page). Called by this file's code and the theme's functions named above.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_links" hash="935385784f">
+<Summary>Finds how a Pathway and an Industry are linked, through their Role Titles: the Industries a Pathway's Role Titles work in, or the Pathways of the Role Titles that work in an Industry.</Summary>
+
+**When it runs.** In [`cic_pp_view`](#fn-cic_pp_view), for the Industries part of a Pathway's page and the Pathways part of an Industry's. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The Role Titles, each with its Pathway for each major and its list of Industry IDs; the kind of page (`pathways` or `industries`); and the entry's ID. It hands back a list of IDs, each once, in the order first met.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_links">
+  <Step lines="1">The name, the three arguments, and `: array`.</Step>
+  <Step lines="2-3">An empty list, and a <Term k="loop">loop</Term> over the Role Titles.</Step>
+  <Step lines="4-5">This Role Title's Pathway IDs and Industry IDs, each as a whole number, with 0s dropped.</Step>
+  <Step lines="6-10">For a Pathway's page, a Role Title in this Pathway adds its Industries. For an Industry's page, a Role Title in this Industry adds its Pathways.</Step>
+  <Step lines="11-13">`array_unique` keeps the first of each, and `array_values` numbers the list from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** The links between Pathway and Industry pages would follow your rule. Staff make these links by setting a Role Title's "Related industries". `dev/checks.php` checks with four made-up Role Titles that Pathway 7 gives Industries 30, 31 and 32, and Industry 31 gives Pathways 7 and 8.
+
+**Related.** Called by [`cic_pp_view`](#fn-cic_pp_view).
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_lines" hash="64f23acb72">
+<Summary>Turns a list staff typed one per line into the lines that hold something, trimmed.</Summary>
+
+**When it runs.** In [`cic_pp_view`](#fn-cic_pp_view), for a Pathway's Skills. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The text. It hands back a list of lines.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_lines">
+  <Step lines="1">The name, the text, and `: array`.</Step>
+  <Step lines="2-3">`preg_split` cuts the text at every line break (`\R` matches any kind). Each line is trimmed, the empty ones are dropped, and the rest are numbered from 0.</Step>
+</Walkthrough>
+
+**If you changed this.** A Pathway page's Skills list would show differently. `dev/checks.php` checks that `"  Typography \r\n\r\n   \nLayout & grids\n"` gives `Typography` and `Layout & grids`.
+
+**Related.** Called by [`cic_pp_view`](#fn-cic_pp_view).
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_paras" hash="7e836fa1d1">
+<Summary>Turns text staff typed into paragraphs: a blank line starts a new one, and a single line break is a space.</Summary>
+
+**When it runs.** In [`cic_pp_view`](#fn-cic_pp_view), for a Pathway's "What the work is" and an Industry's longer description. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The text. It hands back a list of paragraphs.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_paras">
+  <Step lines="1-2">The name, the text, and an empty list.</Step>
+  <Step lines="3-8">`preg_split` cuts the text wherever a line break, maybe some spaces, and another line break come together: a blank line. In each piece every run of spaces and line breaks becomes one space, and the ends are trimmed. A piece with something left is a paragraph.</Step>
+  <Step lines="9-10">It hands back the paragraphs.</Step>
+</Walkthrough>
+
+**If you changed this.** A page's text would break into paragraphs differently. `dev/checks.php` checks that `"One line\r\nand the next.\n\n \n A second. \n"` gives two paragraphs, `One line and the next.` and `A second.`
+
+**Related.** Called by [`cic_pp_view`](#fn-cic_pp_view).
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_view" hash="97fc41920e">
+<Summary>Gathers everything a Pathway's or Industry's page shows, for the theme to draw.</Summary>
+
+**When it runs.** When the theme draws the page, in `ci_render_pathway_page`, and when it writes the page's description for search results, in `ci_meta_description`. Both ask only once [`cic_pp_requested`](#fn-cic_pp_requested) has found the entry.
+
+**What goes in / what comes out.** The entry's ID. It hands back an array. Both kinds have `kind`, `id`, `name`, `url`, `home` (the Pathways page), `photo` (its address and alt text, or `null`), `crumbs` (the trail of links at the top), `preview` and `edit` (for the staff bar). A Pathway adds `summary`, `work` (paragraphs), `skills` (lines), `roles` (per major, each Role Title's title and level) and `industries`. An Industry adds `blurb`, `about` (paragraphs), `pathways` and `orgs`. Each linked name comes with its page's address, or `''` when it has none.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_view">
+  <Step lines="1">The name, the ID, and `: array`.</Step>
+  <Step lines="2-8">The post and its kind, the Pathways page and its address (or the home page when there is none), a short function `$meta` that reads `ci_<key>` as text, and the featured image's address at the `large` size.</Step>
+  <Step lines="9-19">The parts both kinds share. The name is the plain name from [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name). `url` comes from [`cic_pp_address`](#fn-cic_pp_address), so it is there even while the page is off. The photo's alt text is the image's own. `preview` is true when [`cic_pp_has_page`](#fn-cic_pp_has_page) says no, and `edit` is the link to the edit screen, which WordPress gives only to someone who may edit it.</Step>
+  <Step lines="20-32">Every published Role Title, from [`cic_q`](/codebase/careers-industry-core/inc/site-data/#fn-cic_q): its title, level, Pathway for each major, and Industries.</Step>
+  <Step lines="33-42">`$named` turns a list of IDs into names and addresses. It goes through the published entries of a type in the Pathways page's order, keeps those in the list, and pairs each name with [`cic_pp_url`](#fn-cic_pp_url). Pathway names go through `cic_pathway_name`; Industry names are used as stored.</Step>
+  <Step lines="43-47">A Pathway's page: its summary, "What the work is" as paragraphs from [`cic_pp_paras`](#fn-cic_pp_paras), and its skills from [`cic_pp_lines`](#fn-cic_pp_lines).</Step>
+  <Step lines="48-53">For each major, the Role Titles in this Pathway for that major, with their levels. A major is shown only if the Pathway itself is in it ([`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of)).</Step>
+  <Step lines="54-56">The Industries its Role Titles work in, from [`cic_pp_links`](#fn-cic_pp_links), and the Pathway's view is done.</Step>
+  <Step lines="57-61">An Industry's page: an extra crumb to the Industries part of the Pathways page, its one-line description, its longer description as paragraphs, and the Pathways into it.</Step>
+  <Step lines="62-72">The Partner Organizations in it. [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all) gives every one, by name. It keeps those that are published, [Listed](/domain-words/#listed) and have this Industry among theirs ([`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details)), each with the page it is Listed on from [`cic_org_page_url`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_page_url).</Step>
+</Walkthrough>
+
+**If you changed this.** The page would show what you gather, once the theme's `ci_pathway_page_html` draws the new part. Nothing here is saved, so a change shows on the next visit. The end-to-end test `39-pathway-pages.spec.js` checks what a Pathway page shows, a Pathway in both majors grouping its Role Titles by major, and that an Industry page lists only Listed, published organizations.
+
+**Related.** Uses [`cic_pp_base`](#fn-cic_pp_base), [`cic_pathway_name`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_name), [`cic_pp_address`](#fn-cic_pp_address), [`cic_pp_has_page`](#fn-cic_pp_has_page), [`cic_q`](/codebase/careers-industry-core/inc/site-data/#fn-cic_q), [`cic_pp_url`](#fn-cic_pp_url), [`cic_pp_paras`](#fn-cic_pp_paras), [`cic_pp_lines`](#fn-cic_pp_lines), [`cic_majors_of`](/codebase/careers-industry-core/inc/site-data/#fn-cic_majors_of), [`cic_pp_links`](#fn-cic_pp_links), [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details) and [`cic_org_page_url`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_page_url). Called by the theme's `ci_render_pathway_page` and `ci_meta_description`.
+</Function>
+
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_staff_link" hash="329ec12601">
+<Summary>Gives staff a link to a Pathway's or Industry's page, "View page", or to its preview while it is off, "Preview page".</Summary>
+
+**When it runs.** On a Pathway's or Industry's edit screen, from this file's code at `edit_form_after_title`, and for each row of their lists, at `post_row_actions`.
+
+**What goes in / what comes out.** The entry's ID. It hands back a label and an address, or `null` when it has no address yet or is in the trash.
+
+<Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_staff_link">
+  <Step lines="1">The name, the ID, and `: ?array`.</Step>
+  <Step lines="2-5">The address from [`cic_pp_address`](#fn-cic_pp_address). With none, or in the trash, `null`.</Step>
+  <Step lines="6-7">"View page" when [`cic_pp_has_page`](#fn-cic_pp_has_page) says yes, otherwise "Preview page", with the same address either way.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other links. Opening the address shows the page or, for staff who may edit it, the preview: [`cic_pp_requested`](#fn-cic_pp_requested) decides that, not this. The end-to-end test `39-pathway-pages.spec.js` checks the link on the edit screen and in the list.
+
+**Related.** Uses [`cic_pp_address`](#fn-cic_pp_address) and [`cic_pp_has_page`](#fn-cic_pp_has_page). Called by this file's code at `edit_form_after_title` and `post_row_actions`.
+</Function>

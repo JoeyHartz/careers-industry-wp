@@ -1,0 +1,182 @@
+---
+title: Partners, inquiries and the job board, a guided tour
+description: Follow the partner side of the site through the code, from a Partner Organization's public listing and a Start an inquiry message to the Jobs & Internships board and the collections staff keep, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import Playground from '../../../../components/Playground.astro';
+
+The [accounts tour](/learn/05-features/04-accounts/) showed how a partner gets an account and joins a [Partner Organization](/domain-words/#partner-organization). This tour follows what the site shows about partners, a message sent through Start an inquiry, and the Jobs & Internships board, and ends with the lists staff keep by hand. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+
+## What you'll learn
+
+- Say where the public lists of Partner Organizations come from, and what decides their order.
+- Follow an inquiry from the <Term k="form">form</Term> to Industry Relations' inbox and the staff list, naming the function at each step.
+- Explain how the job board keeps working when the place it reads jobs from is down, and how a partner's own job joins it.
+- Find the Student Portfolios, Role Titles and Industries collections in the Codebase section.
+
+## Partner Organizations on the public pages
+
+A Partner Organization is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_org`, set up in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). The accounts tour covered its [Members](/domain-words/#member), invitations and asking to be [Listed](/domain-words/#listed).
+
+[`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) builds three lists from every organization. It skips any whose <Term k="post-status">post status</Term> isn't `publish`: a draft or private organization never goes public.
+
+- **The strip.** Every organization staff marked [In the Strip](/domain-words/#in-the-strip) adds its name to the "Students and alumni have joined" strip, on the Home and Pathways pages. An organization can be in the strip without being Listed.
+- **Employers and Community.** Only Listed organizations go on these pages: community organizations on the Community page, the rest on Employers. An employer's card also shows its "Ways engaged" tags, such as Hiring or Field trip.
+- **The order.** [`cic_org_compare`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_compare) sorts by [Partnership level](/domain-words/#partnership-level), Program Partner first and no level last, then by name, ignoring capitals. `dev/checks.php` checks that `beta`, `Zed` (Program Partner), `Alpha` and `Mid` (Supporter) come out as Zed, Mid, Alpha, beta.
+
+These lists reach the <Term k="browser">browser</Term> through [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), which gathers everything the <Term k="theme">theme</Term>'s pages need. The Alumni page shows each [Public Alumni Profile](/domain-words/#public-alumni-profile), which comes from accounts instead.
+
+Before Partner Organizations, the site kept separate Employers, Community Partners and Alumni lists. [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/) is the one-time move from those lists, and never takes anything away from an organization.
+
+## Who may send an inquiry
+
+Start an inquiry is the site's contact page. Buttons all over the site lead there with a topic already chosen. The Share a role tile on the Employers page opens it with Recruiting, and Request a table on the Fairs & events page with Career fair.
+
+Not everyone gets the form. Students book career advising instead, and faculty write to Industry Relations directly. In the <Term k="plugin">plugin</Term>, one small function decides:
+
+<Code file="careers-industry-core/inc/contact.php" name="cic_inquiry_allowed" />
+
+Read the `return` line as three ways to say yes. Someone signed out (`! $uid`) may send. So may anyone, if the accounts <Term k="code">code</Term> isn't loaded. Otherwise, any kind of account but `student` and `faculty` may, Pending accounts included. The theme's `site.js` has its own copy of the rule, `canInquire`, which decides whether to draw the form or a note.
+
+## The topics come from one setting
+
+Staff write the topics in Settings › Inquiries, one per line, as a name, a `|` and a hint shown under the message box. [`cic_interest_map`](/codebase/careers-industry-core/inc/contact/#fn-cic_interest_map) turns that text into topics. Choose each step in turn and watch which lines light up.
+
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interest_map">
+  <Step lines="1">The function needs nothing. It hands back an <Term k="array">array</Term> of topic names, each with its hint.</Step>
+  <Step lines="2">It starts with an empty list.</Step>
+  <Step lines="3">It reads the inquiry settings with [`cic_site_opts`](/codebase/careers-industry-core/inc/contact/#fn-cic_site_opts), splits the topics text at each line break, and takes the lines one at a time in a <Term k="loop">loop</Term>.</Step>
+  <Step lines="4">Each line is split at the first `|` only, and the spaces around both parts are trimmed. A hint may contain another `|`.</Step>
+  <Step lines="5-7">A line with a name is added, with its hint, or an empty hint if it had no `|`. A blank line is skipped.</Step>
+  <Step lines="8">The end of the loop.</Step>
+  <Step lines="9-10">It hands back the list. If staff left the setting empty, the one topic is `Other`, with no hint.</Step>
+</Walkthrough>
+
+If a link asks for a topic that isn't in the list, the plugin files the inquiry under Other. So the setting's help text asks staff to keep the six starting names, which buttons across the site link to.
+
+## A message reaches Industry Relations
+
+Choose Next to follow one inquiry, from the form to the thank-you screen.
+
+<Flow title="Someone sends an inquiry">
+  <Stage label="Fill in" who="browser">The person picks a topic, gives their name, organization, <Term k="email">email</Term> address and a message. `site.js` checks there is a name and something shaped like an email address, then sends it all to `ci/v1/inquiry`, part of the plugin's <Term k="rest-api">REST API</Term>.</Stage>
+  <Stage label="Guard" who="plugin">A form that fills in the hidden trap field called `website` is told "ok" and nothing happens. Then `cic_inquiry_allowed` must say yes, one connection may send five an hour ([`cic_rate_ok`](/codebase/careers-industry-core/inc/helpers/#fn-cic_rate_ok)), and, once staff have set it up, someone signed out must pass the check that they aren't a robot.</Stage>
+  <Stage label="Clean" who="plugin">Each field is cleaned and cut to length: 120 characters for the name, 160 for the organization, 5,000 for the message. A missing name or a bad email address sends the form back with the fields to fix.</Stage>
+  <Stage label="Keep" who="database">The inquiry is saved as a private post of the post type `ci_inquiry`, titled like "Recruiting: Pat Partner (Acme)". Someone signed in has their account's number saved with it. A <Term k="hook">hook</Term> in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) copies the email address and topic into the post's <Term k="post-meta">post meta</Term>.</Stage>
+  <Stage label="Email" who="plugin">[`cic_email`](/codebase/careers-industry-core/inc/emails/#fn-cic_email) sends "Inquiry: Recruiting from Pat Partner" at once to every address in [`cic_inquiry_recipients`](/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_recipients). Replying to it answers the person who wrote.</Stage>
+  <Stage label="Confirm" who="plugin">If the confirmation is on, the person gets a "We got your note" email. [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap) allows two a day to one address and 100 a day across the site, so no one can use the form to fill a stranger's inbox.</Stage>
+  <Stage label="Thank" who="browser">The plugin answers with <Term k="status-code">status code</Term> 201 and the person's first name. The page shows "Thanks, Pat." and when Industry Relations will follow up.</Stage>
+</Flow>
+
+The route itself is an <Term k="anonymous-function">anonymous function</Term>, so it has no entry of its own: the [`contact.php`](/codebase/careers-industry-core/inc/contact/) page describes it.
+
+## Staff answer an inquiry
+
+Inquiries hold people's contact details, so only Administrators open them, under Careers & Industry › Inquiries, and no one can add one by hand. [`inquiries-admin.php`](/codebase/careers-industry-core/inc/inquiries-admin/) makes the list something staff can work through.
+
+- **A status.** Each inquiry is New, Replied or Closed. [`cic_inq_status`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_status) reads it from the post meta `ci_inq_status`, and anything it doesn't know, or no status at all, counts as New.
+- **A count.** [`cic_inq_new_count`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_new_count) counts the New ones for the badge on the menu. It keeps the count as a <Term k="transient">saved copy</Term> for five minutes. [`cic_inq_set_status`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_set_status) clears that copy whenever a status changes, and saving any inquiry, a new one included, clears it too.
+- **The details.** [`cic_inq_fields`](/codebase/careers-industry-core/inc/inquiries-admin/#fn-cic_inq_fields) reads the Interest, Name, Organization and Email lines back out of the saved text, so the list shows who wrote and about what, and one inquiry opens as a box of details with a Reply by email button.
+
+The person can see it too. Under Your inquiries on their account page, [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries) lists up to 50: those they sent signed in, and, once their email address is confirmed, any sent from that address. A follow-up added there is emailed to Industry Relations and kept with the inquiry, but the staff screen for that inquiry doesn't show it, and its status stays as it was.
+
+Old inquiries don't stay forever. The plugin's advising <Term k="cron">cron</Term> job runs every five minutes, and at most once a day it also deletes up to 200 inquiries older than the Keep inquiries for setting (730 days to start with, and 0 keeps them forever).
+
+## The Jobs & Internships board
+
+Most postings on the Jobs & Internships page aren't written on this site at all. A separate project collects them every weekday into `postings.json`, a file in a public <Term k="repository">repository</Term> on GitHub, a website that stores repositories. Settings › Job board feed holds its address. Choose Next to follow one visit to the board.
+
+<Flow title="A student opens the job board">
+  <Stage label="Ask" who="browser">`site.js` asks the plugin for `ci/v1/jobs`. If the answer is an error, or no answer comes within 12 seconds, it shows "The job feed couldn't load right now."</Stage>
+  <Stage label="Partners' jobs" who="plugin">[`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) gathers the jobs partners and faculty sent in that staff approved. It keeps them as a saved copy for an hour, cleared whenever a submitted job changes.</Stage>
+  <Stage label="The feed" who="plugin">[`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) hands back the feed's postings, from its saved copy if it can (the walkthrough below).</Stage>
+  <Stage label="Answer" who="plugin">The partners' jobs come first, then the feed's. If the feed failed and there are no partners' jobs, the answer is an error with status code 502. The answer tells the browser it may keep it for five minutes.</Stage>
+  <Stage label="Show" who="browser">The page drops any job whose apply-by date has passed, puts the newest first, and marks the ones found in the last seven days as New.</Stage>
+</Flow>
+
+GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fetch` keeps two copies: a fresh one that lasts the Refresh every time (15 minutes to start with), and a last good copy, kept as an <Term k="option">option</Term>, that can stand in for up to a day. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch">
+  <Step lines="1">It is given `$force`, which is `true` when the caller wants a new copy whatever happens. It hands back a list of postings, or an error.</Step>
+  <Step lines="2-4">The settings, the feed's address from [`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url), and the name of the fresh copy, made from that address by [`cic_jobs_key`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_key).</Step>
+  <Step lines="5">Unless forced, it tries the copies first.</Step>
+  <Step lines="6-8">A fresh copy is handed back at once.</Step>
+  <Step lines="9-15">Otherwise a last good copy of this address, no more than a day old (checked by [`cic_feed_copy`](/codebase/careers-industry-core/inc/helpers/#fn-cic_feed_copy)), is handed back, and a background job, `cic_jobs_refresh`, is set to fetch a new one.</Step>
+  <Step lines="16-20">If the feed failed in the last five minutes and there is no copy, it hands back that failure rather than waiting on GitHub again.</Step>
+  <Step lines="21">The end of the copies.</Step>
+  <Step lines="22">It asks GitHub for the file, waiting at most 12 seconds, with [`cic_http_get`](/codebase/careers-industry-core/inc/helpers/#fn-cic_http_get).</Step>
+  <Step lines="23-33">Three things count as failure: no answer, an answer other than 200, or a file that doesn't read as a <Term k="json">JSON</Term> list. A JSON object, with names before its values, passes this check too.</Step>
+  <Step lines="34-42">On failure, it records the time and the message for the settings screen.</Step>
+  <Step lines="43-47">A last good copy less than a day old is handed back, and saved as the fresh copy for five minutes, so the feed is tried again soon.</Step>
+  <Step lines="48-51">With no good copy, it deletes the fresh copy, remembers the failure for five minutes, and hands back the error.</Step>
+  <Step lines="52-54">On success, it forgets any failure, keeps only the postings that are lists of fields, and saves them as the fresh copy for the Refresh every minutes.</Step>
+  <Step lines="55-63">It also saves them as the last good copy, with the address and the time.</Step>
+  <Step lines="64-67">It records the time of this success, clears the last error, and hands back the postings.</Step>
+</Walkthrough>
+
+Visitors rarely start a fetch at all. Every ten minutes, the cron job `cic_cron_feeds` fetches a new copy whenever [`cic_jobs_fresh`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fresh) says the fresh one has run out or the last try failed.
+
+## A partner posts a job
+
+Faculty, Employer Partners, Community Partners and alumni approved as Employer Partners can send jobs from their account page, unless staff change that under Settings › Permissions. The form goes to `ci/v1/me/jobs` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/).
+
+1. **The check.** [`cic_job_fields`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_fields) checks the role, company, place, who it's for, the kind of job, the region and the link to apply. An apply-by date must be real and not in the past. One account may send 30 jobs a day.
+2. **Waiting.** The job is saved as a private post of the post type `ci_job_sub`, marked `pending`, and tied to the person's organization. Industry Relations gets a "Job to review" email.
+3. **The decision.** Staff approve or decline it in the Review queue of Careers & Industry › Accounts. [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) marks it `live` (or `declined`), may tidy its wording first, and emails the person who sent it.
+4. **On the board.** A `live` job joins the board through `cic_jobsub_public`. Once the end of its apply-by day has passed, in the site's time, [`cic_job_status`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_status) says `closed` instead, and it leaves the board without anyone pressing anything.
+5. **Closing early.** Any approved Member of the organization can close a live job or withdraw a waiting one: the job belongs to the organization.
+
+## The collections staff keep
+
+Some lists on the site are kept by staff alone, under Site Content in the <Term k="dashboard">dashboard</Term>. [`collections.php`](/codebase/careers-industry-core/inc/collections/) sets up four of them: Student Portfolios, [Pathways](/domain-words/#pathway), [Role Titles](/domain-words/#role-title) and [Industries](/domain-words/#industry). <Term k="wordpress">WordPress</Term> makes no page for their entries. The theme's pages read them through `cic_site_data`, and a Pathway or Industry that [has a page](/domain-words/#has-a-page) gets one drawn by [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/).
+
+- **One plain form each.** [`cic_fields`](/codebase/careers-industry-core/inc/collections/#fn-cic_fields) lists each collection's fields, like a Student Portfolio's graduation year and link. A Details box draws them, in place of the <Term k="block-editor">block editor</Term>.
+- **One cleaner.** [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field) cleans each value by its type, whether it arrives from the Details box or from the REST API. A Role Title's Pathway choice is kept only if it is a Pathway of the right major that isn't in the trash.
+- **Majors follow Pathways.** A Role Title has one Pathway box for Industrial Design and one for Graphic Design. [`cic_role_sync_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_role_sync_majors) sets its majors from the boxes that are filled.
+- **The saved copy.** `cic_site_data` keeps what it gathers as a <Term k="cache">saved copy</Term> for 12 hours. Publishing, unpublishing, trashing or deleting a collection's entry or a Partner Organization clears it.
+
+## Try it: Start an inquiry
+
+Press the button to start the real site in your browser. It opens Start an inquiry with Recruiting chosen, the way the Share a role tile does.
+
+<Playground land="/contact/?interest=Recruiting" caption="Start an inquiry, in a fresh copy of the site." />
+
+Things to try:
+
+- Choose another topic and watch the hint under Message change. The hints come from `cic_interest_map`.
+- Empty the Name box and press Send inquiry. The page asks for your name before anything leaves the browser.
+- Fill in a name and a made-up email address, and send. The thank-you screen uses your first name. A copy of the site running in your browser most likely can't send email, so don't expect a message, but the inquiry is saved whether or not the email goes.
+
+If the page greets you as signed in, this copy has signed you in as its own Administrator, who may send too. Then open Careers & Industry › Inquiries in the dashboard to find your inquiry, marked New. If the box says the site couldn't start, you haven't missed anything: the Flow above follows the same steps.
+
+## Check your understanding
+
+<Quiz question="A faculty member opens the Start an inquiry page while signed in. What do they see?">
+  <Choice>The form, like everyone else<span slot="why">That's a fair guess, since faculty aren't students. But cic_inquiry_allowed says no to both student and faculty accounts, and site.js has the same rule.</span></Choice>
+  <Choice correct>A note saying inquiries are for partners and alumni, with a link to their account<span slot="why">Yes. The page draws a note instead of the form, and the plugin's route would refuse an inquiry from that account with status code 403 anyway.</span></Choice>
+  <Choice>The form, but their inquiry is refused when they press Send<span slot="why">The route would refuse it, but the page never offers the form. Both sides ask the same question, so they agree.</span></Choice>
+</Quiz>
+
+<Quiz question="GitHub is down for three hours. What happens to the Jobs & Internships board?">
+  <Choice>It shows "The job feed couldn't load" until GitHub is back<span slot="why">That only happens when there is nothing to show. cic_jobs_fetch hands back the last good copy for up to a day.</span></Choice>
+  <Choice correct>It keeps showing the last good copy of the feed, with partners' approved jobs<span slot="why">Yes. The last good copy stands in for up to a day, and the feed is tried again every few minutes. Partners' jobs come from the site itself, so GitHub doesn't affect them.</span></Choice>
+  <Choice>It shows only the partners' jobs<span slot="why">Partners' jobs would be all that's left if the last good copy were more than a day old. Three hours is well inside the day.</span></Choice>
+</Quiz>
+
+<Quiz question="A partner's approved job has an apply-by date of March 1. What happens on March 2?">
+  <Choice>It stays on the board until a Member closes it<span slot="why">A Member can close it early, but they don't have to. cic_job_status reads the apply-by date and says closed once the day is over.</span></Choice>
+  <Choice>Staff get an email asking them to close it<span slot="why">No email is sent. Closing on the date needs no one: the status is worked out each time from the date.</span></Choice>
+  <Choice correct>It leaves the board by itself<span slot="why">Yes. After the end of March 1 in the site's time, cic_job_status says closed, so cic_jobsub_public leaves it out the next time it rebuilds its list, at most an hour later. The page also hides jobs whose apply-by date has passed.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the partners tour. To read any part in full, start with [`contact.php`](/codebase/careers-industry-core/inc/contact/) and [`jobs.php`](/codebase/careers-industry-core/inc/jobs/), then [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/) and [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/). The [accounts tour](/learn/05-features/04-accounts/) shows how partners get their accounts.

@@ -1,0 +1,163 @@
+---
+title: Finding a person's records
+description: The first part of privacy.php. The lists of what an erased account keeps and what profile fields are called, and the small helpers that find a person's posts and Review Sessions and turn values into readable text.
+source: careers-industry-core/inc/privacy.php
+sidebar:
+  label: Finding a person's records
+  order: 1
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`privacy.php`](/codebase/careers-industry-core/inc/privacy/), the <Term k="file">file</Term> that answers <Term k="wordpress">WordPress</Term>'s Export Personal Data and Erase Personal Data tools. Before the groups themselves, it sets up what they share:
+
+- **Three lists** at the top of the file: the account details an erased account keeps, the readable names for profile fields, and one list nothing uses.
+- **Helpers that find records**: a person's advising requests, inquiries and job postings ([`cic_priv_posts`](#fn-cic_priv_posts)), and the [Review Sessions](/domain-words/#review-session) they took part in ([`cic_priv_rev_sessions`](#fn-cic_priv_rev_sessions)).
+- **Helpers that write values as text**: an export is a list of names and values, which WordPress turns into a page the person can read. [`cic_priv_pairs`](#fn-cic_priv_pairs), [`cic_priv_val`](#fn-cic_priv_val), [`cic_priv_date`](#fn-cic_priv_date) and [`cic_priv_rev_answer_pairs`](#fn-cic_priv_rev_answer_pairs) make those lists.
+- **Two messages** an eraser gives when a Review Event or an Expo is busy.
+
+## Where it fits
+
+Every <Term k="function">function</Term> here is called from inside [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups), on [The groups](/codebase/careers-industry-core/inc/privacy/the-groups/). Nothing outside this file calls them.
+
+## Before reading this
+
+Read [About privacy.php](/codebase/careers-industry-core/inc/privacy/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## The lists at the top
+
+The file starts with three <Term k="constant">constants</Term>, lists that never change while the site runs. Each holds names of <Term k="user-meta">user meta</Term>, the extra facts WordPress keeps about an account under a name.
+
+**`CIC_PRIV_KEEP_META`** is the user meta that the account group's eraser leaves alone, so the account still works after its data is erased. Its comment calls this "state, not personal details": the account's status (`cic_status`), whether it finished setting up, when it was approved, whether its email was confirmed, its organization, its roles before and asked for, and similar. Two more kinds stay, each with a comment saying why:
+
+- `cic_expo_no_invites`, the wish not to get [Return Invitations](/domain-words/#return-invitation). It must outlive the data, or erasing someone would start inviting them again.
+- `cic_2fa`, `cic_2fa_secret`, `cic_2fa_step` and `cic_fails`, which hold two-step sign-in. If erasing removed them, someone else could set up their own authenticator app on the account.
+
+**`CIC_PRIV_LABELS`** gives a readable name to each field an export shows. Some keys, like `about` and `phone`, are fields inside the profile, which is kept as one user meta called `cic_profile`. Others, like `cic_major` and `cic_last_signin`, are user meta of their own. The account group uses both kinds.
+
+**`CIC_PRIV_SECRET_META`** names user meta that holds secrets, and its comment says these are "erased, never exported". Nothing in the <Term k="plugin">plugin</Term> reads this list. Secrets are never exported because the account group exports only the names in `CIC_PRIV_LABELS`. Erasing doesn't follow the list either: `cic_2fa_new`, `cic_ecode` and `cic_actas` are erased, but `cic_2fa`, `cic_2fa_secret`, `cic_2fa_step` and `cic_fails` are kept, because they are also in `CIC_PRIV_KEEP_META`.
+
+After the helpers come two more constants, **`CIC_PRIV_REV_BUSY`** and **`CIC_PRIV_EXPO_BUSY`**. They are the messages an eraser gives staff when a [Review Event](/domain-words/#review-event) or an [Expo](/domain-words/#expo) was busy, so it changed nothing there and will run again.
+
+## Functions
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_posts" hash="0b922e33be">
+<Summary>Finds every <Term k="post">post</Term> of a kind that a person sent: those whose <Term k="email">email</Term> field holds their address, or whose account field holds their account. Posts in the Trash count too.</Summary>
+
+**When it runs.** Inside [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups): the advising requests and inquiries groups ask it in both their export and their eraser, and the job postings and studio proposals group asks it by account only.
+
+**What goes in / what comes out.** Five <Term k="argument">arguments</Term>. `$type` is the <Term k="post-type">post type</Term>, or a list of them. `$email` is the address and `$uid` the account's ID. `$user_key` and `$email_key` are the names of the <Term k="post-meta">post meta</Term> that hold the account and the address. They are `ci_user` and `ci_email` unless the caller names others, and an empty `$email_key` means "don't match by address". It hands back a list of posts, or an empty list when it was given neither an address nor an account.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_posts">
+  <Step lines="1">The name and the five arguments. The last two have default values, after `=`.</Step>
+  <Step lines="2">`$or` starts as a list of conditions to search by. `'relation' => 'OR'` means a post matches when any one condition is true.</Step>
+  <Step lines="3-8">With an address and an email field to look in, it adds the first condition: that field holds the address.</Step>
+  <Step lines="9-14">With an account, it adds the second: the account field holds that account's ID.</Step>
+  <Step lines="15-17">`count( $or ) < 2` means only the `relation` is there, so no condition was added. Searching with none would find every post, so it hands back an empty list instead.</Step>
+  <Step lines="18-27">WordPress's `get_posts` does the search. `post_status` is every <Term k="post-status">status</Term> WordPress knows, from `get_post_stati`, so drafts, private posts and posts in the Trash are found too. `posts_per_page` of -1 means no limit. `suppress_filters` stops other code from changing the search through WordPress's <Term k="filter">filters</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Every group that uses it would find a different set of posts, in the export and in the eraser alike. Leaving out the Trash, for example, would leave a deleted inquiry behind after an erasure. The end-to-end <Term k="test">test</Term> "export finds everything the plugin keeps about a person, without secrets", in `tests/e2e/specs/16-privacy.spec.js`, expects two inquiries, one of them in the Trash.
+
+**Related.** Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_date" hash="d9d5708654">
+<Summary>Writes a <Term k="timestamp">timestamp</Term> as a date and time like `2027-02-09 14:30`. Anything else comes back as it is, as text.</Summary>
+
+**When it runs.** Inside [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups): for the dates in the account group (when the person signed in last, was approved, or agreed to terms, and when they asked to list an organization), for when a file was uploaded, and for an advising request's time.
+
+**What goes in / what comes out.** One value, `$v`. A positive whole <Term k="number">number</Term>, or text that reads as one, is taken as a timestamp. It hands back a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_date">
+  <Step lines="1">The name and the one value it is given.</Step>
+  <Step lines="2-4">If the value is a number above 0, WordPress's `wp_date` writes it as year-month-day, hours and minutes. With no <Term k="time-zone">time zone</Term> named, `wp_date` uses the one set in WordPress's Settings › General.</Step>
+  <Step lines="5-6">Anything else, such as an empty value or a date already written out, comes back as text.</Step>
+</Walkthrough>
+
+**If you changed this.** The dates in those parts of an export would read differently. Nothing stores the result: an export is built fresh each time.
+
+**Related.** Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_val" hash="5b4f832ab5">
+<Summary>Turns any value into text an export can show: a list becomes <Term k="json">JSON</Term>, true and false become Yes and No.</Summary>
+
+**When it runs.** For every value of every item an export lists, through [`cic_priv_pairs`](#fn-cic_priv_pairs).
+
+**What goes in / what comes out.** One value of any kind. It hands back a string.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_val">
+  <Step lines="1">The name and the value.</Step>
+  <Step lines="2-4">An <Term k="array">array</Term> or an <Term k="object">object</Term> is written as JSON with `wp_json_encode`. The two flags keep letters like é and slashes as they are, instead of writing them as codes.</Step>
+  <Step lines="5-6">A <Term k="boolean">boolean</Term> becomes "Yes" or "No". Anything else is turned into text with `(string)`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every export would show its values differently. The saved jobs group relies on an empty list coming out as `[]` or `{}`, so it can leave it out.
+
+**Related.** Called by [`cic_priv_pairs`](#fn-cic_priv_pairs).
+</Function>
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_pairs" hash="70e8367250">
+<Summary>Turns a list of names and values into the shape WordPress's export wants: a list of pairs, each with a `name` and a `value`. Empty values are left out.</Summary>
+
+**When it runs.** In every export group of [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups), once for each item, and in [`cic_priv_rev_answer_pairs`](#fn-cic_priv_rev_answer_pairs).
+
+**What goes in / what comes out.** `$map`, an array whose keys are the readable names ("Event", "Signed up") and whose values are what to show. It hands back a list of pairs.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_pairs">
+  <Step lines="1-2">The name, and `$out`, the list it fills.</Step>
+  <Step lines="3-4">A <Term k="loop">loop</Term> over each name and value. [`cic_priv_val`](#fn-cic_priv_val) turns the value into text.</Step>
+  <Step lines="5-11">If the text is more than spaces, the pair is added. So a field the person never filled in doesn't show as an empty line.</Step>
+  <Step lines="12-13">It hands back the pairs.</Step>
+</Walkthrough>
+
+**If you changed this.** Every export would change at once. Keeping empty values would fill the export with blank lines, and the account group, which lists every field the profile might have, would show many of them.
+
+**Related.** Calls [`cic_priv_val`](#fn-cic_priv_val). Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups) and [`cic_priv_rev_answer_pairs`](#fn-cic_priv_rev_answer_pairs).
+</Function>
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_rev_sessions" hash="429f966af8">
+<Summary>Finds the IDs of the Review Sessions a person took part in, from one side: as the student, or as the [Reviewer](/domain-words/#reviewer).</Summary>
+
+**When it runs.** In the portfolio review surveys group of [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups), once for each side, in its export and in its eraser.
+
+**What goes in / what comes out.** `$email` is the address, `$u` the account or nothing, and `$side` is `student` or `reviewer`. It hands back a list of whole numbers, the Review Sessions' IDs.
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_rev_sessions">
+  <Step lines="1-3">The name, the three arguments, and `: array`: it hands back an array. `global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>. [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) gives the names of the portfolio reviews' <Term k="table">tables</Term>.</Step>
+  <Step lines="4-9">The student side. Only an account can book, so without one there is nothing to find. With one, an <Term k="sql">SQL</Term> <Term k="query">query</Term> reads the ID of every session whose `student_id` is this account. `$wpdb->prepare` puts the ID in place of `%d` safely, and `array_map( 'intval', … )` makes each ID a number.</Step>
+  <Step lines="10-13">The Reviewer side. A Reviewer can sign up without an account, by email. [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) finds their sign-ups by account or by address, and `array_column` keeps only each sign-up's ID. No sign-ups, no sessions.</Step>
+  <Step lines="14-15">The sessions whose `reviewer_id` is one of those sign-ups. `array_fill` makes one `%d` for each ID, and `implode` joins them with commas, so the query reads `reviewer_id IN (%d,%d)` with as many as there are.</Step>
+</Walkthrough>
+
+**If you changed this.** The surveys group would export and erase answers from a different set of sessions. Finding the Reviewer side by account only would miss every Reviewer who signed up without one.
+
+**Related.** Calls [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of). Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
+
+<Function file="careers-industry-core/inc/privacy.php" name="cic_priv_rev_answer_pairs" hash="0dfb6fb0f8">
+<Summary>Turns one side's answers to a [Session Survey](/domain-words/#session-survey) into names and values for an export. When two questions have the same wording, the second gets a number after it.</Summary>
+
+**When it runs.** In the export of the portfolio review surveys group, in [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups): once for a person's own answers, and once for the [Review Notes](/domain-words/#review-notes) a student's Reviewer wrote for them.
+
+**What goes in / what comes out.** `$rows`, a list of answers, each with `q_label` (the question's wording) and `value` (the answer). It hands back the pairs from [`cic_priv_pairs`](#fn-cic_priv_pairs).
+
+<Walkthrough file="careers-industry-core/inc/privacy.php" name="cic_priv_rev_answer_pairs">
+  <Step lines="1-2">The name, the rows, and `$map`, which will hold the answers under their questions.</Step>
+  <Step lines="3-4">A loop over the answers. Each starts with its question's wording as its name.</Step>
+  <Step lines="5-7">If that name is already taken, a `for` loop tries "wording (2)", then "wording (3)", and so on, until it finds one that is free. Without this, a second answer would replace the first.</Step>
+  <Step lines="8-9">The answer goes in under its name.</Step>
+  <Step lines="10-11">[`cic_priv_pairs`](#fn-cic_priv_pairs) turns the map into pairs and leaves out empty answers.</Step>
+</Walkthrough>
+
+**If you changed this.** The answers in an export would be named differently. Dropping the numbering would lose an answer whenever two questions share their wording.
+
+**Related.** Calls [`cic_priv_pairs`](#fn-cic_priv_pairs). Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
