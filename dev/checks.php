@@ -2330,6 +2330,35 @@ $inv14 = (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => 'ada@example.c
 check( 'invite: another address is refused', '' !== cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) );
 check( 'invite: the invited address is allowed, in any letter case', '' === cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'Ada@Example.com' ] ) );
 check( 'invite: one with no address still checks the role only', '' === cic_invite_allows( (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => '' ], [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) && '' !== cic_invite_allows( $inv14, [ 'role' => 'employer', 'email' => 'ada@example.com' ] ) );
+// Bug fixes (accounts, A2)
+check( 'invite: its message is plain text (the Join page shows it with textContent), so an & is not &amp;', false !== strpos( cic_invite_allows( (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => 'a&b@example.com' ], [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ), 'for a&b@example.com.' ) && false === strpos( fn_body( "$core/accounts/invites.php", 'cic_invite_allows' ), 'esc_html(' ) );
+$is_a2 = fn_body( "$core/accounts/invites.php", 'cic_invite_send' );
+check( 'invite: the same-day duplicate check counts student invitations (saved as student) too', false !== strpos( $is_a2, "status IN ('sent','student') AND created > %s" ) && false !== strpos( $is_a2, "'status'     => \$role === 'student' ? 'student' : 'sent'," ) );
+if ( ! defined( 'CIC_FREE_DOMAINS' ) && preg_match( '/^const CIC_FREE_DOMAINS = (\[.*?\]);$/m', $ext26, $fd_a2 ) ) define( 'CIC_FREE_DOMAINS', eval( 'return ' . $fd_a2[1] . ';' ) );
+lift( "$core/accounts/external.php", 'cic_is_free_email' );
+lift( "$core/accounts/orgs.php", 'cic_clean_domains' );
+check( 'org domains: an item after ", " or in capitals loses its https://, www. or @', [ 'acme.com', 'beta.com', 'gamma.com', 'delta.com', 'zeta.com' ] === cic_clean_domains( explode( ',', 'acme.com, https://beta.com/jobs, www.gamma.com, @delta.com, HTTPS://WWW.Zeta.com, gmail.com' ) ) );
+$sd_a2 = fn_body( "$core/accounts/submissions.php", 'cic_sub_decide' );
+check( 'job decision: an edited note keeps its line breaks', false !== strpos( $sd_a2, "'note' === \$k ? sanitize_textarea_field( \$edits[ \$k ] ) : sanitize_text_field( \$edits[ \$k ] )" ) );
+check( 'job decision: only a pending job or proposal is decided (a decline no longer passes for any job)', false !== strpos( $sd_a2, "if ( ( get_post_meta( \$pid, 'cic_status', true ) ?: 'pending' ) !== 'pending' ) {" ) && before( $sd_a2, "!== 'pending' ) {", 'if ( $job && $edits ) {' ) && false === strpos( $sd_a2, "'closed'" ) );
+$sf_a2 = fn_body( "$core/accounts/submissions.php", 'cic_subs_for' );
+check( 'account page: a record sent for an organization the person has left is not listed', false !== strpos( $sf_a2, "\$o = (int) get_post_meta( \$pid, 'cic_org', true );" ) && false !== strpos( $sf_a2, "return ! \$o || get_post_type( \$o ) !== 'ci_org' || \$o === \$org;" ) );
+$sn_a2 = fn_body( "$core/accounts/seniors.php", 'cic_seniors_daily' );
+check( 'seniors: the month is marked only when the email was queued', false !== strpos( $sn_a2, '$queued = cic_email_queue(' ) && before( $sn_a2, 'if ( $queued ) {', "update_user_meta( \$u->ID, 'cic_senior_mailed', \$month );" ) );
+$rp_a2 = block( (string) file_get_contents( "$core/accounts/rest.php" ), "'/me/profile'", '[' );
+$rp_tail = substr( $rp_a2, (int) strpos( $rp_a2, 'if ( $errs ) {' ) );
+$rp_head = substr( $rp_a2, 0, (int) strpos( $rp_a2, 'if ( $errs ) {' ) );
+check( 'profile: nothing is saved before every field has passed (a 400 changes nothing); faculty and partners, who have no checks, save in their own branch', '' !== $rp_a2 && false !== strpos( $rp_a2, '$meta = [];' ) && 2 === substr_count( $rp_head, 'update_user_meta(' ) && before( $rp_head, 'update_user_meta( $uid, $k, $v );', '$errs = [];' ) && before( $rp_tail, 'return cic_bad(', 'update_user_meta( $uid, $k, $v );' ) );
+$su_a2 = (string) file_get_contents( "$core/accounts/signups.php" );
+check( 'waitlist: ordered by when each joined (a sign-up again keeps its old row and id), in the promotion, the account page and the staff list', false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_promote' ), "status = 'waitlist' ORDER BY created ASC, id ASC LIMIT 1" ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_list' ), "AND ( created < %s OR ( created = %s AND id < %d ) )" ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_people' ), 'ORDER BY status ASC, created ASC, id ASC' ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_add_locked' ), "'created'    => \$now," ) );
+$pm_a2 = (string) file_get_contents( "$core/accounts/perms.php" );
+check( 'permissions: a save with no overrides deletes the key, and the list reads only non-empty ones', false !== strpos( $pm_a2, "delete_user_meta( \$uid, 'cic_perm_over' );" ) && false !== strpos( $pm_a2, "'value'   => [ '', 'a:0:{}' ]," ) && false === strpos( $pm_a2, "'meta_compare' => 'EXISTS'" ) );
+$og_a2 = (string) file_get_contents( "$core/accounts/orgs.php" );
+check( 'organization: ticking Listed says why when the waiting request could not be approved', before( $og_a2, "\$res = cic_org_list_decide( \$id, true );", "cic_flash( 'warning', 'Not Listed: ' . \$res->get_error_message() );" ) );
+$em_a2 = substr( $og_a2, (int) strpos( $og_a2, "if ( empty( \$_GET['cic_empmail'] ) ) {" ), 3000 );
+check( 'work email link: opening it only asks; the button confirms and uses the link up', in_order( strpos( $em_a2, 'if ( ! cic_is_post() ) {' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t, false )" ), strpos( $em_a2, '<form method="post">' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t ) )" ), strpos( $em_a2, "\$r['status'] = 'pending';" ) ) );
+$ed_a2 = fn_body( "$core/accounts/orgs.php", 'cic_emp_decide' );
+check( 'Employer Partner decision: read and written under one lock, emailed after it', in_order( strpos( $ed_a2, 'cic_lock( $lock, 5 )' ), strpos( $ed_a2, '$r = cic_emp_req( $uid );' ), strpos( $ed_a2, 'cic_org_create(' ), strpos( $ed_a2, "update_user_meta( \$uid, 'cic_emp_req', \$r );" ), strpos( $ed_a2, 'cic_unlock( $lock );' ), strpos( $ed_a2, 'cic_email(' ) ) );
 // S26: a two-step key is never stored readable; one stored that way before still reads
 lift( "$core/accounts/external.php", 'cic_seal' );
 lift( "$core/accounts/external.php", 'cic_unseal' );
