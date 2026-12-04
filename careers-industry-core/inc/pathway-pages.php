@@ -27,7 +27,7 @@ function cic_pp_slug( string $wanted, string $fallback, array $taken, array $res
 		if ( function_exists( 'remove_accents' ) ) {
 			$s = remove_accents( $s );
 		}
-		return substr( trim( (string) preg_replace( '/[^a-z0-9]+/', '-', strtolower( $s ) ), '-' ), 0, 80 );
+		return trim( substr( trim( (string) preg_replace( '/[^a-z0-9]+/', '-', strtolower( $s ) ), '-' ), 0, 80 ), '-' ); // trimmed again after the cut, which can end on a hyphen
 	};
 	$base  = $clean( $wanted );
 	if ( '' === $base ) {

@@ -3418,6 +3418,7 @@ check( 'career interests report: nobody at all is no rows', [] === cic_ci_tally(
 lift( "$core/pathway-pages.php", 'cic_pp_slug' );
 check( 'page address: from what was typed, cleaned', 'brand-identity' === cic_pp_slug( ' Brand & Identity ', 'x', [], [] ) && 'cafe-design' === cic_pp_slug( 'Cafe  Design!', '', [], [] ) );
 check( 'page address: from the name when nothing usable was typed, and never empty', 'type-lettering' === cic_pp_slug( '', 'Type & lettering', [], [] ) && 'type-lettering' === cic_pp_slug( '!!!', 'Type & lettering', [], [] ) && 'page' === cic_pp_slug( '', '&&', [], [] ) );
+check( 'page address: cut to 80 characters, never ending in a hyphen (nor --2 when taken)', str_repeat( 'a', 79 ) === cic_pp_slug( str_repeat( 'a', 79 ) . ' bcd', '', [], [] ) && str_repeat( 'a', 79 ) . '-2' === cic_pp_slug( str_repeat( 'a', 79 ) . ' bcd', '', [ str_repeat( 'a', 79 ) ], [] ) );
 check( 'page address: one that is taken gets a number', 'brand-2' === cic_pp_slug( 'brand', '', [ 'brand' ], [] ) && 'brand-3' === cic_pp_slug( 'brand', '', [ 'brand', 'brand-2' ], [] ) );
 check( 'page address: a Pathway can never be "industries"', 'industries-2' === cic_pp_slug( 'Industries', '', [], [ 'industries' ] ) && 'industries-3' === cic_pp_slug( 'industries', '', [ 'industries-2' ], [ 'industries' ] ) );
 lift( "$core/pathway-pages.php", 'cic_pp_resolve' );
