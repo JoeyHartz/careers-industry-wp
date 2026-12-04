@@ -43,6 +43,7 @@ Lists the published Pathways and Industries that can be ticked, in the Pathways 
   - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_names`
   - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_report`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+  - `careers-industry-core/inc/site-data.php#cic_site_data`
 - Reads:
   - post `ci_pathway`: published only, in menu order then title
   - post `ci_industry`: published only, in menu order then title
@@ -65,6 +66,7 @@ Reads everything kept for a person, hidden ticks included, as two clean lists of
   - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_counts`
   - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_forget`
   - `careers-industry-core/inc/accounts/career-interests.php#cic_ci_report`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - user-meta `cic_career_interests`: both lists, made integers and without repeats; hidden ticks included
 

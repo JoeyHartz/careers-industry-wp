@@ -173,6 +173,7 @@ Reads one Expo by its ID, and remembers it for the rest of the request.
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_results`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_survey_view`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - global `$GLOBALS['cic_expo_memo']['get']`: what this request already read, `null` included
   - table `wp_cic_expo_expos`: the one row by `id`, when not remembered
@@ -354,6 +355,7 @@ Reads one Sponsorship Package by its ID.
   - `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_row`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_packages`: one row by `id`
 

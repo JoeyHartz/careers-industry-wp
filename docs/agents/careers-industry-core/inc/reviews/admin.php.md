@@ -624,7 +624,8 @@ Draws the Portfolio reviews tab: one Review Event's screen when the address name
   - `careers-industry-core/inc/reviews/events.php#cic_rev_event`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_event`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_list`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Sends:
   - output `the tab's HTML`: one Review Event when `?ev=` names one, else the list
 - Assumes:
@@ -839,7 +840,8 @@ Draws Settings › Expertise Areas: one box holding the list, one area per line,
 - Calls:
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_areas`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Sends:
   - output `the Expertise Areas form`: posting `cic_rev_do=areas` with nonce `cic_rev_areas`
 
@@ -870,7 +872,8 @@ Draws Settings › Session Survey: every question as an editable row, Add questi
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_questions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_survey_row`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
   - transient `cic_rev_survey_draft_<user ID>`: the edits from a save that had errors, deleted once read
 - Writes:
@@ -887,7 +890,8 @@ Counts what the dashboard's Portfolio reviews card shows: upcoming Review Events
 
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
   - table `wp_cic_rev_events`: upcoming, not cancelled
   - table `wp_cic_rev_reviewers`: events with a pending sign-up

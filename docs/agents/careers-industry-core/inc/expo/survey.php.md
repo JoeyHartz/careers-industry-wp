@@ -319,6 +319,7 @@ Erases one person's Expo Survey rows, answers first, found by account and by ema
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_users`: the account's own `user_email`, through `get_userdata`
   - table `wp_cic_expo_surveys`: the Expos and rows of the person, by account and by lowercased email

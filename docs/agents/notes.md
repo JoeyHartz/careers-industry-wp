@@ -4,6 +4,22 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ## Open
 
+### careers-industry-core/careers-industry-core.php
+
+- `cic_activate`, **question, open** (`activate-flush-drops-plugin-rewrites`, found batch 4 (rest of the plugin)): `flush_rewrite_rules()` in `cic_activate` saves WordPress's address rules without the plugin's own (Event pages, Pathway and Industry pages, Review Event pages, `/site-calendar.ics`), and on a re-activation nothing in the plugin saves them again, so those addresses appear to stop working until a permalink save or a base change.
+
+  Not confirmed in a running WordPress. If it holds, clearing those three options in `cic_activate` (or in `cic_deactivate`) instead of flushing would make the next request save the full set. A first activation on a new site is unaffected, because the options are empty then.
+
+  Evidence: careers-industry-core/careers-industry-core.php:80. The rules are added only in `init` callbacks: inc/events/routes.php:171-178 and :180-190 (flush only when option `cic_event_rewrite` differs from its signature), inc/events/calendar.php:310, inc/pathway-pages.php:184-197 (`cic_pp_rewrite`), inc/reviews/events.php:122-134 (`cic_rev_rewrite`). On the activation request the plugin's file is included after `init` (and `wp_loaded`) has fired, so none of those rules are registered when `flush_rewrite_rules` rebuilds and saves `rewrite_rules`; the collections' post types and `ci_major` have `rewrite => false` (inc/collections.php:140-190). `cic_deactivate` does not clear `cic_event_rewrite`, `cic_pp_rewrite` or `cic_rev_rewrite`, so after Deactivate then Activate the signatures still match and no later request flushes.
+- `cic_activate`, **dead-code, open** (`activated-at-option-unread`, found batch 4 (rest of the plugin)): `cic_activate` writes the option `cic_activated_at` on every activation, but nothing in the repository reads it.
+
+  Evidence: careers-industry-core/careers-industry-core.php:86; `grep -rn cic_activated_at` over the repository (outside docs/) finds only that line. (The constant `CIC_FILE`, :20, is likewise defined and never read.)
+- `cic_schedule_cron`, **comment-mismatch, open** (`readme-says-jobs-refresh-every-10-min`, found batch 4 (rest of the plugin)): README.md says the job board feed refreshes every 10 minutes, but the 10-minute task reads the feed only when `cic_jobs_fresh()` is false, i.e. once the cached copy has outlived the Job Board's "Refresh every" time (15 minutes by default) or the last read failed, so with no visitors it is read about every 20 minutes.
+
+  A visitor's request after the copy expires also schedules an immediate one-off refresh (`cic_jobs_refresh`) when a last good copy exists, so on a busy site it is closer to the cache time.
+
+  Evidence: careers-industry-core/careers-industry-core.php:97 (`cic_cron_feeds` on `cic_10min`) and :124-126 (`if ( ! cic_jobs_fresh() ) cic_jobs_fetch( true );`); careers-industry-core/inc/jobs.php:15 (`'cache' => 15`), :52-53 (`cic_jobs_fresh`), :108 (transient lifetime = cache minutes). careers-industry-core/README.md Feeds table ("Refreshed every 10 min in the background") and Background tasks ("Every 10 minutes: the job feed refreshes").
+
 ### careers-industry-core/inc/accounts/actas.php
 
 - `cic_actas_button`, **text-mismatch, open** (`actas-blocked-list-incomplete`, found batch 3 (Accounts)): The button's description and the file's top comment name three things nobody can do while acting, but the REST filter refuses five.
@@ -479,8 +495,180 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/accounts/submissions.php:143-158, 63-66, 406-407, 501-502; careers-industry-core/inc/accounts/rest.php:174-175; careers-industry/assets/js/account.js:1230, 1257.
 
+### careers-industry-core/inc/admin-help.php
+
+- `cic_help_tabs`, **text-mismatch, open** (`help-dashboard-tab-names-health`, found batch 4 (rest of the plugin)): The Dashboard's Help tab calls the health table "Health", but the Dashboard heads it "Is everything working?", and its list of what Needs attention counts leaves out the Portfolio reviews and Illinois Design Expo cards.
+
+  Staff looking for a "Health" section won't find one by that name.
+
+  Evidence: careers-industry-core/inc/admin-help.php:15 against careers-industry-core/inc/admin-menu.php:463 (the heading) and admin-menu.php:322-335 (the two conditional cards).
+- `cic_help_tabs`, **text-mismatch, open** (`help-settings-tab-misses-tabs`, found batch 4 (rest of the plugin)): The Settings Help tab says it lists Settings "one tab each" but leaves out Expertise Areas, Session Survey and Personal data.
+
+  The sentence lists accounts and sign-in, Permissions, advising, inquiries, email, the job feed and the guides' layouts.
+
+  Evidence: careers-industry-core/inc/admin-help.php:39 against the tabs in careers-industry-core/inc/admin-menu.php:289-298.
+
+### careers-industry-core/inc/admin-menu.php
+
+- `cic_dashboard_health`, **performance, open** (`dashboard-health-waits-on-feeds`, found batch 4 (rest of the plugin)): Opening the Dashboard can wait on up to three outside requests, one after another, each with a 12-second timeout.
+
+  Each is cached. The job feed and the calendar read synchronously only when there is no young-enough last good copy (cic_feed_copy) and no failure recorded in the last 5 minutes; otherwise they serve the copy and refresh in the background. GitHub is asked when its saved release has run out. In the worst case an Administrator's Dashboard can take over 30 seconds while slow feeds time out.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:464-465 call cic_jobs_fetch() and cic_adv_fetch(), which read their feeds with cic_http_get( …, 12 ) (jobs.php:76, advising.php:183); admin-menu.php:479 calls CI_GitHub_Updater::status(), whose release() uses wp_remote_get with a 12-second timeout (updater.php).
+- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-cards-miscount`, found batch 4 (rest of the plugin)): Two Dashboard cards miscount: the Expo card says "table registrations to confirm" but also counts requests to withdraw, and the Event sign-ups card says "N upcoming events" where N is at most 12 Events that have sign-up records.
+
+  Staff would read the Expo number as pending Table Registrations only. The sign-ups card's subtitle is neither all upcoming Events nor an uncapped count.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:334 uses $xp['need'], which careers-industry-core/inc/expo/admin.php:2135 sets to pending + withdraw_req. admin-menu.php:321 uses count( cic_dash_events() ); careers-industry-core/inc/accounts/dashboard.php:173 groups sign-up rows from 6 hours ago on with LIMIT 12.
+- `cic_dashboard_page`, **text-mismatch, open** (`dashboard-settings-line-misses-tabs`, found batch 4 (rest of the plugin)): The Dashboard's "Where things are" Settings line lists only six Settings tabs, leaving out Expertise Areas, Session Survey, Personal data and Guides.
+
+  The line predates the Portfolio review and privacy tabs.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:356 against the tabs in cic_settings_hub, admin-menu.php:289-298 ('review-areas', 'review-survey', 'data', and 'guides' when the theme defines ci_guide_settings_form).
+- `cic_hub`, **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its success notice never shows; on a POST to a tabbed screen it only calls each handler a second time.
+
+  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notice at admin-menu.php:201-203 is therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
+
+  Evidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:264-282 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.
+- `cic_settings_hub`, **comment-mismatch, open** (`admin-menu-header-misses-tabs`, found batch 4 (rest of the plugin)): The file's header comment lists the Settings tabs without Expertise Areas, Session Survey and Guides.
+
+  The header names accounts & sign-in, permissions, advising hours, inquiries, email, job board feed and personal data.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:12 against the tabs at admin-menu.php:289-298.
+
+### careers-industry-core/inc/admin.php
+
+- `cic_site_settings_page`, **dead-code, open** (`site-settings-page-never-called`, found batch 4 (rest of the plugin)): `cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.
+
+  The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.
+
+  Evidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.
+- `cic_smtp_ready`, **question, open** (`smtp-ready-counts-any-phpmailer-hook`, found batch 4 (rest of the plugin)): `has_action( 'phpmailer_init' )` is true for any plugin that hooks `phpmailer_init` for any reason, so the Dashboard can say "An SMTP mailer is active" when no SMTP mailer is set up.
+
+  The first four tests look for named mail plugins. The fifth counts any hook on `phpmailer_init`: a plugin that only logs mail or adds a header would make the Dashboard report working SMTP.
+
+  Evidence: careers-industry-core/inc/admin.php:30; the Dashboard's Email line is built at careers-industry-core/inc/admin-menu.php:477. Nothing in this repository adds a lasting phpmailer_init hook (cic_mail adds and removes its own around each send).
+
+### careers-industry-core/inc/advising.php
+
+- `cic_adv_admin_page`, **bug, open** (`adv-confirm-note-never-sent`, found batch 4 (rest of the plugin)): The requests list shows an "Optional note to them" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.
+
+  Decline and Cancel do send the note (cic_adv_mail_declined and cic_adv_mail_cancelled use `cic_email_note( $r['reply'] )`).
+
+  Evidence: advising.php:1780-1783 (one form with the reply box and the Confirm/Decline buttons); :1613 passes reply to cic_adv_set_status; :680-682 saves ci_reply; :989 the adv_confirmed_student body has no {reply}; :1062-1073 cic_adv_mail_confirmed's vars are mail_vars + join + cancel_url only.
+- `cic_adv_admin_page`, **text-mismatch, open** (`adv-screen-names-wrong-sender`, found batch 4 (rest of the plugin)): The Advising screen says emails and invites come from the cic_adv_org() address, and Settings › Advising says the mail relay must be allowed to send as "Invites come from". But the From header of advising emails comes only from Settings › Email (`cic_mail_from`). cic_adv_org() is used only for the ORGANIZER line inside the calendar file.
+
+  When Settings › Advising › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
+
+  Evidence: advising.php:1676-1677 ("Emails and invites come from <b>name <email></b>"), :1876 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
+- `cic_adv_create_locked`, **dead-code, open** (`adv-create-locked-unused-opts`, found batch 4 (rest of the plugin)): cic_adv_create_locked reads the settings into $o with cic_adv_opts() and never uses them.
+
+  Evidence: advising.php:589 `$o  = cic_adv_opts();`; no later use of $o in :590-648.
+- `cic_adv_link`, **comment-mismatch, open** (`adv-link-docblock-names-who`, found batch 4 (rest of the plugin)): cic_adv_link's docblock says "$who = adviser | student", but the function has no $who argument. Its second argument is $action (confirm, decline or cancel).
+
+  Evidence: advising.php:526-527 "/** Signed action link. $who = adviser | student. */ function cic_adv_link( $id, $action )".
+- `cic_adv_mail_confirmed`, **text-mismatch, open** (`adv-confirm-page-says-accept-invite`, found batch 4 (rest of the plugin)): After the adviser confirms from the email link, the page says "Calendar invites are on their way to you and NAME. Accept yours so the time shows as busy". But when the adviser is the organizer (cic_adv_self), they get a PUBLISH "add to calendar" copy with nothing to accept.
+
+  Evidence: advising.php:1500 (the template_redirect success message); :1074-1085 the cic_adv_self() branch sends adv_confirmed_adviser_self with ical_method PUBLISH; :834-839 a PUBLISH file gets no ATTENDEE lines.
+- `cic_adv_page`, **security, open** (`adv-link-pages-not-no-store`, found batch 4 (rest of the plugin)): The email-link pages show the person's name, email and notes, usually to someone who isn't signed in. But cic_adv_page sends only nocache_headers(), not cic_no_store(), whose own comment says older supported WordPress (6.6) sends no-store and private only to signed-in users.
+
+  Evidence: advising.php:1512 nocache_headers(); :1468, :1474, :1481, :1487, :1504 pass cic_adv_details_html( $r ); helpers.php:56-67 cic_no_store and its docblock.
+- `cic_adv_sample_details`, **bug, open** (`adv-email-preview-time-in-utc`, found batch 4 (rest of the plugin)): The email previews' details table is built from `strtotime( 'next tuesday 9:00' )`, which WordPress reads in UTC. So the preview's When row shows about 3 or 4 am Central, while the sample {when} text says 9 am. cic_mtg_sample_details does the same.
+
+  WordPress sets PHP's default time zone to UTC (wp-settings.php), and cic_adv_when formats in the advising zone (America/Chicago by default). This affects only the preview: real emails use the request's real start.
+
+  Evidence: advising.php:876 and :1285 `strtotime( 'next tuesday 9:00', time() )`; :507-510 cic_adv_when uses cic_adv_tz(); the sample 'when' => 'Tuesday, December 1, 9 am–9:30 am (Central)' at :928 and elsewhere.
+- `cic_adv_sample_details`, **comment-mismatch, open** (`adv-mail-vars-docblock-misplaced`, found batch 4 (rest of the plugin)): Two docblocks are stacked above cic_adv_sample_details. The first, "Placeholders every advising email can use.", describes cic_adv_mail_vars, which follows with no docblock of its own.
+
+  Evidence: advising.php:873-874 two /** */ lines before function cic_adv_sample_details at :875; :893 function cic_adv_mail_vars.
+- `cic_adv_set_status_locked`, **bug, open** (`adv-confirm-after-release-double-books`, found batch 4 (rest of the plugin)): A pending request that is past its release, but that cic_adv_expire_pending has not yet marked expired, can still be confirmed, even though its time may already have been given to another student.
+
+  `cic_adv_set_status_locked` allows `confirmed` from any `pending` request and never asks `cic_adv_past_release`. But `cic_adv_holds` stops counting a pending request as soon as it is past its release, so `cic_adv_slots` can offer that time as open again. That happens when the request was released by the expiry hours (48 to start with) and its start is still past the lead time. Another student can then book it. Only `cic_adv_expire_pending` changes the status to `expired`. It runs from the `cic_cron_advising` job every 5 minutes (WordPress cron, which runs only when someone visits) and when staff open an Advising screen (through `cic_adv_expire_pending_throttled`, at most once a minute). The Confirm link from the email (the `template_redirect` handler) doesn't run it first. Neither do the Confirm button on the Requests and open times tab (the `admin_init` handler for `cic_adv_act`) or the Confirm links on a staff member's Advising & inquiries account tab (built by `cic_dash_advising`, which lists every pending request still to come). An adviser who presses Confirm in that gap confirms an appointment whose time may already be held by someone else, giving two overlapping appointments. They can also confirm one that is inside the release hours before its start.
+
+  Evidence: advising.php: in `cic_adv_set_status_locked`, `'confirmed' => [ 'pending' ]` with no release check. `cic_adv_holds` has `if ( 'pending' === $status && cic_adv_past_release( ... ) ) { continue; }`. Expiry runs only from the `cic_cron_advising` hook (careers-industry-core.php: `cic_adv_fetch( true ); cic_adv_expire_pending();`) and from `cic_adv_admin_page` (`cic_adv_expire_pending_throttled()`). The template_redirect handler checks only `$r['status'] !== 'pending'` and `$r['start'] < time()` before calling `cic_adv_set_status`. accounts/dashboard.php `cic_dash_advising` adds `cic_adv_link( $id, 'confirm' )` for every pending request whose start is still to come.
+- `cic_adv_slots`, **question, open** (`adv-grid-lead-time-hides-holds`, found batch 4 (rest of the plugin)): A time inside the lead time is marked 'soon' before holds are checked. So on the Advising screen's grid, a pending or confirmed appointment within the next `lead` hours (24 by default) shows as "Inside lead time", not Pending or Confirmed. Is that intended?
+
+  Evidence: advising.php:371-380: blocked first, then `elseif ( $s < $earliest ) $status = 'soon'`, and the holds loop only in the else branch; :1663 the screen uses cic_adv_slots( true ); legend at :1683.
+- `cic_ics_fold`, **question, open** (`ics-fold-loops-on-invalid-utf8`, found batch 4 (rest of the plugin)): cic_ics_fold never ends if the 74 bytes after a line's first byte are all UTF-8 continuation bytes, which only invalid UTF-8 can have. $cut steps back to 0, nothing is consumed, and the while loop repeats for ever. Callers clean their text first; should the function guard itself?
+
+  Evidence: advising.php:767-772 (while strlen > 74, step back while (ord & 0xC0) === 0x80 and $cut > 0, then substr( $line, $cut ) with $cut 0); events/calendar.php:20 comment: "no run of stray bytes can reach cic_ics_fold(), which steps back over them and would never end".
+- `cic_mtg_sample_details`, **comment-mismatch, open** (`mtg-emails-comment-names-organization-placeholder`, found batch 4 (rest of the plugin)): The comment above the meetings' emails says their placeholders are the advising email's "plus {organization}". No {organization} placeholder is defined or filled in: the organization appears only as a row of the details table.
+
+  Evidence: advising.php:1280-1283 comment; :893-904 cic_adv_mail_vars has no 'organization'; :1315-1319 the loop only renames advising_url to booking_url and rewrites the descriptions.
+
+### careers-industry-core/inc/collections.php
+
+- `cic_clean_field`, **comment-mismatch, open** (`clean-field-url-comment-protocols`, found batch 4 (rest of the plugin)): The comment on the `url` case says "http(s) and mailto only", but `esc_url_raw` called with no protocol list keeps every protocol WordPress allows (`ftp`, `tel`, `sms` and more), and adds `http://` to an address without one.
+
+  `return esc_url_raw( (string) $v ); // http(s) and mailto only; javascript: and data: come back empty`. With no second argument, `esc_url_raw` uses `wp_allowed_protocols()`. So `javascript:` and `data:` do come back empty, but `ftp:`, `tel:`, `sms:`, `news:` and the rest are kept. Compare `cic_job_fields` in accounts/submissions.php, which passes `[ 'http', 'https', 'mailto' ]` explicitly.
+
+  Evidence: careers-industry-core/inc/collections.php:359, cic_clean_field, case 'url': `esc_url_raw( (string) $v )` with no protocols argument; inc/accounts/submissions.php cic_job_fields: `esc_url_raw( $link, [ 'http', 'https', 'mailto' ] )`.
+- `cic_ensure_majors`, **comment-mismatch, open** (`ensure-majors-docblock-term-meta`, found batch 4 (rest of the plugin)): The docblock says it makes both majors "with degree + typical roles as term meta", but it only creates the two terms; `cic_seed_majors` in seed.php sets the degree (term meta `ci_degree`) and the typical roles (the term's description, not term meta).
+
+  Evidence: careers-industry-core/inc/collections.php:458-471; careers-industry-core/inc/seed.php:30-39
+- `cic_register_collections`, **comment-mismatch, open** (`collections-meta-rest-comment-unreachable`, found batch 4 (rest of the plugin)): The comment on `sanitize_callback` says REST saves skip the edit screen's cleaning, but the collections' fields are never in the REST API: the post types don't support `custom-fields`, so `show_in_rest` on their meta has no effect.
+
+  `supports` is `[ 'title', 'thumbnail', 'page-attributes' ]` (collections.php:149). WordPress's posts controller adds the `meta` field only for post types that support `custom-fields`, so `show_in_rest` (collections.php:211-216) and `auth_callback` (218) are never reached through REST. The end-to-end test says so itself: "the collections' fields aren't in the REST API (no custom-fields support)" (tests/e2e/specs/37-pathways.spec.js:159). The sanitize callback still matters, because every `update_post_meta` runs it (for example `cic_pathways_convert` relies on it at pathways.php:238-241, and `cic_seed_post` in seed.php stores `ci_pathway_<major>` through it). Either the comment and the REST settings should go, or `custom-fields` support is missing.
+
+  Evidence: careers-industry-core/inc/collections.php:149, 211-218; tests/e2e/specs/37-pathways.spec.js:159
+- `cic_render_field`, **dead-code, open** (`collections-checks-type-and-default-unused`, found batch 4 (rest of the plugin)): The `checks` field type and the `default` key are handled but never used: no field in `cic_fields` has type `checks` or a `default`, and the type list in `cic_fields`'s docblock leaves out `note`, which is used.
+
+  `cic_render_field` has a `default` branch for new entries (lines 277-279) and a `checks` case (294-301); `cic_clean_field` (367) and `cic_register_collections` (204) handle `checks` too. `cic_fields` (16-138) defines only text, url, number, textarea, select, bool, pick, relation and note fields. The docblock on line 15 lists `checks` but not `note`.
+
+  Evidence: careers-industry-core/inc/collections.php:15, 16-138, 204, 277-279, 294-301, 367
+- `cic_role_sync_majors`, **question, open** (`role-major-box-editable`, found batch 4 (rest of the plugin)): A Role Title's Major box is still shown and can be ticked, though its major is meant to follow its Pathways: on the edit screen the ticks are silently replaced on Update, and from Quick Edit (or Bulk Edit) they stick, so the major can disagree with the Pathway fields until the next full save.
+
+  `ci_major` is registered with `show_ui` and `hierarchical` on `ci_role` (collections.php:181-197), so the Major box and Quick Edit's Majors list appear; nothing removes them for Role Titles. The `save_post` code calls `cic_role_sync_majors` only when the Details box's nonce `cic_fields_nonce` is present (lines 384, 401-403), which Quick Edit and Bulk Edit don't send. The Role Title screen's help says "Major is set automatically from the two Pathway fields" (line 109). Should the Major box be hidden for Role Titles, or the sync run on every Role Title save?
+
+  Evidence: careers-industry-core/inc/collections.php:106-110, 181-197, 384, 401-403
+
+### careers-industry-core/inc/contact.php
+
+- `cic_inquiry_recipients`, **question, open** (`inquiry-copy-save-unchecked`, found batch 4 (rest of the plugin)): The inquiry route never checks whether `wp_insert_post` saved the private copy. If saving fails, Industry Relations is still emailed and the visitor still gets 201, and no copy is kept, although the file says the copy is there in case an email goes missing.
+
+  The route is an anonymous function, so this note sits on the recipients function it emails. Logging the failure, or passing `true` as `wp_insert_post`'s second argument and acting on the `WP_Error`, would make a lost copy visible.
+
+  Evidence: careers-industry-core/inc/contact.php:162-172 (the result of `wp_insert_post` is ignored); contact.php:2-4 (the file comment: keeps a private copy "in case an email goes missing"); contact.php:184-197 and 220-228 (email and 201 follow either way).
+- `cic_inquiry_settings_form`, **question, open** (`inquiry-cleanup-200-a-day`, found batch 4 (rest of the plugin)): The clean-up deletes at most 200 old inquiries a day. The settings screen says "Older inquiries are deleted automatically", but a backlog of more than 200 (for example after staff shorten "Keep inquiries for") takes several days to clear.
+
+  The transient is set for a whole day even when a run found exactly 200, so the next 200 wait a day. Is the cap meant? If personal data must be gone by the stated time, the run could go again while it keeps finding 200. The note sits on the settings screen, whose help text makes the promise, because the clean-up is an anonymous function.
+
+  Evidence: careers-industry-core/inc/contact.php:309-334 (`numberposts` 200, guarded by the one-day transient `cic_inq_purged`, set before the query); contact.php:290 (the help text). The hook `cic_cron_advising` runs every 5 minutes (careers-industry-core/careers-industry-core.php:100); the transient makes the clean-up daily.
+- `cic_inquiry_settings_form`, **comment-mismatch, open** (`inquiry-route-comment-old-sender-label`, found batch 4 (rest of the plugin)): A comment in the inquiry route says the confirmation comes from the "Personal emails come from" address. No setting has that name: the setting is "Emails come from" in Settings › Email, which is what this screen's own help text says.
+
+  The code is right: cic_mail uses the option `cic_mail_from`. Only the comment uses an old label (the same old label is in comments in accounts/core.php and accounts/external.php). The route is an anonymous function, so this note sits on the settings screen, whose text names the real label.
+
+  Evidence: careers-industry-core/inc/contact.php:198 (the comment) against contact.php:288 ("Sent from Settings › Email › Emails come from.") and careers-industry-core/inc/emails.php:316 (the label "Emails come from").
+- `cic_site_opts`, **question, open** (`site-opts-bust-before-save`, found batch 4 (rest of the plugin)): The cic_site cleaning callback clears the theme's 12-hour site data copy before WordPress saves the new settings. A page built by another request between the two can store the old topics, hints, follow-up time and public email for up to 12 hours.
+
+  The window is very short, so this is unlikely on a quiet site. Clearing the copy on `update_option_cic_site` (after the save) instead of in the sanitize callback would close it.
+
+  Evidence: careers-industry-core/inc/contact.php:249-251 (`cic_bust_site_data()` inside the `sanitize_callback`, which `update_option` runs before it writes); careers-industry-core/inc/site-data.php:121-146 (cic_site_data reads cic_site_opts and saves `cic_site_data` for 12 hours).
+
 ### careers-industry-core/inc/emails.php
 
+- `cic_email_edit_page`, **bug, open** (`email-editor-placeholder-at-start-goes-to-end`, found batch 4 (rest of the plugin)): Clicking a placeholder while the cursor is at the very start of the text box inserts the placeholder at the end instead.
+
+  The fallback probably exists for a text box that was never clicked, where browsers also report 0. The script can't tell those two cases apart.
+
+  Evidence: careers-industry-core/inc/emails.php:410: `s=ta.selectionStart||ta.value.length` treats a cursor position of 0 as no cursor (`ta.selectionEnd||s` does the same).
+- `cic_email_edit_page`, **bug, open** (`email-editor-unsaved-notice-without-draft`, found batch 4 (rest of the plugin)): 'These changes aren’t saved yet' shows for `msg=draft` or `msg=sent` even when the draft transient has expired or belongs to another email. The form then shows the saved wording under that notice. A refused save whose draft expired shows this notice instead of its error.
+
+  Evidence: careers-industry-core/inc/emails.php:363 uses the draft only when it exists and matches the id, but :375 decides on the notice from `$msg` and `$err` alone. The draft lives 10 minutes (:258, :269).
+- `cic_email_edit_page`, **question, open** (`email-test-uses-other-sender`, found batch 4 (rest of the plugin)): Send me a test always sends through `cic_mail`, with the 'Emails come from' sender. Real sign-in emails go out through `cic_mail_system` (`system`), which uses the SMTP plugin's address. So a test of a sign-in email comes from a different sender than the real one.
+
+  Evidence: careers-industry-core/inc/emails.php:272 (`cic_mail( wp_get_current_user()->user_email, '[Test] ' . $s, $h )`, in the admin_init handler behind this screen's Send me a test button) vs :155-157 in `cic_email` (`$args['system']` → `cic_mail_system`). The Sending help text at :316 says sign-in emails use the SMTP plugin's address.
+- `cic_email_fill`, **comment-mismatch, open** (`email-fill-comment-says-escaped`, found batch 4 (rest of the plugin)): The comment says text placeholders are 'escaped', but `cic_email_fill` returns values raw. Its callers do the escaping: `cic_email_text_html` with `esc_html`, `cic_email_inline` with `esc_url`/`esc_html`, and the subject with `wp_strip_all_tags`.
+
+  Evidence: careers-industry-core/inc/emails.php:71 ('Text placeholders in one line: escaped.') vs :80, which returns `(string) $v` with no escaping.
+- `cic_email_note`, **comment-mismatch, open** (`email-note-comment-names-reviewer-message`, found batch 4 (rest of the plugin)): The comment gives 'a reviewer's message' as an example, but no caller passes a Reviewer's message. In the review emails the note is the student's booking note, the fixed CIC_REV_HIDDEN_TOLD text, or a description of what changed.
+
+  Evidence: careers-industry-core/inc/emails.php:65 vs the callers: reviews/notify.php:648 (`CIC_REV_HIDDEN_TOLD`) and :659 (`$c['s']['note']`, the student's note from reviews/sessions.php:132), and reviews/change.php:804 (`$m['changed']`).
+- `cic_email_save`, **bug, open** (`email-save-strips-percent-encoding`, found batch 4 (rest of the plugin)): Edited wording goes through `sanitize_text_field` and `sanitize_textarea_field`, which remove every `%` followed by two hex digits. A link typed with an encoded character (`%20`, `%40`, `%2F`) changes when it is saved.
+
+  The preview and the test use the same cleaned text, so staff see the broken link only if they look closely. Both cleaners also strip anything that looks like a tag, which is intended.
+
+  Evidence: careers-industry-core/inc/emails.php:246-247 (the admin_init handler) and :194-195 (`cic_email_save`). WordPress's `_sanitize_text_fields` strips `/%[a-f0-9]{2}/i` in a loop.
 - `cic_notify_to`, **comment-mismatch, open** (`notify-to-docblock-omits-expo`, found batch 2 (Expo)): `cic_notify_to`'s docblock lists only the keys accounts, submissions and reviews, but the code also passes 'expo', and Settings › Email has an Illinois Design Expo field for it.
 
   Found while checking review.php and notify.php. The code works, and only the comment is out of date.
@@ -783,11 +971,121 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/helpers.php
 
+- `cic_list_pager`, **comment-mismatch, open** (`list-pager-docblock-says-nothing-printed`, found batch 4 (rest of the plugin)): The doc comment says the pager prints "nothing when everything fits on one page", but it then prints a line with the item count ("N items").
+
+  The code prints `<p class="cic-pager description">` with "1 item" or "N items" when there is one page or none.
+
+  Evidence: careers-industry-core/inc/helpers.php:320 (comment) against helpers.php:324-326.
+- `cic_list_pager`, **bug, open** (`list-pager-previous-past-end`, found batch 4 (rest of the plugin)): On a page number past the end, the pager says "page 5 of 5" but its Previous link goes to paged - 1, which is still past the end.
+
+  With paged=9 of 5, the label reads page 5 of 5 and Previous leads to page 8, which shows an empty list with the same label. It takes four presses to reach real rows.
+
+  Evidence: careers-industry-core/inc/helpers.php:328 shows min( $paged, $pages ); helpers.php:329-330 builds Previous from $paged - 1.
 - `cic_rate_ok`, **question, open** (`rate-ok-window-restarts-each-try`, found batch 2 (Expo)): Each counted try sets the transient again with the full window, so the count only expires after a whole window with no tries. It doesn't count "N tries in the last window", as the callers' comments say.
 
   Suppose bad survey links come in from one connection less than an hour apart. Then they add up past 30 even when no hour holds 30 of them. The survey answering page says the count is kept in a transient that lasts an hour, and the facts say "kept for an hour from the last one". `cic_rate_ok` also returns false when its own lock is busy, so a caller can answer 429 below the limit.
 
   Evidence: cic_rate_ok runs set_transient( $key, $n + 1, $window ) on every try it allows, which restarts the expiry. The docblock of cic_expo_survey_find (survey.php) says "once 30 have failed in an hour the answer is 429".
+- `cic_send_cap`, **question, open** (`send-cap-counts-without-lock`, found batch 4 (rest of the plugin)): `cic_send_cap` counts without a lock, unlike `cic_rate_ok`, so parallel requests can each read the same count and send past the cap.
+
+  A burst of simultaneous submissions to one address could exceed the per-address cap by the number of requests in flight. The public forms also run cic_rate_ok, so the overshoot is small, but the cap is not strict.
+
+  Evidence: careers-industry-core/inc/helpers.php:122-128 read and write the two transients with no lock. Compare helpers.php:95-111, where cic_rate_ok takes cic_lock first, as its comment at :93 explains.
+
+### careers-industry-core/inc/ics.php
+
+- `cic_ics_parse`, **bug, open** (`ics-parse-splits-quoted-colon`, found batch 4 (rest of the plugin)): A line whose quoted parameter holds a colon, like `DTSTART;TZID="(UTC-06:00) Central Time (US & Canada)":20261103T100000`, is split at the wrong colon. The entry loses its start and is dropped without any report, so its busy time is offered as open.
+
+  It is not confirmed that the adviser's Outlook feed ever writes a TZID like this: Exchange usually writes `Central Standard Time`. But some calendar programs write display-style zone names with `(UTC-06:00)`. If one does, every timed entry is lost without a word and the calendar still counts as read. A parameter parser that respects double quotes would fix it; such a name would also need a cic_ics_tzmap entry.
+
+  Evidence: careers-industry-core/inc/ics.php:122: the pattern `/^([A-Z0-9-]+)((?:;[^:]*)?):(.*)$/` ends the parameters at the first `:`. RFC 5545 allows `:` inside a quoted parameter value. Reproduced: a calendar with that DTSTART/DTEND entry plus one other gives cic_ics_parse 1 entry instead of 2, and ics.php:177-179 drops an entry with no start without reporting it.
+- `cic_ics_rrule_starts`, **bug, open** (`ics-yearly-leap-day-drifts`, found batch 4 (rest of the plugin)): A yearly repeat that starts on 29 February moves to 1 March in the next year and stays on 1 March from then on, even in leap years. cic_ics_rrule_unsupported does not report it.
+
+  Each step adds a year to the time before it. PHP turns 2025-02-29 into 2025-03-01, and later steps start from that date, so the entry never returns to 29 February. For the adviser's calendar this blocks 1 March every year and leaves 29 February open in leap years. The effect is small: it needs a yearly entry, all-day or timed, that starts on a leap day.
+
+  Evidence: careers-industry-core/inc/ics.php:464-470 (`$d = $d->modify( '+' . $int . ' year' )` is applied to the previous time each step). Reproduced by running the file with CIC_TESTING: DTSTART;VALUE=DATE:20240229 with RRULE:FREQ=YEARLY gives 2024-02-29, 2025-03-01, 2026-03-01, 2027-03-01, 2028-03-01, and cic_ics_unsupported gives []. The MONTHLY branch (ics.php:451-454) skips a day the month lacks, as RFC 5545 asks; YEARLY does not.
+- `cic_ics_rrule_unsupported`, **comment-mismatch, open** (`ics-header-overstates-rule-check`, found batch 4 (rest of the plugin)): The file's top comment says the reader handles FREQ, INTERVAL, COUNT, UNTIL, BYDAY and BYMONTHDAY and that a rule with any other part is reported. In fact a yearly BYMONTH equal to the start's month and most WKST values are accepted, and a part the check doesn't know at all (like `RSCALE` or an `X-` part) is never reported.
+
+  Accepting a yearly BYMONTH that matches the start, and a WKST that changes nothing, is right. An unknown part passing silently is the one case where the comment's promise matters: such a rule could be placed on the wrong days. Either the comment should list what is checked, or unknown parts should be reported.
+
+  Evidence: careers-industry-core/inc/ics.php:4-5 (the header) against ics.php:275-279 (only six named parts are refused), ics.php:293-295 (a yearly BYMONTH passes when it is DTSTART's month) and ics.php:313-319 (WKST is reported only for INTERVAL>1 with days on both sides of it). Run with CIC_TESTING: `FREQ=WEEKLY;RSCALE=HEBREW;X-FOO=1` gives cic_ics_unsupported [].
+- `cic_ics_rrule_unsupported`, **bug, open** (`ics-yearly-list-passes-check`, found batch 4 (rest of the plugin)): A yearly rule that lists several months or days, like `FREQ=YEARLY;BYMONTH=11,12`, passes the check when its first value is the start's month or day. The reader then places it only on the start's date, so the other months' busy times are offered to students as open.
+
+  The YEARLY branch of cic_ics_rrule_starts (ics.php:464-470) follows only DTSTART's date, so a yearly BYMONTH or BYMONTHDAY is followed only when it holds that one value. A list should be reported, for example by checking that the value has no comma, or that every listed value equals the start's.
+
+  Evidence: careers-industry-core/inc/ics.php:293 and :296 compare `(string) (int) $r['BYMONTH']` and `(string) (int) $r['BYMONTHDAY']` with the start's month and day; `(int) '11,12'` is 11. Reproduced with DTSTART 20261103T100000: `FREQ=YEARLY;BYMONTH=11,12` gives cic_ics_unsupported [] and cic_ics_rrule_starts only 11-03 each year.
+
+### careers-industry-core/inc/inquiries-admin.php
+
+- `cic_inq_fields`, **question, open** (`inquiry-followups-not-on-staff-screen`, found batch 4 (rest of the plugin)): Follow-ups a partner adds from their account are saved on the inquiry but never shown on the staff Inquiry screen, and they leave its status as it was.
+
+  The `/me/inquiry/followup` route in `accounts/manage.php` appends to the post meta `ci_followups` and emails Industry Relations the "Follow-up to an inquiry" email (`partner_inquiry_followup`), whose "Open the inquiry" link goes to the inquiry's edit screen. That screen's Inquiry box is built only from `cic_inq_fields`, which reads `post_content`, so the follow-up isn't there. Only `cic_me_inquiries` in `accounts/rest.php` reads `ci_followups`. The route also leaves `ci_inq_status` alone, so an inquiry marked Replied or Closed doesn't go back to New when the person writes again. Is that intended?
+
+  Evidence: grep -rn ci_followups careers-industry-core: written only in inc/accounts/manage.php (the /me/inquiry/followup route, update_post_meta( $id, 'ci_followups', $f )), read only in inc/accounts/rest.php (cic_me_inquiries). The add_meta_boxes_ci_inquiry box in inc/inquiries-admin.php uses cic_inq_fields( $post ) and cic_inq_status only; the route never calls cic_inq_set_status.
+- `cic_inq_new_count`, **question, open** (`inquiries-views-drop-trash`, found batch 4 (rest of the plugin)): The status links above the Inquiries list replace WordPress's own links instead of adding to them. The Trash, Mine and Private links disappear, so staff can reach trashed inquiries only by typing `post_status=trash` into the address.
+
+  Merging WordPress's `trash` entry back (`$out + array_intersect_key( $views, [ 'trash' => 1 ] )`) would keep the Trash reachable. The note sits on cic_inq_new_count, which that filter calls, because the filter itself is an anonymous function.
+
+  Evidence: careers-industry-core/inc/inquiries-admin.php:197-209: the `views_edit-ci_inquiry` filter builds `$out` (All, New, Replied, Closed) and returns it without `$views`. Administrators can still trash inquiries (`delete_posts` maps to `manage_options` through cic_admin_only_caps, careers-industry-core/inc/helpers.php:262-270).
+
+### careers-industry-core/inc/jobs.php
+
+- `cic_jobs_fetch`, **question, open** (`jobs-fetch-accepts-any-json-array`, found batch 4 (rest of the plugin)): Any JSON array counts as a good feed, including an empty list, an object or a list of non-objects. It replaces the last good copy.
+
+  If the feed briefly publishes `[]`, or an object such as `{"postings": [...]}` or `{"message":"x"}`, the board shows that. An object keeps only its array-valued members, so it becomes an empty list or one odd posting. The day-old fallback copy (`cic_jobs_stale`) is also overwritten, so the board can't fall back to the real postings, and shows only partners' jobs until the feed returns real postings. The error message at :85 says "isn't a JSON list of postings", but an object is accepted. Should an empty or non-list answer count as a failure that keeps the last good copy?
+
+  Evidence: careers-industry-core/inc/jobs.php:83-86 checks only `is_array( $data )`. Then :106-119 deletes `cic_jobs_fail`, keeps only array-valued items (:107), saves the list as the current copy and as `cic_jobs_stale`, and deletes `cic_jobs_last_error`.
+- `cic_jobs_key`, **comment-mismatch, open** (`jobs-key-carries-fetch-docblock`, found batch 4 (rest of the plugin)): The docblock above `cic_jobs_key` describes `cic_jobs_fetch` (fetch, cache, last good copy, returns postings or WP_Error), not this function.
+
+  Evidence: careers-industry-core/inc/jobs.php:45-48: the comment 'Fetch + cache. On failure, returns the last good copy…' sits directly above `function cic_jobs_key()` at :49. `cic_jobs_fetch` at :55 has no comment of its own.
+- `cic_jobs_settings_page`, **comment-mismatch, open** (`jobs-header-names-old-settings-path`, found batch 4 (rest of the plugin)): The file's header says the screen is at Settings › Careers & Industry › Job Board. It is really the Job board feed tab of Careers & Industry › Settings, and its heading says Job Board.
+
+  Evidence: careers-industry-core/inc/jobs.php:5 ('Settings › Careers & Industry › Job Board'); careers-industry-core/inc/admin-menu.php:296 (`'jobs' => [ 'Job board feed', 'cic_jobs_settings_page' ]` in `cic_settings_hub`); jobs.php:205 (`<h1>Job Board</h1>`).
+
+### careers-industry-core/inc/pathway-pages.php
+
+- `cic_pp_slug`, **bug, open** (`pp-slug-can-end-in-hyphen`, found batch 4 (rest of the plugin)): The address is cut to 80 characters after its hyphens are trimmed, so a long name cut right after a hyphen gives a slug ending in `-` (and `--2` when it is taken).
+
+  `$clean` does `substr( trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $s ) ), '-' ), 0, 80 )`. Checked in PHP: 79 letters followed by ` bcd` gives 79 letters and a trailing `-`. The rewrite rules and the `request` filter accept it (`[a-z0-9-]+`), so the page works, but the address looks broken. Trimming after the cut (or trimming again) would fix it.
+
+  Evidence: careers-industry-core/inc/pathway-pages.php:30
+
+### careers-industry-core/inc/pathways.php
+
+- `cic_pathways_convert`, **performance, open** (`pathways-convert-retries-every-request`, found batch 4 (rest of the plugin)): A conversion that can't finish runs again in full on every request (front-end visits included), clears the saved site data each time, and leaves `cic_site_data` unable to cache, with nothing telling staff.
+
+  When `$failed` is set (a `wp_insert_post` failure at line 222, or a `ci_pathway_<major>` value the field's cleaning refuses at line 239), `cic_pathways_v` is never set (lines 249-273). The function is on `init` (line 278), so every later request takes the lock, reads every Role Title and Pathway, retries, and calls `cic_bust_site_data()` unconditionally (line 274). `cic_site_data` only saves its transient when `cic_pathways_v === '1'` (site-data.php:138), so the whole site data is also rebuilt every time it is asked for. A failure that keeps happening (for example a value the `pick` cleaning always refuses) would make this permanent, and the only signal is the `done: false` it returns, which nothing but the test route in tests/e2e/mu-plugins/ci-e2e.php reads.
+
+  Evidence: careers-industry-core/inc/pathways.php:154, 222-224, 239-241, 249, 274, 278; careers-industry-core/inc/site-data.php:138
+
+### careers-industry-core/inc/privacy.php
+
+- `cic_priv_groups`, **bug, open** (`priv-expo-erasers-ignore-ownership-guard`, found batch 4 (rest of the plugin)): When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.
+
+  The closure works out `$owns` (`cic_email_verified` and a status that is not unverified or declined) and passes `$owns ? $u->user_email : ''`. Its comment says an unconfirmed sign-up with someone else's address must not take that person's records. The `cic-expo` eraser forwards the empty address to `cic_expo_erase_person` and `cic_expo_erase_after`, but both add `get_userdata( $uid )->user_email` to the addresses they match. The user still exists at delete_user priority 5. `cic_acct_delete_user_data` (delete_user, priority 10) then calls both again with `$u->user_email`, unconditionally. The end-to-end test checks only inquiries for this case.
+
+  Evidence: careers-industry-core/inc/privacy.php:1162-1173 (`$owns`, `$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true )`); privacy.php:1012-1013 and 1018-1020 (the cic-expo eraser forwards `$email`); expo/program.php:445 (`$uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : ''`); expo/survey.php:1010-1011 (the same for surveys); accounts/core.php:577-584 (passes `$u->user_email`); tests/e2e/specs/16-privacy.spec.js:53-62 checks inquiries only.
+- `cic_priv_groups`, **question, open** (`priv-export-mixes-utc-and-local-times`, found batch 4 (rest of the plugin)): Several export groups print stored UTC datetimes as they are, with no zone named (consent When, Event sign-up Signed up, invitation Sent, Reviewer sign-up Signed up, Review Session Booked, waitlist Joined, email Queued and Sent, activity When). The Expo group converts its UTC times to Chicago or the site's zone, so one export mixes clocks.
+
+  The Expo part's comment (R6, R11, R14) says stored UTC times are shown in the site's zone, and the end-to-end test checks that for the Expo. The other groups' values are written with `current_time( 'mysql', true )` (UTC) and exported raw. `cic_priv_date` uses WordPress's zone for timestamps.
+
+  Evidence: careers-industry-core/inc/privacy.php:253, 335, 514, 636, 698, 754, 1042-1043, 1072 (raw values) vs privacy.php:808, 824, 835-837, 911-912 (converted); accounts/core.php:344 (log `at`), 449 (mail queue `created`), 487 (`sent_at`); accounts/rest.php:618 (consent `at`); accounts/signups.php:336; reviews/reviewers.php:193 and 212; reviews/change.php:685 and 696; reviews/sessions.php:333 (waitlist); accounts/invites.php:265 (all `current_time( 'mysql', true )`).
+- `cic_priv_groups`, **question, open** (`priv-log-eraser-matches-substring`, found batch 4 (rest of the plugin)): The cic-log eraser blanks the detail of every activity log row whose detail contains the address anywhere, so erasing one address also empties rows about longer addresses that contain it (erasing `ann@…` also matches `joann@…`).
+
+  Evidence: careers-industry-core/inc/privacy.php:1089-1090 (`UPDATE … SET detail = '' WHERE detail LIKE %s` with `'%' . $wpdb->esc_like( $email ) . '%'`).
+- `cic_priv_groups`, **question, open** (`priv-rev-erasers-count-failures-as-busy`, found batch 4 (rest of the plugin)): The rev_reviewers and rev_sessions erasers count any cic_rev_change error other than cic_rev_none as busy. So a failed write (cic_rev_save) or a data-rule error is reported to staff as CIC_PRIV_REV_BUSY. During account deletion ($must), rev_sessions then returns early and leaves the student's sessions in place, pointing at an account that is about to be deleted.
+
+  With `force`, `cic_rev_with_event` never returns `cic_rev_busy`, so during account deletion only a real failure can reach this branch. The delete_user closure ignores the eraser's answer, so nothing runs it again.
+
+  Evidence: careers-industry-core/inc/privacy.php:664-666 and 724-728 (`is_wp_error( $ok ) && 'cic_rev_none' !== $ok->get_error_code()` counts as busy; `return [ false, false, [ CIC_PRIV_REV_BUSY ], false ]`); privacy.php:1173 ignores the eraser's answer; reviews/change.php:50-52 (force skips the busy error) and 67-68 (cic_rev_change can return cic_rev_rule, cic_rev_cause or cic_rev_save, a rolled-back write).
+- `cic_priv_groups`, **dead-code, open** (`priv-secret-meta-constant-unused`, found batch 4 (rest of the plugin)): Nothing reads CIC_PRIV_SECRET_META. Its comment ("erased, never exported") is only half true: cic_2fa, cic_2fa_secret, cic_2fa_step and cic_fails are also in CIC_PRIV_KEEP_META, so the account eraser keeps them.
+
+  Secrets stay out of the export only because the account export reads just `cic_profile` and the `cic_` keys of CIC_PRIV_LABELS. The account eraser deletes every `cic_` user meta that is not in CIC_PRIV_KEEP_META (and is not `cic_files` or `cic_photo`), so of this list it erases only `cic_2fa_new`, `cic_ecode` and `cic_actas`. The end-to-end test expects `cic_2fa_secret` to survive erasing.
+
+  Evidence: careers-industry-core/inc/privacy.php:15-16 (the constant and its comment); privacy.php:31-35 (the same keys in CIC_PRIV_KEEP_META); privacy.php:221-222 (the eraser's test uses only CIC_PRIV_KEEP_META); grep finds no other use of CIC_PRIV_SECRET_META in careers-industry, careers-industry-core, dev or tests; tests/e2e/specs/16-privacy.spec.js:38 (expects ['cic_2fa_secret', 'cic_status'] after erasing).
+- `cic_privacy_settings`, **text-mismatch, open** (`privacy-settings-list-leaves-out-groups`, found batch 4 (rest of the plugin)): Settings › Personal data says the export and erase tools cover "the account and profile, uploaded files, consent, event sign-ups, saved jobs, advising requests, inquiries, invitations, emails sent and the activity log". They also cover job postings and studio proposals, the four portfolio review groups and the Illinois Design Expo.
+
+  Evidence: careers-industry-core/inc/privacy.php:1201 (the note); groups added in cic_priv_groups but not named there: cic-submissions (privacy.php:456), rev_answers (535), rev_reviewers (607), rev_sessions (674), rev_waitlist (738), cic-expo (771). The wp_privacy_personal_data_exporters and _erasers filters register every group.
 
 ### careers-industry-core/inc/reviews/admin.php
 
@@ -1024,6 +1322,60 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/reviews/survey.php:318-320,390-401; careers-industry-core/inc/expo/survey.php:653.
 
+### careers-industry-core/inc/security.php
+
+- `cic_htaccess_apply`, **bug, open** (`htaccess-apply-ignores-write-result`, found batch 4 (rest of the plugin)): The result of `insert_with_markers` is ignored. A write that fails after the writable check is still recorded as `on` (or `off`) in `cic_htaccess`.
+
+  Evidence: careers-industry-core/inc/security.php:191 and :202 call `insert_with_markers` without checking its return value. Then :214-222 records `state` `on`/`off` and returns true. The Setup check (`cic_htaccess_status_html`, :265) would then claim compression is on.
+- `cic_login_key`, **question, open** (`login-limit-window-restarts`, found batch 4 (rest of the plugin)): The wp-login.php limit is a sliding window. Each failure, and each refused try while locked out, starts the 15 minutes again. The comment says '10 … in 15 minutes' and the message says 'Wait 15 minutes'.
+
+  The count is keyed by client address (`cic_client_ip`). So a shared campus or office address that keeps getting wrong tries less than 15 minutes apart stays locked out indefinitely, even for correct passwords. That may be intended, but it isn't what the wording says.
+
+  Evidence: careers-industry-core/inc/security.php:124 (comment). At :132, `set_transient( $k, … + 1, 15 * MINUTE_IN_SECONDS )` resets the expiry on every failure. At :141 the `authenticate` filter returns a `WP_Error` (`cic_too_many`). WordPress's `wp_authenticate` fires `wp_login_failed` for any WP_Error except `empty_username` and `empty_password`, so each locked-out try adds 1 and restarts the window.
+
+### careers-industry-core/inc/seed.php
+
+- `cic_seed_post`, **comment-mismatch, open** (`seed-header-says-never-overwrites`, found batch 4 (rest of the plugin)): The file header says each seed part "never overwrites edits", but when a post with the same title already exists, `cic_seed_post` writes every given field over it with `update_post_meta` (for Role Titles, their `ci_pathway_id` / `ci_pathway_gd` links).
+
+  Only matters for a site where staff made a same-titled post before the part ran. Majors passed in are merged, not overwritten (:65-67).
+
+  Evidence: careers-industry-core/inc/seed.php:3 ("Each part runs once and never overwrites edits"), :42-51 (finds an existing post by title), :62-64 (`update_post_meta( $id, 'ci_' . $k, $v )` regardless), :111 (Role Titles seeded with Pathway meta, then `cic_role_sync_majors` replaces their majors).
+- `cic_seed_samples`, **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Student Portfolios" (one), but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
+
+  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Student Portfolios. … replace its details". careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).
+
+### careers-industry-core/inc/uninstall-wipe.php
+
+- `cic_uninstall_wipe`, **dead-code, open** (`wipe-clean-post-cache-zero-no-op`, found batch 4 (rest of the plugin)): `clean_post_cache( 0 )` clears nothing: WordPress's `clean_post_cache` looks the post up with `get_post`, and ID 0 names no post (with no global post while uninstalling), so it returns at once.
+
+  Harmless, but the line suggests the post cache is cleared there. It could be removed, relying on the later `wp_cache_flush()`.
+
+  Evidence: careers-industry-core/inc/uninstall-wipe.php:118. The object cache is emptied anyway by `wp_cache_flush()` at :174.
+- `cic_uninstall_wipe`, **comment-mismatch, open** (`wipe-comment-says-attachments-go`, found batch 4 (rest of the plugin)): The comment says revisions and attachments of the plugin's posts are deleted with them, but the query takes only revisions, so attachments (an Event's photo, for example) stay in the Media Library after a full wipe.
+
+  Either the comment (and README) should say attachments stay, or the query should also take `post_type = 'attachment'` children (and their files on disk, which a direct SQL delete would not remove).
+
+  Evidence: careers-industry-core/inc/uninstall-wipe.php:109-110: comment "revisions and attachments of these posts go too (their parent)"; the query is `post_type IN ($types) OR post_parent IN (SELECT ID … WHERE post_type IN ($types)) AND post_type = 'revision'`. AND binds tighter than OR, so a child counts only when it is a revision. careers-industry-core/README.md (Personal data and uninstalling) also says the posts are removed without mentioning that their uploads stay.
+- `cic_uninstall_wipe`, **bug, open** (`wipe-deletes-adopted-policy-pages`, found batch 4 (rest of the plugin)): The wipe permanently deletes every page in `cic_policy_pages`, which can include a Privacy Notice or Terms of Use page staff made themselves before activating the plugin, though the file header and README.md say the site's pages are not removed.
+
+  On a site that already had `/privacy-notice/` or `/terms-of-use/`, the plugin adopts that page, and deleting the plugin with its data then force-deletes the site's own page (no Trash). The Settings › Personal data description does name "the policy pages".
+
+  Evidence: careers-industry-core/inc/uninstall-wipe.php:7-8 (header: "Not removed: … the site's pages"), :102 ("the policy pages it created"), :104 and :115-117 (`wp_delete_post( $id, true )` for each ID in `cic_policy_pages`). careers-industry-core/inc/accounts/policies.php:46-49: `cic_policy_pages_install` records an existing page found by `get_page_by_path( 'privacy-notice' | 'terms-of-use' )` instead of creating one. README.md (Personal data and uninstalling): "User accounts and the site's pages stay."
+- `cic_uninstall_wipe`, **comment-mismatch, open** (`wipe-header-says-direct-queries-for-roles`, found batch 4 (rest of the plugin)): The file header says posts, terms and roles are removed with direct queries; roles are removed with WordPress's own `remove_role`, `WP_User::remove_role` and `WP_Role::remove_cap`, and the policy pages with `wp_delete_post`.
+
+  Evidence: careers-industry-core/inc/uninstall-wipe.php:4-5 ("posts, terms and roles are removed with direct queries") vs :140-163 (get_users / remove_role / remove_cap) and :115-117 (wp_delete_post).
+- `cic_wipe_private_dirs`, **question, open** (`wipe-private-dir-mark-tied-to-site-url`, found batch 4 (rest of the plugin)): The folder's mark includes an md5 of the site address, so after a site moves to a new address the mark no longer matches and "Also delete all of its data" silently leaves students' resumes, portfolios and photos on disk.
+
+  Is this the intended trade-off (never delete a folder that might belong to another site)? If so, the wipe could report the kept folder (the dry run already returns `folders`), or files.php could rewrite the mark when the recorded folder's mark is this site's old one.
+
+  Evidence: careers-industry-core/inc/uninstall-wipe.php:34 (mark from `get_option( 'siteurl' )`) and :46 (folder kept only when `.cic-private` equals the mark). careers-industry-core/inc/accounts/files.php:28-30 and :72-77: the mark file is written only when missing, so an old mark is never updated, and `cic_private_dir_used` is updated only when the mark matches.
+
+### careers-industry-core/inc/updater.php
+
+- `CI_GitHub_Updater::release`, **dead-code, open** (`updater-release-force-unused`, found batch 4 (rest of the plugin)): `release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead.
+
+  Evidence: careers-industry-core/inc/updater.php:56-57; every call is `self::release()` (:108, :230, :252, :273) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:479); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.
+
 ### careers-industry/assets/js/sections/event-pages.js
 
 - `revRows`, **security, open** (`event-pages-rev-label-not-escaped`, found pilot (Events)): The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x" onfocus="…`).
@@ -1104,6 +1456,14 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   With both `A.ME` and `TOK`, `load` sends both requests. The token job does `st.data = st.data || {}; st.data.mine = d.mine;`, but the signed-in job does `st.data = d`, replacing the whole object, and `cic_rev_viewer_data` always puts the signed-in account's own `mine` (`cic_rev_mine`) in that answer. Which sign-up is shown depends on which answer lands last.
 
   Evidence: careers-industry/assets/js/sections/review-event.js:274-278; careers-industry-core/inc/reviews/reviewers.php:856-859.
+
+### careers-industry/assets/js/site.js
+
+- `window.CI_SITE.renderAdv`, **text-mismatch, open** (`booking-page-says-times-are-central`, found batch 4 (rest of the plugin)): The booking page always says "Times are Central.", but the advising time zone can be changed in Settings › Advising, and the times and emails follow that setting.
+
+  `cic_adv_slots` labels times in `cic_adv_tz()`, made from the `tz` setting, and `cic_adv_when` names that zone through `cic_adv_tz_label`. A `dev/checks.php` check (Q26) makes sure another zone is named by its city, not as Central. `renderAdv` writes the fixed words "Times are Central." under the times. `cic_adv_public` doesn't send the zone, so the page can't name it. On a site set to another zone, the page and the emails disagree.
+
+  Evidence: site.js renderAdv: `'. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.'`. advising.php: CIC_ADV_DEFAULTS `'tz' => 'America/Chicago'`, checked against `timezone_identifiers_list()` in the settings sanitize callback. `cic_adv_public`'s answer has no time zone field.
 
 ### careers-industry/inc/event-page.php
 

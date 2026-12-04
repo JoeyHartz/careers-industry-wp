@@ -197,7 +197,8 @@ Draws the All events tab: its views, its Event Type filter, a table of Events wi
   - `careers-industry-core/inc/events/series.php#cic_event_duplicate_button`
   - `careers-industry-core/inc/events/series.php#cic_event_series_members`
   - `careers-industry-core/inc/events/series.php#cic_event_series_cell`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Reads:
   - request `cancel`
   - request `delete`

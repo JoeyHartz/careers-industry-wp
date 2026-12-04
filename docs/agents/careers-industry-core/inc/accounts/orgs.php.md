@@ -52,6 +52,7 @@ Reads every Partner Organization, A to Z by name.
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_public_lists`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_for_email`
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
+  - `careers-industry-core/inc/pathway-pages.php#cic_pp_view`
 - Reads:
   - post `ci_org`: every one, `post_status` `any` (which leaves out the Trash and auto-drafts), by title A to Z; WordPress loads all their meta in one more query
   - post-meta `cic_type, cic_domains`: through `cic_org_get`
@@ -100,6 +101,7 @@ Makes a new, published Partner Organization with a name, a type and, if given, o
   - `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
   - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
+  - `careers-industry-core/inc/seed.php#cic_seed_employers`
 - Writes:
   - post `ci_org`: a new published post, titled with the cleaned name
   - post-meta `cic_type`: `community` or `employer` (anything else)

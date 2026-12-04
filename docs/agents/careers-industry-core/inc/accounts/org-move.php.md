@@ -101,7 +101,8 @@ Says whether staff still have to move the old lists: the move hasn't been done, 
   - hook `admin_notices`: the "Move the old partner lists" notice, in this file
 - Calls:
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_legacy_left`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_content_page`
 - Reads:
   - option `cic_orgs_moved`
   - transient `cic_org_legacy_left`: through `cic_org_legacy_left`, only while the option is empty

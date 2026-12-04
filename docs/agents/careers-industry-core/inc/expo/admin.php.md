@@ -641,7 +641,8 @@ Says what the dashboard shows of the Expo: which Expo is current, and how many T
 - Calls:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_current`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_reg_counts`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
   - table `wp_cic_expo_expos`: the current Expo, through `cic_expo_current`
   - table `wp_cic_expo_regs`: its counts
@@ -1454,7 +1455,8 @@ Draws the Illinois Design Expo tab: the Expo Survey questions, New Expo, one Exp
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_expo`
   - `careers-industry-core/inc/expo/admin.php#cic_expo_admin_list`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_events_hub`
 - Reads:
   - request `expo, new, survey, checkin`: `$_GET`: which screen to draw
 - Sends:

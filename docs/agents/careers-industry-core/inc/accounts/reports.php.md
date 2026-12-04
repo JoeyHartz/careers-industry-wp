@@ -23,6 +23,7 @@ Handles the two forms on the Administrators tab: making someone an Administrator
   - `careers-industry-core/inc/accounts/signin.php#cic_netid_login_url`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
 - Reads:
   - request `cic_adm_do`: `add` or `remove`
   - request `_wpnonce`: checked against `cic_adm_do`
@@ -183,7 +184,8 @@ Draws the Reports tab: the date range, a button for each report, the chosen repo
   - `careers-industry-core/inc/accounts/reports.php#cic_report_range`
   - `careers-industry-core/inc/accounts/reports.php#cic_report`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_reports_hub`
 - Reads:
   - request `r`: the report key; anything not in `CIC_REPORTS` becomes `measures`
   - request `from, to`: through `cic_report_range`

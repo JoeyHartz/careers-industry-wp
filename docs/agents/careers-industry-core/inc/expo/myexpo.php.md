@@ -100,6 +100,7 @@ Reads a Program Item's waitlist, first come first.
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_my_for`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked`
   - `careers-industry-core/inc/expo/program.php#cic_expo_item_save`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_choices`: the item's `waitlist` rows, by `created`, then `id`
 

@@ -363,6 +363,7 @@ Turns a stored Program Format, like `workshop`, into the word people read, like 
   - `careers-industry-core/inc/expo/notify.php#cic_expo_pitch_vars`
   - `careers-industry-core/inc/expo/program.php#cic_expo_item_mail`
   - `careers-industry-core/inc/expo/program.php#cic_expo_person_add`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Assumes:
   - PURE. A value not in the list gets `ucfirst` of itself. `workshop`, `talk`, `panel` give Workshop, Talk, Panel.
 
@@ -950,6 +951,7 @@ Finds the Program Pitches that name one of these email addresses as a co-present
   - `careers-industry-core/inc/expo/rules.php#cic_expo_person_email`
 - Called by:
   - `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_pitches`: rows whose raw `copresenters` contains the address (LIKE), for one Expo or all
 - Assumes:
@@ -986,6 +988,7 @@ Erases one person's Program data at every Expo: their Program Pitches, their row
   - `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - other `users`: the account's address
   - table `wp_cic_expo_pitches`: the person's Pitches and those naming them as co-presenter

@@ -45,7 +45,8 @@ Lists everything waiting for staff to decide, oldest first: new accounts, alumni
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/accounts/admin.php#cic_pending_subs`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
   - user-meta `cic_status`: which accounts wait, through `cic_pending_users` (Pending role, status `pending` or none, at most 500)
   - user-meta `cic_ext`: through `cic_is_external`: a partner or alum account rather than a NetID one
@@ -82,7 +83,8 @@ Lists advising requests still waiting for staff to confirm them, and confirmed a
   - `careers-industry-core/inc/advising.php#cic_adv_req`
   - `careers-industry-core/inc/advising.php#cic_adv_when`
   - `careers-industry-core/inc/advising.php#cic_adv_link`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
   - post `ci_adv_request`: private posts, at most 60, soonest first
   - post-meta `ci_start`: must not have passed; also the sort order
@@ -103,7 +105,8 @@ Lists the eight newest inquiries sent through the contact form, and counts how m
   - rest `GET /ci/v1/me/admin`: from the route callback, for Administrators only (`manage_options`)
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
   - post `ci_inquiry`: the 8 newest of any status but the Trash, and a count of those made in the last 30 days
 
@@ -123,7 +126,8 @@ Lists up to 12 upcoming Events that people signed up for on the site, with how m
   - `careers-industry-core/inc/events.php#cic_ev_tz`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
   - `careers-industry-core/inc/admin-menu.php#cic_admin_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
   - table `wp_cic_signups`: grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, first 12 by start: confirmed and waitlist counts
   - option `cic_acct`: through `cic_acct_opts`: `test` and `test_off`, to keep or drop the test Event

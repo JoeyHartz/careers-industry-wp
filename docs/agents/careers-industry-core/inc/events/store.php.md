@@ -281,7 +281,8 @@ Once per site, removes what the Webtools calendar, which the site once read its 
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
   - `careers-industry-core/inc/accounts/signups.php#cic_test_event_key`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Reads:
   - option `cic_events_v`
   - table `wp_posts`: the ID of every `ci_event`, in any status
@@ -342,7 +343,8 @@ Once per site, gives the Expo's Review Events their new addresses.
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
   - `careers-industry-core/inc/events.php#cic_ev_site_bust`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Reads:
   - option `cic_events_v`
   - table `wp_cic_rev_events`: id, uid, slug, title and start_ts of every row

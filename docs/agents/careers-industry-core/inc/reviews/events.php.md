@@ -119,6 +119,7 @@ Reads one Review Event from the database, by its ID or its address, with its set
   - `careers-industry-core/inc/expo/review.php#cic_expo_review`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_booked`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_page`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`

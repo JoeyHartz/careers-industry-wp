@@ -88,6 +88,7 @@ Sends one of the site's system emails, like a sign-in code, as an HTML email in 
   - `careers-industry-core/inc/helpers.php#cic_mail_wrap`
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_mailq_run`
+  - `careers-industry-core/inc/emails.php#cic_email`
 - Sends:
   - email `any system email`: `wp_mail` with only a Content-Type header: no From or Reply-To, so the sender is WordPress's default unless a mail plugin or a `wp_mail_from` filter outside this repository sets one
 

@@ -178,6 +178,7 @@ Deletes everything in a person's private folder, the folder itself, and their li
   - `careers-industry-core/inc/accounts/files.php#cic_private_dir`
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - file `<private folder>/<user id>/*`: the folder's listing, through `glob`
 - Writes:

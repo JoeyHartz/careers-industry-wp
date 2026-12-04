@@ -54,6 +54,7 @@ Gives the full names of the five accounts tables, keyed by a short name: the log
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_delete_counts`
   - `careers-industry-core/inc/events/store.php#cic_events_v2_clear`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - global `$wpdb`: its table prefix
 - Assumes:
@@ -70,7 +71,8 @@ Makes the five accounts tables, or brings them up to date, then marks the queued
   - hook `plugins_loaded`: priority 5, through a closure in this file, only while the option `cic_acct_db` is below `CIC_ACCT_DB` (8)
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Writes:
   - table `wp_cic_log`: created or brought up to date by `dbDelta`
   - table `wp_cic_consent`: created or brought up to date by `dbDelta`
@@ -90,7 +92,8 @@ Makes the six account roles with their capabilities, gives Administrators the pl
 
 - Runs when:
   - hook `plugins_loaded`: priority 5, through a closure in this file, only while the option `cic_acct_roles` is below `CIC_ACCT_ROLES` (3)
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Writes:
   - option `wp_user_roles`: the roles `ci_pending`, `ci_student`, `ci_faculty`, `ci_employer`, `ci_community` and `ci_alumni` are removed and added again with their capabilities, and seven `cic_` capabilities are added to `administrator`, through `remove_role`, `add_role` and `add_cap`
   - option `cic_acct_roles`: set to `CIC_ACCT_ROLES`, not autoloaded
@@ -165,6 +168,7 @@ Reads a post's title as it is saved, without the "Private:" WordPress puts in fr
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_prop_data`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - post `any post type`: the raw `post_title` field, which never has the "Private:" prefix `get_the_title` adds
 - Assumes:
@@ -267,6 +271,8 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_me_front`
+  - `careers-industry-core/inc/advising.php#cic_adv_can_book`
+  - `careers-industry-core/inc/contact.php#cic_inquiry_allowed`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_kind`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
@@ -461,6 +467,7 @@ Writes one line in the activity log: what happened, to whom, by whom and the det
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_checkin`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote`
   - `careers-industry-core/inc/accounts/submissions.php#cic_sub_decide`
+  - `careers-industry-core/inc/emails.php#cic_email_save`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_drop`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_ensure`
   - `careers-industry-core/inc/events/booking.php#cic_event_rev_follow`
@@ -536,7 +543,8 @@ Puts one email in the mail queue, to be sent by the next run of `cic_mailq_run`.
 
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/emails.php#cic_email_queue`
 - Writes:
   - table `wp_cic_mailq`: one row: `to_addr`, `subject`, `body`, `args` (JSON), `created` (UTC), and `sys` 1 when `$args['system']` is set
 - Assumes:

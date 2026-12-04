@@ -310,6 +310,7 @@ Sends staff an alert about one Table Registration, with a link to the Expo's scr
 - Called by:
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - table `wp_cic_expo_expos`: through `cic_expo_mail_context`
   - post `ci_org`: through `cic_expo_mail_context`

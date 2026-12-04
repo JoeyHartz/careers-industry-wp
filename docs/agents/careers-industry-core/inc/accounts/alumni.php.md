@@ -141,7 +141,8 @@ Builds the cards for the Alumni page: one for each alum whose profile is public,
   - `careers-industry-core/inc/accounts/orgs.php#cic_user_org`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
   - `careers-industry-core/inc/accounts/alumni.php#cic_photo_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/site-data.php#cic_site_data`
 - Reads:
   - other `users`: `ci_alumni` accounts’ `display_name`
   - user-meta `cic_public`: the `ci_alumni` accounts that have it, at most 1000, by display name
@@ -213,7 +214,8 @@ Deletes an account's photo: the file and what is saved about it.
   - `careers-industry-core/inc/accounts/alumni.php#cic_photo`
   - `careers-industry-core/inc/accounts/files.php#cic_private_dir`
   - `careers-industry-core/inc/site-data.php#cic_bust_site_data`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
   - user-meta `cic_photo`: through `cic_photo`
 - Writes:

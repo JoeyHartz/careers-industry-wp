@@ -119,7 +119,8 @@ Makes the Privacy Notice and Terms of Use pages if they don't exist yet, remembe
 - Calls:
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_privacy_html`
   - `careers-industry-core/inc/accounts/policies.php#cic_policy_terms_html`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/careers-industry-core.php#cic_activate`
 - Reads:
   - option `cic_policy_pages`
   - post `page`: the stored page (it must exist and not be in the Trash), else a page at the address `privacy-notice` or `terms-of-use`

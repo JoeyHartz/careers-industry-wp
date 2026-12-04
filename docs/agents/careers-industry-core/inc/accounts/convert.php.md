@@ -143,6 +143,7 @@ Handles the three buttons on the Graduating tab: convert one student now, conver
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
+  - `careers-industry-core/inc/admin-menu.php#cic_hub`
 - Reads:
   - request `cic_conv_do`: `one`, `all` or `remind`
   - request `_wpnonce`: checked against `cic_conv_do`
