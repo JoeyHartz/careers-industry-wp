@@ -1,0 +1,417 @@
+---
+title: orgs.php
+description: Partner Organizations as records. Their post type and staff edit screen, linking and removing Members, the data Members see on their account page, and alumni asking to be Employer Partners.
+source: careers-industry-core/inc/accounts/orgs.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+People from the same company or nonprofit share one record: a [Partner Organization](/domain-words/#partner-organization). This <Term k="file">file</Term> makes that record exist. It says what an organization is in <Term k="wordpress">WordPress</Term>, which email domains belong to it, and who its [Members](/domain-words/#member) are. It also handles what happens when someone leaves: they lose access, and what the organization sent in stays.
+
+It does three jobs:
+
+- **The record.** Making an organization, reading it, finding the one an email belongs to, and the staff edit screen with its type, domains, public details and Members.
+- **Members.** Linking a person to an organization, removing them, and the data a Member sees about their organization on their account page.
+- **Alumni asking to be Employer Partners.** An alum gives a company email, confirms it from a link, and staff approve or decline. An approved alum may then post jobs and propose sponsored projects.
+
+## Where it fits
+
+Here is the Employer Partner request, from the alum's first click to staff's answer. Choose Next to follow it.
+
+<Flow title="An alum asks to be an Employer Partner">
+  <Stage label="Ask" who="browser">On their account page, the alum fills in their company, job title and work email. The page's script, `careers-industry/assets/js/account.js`, sends them to the address `me/emp-request`.</Stage>
+  <Stage label="Check" who="plugin">The address in this file checks the fields, saves the request with the status `confirm`, and <Term k="email">emails</Term> a one-time link to the work email.</Stage>
+  <Stage label="Confirm" who="browser">The alum opens the link. Code in this file that runs before any page is drawn marks the request `pending`, emails Industry Relations, and sends the alum back to their account page.</Stage>
+  <Stage label="Decide" who="plugin">Staff choose an organization in the Accounts review queue ([`cic_queue_emp`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp)) and press Approve or Decline. [`cic_emp_decide`](#fn-cic_emp_decide) links the alum to the organization, or not, and emails them.</Stage>
+  <Stage label="Use" who="plugin">From then on [`cic_is_alum_employer`](#fn-cic_is_alum_employer) says yes, and `cic_can` in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) lets the alum use the partner features.</Stage>
+</Flow>
+
+The rest of the file is used from many places:
+
+- [`cic_user_org`](#fn-cic_user_org) is asked all over the plugin: by the account page's data, jobs and proposals in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), the student directory, and most of the [Expo](/domain-words/#expo)'s files in `inc/expo/`.
+- When staff approve a partner's account, [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide) in `core.php` calls [`cic_org_create`](#fn-cic_org_create) and [`cic_org_link`](#fn-cic_org_link).
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) list organizations with [`cic_orgs_all`](#fn-cic_orgs_all), suggest one with [`cic_org_for_email`](#fn-cic_org_for_email), and remove Members with [`cic_org_remove_member`](#fn-cic_org_remove_member).
+- The edit screen's public details are read and saved with the functions in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, <Term k="post">posts</Term> and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Each Partner Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its type (`employer` or `community`) is the post meta `cic_type`, and its email domains are the post meta `cic_domains`, a list such as `acme.com`. A person belongs to an organization when their <Term k="user-meta">user meta</Term> `cic_org` holds the organization's post ID. An alum's Employer Partner request is the user meta `cic_emp_req`.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Everything else at the top level hands work to WordPress for later.
+
+**It registers the post type `ci_org`**, in an <Term k="anonymous-function">anonymous function</Term> at the <Term k="action">action</Term> `init`. Its labels say "Partner Organizations", and the featured image is called the Logo. It is not public, has no menu entry of its own and isn't in the <Term k="rest-api">REST API</Term>. Every <Term k="capability">capability</Term> it needs comes from `cic_admin_only_caps` in `careers-industry-core/inc/helpers.php`, which maps them all to `manage_options`, so only Administrators can see or change an organization.
+
+**It adds the Organization box** to the edit screen, a <Term k="meta-box">meta box</Term> added at `add_meta_boxes_ci_org`. The box shows a Type choice (Employer or Community organization) and an Email domains field, read with [`cic_org_get`](#fn-cic_org_get). It puts a <Term k="nonce">nonce</Term> named `cic_org_nonce` in the <Term k="form">form</Term>. When the post has an ID, [`cic_org_public_fields`](#fn-cic_org_public_fields) adds the public details. On WordPress's edit screen it always has one: Add organization saves an empty draft before the screen opens, so even a new organization shows the details. Last comes a Members table from [`cic_org_members`](#fn-cic_org_members), with each Member's name (a link to their account in Careers & Industry › Accounts), email and status, and a "Remove (left the organization)" button that asks to confirm first.
+
+**It saves that box** at `save_post_ci_org`, the action WordPress runs after it saves a `ci_org` post. Nothing happens unless the nonce is right and the person has `manage_options`. Then it saves the type (`community`, or `employer` for anything else) and the domains: the field is split at commas and cleaned by [`cic_clean_domains`](#fn-cic_clean_domains). [`cic_org_save_public_fields`](#fn-cic_org_save_public_fields) saves the public details. If the Remove button was pressed, it removes that person with [`cic_org_remove_member`](#fn-cic_org_remove_member), but only when [`cic_user_org`](#fn-cic_user_org) says they belong to this organization.
+
+**It keeps the menu right.** Two <Term k="filter">filters</Term>, `parent_file` and `submenu_file`, make WordPress highlight Careers & Industry › Accounts in the side menu while an organization's screen is open.
+
+**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in `careers-industry-core/inc/emails.php`:
+
+| Email | Sent when |
+|---|---|
+| `partner_confirm_work_email`, "Confirm work email (alum asking to be an Employer Partner)" | An alum asks. It goes to the work email, with the one-time link. |
+| `partner_emp_request`, "Alum asked to be an Employer Partner (to you)" | The alum confirms the work email. It goes to Industry Relations. |
+| `partner_emp_approved`, "Employer Partner request approved" | Staff approve. It goes to the alum. |
+| `partner_emp_declined`, "Employer Partner request declined" | Staff decline. It goes to the alum. |
+
+**It adds the address `POST /wp-json/ci/v1/me/emp-request`**, at `rest_api_init`. Only someone signed in may call it. Its <Term k="callback">callback</Term> works through these checks in order:
+
+- Only an alumni account may ask ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind)). Anyone else gets 400, "Only alumni accounts can ask for this.", through [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad).
+- A request that is `pending` or `approved` already gets "You’ve already asked." One that is waiting for its email (`confirm`) or was `declined` may be sent again.
+- The company and job title must not be empty, and the email must be an email that isn't at a personal domain such as gmail.com ([`cic_is_free_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_is_free_email)). Any mistake gets "Check the highlighted fields." with a message for each field.
+- `cic_rate_ok` in `helpers.php` allows each account 5 requests a day. After that the answer is 429, "Too many requests today. Try again tomorrow."
+
+Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) makes a one-time link that works for a day. The request is saved as `cic_emp_req` with the company, title, email, the status `confirm`, the time and an empty note. The `partner_confirm_work_email` email goes out at once to the work email, with a link like `/?cic_empmail=42&t=…`. An `emp_request` line goes in the activity log, and the answer is the person's account data from `cic_ok` in `rest.php`.
+
+**It handles that link**, at `template_redirect`, the action WordPress runs right before it draws a page. When the address has `cic_empmail`, it tells browsers not to keep a copy (`cic_no_store` in `helpers.php`). If the request isn't waiting for its email, or [`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use) doesn't accept the token, it <Term k="redirect">redirects</Term> to the account page with `m=link-expired`. Otherwise it sets the status to `pending` and the time to now, emails `partner_emp_request` to Industry Relations' address for new accounts (`cic_notify_to( 'accounts' )` in `emails.php`), logs it, and redirects to the account page with `m=emp-confirmed`. The account page then says "Work email confirmed."
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_get" hash="9d03c0d651">
+<Summary>Reads one Partner Organization: its ID, name, type and email domains. Anything that isn't an organization gives nothing.</Summary>
+
+**When it runs.** Whenever code needs an organization's type or domains: the Organization box on the edit screen, [`cic_orgs_all`](#fn-cic_orgs_all) for every organization, [`cic_org_front`](#fn-cic_org_front), the address `me/org` and [`cic_org_page_url`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_page_url) in `org-public.php`, [`cic_org_move_apply`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_apply) in `org-move.php`, invitations in `invites.php`, and the Expo's registrations, program and emails.
+
+**What goes in / what comes out.** A post ID. It hands back an <Term k="array">array</Term> with `id`, `name`, `type` and `domains`, or `null` when there is no such post or the post isn't a `ci_org`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_get">
+  <Step lines="1">The name and the one <Term k="argument">argument</Term>, the ID.</Step>
+  <Step lines="2-5">WordPress's `get_post` reads the post. With no post, or a post of another type, the function hands back `null`.</Step>
+  <Step lines="6-9">The ID as a whole <Term k="number">number</Term> and the title as the name. The type is the post meta `cic_type`, and `?:` gives `employer` when it is empty.</Step>
+  <Step lines="10-12">The domains are the post meta `cic_domains`. `?: []` turns a missing value into an empty list, and `array_values` numbers the list from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place listed above reads organizations through here, so a change reaches them all at once. The status of the post is never checked: a draft or trashed organization is read like a published one. Nothing stores the result.
+
+**Related.** Called by [`cic_orgs_all`](#fn-cic_orgs_all), [`cic_org_front`](#fn-cic_org_front), [`cic_org_page_url`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_page_url), [`cic_org_move_apply`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_apply) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_orgs_all" hash="5f4fbdb6ff">
+<Summary>Reads every Partner Organization, A to Z by name.</Summary>
+
+**When it runs.** On the staff screens: the Organizations tab ([`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs)), the organization choices on the review queue and on one account's page ([`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)). Also from [`cic_org_for_email`](#fn-cic_org_for_email), the public lists in `org-public.php`, the move in `org-move.php`, a report in `reports.php`, and `cic_pp_view` in `inc/pathway-pages.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of organizations, each shaped as [`cic_org_get`](#fn-cic_org_get) shapes it.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_orgs_all">
+  <Step lines="1">The name. It takes no arguments.</Step>
+  <Step lines="2">A comment: the posts are read whole, so WordPress loads all their post meta together.</Step>
+  <Step lines="3-4">`array_map` runs `cic_org_get` on each post and keeps what it hands back.</Step>
+  <Step lines="5-14">WordPress's `get_posts` reads every `ci_org` post. `any` <Term k="post-status">status</Term> means every status except the Trash and unsaved drafts. `-1` means no limit, and they come A to Z by title. `no_found_rows` skips counting them, which this list doesn't need.</Step>
+  <Step lines="15-16">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list of organizations would change: the choices staff pick from, the public lists and the matching of emails. There is no limit, so every organization is read each time.
+
+**Related.** Uses [`cic_org_get`](#fn-cic_org_get). Called by [`cic_org_for_email`](#fn-cic_org_for_email), [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_org_move_orgs`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_orgs) and the others named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_clean_domains" hash="b3ed40c009">
+<Summary>Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` and anything after a `/`, keeps only real-looking domains, drops personal ones such as gmail.com, and removes repeats.</Summary>
+
+**When it runs.** When staff save the Organization box (the Email domains field, split at commas), and when [`cic_org_create`](#fn-cic_org_create) saves a new organization's one domain.
+
+**What goes in / what comes out.** A list of <Term k="string">strings</Term>. It hands back the clean domains, in lowercase, numbered from 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_clean_domains">
+  <Step lines="1-2">The name and the list. `$out` starts empty.</Step>
+  <Step lines="3-4">For each item, a <Term k="regular-expression">regular expression</Term> removes `https://` or `http://` and `www.` at the start, an `@` at the start, and everything from a `/` on, like the path in `acme.com/about`. Then `trim` takes off spaces at both ends and `strtolower` makes it lowercase.</Step>
+  <Step lines="5-8">A second pattern keeps only letters, digits and dashes in two or more parts joined by dots, like `acme.com`. [`cic_is_free_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_is_free_email) is asked about a made-up address at the domain, and a personal domain is left out.</Step>
+  <Step lines="9-10">`array_unique` removes repeats and `array_values` numbers the list again.</Step>
+</Walkthrough>
+
+**If you changed this.** Different colleagues would match the organization at sign-up and be allowed as invitees, because both compare their email's domain with this list. A domain already saved stays as it was until staff save the box again.
+
+The spaces are trimmed and the letters made lowercase only after the start is looked at. Staff who type `acme.com, www.beta.com` get `www.beta.com` saved with its `www.`, so an address at `beta.com` doesn't match. `acme.com, https://beta.com` loses the second domain: the space stops the start from matching, so only `//beta.com` is cut and `https:` is left, which isn't a domain. Capitals do the same: `WWW.Beta.com` is saved as `www.beta.com`, and `HTTPS://beta.com` is dropped.
+
+**Related.** Uses [`cic_is_free_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_is_free_email). Called by [`cic_org_create`](#fn-cic_org_create) and the save at `save_post_ci_org`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_create" hash="ca4efa4b41">
+<Summary>Makes a new, published Partner Organization with a name, a type and, if given, one email domain.</Summary>
+
+**When it runs.** When staff approve a partner's account with "Create new" ([`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide)), approve an alum's Employer Partner request with "Create new" ([`cic_emp_decide`](#fn-cic_emp_decide)), and when the move makes one ([`cic_org_move_run`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_run)). `cic_seed_employers` in `inc/seed.php` makes the sample partners with it. The end-to-end <Term k="test">tests</Term> make Acme Labs, Beta Co and Gamma Studio with it in `tests/e2e/setup.sh`.
+
+**What goes in / what comes out.** The name, the type (`community`, or anything else for an employer) and a domain, empty by default. It hands back the new post's ID, or the `WP_Error` (WordPress's way of saying "something went wrong") that `wp_insert_post` gave.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_create">
+  <Step lines="1">The name and its three arguments. `$domain = ''` makes the third one optional.</Step>
+  <Step lines="2-9">WordPress's `wp_insert_post` saves a published `ci_org` post. `sanitize_text_field` removes tags and extra spaces from the name. The `true` asks for a `WP_Error` instead of 0 when saving fails.</Step>
+  <Step lines="10-12">If saving failed, the error goes back to the caller.</Step>
+  <Step lines="13-14">The type is saved as `community` or `employer`. The domain goes through [`cic_clean_domains`](#fn-cic_clean_domains), so a personal or broken one is saved as an empty list.</Step>
+  <Step lines="15">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes an `org_created` line with the name.</Step>
+  <Step lines="16-17">It hands back the ID.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new organization would change: the ones staff make when approving, and the ones the move makes. It doesn't look for an organization that already has the name or the domain, so asking twice makes two.
+
+**Related.** Uses [`cic_clean_domains`](#fn-cic_clean_domains) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), [`cic_emp_decide`](#fn-cic_emp_decide), [`cic_org_move_run`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_run) and `cic_seed_employers`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_for_email" hash="6a86621286">
+<Summary>Finds the Partner Organization an email belongs to: the first one whose domains include the email's domain.</Summary>
+
+**When it runs.** To suggest an organization to staff: for a partner waiting for approval ([`cic_queue_external`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_external)), for an alum's Employer Partner request ([`cic_queue_emp`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp)), and on one account's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)).
+
+**What goes in / what comes out.** An email address. It hands back the organization's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_for_email">
+  <Step lines="1">The name and the email.</Step>
+  <Step lines="2">[`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain) takes the part after the last `@`, in lowercase.</Step>
+  <Step lines="3-5">No domain, or a personal domain such as gmail.com: 0.</Step>
+  <Step lines="6-10">For each organization, A to Z by name, `in_array` asks whether its domains hold this one exactly. The first that does wins.</Step>
+  <Step lines="11-12">None matched: 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see another organization picked for them in the review queue. They can still choose any other. Only an exact domain matches: `mail.acme.com` does not match `acme.com`.
+
+**Related.** Uses [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain), [`cic_is_free_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_is_free_email) and [`cic_orgs_all`](#fn-cic_orgs_all). Called by [`cic_queue_external`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_external), [`cic_queue_emp`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp) and [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_user_org" hash="f2830cb93d">
+<Summary>Says which Partner Organization a person belongs to, or 0.</Summary>
+
+**When it runs.** Very often. The account page's data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front)), the profile address `me/profile` (a Member's company is the organization's name), the job and proposal addresses in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/) (which file what is sent under the organization), [`cic_org_can_edit`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_can_edit), the student directory, the staff screens, invitations and most of the Expo's files. In this file, [`cic_org_remove_member`](#fn-cic_org_remove_member), [`cic_org_front`](#fn-cic_org_front) and the save at `save_post_ci_org` ask it.
+
+**What goes in / what comes out.** A user ID. It hands back the organization's post ID, or 0 when the person has none or the post is no longer an organization.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_user_org">
+  <Step lines="1">The name and the user ID.</Step>
+  <Step lines="2">Reads the user meta `cic_org` as a whole number. Missing gives 0.</Step>
+  <Step lines="3">Hands back the ID only if it is not 0 and WordPress's `get_post_type` says it is a `ci_org`. A deleted organization gives 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Who counts as a Member would change everywhere at once: what they may edit, whose jobs they see, and their Expo registrations. The organization's status isn't checked, so a Member of a draft or trashed organization still gets its ID.
+
+**Related.** Called by [`cic_org_remove_member`](#fn-cic_org_remove_member), [`cic_org_front`](#fn-cic_org_front), [`cic_org_can_edit`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_can_edit), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) and the others named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_members" hash="508b70b45c">
+<Summary>Lists the accounts that belong to a Partner Organization, by name.</Summary>
+
+**When it runs.** For the Members table on the organization's edit screen, for [`cic_org_front`](#fn-cic_org_front), and in the Expo's files: the people at an Expo (`cic_expo_people` in `inc/expo/day.php`), returns (`inc/expo/returns.php`) and emails (`inc/expo/notify.php`).
+
+**What goes in / what comes out.** The organization's ID. It hands back up to 500 WordPress user objects.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_members">
+  <Step lines="1">The name and the organization's ID.</Step>
+  <Step lines="2-10">WordPress's `get_users` finds the accounts whose user meta `cic_org` is this ID, at most 500, ordered by display name.</Step>
+</Walkthrough>
+
+**If you changed this.** The Members table, a Member's list of colleagues and who the Expo emails would change together. Every linked account is returned, whatever its <Term k="role">role</Term> or status.
+
+**Related.** Called by [`cic_org_front`](#fn-cic_org_front), the Organization box, and the Expo functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_link" hash="6a59425578">
+<Summary>Makes a person a Member of a Partner Organization, and logs it.</Summary>
+
+**When it runs.** When staff approve a partner ([`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide)), approve an alum's Employer Partner request ([`cic_emp_decide`](#fn-cic_emp_decide)), or change someone's organization on their account page ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions)). `tests/e2e/setup.sh` links the test partners with it.
+
+**What goes in / what comes out.** The user ID and the organization's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_link">
+  <Step lines="1">The name and the two IDs.</Step>
+  <Step lines="2">Saves the organization's ID as the user meta `cic_org`, in place of any earlier one.</Step>
+  <Step lines="3-4">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes an `org_linked` line about the person, with the organization's title from [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle).</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that asks [`cic_user_org`](#fn-cic_user_org) would see the person in their new organization at once. It doesn't check the ID is an organization: its callers do. Moving someone to another organization leaves a request to be [Listed](/domain-words/#listed) they made for the old one in place.
+
+**Related.** Uses [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), [`cic_emp_decide`](#fn-cic_emp_decide) and [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_remove_member" hash="e496454c58">
+<Summary>Someone left their organization: unlinks them, drops a request to be Listed they made for it, and, unless they are an Administrator, takes away their access and signs them out everywhere.</Summary>
+
+**When it runs.** When staff press "Remove (left the organization)" in the Members table on the edit screen, which the save at `save_post_ci_org` handles, and when staff remove someone on their account page ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), the action `org_remove`).
+
+**What goes in / what comes out.** The user ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_remove_member">
+  <Step lines="1">The name and the user ID.</Step>
+  <Step lines="2-5">WordPress's `get_userdata` reads the account. With none, it stops.</Step>
+  <Step lines="6-7">It notes their organization with [`cic_user_org`](#fn-cic_user_org), then deletes the user meta `cic_org`.</Step>
+  <Step lines="8-10">If they had one, [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop) removes the request to be Listed they made for it. `function_exists` checks that `org-public.php` is loaded first.</Step>
+  <Step lines="11-15">For anyone who isn't an Administrator ([`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)): their first role is kept in `cic_prev_role`, unless it is already Pending.</Step>
+  <Step lines="16-17">Their role becomes `ci_pending`, the Pending role, which may only read, and their status `removed`.</Step>
+  <Step lines="18-21">WordPress's `WP_Session_Tokens` ends every sign-in they have, on every device.</Step>
+  <Step lines="22-23">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes an `org_left` line with the organization's title.</Step>
+</Walkthrough>
+
+**If you changed this.** A person who left would keep or lose different things. What the organization sent in (jobs, proposals) is filed under the organization, not the person, so it stays. The removed person sees their account as removed, and the address `me/org` answers them 403. The end-to-end tests "a removed Member gets 403" and "a Member who leaves takes their waiting request with them", in `tests/e2e/specs/32-partner-orgs.spec.js`, cover it.
+
+This runs the same way for an alum who became a Member through an Employer Partner request. They lose their alumni account's access too, not only the organization.
+
+**Related.** Uses [`cic_user_org`](#fn-cic_user_org), [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) and the save at `save_post_ci_org`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_front" hash="7ff0a390ac">
+<Summary>Gathers what a Member sees about their organization on their account page: its name, type and domains, its Members, and the public details they may edit.</Summary>
+
+**When it runs.** Each time the account page asks for its data: [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` puts it under `org`.
+
+**What goes in / what comes out.** The user ID. It hands back `null` for someone with no organization. Otherwise it hands back the organization as [`cic_org_get`](#fn-cic_org_get) shapes it, plus `members` and, when `org-public.php` is loaded, `details`, `canEdit`, `industryChoices` and `majorChoices`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_front">
+  <Step lines="1">The name and the user ID.</Step>
+  <Step lines="2-5">[`cic_user_org`](#fn-cic_user_org) finds their organization. None: `null`.</Step>
+  <Step lines="6">[`cic_org_get`](#fn-cic_org_get) reads it.</Step>
+  <Step lines="7-17">For each Member from [`cic_org_members`](#fn-cic_org_members): their ID, name, email, job title (the user meta `cic_title`), `you` when it is the person asking, and their status from [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status).</Step>
+  <Step lines="18-19">`details` is [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details) without `level`, `strip` and `ticks`, which only staff set. `array_diff_key` removes the keys `array_flip` lists.</Step>
+  <Step lines="20">`canEdit` is true when [`cic_org_can_edit`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_can_edit) gives this organization, which it does only while the person's account is approved.</Step>
+  <Step lines="21-23">The [Industries](/domain-words/#industry) and majors a Member may choose from, from [`cic_org_industry_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_industry_choices) and [`cic_org_major_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_major_choices).</Step>
+  <Step lines="24-25">It hands back the organization.</Step>
+</Walkthrough>
+
+**If you changed this.** The organization part of every Member's account page would change. Every Member sees every other Member's name, email, job title and status. `details` still holds `listed` and a waiting `request`, with the requester's user ID, so the page can say a request is waiting.
+
+**Related.** Uses [`cic_user_org`](#fn-cic_user_org), [`cic_org_get`](#fn-cic_org_get), [`cic_org_members`](#fn-cic_org_members), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), [`cic_org_can_edit`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_can_edit), [`cic_org_industry_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_industry_choices) and [`cic_org_major_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_major_choices). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_public_fields" hash="7a1a91a6b7">
+<Summary>Draws the "On the public pages" part of the organization's edit screen: the details Members may edit, the [Partnership level](/domain-words/#partnership-level), Listed, [In the Strip](/domain-words/#in-the-strip), the Ways engaged ticks, and a waiting request to be Listed with its Approve and Decline buttons.</Summary>
+
+**When it runs.** Inside the Organization box, when the post has an ID. On WordPress's edit screen that is always: Add organization saves an empty draft first, so a new organization shows these fields too.
+
+**What goes in / what comes out.** The organization's ID and its saved type. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_public_fields">
+  <Step lines="1">The name, the ID, the type, and `: void`: it hands back nothing.</Step>
+  <Step lines="2-4">The details from [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), whether it is an employer, and the Listed time from the post meta `cic_org_listed` (0 when not Listed).</Step>
+  <Step lines="5-10">A heading, a note that the logo is the Logo box, and fields for the website, location (100 characters at most), summary (300) and focus area (80). Every field name starts `cic_pub[`, so the save finds them together.</Step>
+  <Step lines="11-26">A checkbox for each published Industry, A to Z, ticked when the organization has it. The hidden empty value first makes sure the field is sent even with nothing ticked, so unticking them all is saved. With no published Industries, it says so.</Step>
+  <Step lines="27-31">The same for each major in `CIC_MAJORS`.</Step>
+  <Step lines="32-38">For an employer only, a choice of Partnership level from `CIC_ORG_LEVELS`, or None.</Step>
+  <Step lines="39-40">The Listed checkbox, which names the Employers or Community page, and the In the Strip checkbox.</Step>
+  <Step lines="41-47">A checkbox for each Ways engaged tick staff set by hand (`CIC_ORG_TICKS`), then the tags the organization shows now, from [`cic_org_ways`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways).</Step>
+  <Step lines="48-52">If a Member asked to be Listed and it isn't Listed yet: a notice with who asked and when. [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) adds a warning when the organization isn't published.</Step>
+  <Step lines="53-56">A note box and the Approve and Decline buttons. Pressing Enter in the note does nothing, so a half-typed decline note can't approve by accident.</Step>
+  <Step lines="57-64">The buttons sit inside the post's form, and one form can't hold another. So at the action `admin_footer` a separate form is printed at the bottom of the page, and the `form=` <Term k="attribute">attribute</Term> on each button sends that form. It posts to Accounts › Organizations with the nonce `cic_acct_do` and the organization's ID.</Step>
+  <Step lines="65-66">The end of the `if` and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different edit screen. A field you add here also needs saving in [`cic_org_save_public_fields`](#fn-cic_org_save_public_fields), or it is lost on Update. The Approve and Decline buttons are handled by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions). The end-to-end test "Enter in the note never approves a request to be listed" covers the note box.
+
+**Related.** Uses [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), [`cic_org_ways`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways) and [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked). Saved by [`cic_org_save_public_fields`](#fn-cic_org_save_public_fields).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_save_public_fields" hash="a130fab3cc">
+<Summary>Saves what [`cic_org_public_fields`](#fn-cic_org_public_fields) showed: the details, the Partnership level, Listed, In the Strip and the ticks. Ticking Listed while a Member's request waits approves the request.</Summary>
+
+**When it runs.** When staff save the organization's edit screen, from the save at `save_post_ci_org`, after it has checked the nonce `cic_org_save` and that the person has `manage_options`.
+
+**What goes in / what comes out.** The organization's ID and the type chosen in the box. It reads the rest from the submitted form and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_save_public_fields">
+  <Step lines="1">The name, the ID, the type and `: void`.</Step>
+  <Step lines="2-11">If the `cic_pub` fields were sent, it reads the IDs of every published Industry, so only those can be saved.</Step>
+  <Step lines="12-13">[`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details) checks the fields and [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details) saves them. A website with a mistake isn't in the clean values, so the saved one stays.</Step>
+  <Step lines="14-17">For a website with a mistake, `cic_flash` in `helpers.php` leaves a message for the next screen: "Website not saved: …. The organization’s other changes were saved."</Step>
+  <Step lines="18-23">The Partnership level is saved for an employer when it is one of `CIC_ORG_LEVELS`. Otherwise it is deleted.</Step>
+  <Step lines="24-25">Listed unticked: the post meta `cic_org_listed` is deleted.</Step>
+  <Step lines="26-27">Listed ticked: `$waiting` is true when it wasn't Listed and a Member's request waits ([`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests)).</Step>
+  <Step lines="28-29">If a request waits but the organization isn't published, it isn't Listed, and staff see a warning that the request still waits.</Step>
+  <Step lines="30-31">If a request waits and it is published, [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide) approves it. That lists it and emails the Member.</Step>
+  <Step lines="32-38">With no request waiting: the time now is saved as `cic_org_listed`, unless it was Listed already, and any request is deleted.</Step>
+  <Step lines="39-43">In the Strip: `cic_org_strip` is 1, or deleted.</Step>
+  <Step lines="44-49">The ticks: only the keys of `CIC_ORG_TICKS` are kept. With none, the post meta `cic_org_ticks` is deleted.</Step>
+  <Step lines="50-52">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `org_public_saved`, and `cic_bust_site_data` in `inc/site-data.php` deletes the <Term k="transient">transient</Term> `cic_site_data`, so the public pages are built again.</Step>
+</Walkthrough>
+
+**If you changed this.** What staff change on the edit screen would reach the public Employers and Community pages differently. The end-to-end tests in `tests/e2e/specs/32-partner-orgs.spec.js` save Beta Co's details, level, Listed and In the Strip, check a `javascript:` website is refused, and check that ticking Listed approves a waiting request and emails the Member.
+
+What `cic_org_list_decide` hands back is never looked at. If it fails, for example because another request holds its <Term k="lock">lock</Term>, the box comes back unticked and staff aren't told why.
+
+**Related.** Uses [`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details), [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_flash` and `cic_bust_site_data`. Called by the save at `save_post_ci_org`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_req" hash="6f218f7a65">
+<Summary>Reads an alum's Employer Partner request, or an empty array when there is none.</Summary>
+
+**When it runs.** In this file, before a new request is taken, when the confirmation link is opened, and in [`cic_is_alum_employer`](#fn-cic_is_alum_employer) and [`cic_emp_decide`](#fn-cic_emp_decide). Also for the account page's data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), as `empReq`), the staff review queue ([`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_queue_emp`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp)), one account's page, the Administrator's own account page in `dashboard.php`, and the Expo's `cic_expo_alum_employer`.
+
+**What goes in / what comes out.** A user ID. It hands back the request: `company`, `title`, `email`, `status` (`confirm`, `pending`, `approved` or `declined`), `at` and `note`, plus `decided` once staff decide.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_req">
+  <Step lines="1">The name and the user ID.</Step>
+  <Step lines="2">[`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) reads the user meta `cic_emp_req`, and gives an empty array when it is missing or not an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that reads the request would change together. The comment above it lists `company`, `email`, `status`, `at` and `note`, but the request also holds `title`, and `decided` after a decision.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by [`cic_is_alum_employer`](#fn-cic_is_alum_employer), [`cic_emp_decide`](#fn-cic_emp_decide) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_is_alum_employer" hash="1541d1bd30">
+<Summary>Says whether someone is an alum whose Employer Partner request was approved.</Summary>
+
+**When it runs.** When [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can) in `perms.php` decides whether an alum may use the partner features (`CIC_ALUM_EMPLOYER_FEATURES`), and for the account facts every page receives ([`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front), as `alumEmployer`).
+
+**What goes in / what comes out.** A user ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_is_alum_employer">
+  <Step lines="1">The name and the user ID.</Step>
+  <Step lines="2">Reads the request with [`cic_emp_req`](#fn-cic_emp_req).</Step>
+  <Step lines="3">True only when [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) says `alumni` and the request's status is `approved`. `?? ''` gives an empty status when there is none.</Step>
+</Walkthrough>
+
+**If you changed this.** Approved alumni would gain or lose posting jobs and proposing projects. It doesn't ask whether the alum still belongs to an organization. A removed or suspended alum has the Pending role, so `cic_user_kind` no longer says `alumni` and this says no.
+
+**Related.** Uses [`cic_emp_req`](#fn-cic_emp_req) and [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can) and [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_can_submit" hash="61c54d662a">
+<Summary>Says whether someone may submit a job, an event, an idea or a project. It passes the question to `cic_can`.</Summary>
+
+**When it runs.** Before the addresses `me/jobs` and `me/proposals` in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/) take what is sent, and for the account page's data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), as `can`), which decides which forms it shows.
+
+**What goes in / what comes out.** A user ID and what they want to submit: `job`, `event`, `idea` or `project`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_can_submit">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2">Hands back what [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can) says for that feature.</Step>
+</Walkthrough>
+
+**If you changed this.** The forms on the account page and the addresses that take them would change together. The rules themselves live in `perms.php`, where staff set them in Settings › Permissions.
+
+**Related.** Uses [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) and the two addresses named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_decide" hash="fe49651d2b">
+<Summary>Staff approve or decline an alum's Employer Partner request. Approving links the alum to an organization, new or chosen. Either way the alum is emailed.</Summary>
+
+**When it runs.** When staff press Approve or Decline on a request in the Accounts review queue. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) handles the actions `emp_approve` and `emp_decline`, after checking the nonce and that the person is an Administrator.
+
+**What goes in / what comes out.** The alum's user ID, whether to approve, the organization (an ID, or `new` to make one from the company's name) and staff's note. It hands back `true`, or a `WP_Error` whose message staff see.
+
+<Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_decide">
+  <Step lines="1">The name and its four arguments. The last two are optional.</Step>
+  <Step lines="2-5">Reads the request with [`cic_emp_req`](#fn-cic_emp_req). Only a `pending` one can be decided. Anything else gets "There’s no request waiting."</Step>
+  <Step lines="6-8">Reads the alum's account. When approving with `new`, [`cic_org_create`](#fn-cic_org_create) makes an employer organization named after the company, with the work email's domain from [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). Otherwise the ID is used.</Step>
+  <Step lines="9-14">An error making it is handed back. An ID that isn't an organization gets "Choose their organization."</Step>
+  <Step lines="15-17">[`cic_org_link`](#fn-cic_org_link) makes the alum a Member, and the job title they gave becomes the user meta `cic_title`.</Step>
+  <Step lines="18-21">The request gets its new status, the note and `decided`, the time now, and is saved.</Step>
+  <Step lines="22">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `emp_decided`, with the note.</Step>
+  <Step lines="23-33">The `partner_emp_approved` or `partner_emp_declined` email goes at once to the alum's account email, not the work email. It holds their first name (or display name), the company they typed, the note from `cic_email_note` in `emails.php`, and the account page's address from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url).</Step>
+  <Step lines="34-35">It hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Approved alumni would get different access. Their role doesn't change: they stay an alumni account, and [`cic_is_alum_employer`](#fn-cic_is_alum_employer) now says yes. The organization's type isn't checked, so staff can link an alum to a community organization. There is no lock, so two quick presses with "new" can make two organizations.
+
+**Related.** Uses [`cic_emp_req`](#fn-cic_emp_req), [`cic_org_create`](#fn-cic_org_create), [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain), [`cic_org_link`](#fn-cic_org_link), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_email` and `cic_email_note` in `emails.php`, and [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>

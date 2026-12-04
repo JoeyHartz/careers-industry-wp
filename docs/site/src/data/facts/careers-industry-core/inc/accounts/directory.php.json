@@ -1,0 +1,189 @@
+{
+ "cic_student_terms_html": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the student information terms, as HTML",
+    "note": "returned, not printed: an opening `<p>`, an `<ol>` of seven promises, a closing `<p>`; `cic_me_data` sends it as `studentTerms.html` and `account.js` inserts it as HTML"
+   }
+  ],
+  "assumes": [
+   "PURE. The text carries no version: agreeing is tracked by `CIC_STUDENT_TERMS_VERSION`, so changing this wording does not ask anyone to agree again."
+  ]
+ },
+ "cic_student_terms_ok": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the end-to-end helper route that sets or clears an account's agreement, to report it"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_student_terms",
+    "note": "compared with `===` to `CIC_STUDENT_TERMS_VERSION` (`2026-11-11`)"
+   }
+  ]
+ },
+ "cic_dir_viewer": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_file_can_view",
+    "note": "this file's filter, with the terms needed"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/directory/terms",
+    "note": "from the callback, with `$need_terms` false"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory",
+    "note": "from the callback"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory/(?P<id>\\d+)",
+    "note": "from the callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "cic_student_terms_ok"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_student_terms",
+    "note": "through `cic_student_terms_ok`, unless `$need_terms` is false"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`, for an account not in an approved role"
+   },
+   {
+    "kind": "other",
+    "name": "capabilities `cic_directory` and `manage_options`",
+    "note": "through `user_can`; `cic_directory` belongs to the faculty, partner and alumni roles and to Administrators, and `perms.php`'s `user_has_cap` filter turns it off where Settings › Permissions (option `cic_perms`) or the account's own override (user meta `cic_perm_over`) switches the directory off; it is never given to students"
+   }
+  ],
+  "assumes": [
+   "An account with `manage_options` passes without having agreed to the terms, although the comment above the function says Administrators have also agreed."
+  ]
+ },
+ "cic_student_shares": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_file_can_view",
+    "note": "this file's filter: the file's slot must be shared"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory",
+    "note": "from the callback, to keep only students who share something"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory/(?P<id>\\d+)",
+    "note": "from the callback: 404 when it is empty"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_share",
+    "note": "its `items`, kept only when they are keys of `CIC_SHARE_ITEMS` (`policies.php`)"
+   }
+  ],
+  "assumes": [
+   "A student who is suspended or removed is no longer in the `ci_student` role, so `cic_user_kind` stops calling them a student and they share nothing."
+  ]
+ },
+ "cic_dir_card": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory",
+    "note": "from the callback: a short card for each sharing student"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory/(?P<id>\\d+)",
+    "note": "from the callback: the full card"
+   }
+  ],
+  "calls": [
+   "cic_student_shares",
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "careers-industry-core/inc/accounts/files.php#cic_files",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_career_interests",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_names",
+   "careers-industry-core/inc/accounts/files.php#cic_file_url"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the student's account",
+    "note": "`display_name`, and `user_email` when `contact` is shared, through `get_userdata`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_share",
+    "note": "through `cic_student_shares`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "through `cic_profile`: about, experience, education, portfolio, phone, personal_email"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "through `cic_files`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major_other",
+    "note": "through `cic_user_major_label`, when the major is `other`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "through `cic_career_interests` and `cic_ci_names`, only when `career_interests` is shared"
+   },
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "the Pathways' IDs and names, through `cic_ci_names` and `cic_career_interests`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "the Industries' IDs and names, the same way"
+   }
+  ],
+  "assumes": [
+   "`$sid` is an existing account: `get_userdata` is not checked (callers first ask `cic_student_shares`, which needs a student).",
+   "Every card carries id, name, major, majorKey, year and shares whatever the student shares; profile, portfolio, resume, contact and Career Interests appear only when shared.",
+   "File links from `cic_file_url` are signed and expire 10 minutes after the card is built."
+  ]
+ }
+}

@@ -1,0 +1,262 @@
+---
+title: career-interests.php
+description: A student's Career Interests, the Pathways and Industries they tick as work they want to go into. Keeping them, reading the ones that count now, who may change them, the staff report and counts, and the address that saves each tick.
+source: careers-industry-core/inc/accounts/career-interests.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A student can tick the [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry) they want to work in. Together these are their [Career Interests](/domain-words/#career-interests). They tick them on the Pathways page, or on a screen of their account page right after they first set it up.
+
+This <Term k="file">file</Term> keeps the ticks, gives the rest of the site the ones that count today, says who may change them, and counts them for staff. Only the student changes their own. Staff see every student's. Faculty, partners and alumni see them only when the student shares them, which `directory.php` decides.
+
+Each tick is kept as the Pathway's or Industry's ID, its number in <Term k="wordpress">WordPress</Term>, not its name. A renamed Pathway keeps everyone's ticks. A Pathway in draft or in the Trash hides its ticks, and they come back with it. Only deleting it for good removes them.
+
+## Where it fits
+
+- The Pathways page's script, `careers-industry/assets/js/interests.js`, sends one tick or untick at a time to the address `me/career-interests`. The account page's script, `careers-industry/assets/js/account.js`, sends the whole list from the screen after setting up, or only `asked` when the student skips that screen.
+- Pages learn what can be ticked from [`cic_ci_options`](#fn-cic_ci_options), which `cic_site_data` in `careers-industry-core/inc/site-data.php` and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` include. A student's own ticks reach the Pathways page through [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) in `signin.php` and the account page through `cic_me_data`, both with [`cic_career_interests`](#fn-cic_career_interests).
+- The student directory's card, [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card) in `directory.php`, shows a student's ticks by name, with [`cic_ci_names`](#fn-cic_ci_names), when they share them.
+- Staff see the ticks on one account's screen ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) calls [`cic_ci_admin_rows`](#fn-cic_ci_admin_rows)) and in Reports › Career Interests ([`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) calls [`cic_ci_report`](#fn-cic_ci_report)). The privacy tools in `privacy.php` list everything kept, hidden ticks included, with [`cic_ci_stored`](#fn-cic_ci_stored).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Pathways and Industries are <Term k="post">posts</Term> of the <Term k="post-type">post types</Term> `ci_pathway` and `ci_industry`. A student's ticks are kept in one piece of <Term k="user-meta">user meta</Term>, `cic_career_interests`: an <Term k="array">array</Term> with two lists of IDs, `pathways` and `industries`.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it does three things.
+
+**It forgets a deleted Pathway or Industry.** At the <Term k="action">action</Term> `deleted_post`, which WordPress runs after a post is deleted for good, an <Term k="anonymous-function">anonymous function</Term> checks the post's type. For a `ci_pathway` or `ci_industry`, it calls [`cic_ci_forget`](#fn-cic_ci_forget) to take its ID off everyone's lists.
+
+**It warns staff before they trash one that students ticked.** At `admin_footer`, the bottom of every WordPress screen, it checks whether the screen is the list of Pathways or Industries, or the editor for one. If so, and [`cic_ci_counts`](#fn-cic_ci_counts) finds students who ticked any of them, it adds a short <Term k="javascript">JavaScript</Term> to the page with those counts, written with `wp_json_encode`. The script listens for a click anywhere on the page. When the click is on a Trash link (`a.submitdelete` whose address says `action=trash`), it finds the post's ID in the address. If students ticked that one, `window.confirm` asks "2 students ticked this as a Career Interest. In the trash it is hidden from their lists and comes back if you restore it. Deleting it permanently removes it from their lists. Move it to the trash?" Choosing Cancel stops the click (`preventDefault`). One nobody ticked is trashed with no question.
+
+**It adds one address** to the site's <Term k="rest-api">REST API</Term>, at `rest_api_init`: **POST `/wp-json/ci/v1/me/career-interests`**. Its `permission_callback` comes from [`cic_rest_user`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_rest_user), which answers 401, "Sign in first.", to someone not signed in. The callback:
+
+- answers 400, "Career interests are for student accounts.", through [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad), unless [`cic_ci_can_edit`](#fn-cic_ci_can_edit) says yes;
+- reads what can be ticked now, from [`cic_ci_options`](#fn-cic_ci_options), and what is kept, from [`cic_ci_stored`](#fn-cic_ci_stored);
+- with `kind` (`pathways` or `industries`), `id` and `on`, makes one change. A tick adds the ID if it is published now and not there yet. An untick takes it off if it is there, even if it is hidden. The change is made to the list as it is kept now, not to the list the page loaded, so a page left open elsewhere can't undo ticks made since;
+- with both `pathways` and `industries` sent as lists, replaces the whole list with [`cic_ci_clean`](#fn-cic_ci_clean). Ticks on Pathways or Industries that are hidden now, so couldn't be shown to untick, are kept. Both lists must be sent, so a request missing one never empties the other;
+- with `asked` set, saves the time in the user meta `cic_ci_asked`, so the account page doesn't ask again after setting up;
+- answers with the student's account data from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok). Nothing is logged: the list as it stands is what matters.
+
+A request with none of these changes nothing and still answers 200. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` check this address: who may save, that a page left open doesn't undo ticks made elsewhere, that a request with nothing in it changes nothing, and that a Pathway in draft or the Trash hides its tick until it comes back.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_clean" hash="c30499a2cf">
+<Summary>Cleans what a request sent into lists fit to keep: only IDs from the two allowed lists, each once, in the allowed lists' order. Anything else gives empty lists.</Summary>
+
+**When it runs.** In the `me/career-interests` address when the whole list is sent, and in [`cic_career_interests`](#fn-cic_career_interests), which uses it to drop hidden ticks. `dev/checks.php` lifts it out of the file and checks it on its own.
+
+**What goes in / what comes out.** What was sent (anything at all), the allowed Pathway IDs and the allowed Industry IDs. It hands back an array with `pathways` and `industries`, each a list of whole numbers.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_clean">
+  <Step lines="1-6">The name and its three <Term k="argument">arguments</Term>. It goes through the two kinds, each with its allowed IDs.</Step>
+  <Step lines="7">What was sent for this kind, if what was sent is an array and that part is a list. Anything else counts as nothing.</Step>
+  <Step lines="8">Only whole numbers, or text made only of digits like `"9"`, are kept, and all become numbers with `intval`. A list inside the list, a word, or `null` is dropped.</Step>
+  <Step lines="9">The result is the allowed list, filtered to the IDs that were sent. Starting from the allowed list is what puts them in its order and keeps each once.</Step>
+  <Step lines="10-12">The end of the loop, and the two lists.</Step>
+</Walkthrough>
+
+**If you changed this.** What gets saved from the screen after setting up would change, and so would which ticks count everywhere, through `cic_career_interests`. `dev/checks.php` checks three cases. `[ 'pathways' => [ '9', 7, 9, 99, 30 ], 'industries' => [ 30, 7 ] ]`, with Pathways 7, 8 and 9 and Industries 30 and 31 allowed, gives `[ 'pathways' => [ 7, 9 ], 'industries' => [ 30 ] ]`. Sending `'x'`, or lists of junk, gives two empty lists. An Industry's ID sent as a Pathway is dropped.
+
+**Related.** Called by [`cic_career_interests`](#fn-cic_career_interests) and the `me/career-interests` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_options" hash="0ed15e036f">
+<Summary>Lists the published Pathways and Industries that can be ticked, in the Pathways page's order, each with its ID, name, majors and the address of its own page.</Summary>
+
+**When it runs.** Whenever something needs what can be ticked: `cic_site_data` in `site-data.php` (for the Pathways page's tick boxes), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) (for the account page), and in this file [`cic_career_interests`](#fn-cic_career_interests), [`cic_ci_names`](#fn-cic_ci_names), [`cic_ci_report`](#fn-cic_ci_report) and the `me/career-interests` address. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, uses it too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with `pathways` and `industries`, each a list of entries with `id`, `name`, `majors` and `url`. `url` is empty while the Pathway or Industry has no page of its own.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_options">
+  <Step lines="1-9">The name, the two empty lists, and the two kinds with their post types.</Step>
+  <Step lines="10">`cic_q` in `site-data.php` reads every published post of the type, in the order staff set (then by title).</Step>
+  <Step lines="11-17">Each becomes an entry. A Pathway's name goes through `cic_pathway_name` in `pathways.php`, which turns codes like `&amp;` back into `&`; an Industry's title is used as it is. `cic_majors_of` says which majors it belongs to, and `cic_pp_url` in `pathway-pages.php` gives its page's address, or `''` when it doesn't [have a page](/domain-words/#has-a-page).</Step>
+  <Step lines="18-20">The end of both loops, and the lists.</Step>
+</Walkthrough>
+
+**If you changed this.** What students can tick, and which ticks count, would change everywhere at once, since all of them start here. Only published posts are listed, which is what makes a draft or trashed Pathway hide its ticks. Nothing here is saved, but the Pathways page reads it from the site data, which is saved for 12 hours.
+
+**Related.** Uses `cic_q`, `cic_pathway_name`, `cic_majors_of` and `cic_pp_url`. Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_stored" hash="a919aa283b">
+<Summary>Reads everything kept for a person, hidden ticks included, as two clean lists of IDs.</Summary>
+
+**When it runs.** When the kept list itself is needed: [`cic_career_interests`](#fn-cic_career_interests), [`cic_ci_forget`](#fn-cic_ci_forget), [`cic_ci_report`](#fn-cic_ci_report), [`cic_ci_counts`](#fn-cic_ci_counts) and the `me/career-interests` address in this file, and `cic_priv_groups` in `privacy.php`, which lists someone's data.
+
+**What goes in / what comes out.** The account's ID. It hands back an array with `pathways` and `industries`, each a list of whole numbers.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_stored">
+  <Step lines="1-2">The name. [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) reads `cic_career_interests`, or an empty array.</Step>
+  <Step lines="3-7">For each kind: the saved list or an empty one, every ID made a whole number, repeats removed with `array_unique`, and numbered from 0 again with `array_values`.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that changes or counts the list starts from here. It doesn't check what is published: use [`cic_career_interests`](#fn-cic_career_interests) for the ticks that count today.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_career_interests" hash="6b82fd6742">
+<Summary>A person's Career Interests as they stand now: the kept IDs whose Pathway or Industry is published, in the Pathways page's order.</Summary>
+
+**When it runs.** Whenever a student's ticks are shown: by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) for the account page and [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) for the Pathways page (both only when [`cic_ci_can_edit`](#fn-cic_ci_can_edit) says yes), by [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card) for the directory, and by [`cic_ci_names`](#fn-cic_ci_names).
+
+**What goes in / what comes out.** The account's ID. It hands back the same shape as [`cic_ci_stored`](#fn-cic_ci_stored).
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_career_interests">
+  <Step lines="1-2">The name, and what can be ticked now, from [`cic_ci_options`](#fn-cic_ci_options).</Step>
+  <Step lines="3-4">[`cic_ci_clean`](#fn-cic_ci_clean) keeps only the kept IDs that are in today's lists. `array_column` pulls the `id` out of each entry.</Step>
+</Walkthrough>
+
+**If you changed this.** What students, the directory and the account page see would change. The ticks that are hidden stay kept and come back when their Pathway or Industry is published again.
+
+**Related.** Uses [`cic_ci_options`](#fn-cic_ci_options), [`cic_ci_clean`](#fn-cic_ci_clean) and [`cic_ci_stored`](#fn-cic_ci_stored). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_names" hash="d0387bdfe6">
+<Summary>The same Career Interests, as names instead of IDs.</Summary>
+
+**When it runs.** In [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card), for the directory's card, and in [`cic_ci_admin_rows`](#fn-cic_ci_admin_rows), for staff. The end-to-end tests' helper plugin uses it to check what is shown.
+
+**What goes in / what comes out.** The account's ID. It hands back `pathways` and `industries`, each a list of names, in page order.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_names">
+  <Step lines="1-4">What can be ticked, from [`cic_ci_options`](#fn-cic_ci_options), and this person's ticks, from [`cic_career_interests`](#fn-cic_career_interests).</Step>
+  <Step lines="5-9">For each kind, `array_filter` keeps the entries this person ticked and `array_column` takes their names.</Step>
+</Walkthrough>
+
+**If you changed this.** The names on the directory card and on staff's account screen would change.
+
+**Related.** Uses [`cic_ci_options`](#fn-cic_ci_options) and [`cic_career_interests`](#fn-cic_career_interests). Called by [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card) and [`cic_ci_admin_rows`](#fn-cic_ci_admin_rows).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_can_edit" hash="015870b857">
+<Summary>Says whether an account has Career Interests to change: a student, or a student still waiting for approval.</Summary>
+
+**When it runs.** In the `me/career-interests` address before any change, in [`cic_ci_counts`](#fn-cic_ci_counts) and [`cic_ci_admin_rows`](#fn-cic_ci_admin_rows), and in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) and [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front), which send the ticks only to someone who can change them.
+
+**What goes in / what comes out.** The account's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_can_edit">
+  <Step lines="1-5">[`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) gives the kind of account. A student: yes.</Step>
+  <Step lines="6-8">Otherwise it must be a pending account that asked to be a student (`cic_req_role`) and has finished the first sign-in form (`cic_onboarded`): they are asked right after setting up.</Step>
+  <Step lines="9-11">It must not be an account that joined with an email and password ([`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external)), and its `cic_status` must be empty or `pending`. Declined, suspended and removed accounts sit in the same pending <Term k="role">role</Term>, and this keeps them out.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can tick, who sees tick boxes on the Pathways page, who staff's trash warning counts, and whose ticks show on staff's screen would all change together. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` check that faculty, partners, alumni and staff are refused, a student waiting for approval can save, and a declined or suspended account can't.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_forget" hash="ea4d95897b">
+<Summary>Takes a deleted Pathway or Industry off everyone's list, and says how many people had it.</Summary>
+
+**When it runs.** At the `deleted_post` hook, when a Pathway or Industry is deleted for good (not when it goes to the Trash).
+
+**What goes in / what comes out.** The kind (`pathways` or `industries`) and the deleted post's ID. It hands back the number of accounts that had ticked it.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_forget">
+  <Step lines="1-9">The name, a count starting at 0, and every account that has `cic_career_interests` saved, IDs only.</Step>
+  <Step lines="10-11">For each, the kept list from [`cic_ci_stored`](#fn-cic_ci_stored). Only an account that has this ID in this kind is changed.</Step>
+  <Step lines="12-15">`array_diff` takes the ID out, the list is saved again, and `++$n` adds one to the count.</Step>
+  <Step lines="16-18">The end of the loop, and the count.</Step>
+</Walkthrough>
+
+**If you changed this.** A deleted Pathway's ID would stay in people's kept lists. Nothing would show it, since a deleted post is never published, but the kept data would no longer match what the site says it keeps. The end-to-end test "a Pathway set to draft or trashed hides the tick, restoring brings it back, deleting removes it" checks it.
+
+**Related.** Uses [`cic_ci_stored`](#fn-cic_ci_stored). Called by the `deleted_post` hook in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_tally" hash="1602d29a29">
+<Summary>Counts the report's rows: how many students ticked each Pathway and each Industry, by major and class, then how many ticked nothing, then how many there are in all.</Summary>
+
+**When it runs.** In [`cic_ci_report`](#fn-cic_ci_report). `dev/checks.php` lifts it out of the file and checks it on its own, since it is a <Term k="pure-function">pure function</Term>: it only works with what it is given.
+
+**What goes in / what comes out.** `$people`, a list with each person's `major` (as words), `year`, and `pathways` and `industries` (IDs). `$names`, the names of the Pathways and Industries that count, keyed by ID, in page order. It hands back a list of rows, each `[ kind, name, major, class, students ]`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_tally">
+  <Step lines="1-4">The name and three empty tallies: `$by` (per kind, per ID, per class), `$none` and `$all`.</Step>
+  <Step lines="5-10">Two small helpers. A class is kept as one key, the major and year joined by `|`, like `Graphic Design|2027`. `$split` cuts it apart. `$class` compares two keys for sorting: by major, then by year as a number.</Step>
+  <Step lines="11-14">For each person, their class key, one more in `$all` for it, and `$any`, which says whether they ticked anything that counts.</Step>
+  <Step lines="15-22">For each ID they ticked (each once), if it is in `$names`, one more for that ID and class. An ID that isn't in `$names`, like a Pathway in draft, is ignored.</Step>
+  <Step lines="23-26">Someone with nothing that counts adds one to `$none` for their class.</Step>
+  <Step lines="27-28">`$year` turns a year written in digits back into a number, and leaves anything else, like `—`, as it is.</Step>
+  <Step lines="29-41">The rows: each Pathway, then each Industry, in page order. Each one's classes are sorted with `$class` (`uksort` sorts by key), and each class becomes a row. A Pathway nobody ticked has no row.</Step>
+  <Step lines="42-53">Then "No interests ticked" and "All students", each sorted the same way, with an empty name. The list of rows is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Reports › Career Interests and its <Term k="csv">CSV</Term> download would change. `dev/checks.php` checks it with four Graphic Design and Industrial Design students: two in 2027 who ticked Brand give the row `[ 'Pathway', 'Brand', 'Graphic Design', 2027, 2 ]`, a student who ticked only an ID that isn't listed counts under "No interests ticked", and no people at all gives no rows.
+
+**Related.** Called by [`cic_ci_report`](#fn-cic_ci_report).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_report" hash="77298c5922">
+<Summary>Builds Reports › Career Interests: its title, description, column headings and rows, for approved students and the students who became alumni.</Summary>
+
+**When it runs.** When staff open Reports › Career Interests or download it: [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php` hands its `interests` report here.
+
+**What goes in / what comes out.** Nothing goes in. The report's dates don't apply to it, and its description says so. It hands back four parts: the title, the description, the five headings (Kind, Name, Major, Class of, Students) and the rows.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_report">
+  <Step lines="1-6">What can be ticked, from [`cic_ci_options`](#fn-cic_ci_options), turned into names keyed by ID with `array_column`.</Step>
+  <Step lines="7-25">The people: every account with the `ci_student` role, and every alum with `cic_converted` saved, the ones who were students here and became alumni in June.</Step>
+  <Step lines="26-31">For each (once, with `array_unique`), their major in words from [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label) and their graduation year (`cic_grad_year`), each `—` when missing, plus their kept ticks from [`cic_ci_stored`](#fn-cic_ci_stored). `+` joins two arrays.</Step>
+  <Step lines="32-38">The four parts, with the rows from [`cic_ci_tally`](#fn-cic_ci_tally).</Step>
+</Walkthrough>
+
+**If you changed this.** The report would change. It counts every student, whether they share their Career Interests or not: it is for staff only. Students still waiting for approval aren't counted. Alumni who joined as alumni, never as students here, aren't either.
+
+**Related.** Uses [`cic_ci_options`](#fn-cic_ci_options), [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), [`cic_ci_stored`](#fn-cic_ci_stored) and [`cic_ci_tally`](#fn-cic_ci_tally). Called by [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_counts" hash="317bcc7a7d">
+<Summary>Counts how many people who can still change their list ticked each Pathway and each Industry, for the warning staff see before they trash one.</Summary>
+
+**When it runs.** In the `admin_footer` hook in this file, on the Pathways and Industries screens in WordPress.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `pathways` and `industries`, each an array of counts keyed by ID.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_counts">
+  <Step lines="1-5">The name and two empty tallies.</Step>
+  <Step lines="6-14">Every student or pending account with `cic_career_interests` saved, IDs only.</Step>
+  <Step lines="15-17">Anyone [`cic_ci_can_edit`](#fn-cic_ci_can_edit) says no to is skipped, like a declined account.</Step>
+  <Step lines="18-25">Each kept ID, hidden ones included, adds one to its count. Then the tallies.</Step>
+</Walkthrough>
+
+**If you changed this.** The number in staff's warning would change. Alumni's ticks, kept for staff, aren't counted, which matches the warning's words: "students".
+
+**Related.** Uses [`cic_ci_can_edit`](#fn-cic_ci_can_edit) and [`cic_ci_stored`](#fn-cic_ci_stored). Called by the `admin_footer` hook in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_admin_rows" hash="035763f4c7">
+<Summary>Prints a student's Career Interests on staff's screen for one account, and whether they share them. For an alum who was a student here, it prints what they ticked as a student.</Summary>
+
+**When it runs.** When staff open one account in Careers & Industry › Accounts: [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls it.
+
+**What goes in / what comes out.** The account's ID. It hands back nothing: it prints a small <Term k="table">table</Term> of <Term k="html">HTML</Term> straight into the page, or nothing at all.
+
+<Walkthrough file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_admin_rows">
+  <Step lines="1-3">The kind of account, and whether it is an alum who was converted from a student (`cic_converted`).</Step>
+  <Step lines="4-6">Nobody else has Career Interests: anyone [`cic_ci_can_edit`](#fn-cic_ci_can_edit) says no to, who isn't such an alum, gets nothing.</Step>
+  <Step lines="7-10">The ticks by name, from [`cic_ci_names`](#fn-cic_ci_names). An alum who ticked nothing gets nothing.</Step>
+  <Step lines="11-17">A line for the Pathways and a line for the Industries, each only if there are any.</Step>
+  <Step lines="18">The note beside them: "(as a student; kept for staff)" for an alum; for a student with ticks, "(shared)" or "(not shared)", from whether [`cic_student_shares`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_student_shares) lists `career_interests`.</Step>
+  <Step lines="19-20">It prints the table. The lines are joined with line breaks, or it says "None ticked". `esc_html` makes every name safe to print, so a name can't add HTML of its own.</Step>
+</Walkthrough>
+
+**If you changed this.** Only staff's account screen would change. Nothing here changes the ticks: only the student does.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_ci_can_edit`](#fn-cic_ci_can_edit), [`cic_ci_names`](#fn-cic_ci_names) and [`cic_student_shares`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_student_shares). Called by [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one).
+</Function>

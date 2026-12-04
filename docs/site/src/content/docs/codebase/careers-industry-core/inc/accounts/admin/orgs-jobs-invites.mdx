@@ -1,0 +1,109 @@
+---
+title: Organizations, jobs and invitations
+description: The fifth part of accounts/admin.php. The Organizations, Jobs and proposals and Invitations tabs of Careers & Industry › Accounts.
+source: careers-industry-core/inc/accounts/admin.php
+sidebar:
+  label: Organizations, jobs and invitations
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws three more tabs of Careers & Industry › Accounts:
+
+- **Organizations**: every [Partner Organization](/domain-words/#partner-organization) with its domains, [Members](/domain-words/#member), jobs and proposals, and whether it is [Listed](/domain-words/#listed) or [In the Strip](/domain-words/#in-the-strip).
+- **Jobs and proposals**: everything sent for the job board, whatever its status, with a Close button for a live job, and every proposal.
+- **Invitations**: a <Term k="form">form</Term> to invite someone, and the newest 300 invitations with their status.
+
+Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term>. The buttons send forms that [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) receives. The <Term k="file">file</Term> marks this part with the comment "Organizations, jobs and proposals, invitations".
+
+## Where it fits
+
+- [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) draws one of these when its tab is chosen.
+- The Organizations tab reads its counts with [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org) and [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org), and its list from [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). With `move=1` on the address it shows the move screen from [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/) instead.
+- Jobs and proposals are read with [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), and invitations are sent by [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), then [The Accounts page and its Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/), which draws the page these tabs sit in.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_orgs" hash="e82d4bd355">
+<Summary>Draws the Organizations tab: a <Term k="table">table</Term> of every Partner Organization with its type, domains, Members, jobs, proposals, whether it is Listed and whether it is In the Strip.</Summary>
+
+**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the Organizations tab is chosen.
+
+**What goes in / what comes out.** Nothing is handed in. It reads `move` from the address. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_orgs">
+  <Step lines="1-5">With `move` on the address, it draws the screen that moves the old partner lists into Partner Organizations, `cic_org_move_page` in [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_page), and stops. The comment tells the code checker that this only chooses a screen, so it needs no <Term k="nonce">nonce</Term>.</Step>
+  <Step lines="6">A line on how organizations work, and an Add organization button that opens a new one in <Term k="wordpress">WordPress</Term>'s editor.</Step>
+  <Step lines="7-10">Every organization, from `cic_orgs_all` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all). None yet: a line saying they are made when a partner's account is approved.</Step>
+  <Step lines="11">The table's headings.</Step>
+  <Step lines="12-14">Three <Term k="query">queries</Term> for the whole table: jobs per organization, proposals per organization, and the Members of each.</Step>
+  <Step lines="15-18">For each organization, its Members and its two counts, 0 when it has none.</Step>
+  <Step lines="19">Its name linked to its edit screen, Community or Employer, and its domains, or a nudge to add one so colleagues can join.</Step>
+  <Step lines="20-21">Its Members, each linked to their page and joined with commas, then the counts. Listed shows "Listed" when the <Term k="post-meta">post meta</Term> `cic_org_listed` is set, "Asked" when a request is waiting, and "—" otherwise. In the Strip shows ✓ when `cic_org_strip` is set. The comment tells the code checker each name and link is <Term k="escape">escaped</Term> inside.</Step>
+  <Step lines="22-24">The table is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the organizations differently. `dev/checks.php` reads this function's code and checks that it reads Members with one query. The end-to-end <Term k="test">test</Term> `32-partner-orgs` finds an organization's row here and checks it says Listed and ✓.
+
+**Related.** Calls `cic_org_move_page`, [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_subs" hash="6d5e208499">
+<Summary>Draws the Jobs and proposals tab: up to 200 jobs with their status and a Close button for each live one, then up to 200 proposals with their details.</Summary>
+
+**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the Jobs and proposals tab is chosen.
+
+**What goes in / what comes out.** Nothing goes in. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_subs">
+  <Step lines="1-9">Up to 200 jobs (<Term k="post-type">post type</Term> `ci_job_sub`), whatever their <Term k="post-status">post status</Term>, as IDs. WordPress's `get_posts` gives the newest first when no order is named.</Step>
+  <Step lines="10">The Jobs heading, and a line saying waiting jobs are reviewed on the Review queue tab.</Step>
+  <Step lines="11-12">None: "None yet."</Step>
+  <Step lines="13-17">Otherwise a table. For each job, its details from `cic_job_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data): role, company and location, who sent it, its status in words from `CIC_SUB_LABELS`, and its apply-by date.</Step>
+  <Step lines="18-22">A live job gets a small form with a Close button, which sends `cic_acct_do` set to `sub_close`.</Step>
+  <Step lines="23-25">The table is closed.</Step>
+  <Step lines="26-33">Up to 200 proposals (post type `ci_proposal`), the same way.</Step>
+  <Step lines="34-37">The Events and proposals heading, or "None yet." and the end.</Step>
+  <Step lines="38">The table's headings.</Step>
+  <Step lines="39-42">For each proposal, from `cic_prop_data`: its title with a Details box that opens to show what they wrote and when, its kind, who sent it, its status and when it was sent.</Step>
+  <Step lines="43-44">The table is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the jobs and proposals differently. Closing a job sets its status to `closed`, and the job board's saved list is thrown away at once, so the job leaves the board.
+
+**Related.** Calls [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data), [`cic_prop_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time). Its Close form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_invites" hash="848eab34ac">
+<Summary>Draws the Invitations tab: a form to invite someone, and the newest 300 invitations with who sent them and how far each got.</Summary>
+
+**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the Invitations tab is chosen.
+
+**What goes in / what comes out.** Nothing goes in. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_invites">
+  <Step lines="1-3">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>, and `$t` is the invitations table.</Step>
+  <Step lines="4">The heading, and a line saying an invitation fills in the sign-up but never skips email confirmation or staff's approval.</Step>
+  <Step lines="5-11">The form: its nonce, a list of the kinds of account from `CIC_INVITE_ROLE_LABELS` (Employer Partner, Community Partner, Alumni, Student), an email box the <Term k="browser">browser</Term> requires, an optional note, and Send invitation, which sends `cic_acct_do` set to `invite`.</Step>
+  <Step lines="12-16">The newest 300 invitations. None: "None yet."</Step>
+  <Step lines="17-24">What each status means in words, from Sent to Declined.</Step>
+  <Step lines="25">The table's headings.</Step>
+  <Step lines="26-30">For each invitation, who sent it. One still `sent` after `CIC_INVITE_DAYS` (30 days) shows as Expired. The row: when it was sent, the email with a link to the account once there is one, the kind of account and its organization, who sent it, and its status.</Step>
+  <Step lines="31-32">The table is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would invite people differently. Expired is worked out here as the page is drawn: nothing in the table changes when an invitation runs out.
+
+**Related.** Calls [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Its form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which passes it to `cic_invite_send`.
+</Function>

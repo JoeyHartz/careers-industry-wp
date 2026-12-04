@@ -1,0 +1,1163 @@
+{
+ "cic_is_external": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the email confirmation link and the two-step reset link, in this file"
+   },
+   {
+    "kind": "filter",
+    "name": "authenticate",
+    "note": "priority 100, in this file"
+   },
+   {
+    "kind": "filter",
+    "name": "wp_is_application_passwords_available_for_user"
+   },
+   {
+    "kind": "filter",
+    "name": "lostpassword_errors"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/resend",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/reset",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/password",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "after the password is right, to turn away staff and NetID accounts"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/onboard",
+    "note": "in `careers-industry-core/inc/accounts/rest.php`"
+   },
+   {
+    "kind": "hook",
+    "name": "profile_update",
+    "note": "in `careers-industry-core/inc/accounts/manage.php`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_ext"
+   }
+  ],
+  "assumes": [
+   "Returns a boolean: `true` only when the account exists and its `cic_ext` meta is truthy."
+  ]
+ },
+ "cic_join_url": {
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "assumes": [
+   "Falls back to `home_url( '/join/' )` when the theme (and `ci_page_url`) is not loaded."
+  ]
+ },
+ "cic_ext_open": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "refuses with 403 `cic_closed` when closed and there is no invitation"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "its `external` key, default 0"
+   }
+  ]
+ },
+ "cic_mail_system": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_mail_wrap"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "any system email",
+    "note": "`wp_mail` with only a Content-Type header: no From or Reply-To, so the sender is WordPress's default unless a mail plugin or a `wp_mail_from` filter outside this repository sets one"
+   }
+  ]
+ },
+ "cic_mail_h": {},
+ "cic_mail_p": {},
+ "cic_turnstile_ready": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "in `careers-industry/inc/setup.php`, to load Cloudflare's script on the sign-in and join pages"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CI_TURNSTILE_SECRET",
+    "note": "a constant defined in `wp-config.php`"
+   }
+  ]
+ },
+ "cic_bot_check": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "bucket `join`, 8 an hour"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/resend",
+    "note": "bucket `resend`, 6 an hour, no Turnstile"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "bucket `signin`, 30 an hour"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/forgot",
+    "note": "bucket `forgot`, 6 an hour"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/reset",
+    "note": "bucket `reset`, 10 an hour"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_rate_ok",
+   "cic_turnstile_check"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "website",
+    "note": "the hidden trap field"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_rl_<bucket>_<md5 of the client address>",
+    "note": "through `cic_rate_ok`, for an hour"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "WP_Error 400 `cic_bot` or 429 `cic_rate`",
+    "note": "returned for the route to send"
+   }
+  ],
+  "assumes": [
+   "The limit is per connection (client address), not per account."
+  ]
+ },
+ "cic_turnstile_check": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/advising/request",
+    "note": "in `careers-industry-core/inc/advising.php`, only for visitors not signed in"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/inquiry",
+    "note": "in `careers-industry-core/inc/contact.php`, only for visitors not signed in"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers",
+    "note": "in `careers-industry-core/inc/reviews/reviewers.php`"
+   }
+  ],
+  "calls": [
+   "cic_turnstile_ready",
+   "careers-industry-core/inc/helpers.php#cic_client_ip"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "turnstile"
+   },
+   {
+    "kind": "other",
+    "name": "CI_TURNSTILE_SECRET",
+    "note": "constant in `wp-config.php`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    "note": "10-second timeout"
+   },
+   {
+    "kind": "response",
+    "name": "WP_Error 400 `cic_bot`",
+    "note": "returned; with `fields.turnstile` when no answer was sent"
+   }
+  ],
+  "assumes": [
+   "Passes (returns `true`) when no secret key is set, or when Cloudflare can't be reached.",
+   "An answer Cloudflare says was solved on another host is refused."
+  ]
+ },
+ "cic_password_rules": {
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_password_rules",
+    "note": "a filter; nothing in the repository adds to it"
+   }
+  ]
+ },
+ "cic_password_problem": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/reset",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/password",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "cic_password_rules"
+  ],
+  "assumes": [
+   "Any character that is not a letter or a digit, a space included, counts as the symbol.",
+   "The email check applies only when the part before `@` is 4 characters or more, and only after the character rules pass."
+  ]
+ },
+ "cic_seal": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup/confirm",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "twice: starting and confirming a switch to an app"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "secure_auth salt",
+    "note": "`wp_salt( 'secure_auth' )`, the encryption key's source"
+   }
+  ],
+  "assumes": [
+   "Returns '' (never the key unencrypted) without OpenSSL or when encryption fails; every caller refuses with `CIC_2FA_NO_SEAL`."
+  ]
+ },
+ "cic_unseal": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup/confirm",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "secure_auth salt",
+    "note": "`wp_salt( 'secure_auth' )`"
+   }
+  ],
+  "assumes": [
+   "A `p:` value is an older unencrypted key and is read back as base64.",
+   "Calls `openssl_decrypt` without checking it exists, for a `g:` value."
+  ]
+ },
+ "cic_b32_encode": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup",
+    "note": "20 random bytes"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "20 random bytes"
+   }
+  ]
+ },
+ "cic_b32_decode": {
+  "assumes": [
+   "Characters outside A–Z, a–z and 2–7 are dropped; a final group under 8 bits is dropped as padding."
+  ]
+ },
+ "cic_totp_code": {
+  "calls": [
+   "cic_b32_decode"
+  ],
+  "assumes": [
+   "RFC 6238 with SHA-1, 6 digits; `$step` is the 30-second step number."
+  ]
+ },
+ "cic_totp_check": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "with the stored `cic_2fa_step`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup/confirm",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "cic_totp_code"
+  ],
+  "assumes": [
+   "Accepts the step before, the current one and the one after; only a step greater than `$after_step`."
+  ]
+ },
+ "cic_totp_uri": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "from the route callback"
+   }
+  ]
+ },
+ "cic_2fa_method": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_2fa"
+   }
+  ]
+ },
+ "cic_email_code_send": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "for an account that uses email codes"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/email-code",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup",
+    "note": "method email"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "starting a switch to email codes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email"
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_ecode",
+    "note": "`h` (the code through `wp_hash_password`), `exp` (10 minutes), `tries` 0"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Sign-in code",
+    "note": "`signin_code`, sent at once as a system email"
+   }
+  ]
+ },
+ "cic_email_code_check": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup/confirm",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/2fa",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_ecode"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_ecode",
+    "note": "`tries` + 1 before comparing; deleted on a right code"
+   }
+  ],
+  "assumes": [
+   "Returns false when the lock `2fa_<uid>` can't be had."
+  ]
+ },
+ "cic_link_make": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/lost-2fa",
+    "note": "purpose `2fa`, 30 minutes"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/forgot",
+    "note": "purpose `pw`, `CIC_PW_LINK_TTL`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/emp-request",
+    "note": "in `careers-industry-core/inc/accounts/orgs.php`, purpose `empmail`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "auth salt",
+    "note": "`wp_salt( 'auth' )`, for the token's HMAC"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_link_<purpose>",
+    "note": "`h` (HMAC-SHA256 of the token), `exp`, plus `$more`; replaces any earlier link of that purpose"
+   }
+  ]
+ },
+ "cic_pw_link_keep": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/forgot",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. `$live['exp']` was set as made-time + `CIC_PW_LINK_TTL`."
+  ]
+ },
+ "cic_link_use": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the email confirmation link and the two-step reset link in this file; the `cic_empmail` link in `orgs.php`; the `cic_pemail` link in `convert.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/reset",
+    "note": "first without using it up, then using it up"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_link_<purpose>"
+   },
+   {
+    "kind": "other",
+    "name": "auth salt",
+    "note": "`wp_salt( 'auth' )`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_link_<purpose>",
+    "note": "deleted when `$consume`"
+   }
+  ]
+ },
+ "cic_send_verify_email": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/resend",
+    "note": "queued"
+   }
+  ],
+  "calls": [
+   "cic_link_make",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_link_verify",
+    "note": "through `cic_link_make`, 24 hours"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "when `$queue`, through `cic_email_queue`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Confirm email (new account)",
+    "note": "`signin_confirm_email`, a system email, at once or through the mail queue"
+   }
+  ],
+  "assumes": [
+   "The account exists; `$u` is not checked."
+  ]
+ },
+ "cic_email_domain": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run for the invitation checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Returns '' when there is no `@`."
+  ]
+ },
+ "cic_is_free_email": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/emp-request",
+    "note": "in `careers-industry-core/inc/accounts/orgs.php`, which refuses a personal address"
+   }
+  ],
+  "calls": [
+   "cic_email_domain"
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_free_domains",
+    "note": "a filter over `CIC_FREE_DOMAINS`; nothing in the repository adds to it"
+   }
+  ]
+ },
+ "cic_ext_create": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "after the form is checked, no account has the address and any invitation is claimed"
+   }
+  ],
+  "calls": [
+   "cic_is_free_email",
+   "cic_send_verify_email",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/policies.php#cic_record_agreement",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_attach"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "a WordPress user",
+    "note": "`wp_insert_user`: login and email the address, role `ci_pending`"
+   },
+   {
+    "kind": "global",
+    "name": "$GLOBALS['cic_ext_creating']",
+    "note": "set around `wp_insert_user` so the `user_register` and `set_user_role` code in `signin.php` skips this account"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_ext"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`unverified`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_title"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org_name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_personal_email",
+    "note": "1 for a partner (not an alum) with a free email domain"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_agreed",
+    "note": "through `cic_record_agreement`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_agreed_at",
+    "note": "through `cic_record_agreement`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "with an invitation: `status` joined and `user_id`, through `cic_invite_attach`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_invite_org",
+    "note": "with an invitation for an organization, through `cic_invite_attach`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_invited_by",
+    "note": "with an invitation, through `cic_invite_attach`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "\"agreed\" (through `cic_record_agreement`) and \"account_created\" (through `cic_log`)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Confirm email (new account)",
+    "note": "through `cic_send_verify_email`, at once"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the form: `role` is a key of `CIC_EXT_ROLES` and the email is valid and has no account."
+  ]
+ },
+ "cic_ext_ready_for_review": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the email confirmation link, in this file"
+   }
+  ],
+  "calls": [
+   "cic_2fa_method",
+   "cic_mail_p",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to",
+   "careers-industry-core/inc/emails.php#cic_email_block",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_event",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_2fa",
+    "note": "through `cic_2fa_method`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org_name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_personal_email"
+   },
+   {
+    "kind": "option",
+    "name": "cic_notify",
+    "note": "through `cic_notify_to( 'accounts' )`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`pending`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_onboarded"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "status `accepted`, through `cic_invite_event`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "\"ready_for_review\"; also \"invite_accepted\" through `cic_invite_event` when there is an invitation"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "New partner or alum account to approve (to you)",
+    "note": "`partner_new_request`, to Industry Relations; not a system email, so it goes through `cic_mail`"
+   },
+   {
+    "kind": "email",
+    "name": "Invitation accepted",
+    "note": "`invite_accepted`, to the person who sent the invitation, through `cic_invite_event`, when there is one"
+   }
+  ],
+  "assumes": [
+   "Does nothing unless the status is `unverified`, the email is confirmed and a 2FA method is set, so it acts once."
+  ]
+ },
+ "cic_ext_wp_reset_redirect": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "login_form_rp"
+   },
+   {
+    "kind": "hook",
+    "name": "login_form_resetpass"
+   }
+  ],
+  "calls": [
+   "cic_is_external",
+   "careers-industry-core/inc/accounts/signin.php#cic_signin_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "login"
+   },
+   {
+    "kind": "request",
+    "name": "key"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the Sign in page with `m=forgot` and the email",
+    "note": "only for an external account with a key `check_password_reset_key` accepts"
+   }
+  ]
+ },
+ "cic_lc_get": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/email-code",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup/confirm",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/lost-2fa",
+    "note": "from the route callback"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "cookie",
+    "name": "cic_lc"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_lc_<sha256 of the token>"
+   }
+  ]
+ },
+ "cic_lc_put": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "after a right password"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup",
+    "note": "from the route callback"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_lc_<sha256 of the token>",
+    "note": "15 minutes; `exp` kept from the first save"
+   },
+   {
+    "kind": "cookie",
+    "name": "cic_lc",
+    "note": "15 minutes, httponly, SameSite Lax, secure on HTTPS"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Set-Cookie: cic_lc"
+   }
+  ]
+ },
+ "cic_lc_end": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/lost-2fa",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "cic_lc_get"
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_lc_<sha256 of the token>",
+    "note": "deleted"
+   },
+   {
+    "kind": "cookie",
+    "name": "cic_lc",
+    "note": "expired"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Set-Cookie: cic_lc",
+    "note": "empty, an hour in the past"
+   }
+  ]
+ },
+ "cic_fails_next": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. A count of 5 or more is stale once `until` has passed; a lower count is stale 15 minutes after `at`."
+  ]
+ },
+ "cic_lock_hit": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "after a wrong password"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "after a wrong code"
+   }
+  ],
+  "calls": [
+   "cic_fails_next",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_fails"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_fails"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "\"locked\", on exactly the fifth failure"
+   }
+  ],
+  "assumes": [
+   "The caller holds the address's lock from `cic_fails_lock`."
+  ]
+ },
+ "cic_dummy_hash": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "when no account has the address"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_dummy_hash"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_dummy_hash",
+    "note": "made when missing or when `wp_password_needs_rehash` says so; not autoloaded"
+   }
+  ]
+ },
+ "cic_fails_lock": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   }
+  ],
+  "assumes": [
+   "PURE. The lock is by address, so an address with no account waits the same way."
+  ]
+ },
+ "cic_lock_active": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/signin",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_fails"
+   }
+  ]
+ },
+ "cic_lock_clear": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/reset",
+    "note": "from the route callback"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_fails",
+    "note": "deleted"
+   }
+  ]
+ },
+ "cic_ext_signin_done": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/verify",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/setup/confirm",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "cic_lc_end",
+   "cic_lock_clear",
+   "cic_ext_ready_for_review",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "only `unverified` asks `cic_ext_ready_for_review`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CIC_EXT_LOGIN",
+    "note": "a constant defined so the `authenticate` filter allows this sign-in"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_last_signin"
+   },
+   {
+    "kind": "cookie",
+    "name": "WordPress auth cookies",
+    "note": "`wp_set_auth_cookie`, with \"Remember me\" as given"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "\"signed_in\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "200 { ok, to }",
+    "note": "`to` is the account page's address"
+   }
+  ]
+ }
+}

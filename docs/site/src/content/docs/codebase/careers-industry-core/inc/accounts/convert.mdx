@@ -1,0 +1,238 @@
+---
+title: convert.php
+description: Confirming a student's personal email, the June change of graduating students into Alumni accounts, and staff's Graduating screen.
+source: careers-industry-core/inc/accounts/convert.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Students sign in with their NetID, their university sign-in name, and it stops working about a year after they graduate. So a student can add a personal <Term k="email">email</Term> to their profile, and in June of the year they graduate, their account becomes an Alumni account that signs in with that email and a password. Their profile, files, saved jobs and application tracker stay.
+
+This <Term k="file">file</Term> does both halves. First it makes sure the personal email really belongs to the student: it emails the address a link, and the address counts only once someone uses that link. Then, in June, it changes every senior with a confirmed personal email into an Alumni account and emails them a link to choose a password. It also draws Careers & Industry › Accounts › Graduating, where staff see who is ready and can run the change early.
+
+## Where it fits
+
+<Flow title="A senior becomes an alum">
+  <Stage label="Add the email" who="browser">On the Profile tab of their account page, the student types a personal email and saves. The page sends it to the <Term k="rest-api">REST API</Term> address `/ci/v1/me/profile` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).</Stage>
+  <Stage label="Send the link" who="plugin">That route calls [`cic_pemail_request`](#fn-cic_pemail_request), which marks the address as not yet confirmed and puts the email "Confirm personal email" in the mail queue, with a link that works for 7 days.</Stage>
+  <Stage label="Confirm" who="browser">The student opens the link. This file's code at `template_redirect` shows a page with a Confirm button. Pressing it saves the address as confirmed and sends them back to their account page.</Stage>
+  <Stage label="June" who="wordpress">Every morning <Term k="cron">cron</Term> runs the `cic_acct_daily` <Term k="hook">hook</Term>. From the conversion day in June, this file's code there runs [`cic_convert_run`](#fn-cic_convert_run) once that year.</Stage>
+  <Stage label="Convert" who="plugin">[`cic_convert_to_alumni`](#fn-cic_convert_to_alumni) changes each ready senior's account: the personal email becomes their sign-in, the <Term k="role">role</Term> becomes Alumni, and the email "Alumni account ready (choose a password)" goes into the mail queue.</Stage>
+  <Stage label="Choose a password" who="browser">The alum opens the link on the sign-in page, chooses a password and signs in. The route `/auth/reset` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/) takes the password, and the first sign-in asks them to set up two-step verification.</Stage>
+</Flow>
+
+- [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) asks [`cic_pemail_confirmed`](#fn-cic_pemail_confirmed) for the account page's "Not confirmed yet" hint, and calls [`cic_pemail_request`](#fn-cic_pemail_request) when the address changes. [`seniors.php`](/codebase/careers-industry-core/inc/accounts/seniors/) asks [`cic_pemail_confirmed`](#fn-cic_pemail_confirmed) to choose who gets the reminder emails from March to May.
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draw [`cic_accounts_graduating`](#fn-cic_accounts_graduating) on the Graduating tab. The Graduating tab's buttons are handled by [`cic_convert_actions`](#fn-cic_convert_actions), which `inc/admin-menu.php` and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) call. [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php` counts the seniors with [`cic_seniors`](#fn-cic_seniors).
+- This file uses [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) for the profile, the settings and the activity log, the one-time links [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) and [`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use) in `external.php`, and `inc/emails.php` for its emails.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others. Part 4 will cover WordPress's accounts and roles.
+
+Two ideas from other files help. Most facts about a person are kept as <Term k="user-meta">user meta</Term>: named values stored with their account, like `cic_grad_year` for the expected graduation year. And a one-time link is a long random code, a <Term k="token">token</Term>, put in a <Term k="url">web address</Term>. The site keeps only a scrambled copy of it, a <Term k="hash">hash</Term>, with an end time, so the link works once and only until then.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then it does five things. Three of them add <Term k="anonymous-function">anonymous functions</Term> to hooks, so they have no entry below, but they do real work:
+
+- **It describes the email "Alumni account ready (choose a password)"** with `cic_email_def` from `inc/emails.php`, under the id `alumni_welcome`. The description holds its subject, its text, the words it fills in (`{first}` and `{password_url}`) and a sample for staff's email screen. Staff can change its wording there.
+- **On the action `cic_acct_daily`**, at priority 20, so it runs after the daily work other files add at the usual priority, 10. Cron runs this hook once a day; the first run was set for 7:00 in the morning Chicago time. The function stops unless the June conversion is switched on in Settings (`convert`), the month is June, and the day is on or after the conversion day (`convert_day`, kept between 1 and 28). It also stops when the <Term k="option">option</Term> `cic_convert_last` says the conversion already ran this year. Otherwise it calls [`cic_convert_run`](#fn-cic_convert_run). Because the year is saved even when nobody was converted, the run happens once a year: a senior who confirms their email later in June waits for staff to convert them. Staff pressing "Convert all … now" earlier in the year saves the year too, so that June there is no automatic run at all.
+- **On the <Term k="filter">filter</Term> `shibboleth_user_email`.** The Shibboleth plugin, which signs NetIDs in, passes the email it is about to save on an account through this filter. A converted alum's NetID works for a while after they graduate. The function looks for an account whose sign-in name is the address the plugin was given. If that account has `cic_converted`, it hands back the email the account has now, the personal one, so the old illinois.edu address isn't put back over it.
+- **It describes the email "Confirm personal email"** (`alumni_confirm_personal_email`), with `{name}` and `{confirm_url}`.
+- **On the action `template_redirect`**, which WordPress runs before it draws any page. The function does nothing unless the address has `cic_pemail` in it: the confirmation link, like `/?cic_pemail=42&t=…`. It asks the <Term k="browser">browser</Term> not to keep a copy of the page (`cic_no_store` in `inc/helpers.php`). Then:
+  - When the link is opened (a GET <Term k="request">request</Term>), it checks the link without using it up ([`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use) with `false`), and checks the link was sent to the address the profile holds now ([`cic_pemail_link_matches`](#fn-cic_pemail_link_matches)). If either fails, it shows "Link not valid" with the <Term k="status-code">status code</Term> 403. If both pass, it shows "Confirm your personal email?" with the address and a Confirm button in a <Term k="form">form</Term>. Opening the link changes nothing, so a program that opens links in emails to scan them can't confirm the address by itself.
+  - When the button is pressed (a POST request to the same address), it checks the same two things again, then uses the link up. Any failure shows "Link not valid" with 403. Then it saves the address, in lowercase, as the user meta `cic_pemail_ok`, logs `pemail_confirmed`, and sends the browser to the account page with `m=pemail-ok`, where the page says "Personal email confirmed." The end-to-end <Term k="test">test</Term> "a student confirms their personal email" in `tests/e2e/specs/04-accounts.spec.js` does exactly this, and "a used confirmation link doesn't work twice" checks that a second visit gets 403.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_seniors" hash="6077268ad8">
+<Summary>Lists the students who graduate in a given year, in two groups: those ready to become alumni, with a confirmed personal email, and the rest.</Summary>
+
+**When it runs.** When [`cic_convert_run`](#fn-cic_convert_run) converts the seniors, when staff open the Graduating tab ([`cic_accounts_graduating`](#fn-cic_accounts_graduating)), when staff press "Email them a reminder now" ([`cic_convert_actions`](#fn-cic_convert_actions)), and when [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php` builds one of staff's reports.
+
+**What goes in / what comes out.** One optional <Term k="argument">argument</Term>, `$year`. When it is left out (0), the year is this year. It hands back an <Term k="array">array</Term> with three parts: `ready`, a list of accounts; `missing`, another list; and `year`, the year it used.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_seniors">
+  <Step lines="1">The name, and `$year`, which is 0 when the caller gives nothing.</Step>
+  <Step lines="2-4">`?:` keeps `$year` when it isn't 0, and otherwise uses this year from `wp_date( 'Y' )`, in the site's <Term k="time-zone">time zone</Term>. Then two empty lists.</Step>
+  <Step lines="5-13">WordPress's `get_users` finds every account with the Student role (`ci_student`) whose `cic_grad_year` is that year, all of them (`number` -1), sorted by name. The `foreach` <Term k="loop">loop</Term> takes each one in turn as `$u`.</Step>
+  <Step lines="14-19">A student is ready when the personal email in their profile is a real email address and [`cic_pemail_confirmed`](#fn-cic_pemail_confirmed) says it is confirmed. Everyone else goes in `missing`: no personal email, or one not confirmed yet.</Step>
+  <Step lines="20-25">It hands back the two lists and the year.</Step>
+</Walkthrough>
+
+**If you changed this.** The Graduating tab, the June conversion and the reminders would all follow the new rule, because they all ask this function. A student whose year is wrong is in the wrong year's list; staff fix the year on their account page. Nothing stores the lists.
+
+**Related.** Uses [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) and [`cic_pemail_confirmed`](#fn-cic_pemail_confirmed). Called by [`cic_convert_run`](#fn-cic_convert_run), [`cic_convert_actions`](#fn-cic_convert_actions), [`cic_accounts_graduating`](#fn-cic_accounts_graduating) and [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report). [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email) in `seniors.php` makes the same `missing` list its own way.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_to_alumni" hash="dfcd6cf5fb">
+<Summary>Changes one student's account into an Alumni account: the confirmed personal email becomes the sign-in, sharing with partners ends, and the email with a link to choose a password goes into the mail queue.</Summary>
+
+**When it runs.** For each ready senior in [`cic_convert_run`](#fn-cic_convert_run), in June or when staff press "Convert all". For one student when staff press "Convert now" on the Graduating tab ([`cic_convert_actions`](#fn-cic_convert_actions)). The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, also calls it to make an alum for a test.
+
+**What goes in / what comes out.** The account's ID, and `$by`, words for the activity log saying who started it ("June conversion" when left out). It hands back `true`, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message) that says why it didn't convert.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_to_alumni">
+  <Step lines="1">The name, the ID, and `$by`.</Step>
+  <Step lines="2-5">It reads the account. If there is none, or [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) doesn't say `student`, it stops with "Only student accounts can be converted."</Step>
+  <Step lines="6-13">It reads the profile with [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) and takes the personal email in lowercase. No real address: "They haven't added a personal email." Not confirmed ([`cic_pemail_confirmed`](#fn-cic_pemail_confirmed)): a message that says where the link went.</Step>
+  <Step lines="14-17">WordPress lets only one account have each email. If another account already has this one, it stops and says so.</Step>
+  <Step lines="18-27">It keeps the old NetID email in `$netid_email`, then asks WordPress's `wp_update_user` to make the personal email the account's email. If WordPress refuses, the error goes back as it is.</Step>
+  <Step lines="28-29">It reads the account again, with its new email, and gives it the Alumni role, `ci_alumni`.</Step>
+  <Step lines="30-42">It saves eight pieces of user meta, one at a time in a loop. `cic_ext` 1 marks it as an account with its own password, like a partner's. `cic_status` `approved` and `cic_approved_at`: no new approval is needed. `cic_req_role` `alumni`. `cic_alum_program`: their major (`cic_major`) if it is one of the known majors in `CIC_ACCT_MAJORS`, otherwise `other`. `cic_alum_year`: their graduation year. `cic_netid_email`: the old address. `cic_converted`: the time of the change, as a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="43-45">It removes three pieces of user meta: `cic_email_ok`, so the email counts as confirmed only once they use the link, and `cic_2fa` and `cic_2fa_secret`, so they set up two-step verification afresh.</Step>
+  <Step lines="46-57">If they shared their profile with partners (the user meta `cic_share` isn't empty), the sharing is replaced with an empty list, the time, and the version of the consent wording when `CIC_CONSENT_VERSION` is defined. The comment says why: sharing was a student's consent to be seen as a student.</Step>
+  <Step lines="58-59">The personal email is now the account's email, so it is cleared from the profile, and the profile is saved.</Step>
+  <Step lines="60">WordPress's `wp_set_password` gives the account a random 32-character password nobody knows. They choose their own from the link.</Step>
+  <Step lines="61-69">[`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) makes a one-time link called `welcome` that works for 14 days. `add_query_arg` puts `m=welcome`, the account's ID (`u`) and the token (`t`) on the sign-in page's address from [`cic_signin_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_signin_url).</Step>
+  <Step lines="70-78">Their first name, or their display name when there is none. Then `cic_email_queue` in `inc/emails.php` puts the email "Alumni account ready (choose a password)" in the mail queue, to the personal email, with the name and the link.</Step>
+  <Step lines="79-81">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `converted` with `$by` and the new sign-in email, and it hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every converted alum would get the change. It can't be undone by the site: staff would have to set the role and the email back by hand. A few things follow from it that a reader can miss:
+
+- Changing the password ends the student's sign-ins: WordPress ties its sign-in <Term k="cookie">cookie</Term> to the stored password, so a cookie made before stops working.
+- `wp_update_user` is WordPress's own function, and when the email changes WordPress itself emails a notice to the old address. Nothing in this plugin turns that off, so the old illinois.edu address gets that notice at once, outside the mail queue.
+- The reports in `reports.php` and `career-interests.php` read `cic_converted` to tell converted alumni from alumni who joined. [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` sends it to the account page as `converted`.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile), [`cic_pemail_confirmed`](#fn-cic_pemail_confirmed), [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr), [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make), [`cic_signin_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_signin_url), `cic_email_queue` in `inc/emails.php` and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_convert_run`](#fn-cic_convert_run) and [`cic_convert_actions`](#fn-cic_convert_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_run" hash="c16294f59e">
+<Summary>Converts every ready senior of this year, records how it went, and hands back how many were converted and why any were skipped.</Summary>
+
+**When it runs.** In June, from this file's code on `cic_acct_daily` (see "What runs when the file loads"), and when staff press "Convert all … now" on the Graduating tab ([`cic_convert_actions`](#fn-cic_convert_actions)).
+
+**What goes in / what comes out.** `$by`, the words for the log ("June conversion" when left out; "Run by an Administrator" from the button). It hands back an array of two things: the number converted, and a list of the skipped, each as "Name: reason".
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_run">
+  <Step lines="1">The name and `$by`.</Step>
+  <Step lines="2-4">This year's seniors from [`cic_seniors`](#fn-cic_seniors), a count at 0 and an empty list of skipped people.</Step>
+  <Step lines="5-12">For each ready senior, [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni). An error adds their name and the reason to the skipped list; success adds one to the count (`$done++`).</Step>
+  <Step lines="13-23">`update_option` saves the option `cic_convert_last`: the year, the time, the count, the skipped list, and how many were missing a confirmed personal email. The `false` at the end tells WordPress not to load this option on every page.</Step>
+  <Step lines="24">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `conversion_run` with the three numbers.</Step>
+  <Step lines="25-27">If the function exists, `cic_bust_site_data` in `inc/site-data.php` deletes the <Term k="transient">transient</Term> `cic_site_data`, the saved copy of the data the theme shows, so it is built afresh.</Step>
+  <Step lines="28-29">It hands back the count and the skipped list.</Step>
+</Walkthrough>
+
+**If you changed this.** The saved `cic_convert_last` is what stops the daily code from running again the same year, and what the Graduating tab shows as "Last run". If it weren't saved, the conversion would run every morning for the rest of June. It is saved whoever starts the run, so a run by staff in, say, May also stops the June one. The log line calls the missing group "without a personal email", but it also counts people whose personal email isn't confirmed.
+
+**Related.** Uses [`cic_seniors`](#fn-cic_seniors), [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and `cic_bust_site_data` in `inc/site-data.php`. Called by the daily code in this file and by [`cic_convert_actions`](#fn-cic_convert_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_actions" hash="27aec53c92">
+<Summary>Handles the three buttons on the Graduating tab: convert one student now, convert everyone ready now, and email a reminder to everyone missing a confirmed personal email.</Summary>
+
+**When it runs.** On every staff screen that sends a form. `inc/admin-menu.php` has code at the `admin_init` hook that, for anyone with the <Term k="capability">capability</Term> `manage_options`, calls four action handlers in turn, this one third, before the page is drawn. If one answers, it shows the answer once and sends the browser back to the page, so refreshing can't send the form again. [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` and `cic_hub` in `admin-menu.php` call it the same way while drawing.
+
+**What goes in / what comes out.** Nothing goes in: it reads the form that was sent. It hands back a sentence for staff, or an empty <Term k="string">string</Term> when the form wasn't one of its own.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_actions">
+  <Step lines="1">The name. It takes no arguments.</Step>
+  <Step lines="2-4">No `cic_conv_do` field in the form, or the person isn't an Administrator: an empty string, so the next handler can look.</Step>
+  <Step lines="5-6">`check_admin_referer` checks the form's <Term k="nonce">nonce</Term> for `cic_conv_do` and stops the request if it is wrong. Then it reads which button was pressed.</Step>
+  <Step lines="7-9">`one`: [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni) for the account in the `user` field, with "Converted early by an Administrator". It answers the error's message, or that they were converted and emailed through the queue within 5 minutes.</Step>
+  <Step lines="10-12">`all`: [`cic_convert_run`](#fn-cic_convert_run). The square brackets on the left take the two things it hands back into `$n` and `$skip`. The answer gives the count and any skipped people.</Step>
+  <Step lines="13-26">`remind`: for each senior in `missing` from [`cic_seniors`](#fn-cic_seniors), it queues the email "Add a personal email (seniors)" (`alumni_add_personal_email`, described in `seniors.php`) to their NetID email, with their first name and a link to the Profile tab of their account page from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url). It counts them.</Step>
+  <Step lines="27-29">It logs `conversion_reminder` with the count and answers "N reminders queued."</Step>
+  <Step lines="30-31">Any other value: an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's buttons on the Graduating tab would do something else. The reminder has no limit of its own: each press emails every missing senior again. The cron reminders in `seniors.php` remember who they emailed each month, but this button doesn't use or update that.
+
+**Related.** Uses [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni), [`cic_convert_run`](#fn-cic_convert_run), [`cic_seniors`](#fn-cic_seniors), [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url), `cic_email_queue` in `inc/emails.php` and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), and by `cic_hub` and the `admin_init` code in `inc/admin-menu.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_accounts_graduating" hash="1fc423e00c">
+<Summary>Draws the Graduating tab of Careers & Industry › Accounts: who is ready to become an alum, who is missing a confirmed personal email, and the buttons to convert or remind them.</Summary>
+
+**When it runs.** When staff open the Graduating tab: [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` calls it when the address has `tab=graduating`. `cic_accounts_page` returns early for anyone without `manage_options`.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. It prints <Term k="html">HTML</Term> with `echo`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_accounts_graduating">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-4">This year's seniors ([`cic_seniors`](#fn-cic_seniors)), the account settings ([`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts)), and the last run's record from the option `cic_convert_last`.</Step>
+  <Step lines="5">An opening paragraph: the year, and either "switched off in Settings" or the June day the conversion runs, and what happens to each person.</Step>
+  <Step lines="6-8">If there was a run, a blue notice with its time ([`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time)), the count, and anyone skipped. `esc_html` <Term k="escape">escapes</Term> the words so a name can't break the page.</Step>
+  <Step lines="9">The heading "Ready to convert" with the count.</Step>
+  <Step lines="10-11">If anyone is ready, a <Term k="table">table</Term> with four columns starts.</Step>
+  <Step lines="12-13">For each ready student, a row: their name linked to their account page ([`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url)), their NetID ([`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid)), their major ([`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label)) and their personal email.</Step>
+  <Step lines="14-17">The last cell is a small form with the nonce, the account's ID and a "Convert now" button (`cic_conv_do` = `one`). Its `onclick` asks the browser to confirm first. Then the loop goes on to the next student.</Step>
+  <Step lines="18-21">The table ends. With nobody ready, it says "None yet."</Step>
+  <Step lines="22">The heading "No personal email yet" with the count, and a line saying they stay students after June and how they are reminded.</Step>
+  <Step lines="23-31">If there are any, a list of their names, linked, with their NetID email, and a form with the button "Email them a reminder now" (`remind`).</Step>
+  <Step lines="32-37">If anyone is ready, a last section, "Run the conversion now", with a button that asks the browser to confirm and sends `all`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only what staff see on the tab would change. The second list's heading says "No personal email yet", and the opening paragraph says everyone "with a personal email" converts, but the list also holds students whose personal email isn't confirmed, and only confirmed ones convert. The settings screen in `admin.php` keeps the conversion day between 1 and 28, so the day shown here matches the day the daily code uses.
+
+**Related.** Uses [`cic_seniors`](#fn-cic_seniors), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid), [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label) and [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile). Its buttons are handled by [`cic_convert_actions`](#fn-cic_convert_actions). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_confirmed" hash="eab68c57fb">
+<Summary>Says whether the personal email in a student's profile is confirmed: the link sent to that exact address was used.</Summary>
+
+**When it runs.** Whenever someone needs to know whether a personal email counts: [`cic_seniors`](#fn-cic_seniors) and [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni) here, [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email) for the spring reminders, and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php`, which sends it to the account page as `personal_email_ok`. The page shows "Not confirmed yet" under the field when it is `false`.
+
+**What goes in / what comes out.** The account's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_confirmed">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-5">The profile's personal email in lowercase. If there is none, `false`.</Step>
+  <Step lines="6-8">`metadata_exists` asks whether the account has the user meta `cic_pemail_ok` at all. If not, the address was saved before confirmation existed (version 1.18.2, says the comment), and it counts: `true`.</Step>
+  <Step lines="9-10">Otherwise it counts only if `cic_pemail_ok` holds this same address. A new address sets that meta to empty, so it is `false` until the new link is used.</Step>
+</Walkthrough>
+
+**If you changed this.** Who converts in June, who gets the spring reminders, and the hint on the account page would all change together. Nothing stores the answer.
+
+**Related.** Uses [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile). Called by [`cic_seniors`](#fn-cic_seniors), [`cic_convert_to_alumni`](#fn-cic_convert_to_alumni), [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_request" hash="b6cb3d1052">
+<Summary>Marks a newly saved personal email as not confirmed and emails it a link to confirm it, unless that address has had too many such emails today.</Summary>
+
+**When it runs.** When someone saves their profile with a new personal email: the route `/ci/v1/me/profile` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it after saving. `dev/checks.php` reads its code to check two things: the link keeps the address it was sent to, and a refused send removes the old link first.
+
+**What goes in / what comes out.** The account's ID and the new email. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_request">
+  <Step lines="1">The name, the ID and the email.</Step>
+  <Step lines="2">It sets `cic_pemail_ok` to empty, so the new address isn't confirmed ([`cic_pemail_confirmed`](#fn-cic_pemail_confirmed) now says `false`).</Step>
+  <Step lines="3-6">`cic_send_cap` in `inc/helpers.php` allows 3 of these emails a day to one address and 300 a day across the site, so the form can't be used to flood someone's inbox. Over the limit, it removes any earlier link (`cic_link_pemail`), because that link no longer confirms anything, and stops without sending.</Step>
+  <Step lines="7-8">[`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) makes a one-time link called `pemail` that works for 7 days, and keeps the address, in lowercase, with it.</Step>
+  <Step lines="9-16">It reads the account, and builds the link: the home page with `cic_pemail` (the account's ID) and `t` (the token).</Step>
+  <Step lines="17-24">`cic_email_queue` puts "Confirm personal email" in the mail queue, to the new address, with the student's name and the link.</Step>
+  <Step lines="25-26">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `pemail_sent` with the address, done by the student themself.</Step>
+</Walkthrough>
+
+**If you changed this.** The confirmation email and its link would change. When the limit is reached, nothing tells the student: the profile route answers as usual, the account page's message says "We emailed a link to" the address, and the hint under the field says "Not confirmed yet: use the link we emailed to it", though no email went out. The end-to-end test "a student confirms their personal email" follows the whole path.
+
+**Related.** Uses `cic_send_cap` in `inc/helpers.php`, [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make), `cic_email_queue` in `inc/emails.php` and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by the profile route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). The link is checked by [`cic_pemail_link_matches`](#fn-cic_pemail_link_matches) and the `template_redirect` code in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_link_matches" hash="40915fd3b0">
+<Summary>Says whether the personal email link waiting for this account was sent to the address the profile holds now.</Summary>
+
+**When it runs.** In this file's `template_redirect` code, both when the confirmation link is opened and when Confirm is pressed. `dev/checks.php` checks that the code asks it in both places.
+
+**What goes in / what comes out.** The account's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_link_matches">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2">The stored link, `cic_link_pemail`, as an array ([`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr)), or an empty array when there is none.</Step>
+  <Step lines="3-4">`true` only when the link kept an address and it is the profile's personal email, compared in lowercase. A link made before links kept their address has none, so it doesn't count.</Step>
+</Walkthrough>
+
+**If you changed this.** Today [`cic_pemail_request`](#fn-cic_pemail_request) replaces or removes the stored link every time the address changes, so a link sent to an old address already fails on its token. This check is a second guard: if that ever slipped, for example with a link stored before links kept their address, a link sent to address A still could not confirm address B, an address nobody proved they own.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) and [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile). Called by the `template_redirect` code in this file.
+</Function>

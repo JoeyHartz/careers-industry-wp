@@ -1,0 +1,120 @@
+---
+title: actas.php
+description: An Administrator acting on someone's behalf - signing in as their account, a banner the whole time, both names in the log, the things nobody may do this way, and Switch back.
+source: careers-industry-core/inc/accounts/actas.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Sometimes a partner emails Industry Relations a job instead of posting it. This <Term k="file">file</Term> lets an Administrator sign in as that partner's account and post it for them. While they do, a banner sits at the bottom of every page, and every line in the activity log carries both names. A button in the banner, "Switch back", returns them to their own account.
+
+Some things stay with the person alone. While acting, nobody can change the person's password or two-step verification, delete the account, change what a student shares, or agree to the student information terms for them. Nobody can act as another Administrator.
+
+## Where it fits
+
+Choose Next to follow one visit as someone else, from the button to Switch back.
+
+<Flow title="An Administrator acts on a partner's behalf">
+  <Stage label="Button" who="plugin">On a person's page in Careers & Industry › Accounts, [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls [`cic_actas_button`](#fn-cic_actas_button) for an approved or pending account, and it draws "Act as …".</Stage>
+  <Stage label="Start" who="wordpress">The button sends a <Term k="form">form</Term>. Before the page is drawn, this file's code at the <Term k="action">action</Term> `admin_init` checks it and calls [`cic_actas_start`](#fn-cic_actas_start). That signs the browser in as the person, in a sign-in <Term k="session">session</Term> marked with the Administrator's ID.</Stage>
+  <Stage label="Acting" who="browser">The <Term k="browser">browser</Term> lands on the person's account page. Every page shows the banner. [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) in `core.php` asks [`cic_acting_admin`](#fn-cic_acting_admin) each time it writes, and records the Administrator as the one who did it.</Stage>
+  <Stage label="Refused" who="plugin">A few addresses of the <Term k="rest-api">REST API</Term> answer "That isn't available while acting on someone's behalf." They are the five for the password, two-step verification, deleting the account, sharing and the directory terms.</Stage>
+  <Stage label="Switch back" who="plugin">The banner's button sends a form to the home page. This file's code at `init` ends the acting session, signs the Administrator back in and sends them to the person's page in Accounts.</Stage>
+</Flow>
+
+- [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) in `core.php` asks [`cic_acting_admin`](#fn-cic_acting_admin) whether someone is acting, so every log line says "done by … on behalf of …".
+- `cic_rev_student_sessions` in [`reviews/sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions) asks it too: an acting Administrator doesn't see a student's [Review Notes](/domain-words/#review-notes).
+- It uses [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) in `signin.php` for where to land, and `cic_is_post` in `inc/helpers.php` to check the request is a form.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others.
+
+Two WordPress ideas help here. When someone signs in, <Term k="wordpress">WordPress</Term> keeps a record of that sign-in, called a session, and gives the browser a <Term k="cookie">cookie</Term> holding a <Term k="token">token</Term> that points at the record. Signing out deletes the record, so the cookie stops working. WordPress keeps each account's records together in the <Term k="user-meta">user meta</Term> `session_tokens`. The second idea: an Administrator is anyone with the <Term k="capability">capability</Term> `manage_options`.
+
+## What runs when the file loads
+
+The file stops if WordPress didn't load it, as every file in the plugin does. Then it sets one <Term k="constant">constant</Term>, `CIC_ACTAS_HOURS`, which is 4: how long an acting session lasts. Then it adds four <Term k="anonymous-function">anonymous functions</Term> to WordPress's hooks. None of them is a named function, so none has an entry below:
+
+- **On the action `init`, first (priority 1).** It runs only for a POST <Term k="request">request</Term> that carries `cic_switch_back`, the banner's button. `check_admin_referer` checks the form's <Term k="nonce">nonce</Term>, `cic_switch_back`, and stops the request if it is wrong. If [`cic_acting_admin`](#fn-cic_acting_admin) finds no Administrator, it sends the browser to the home page with a <Term k="redirect">redirect</Term>. Otherwise it deletes this acting session's record, so its cookie can never sign anyone in again. It deletes the user meta `cic_actas` from the Administrator's account, which versions before the session was marked kept. It writes `acting_end` to the activity log ("Switched back to …"), clears the person's cookies, signs the Administrator in with a new session and sends them to `admin.php?page=cic-accounts&user=` and the person's ID. A link with `?cic_switch_back=1` does nothing, because only a POST counts.
+- **On the action `wp_footer`, late (priority 99).** WordPress runs `wp_footer` at the bottom of every page the <Term k="theme">theme</Term> draws. When [`cic_acting_admin`](#fn-cic_acting_admin) finds an Administrator, it prints the banner: "You're acting as" the person's name, "Everything you do is recorded under both your names" with the Administrator's name, and a form with the Switch back button. The form posts to the home page, with the `cic_switch_back` nonce. After it comes a small <Term k="css">CSS</Term> rule that fixes the orange banner to the bottom of the window and adds room under the page, so the banner never covers the last line.
+- **On the <Term k="filter">filter</Term> `rest_pre_dispatch`.** WordPress asks this filter before it answers any REST API request, and a function can answer in its place. While someone is acting, five kinds of address get a "403 Forbidden" answer (the `cic_actas` error, "That isn't available while acting on someone's behalf. Ask them to do it themselves."). They are the addresses that start with `/ci/v1/me/password`, `/ci/v1/me/2fa`, `/ci/v1/me/delete`, `/ci/v1/me/share` and `/ci/v1/directory/terms`. The address is lowercased before it is compared, because WordPress matches addresses without regard to capital letters, so `/ci/v1/ME/Password` is refused too. The routes themselves are in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/) (password and two-step verification), [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) (sharing and deleting) and [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/) (the terms).
+- **On the action `admin_init`.** WordPress runs it at the start of every <Term k="dashboard">dashboard</Term> page, before anything is printed, so a cookie can still be set. It runs only when the request carries `cic_actas_start` and the one asking has `manage_options`. It checks the nonce `cic_actas`, then calls [`cic_actas_start`](#fn-cic_actas_start) with the account's ID. If that refuses, WordPress's error page shows the reason with a link back. Otherwise the browser goes to the account page from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url).
+
+The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/08-security.spec.js` ("acting on someone's behalf") follow this whole journey: the banner, the refused addresses, a GET link that doesn't switch back, and that the acting session's cookies stop working after Switch back.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/actas.php" name="cic_acting_admin" hash="073a8fbce1">
+<Summary>Says which Administrator is acting right now, as a user ID, or 0 when nobody is. It reads the answer from the browser's own sign-in session.</Summary>
+
+**When it runs.** On every page and every log line while someone is signed in: the banner and Switch back code in this file, the REST filter here, [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) in `core.php`, and `cic_rev_student_sessions` in [`reviews/sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the Administrator's user ID, a <Term k="number">number</Term>, or 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/actas.php" name="cic_acting_admin">
+  <Step lines="1">The function's name. It takes no <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">Who is signed in, and the token from their sign-in cookie. A visitor who isn't signed in has user ID 0, so the token is left empty.</Step>
+  <Step lines="4-6">No token: nobody is acting, so it hands back 0.</Step>
+  <Step lines="7">`WP_Session_Tokens` is WordPress's keeper of sign-in sessions. It reads this session's record, an <Term k="array">array</Term>.</Step>
+  <Step lines="8">The record's `cic_actas` key holds the Administrator's ID when [`cic_actas_start`](#fn-cic_actas_start) made this session. Anything else gives 0.</Step>
+  <Step lines="9-11">It hands back 0 when there is no ID, when the ID is the signed-in person's own, or when that account is no longer an Administrator.</Step>
+  <Step lines="12-13">Otherwise it hands back the Administrator's ID.</Step>
+</Walkthrough>
+
+**If you changed this.** The banner, the refused addresses and the "done by … on behalf of …" in the log all follow this answer, so they would change together. Because the mark lives in the session record and not in a cookie of its own, the acting state ends exactly when the session ends: after 4 hours, at Switch back, or when the person's sessions are signed out. `dev/checks.php` reads this function's code and checks that it uses `wp_get_session_token()` and `$s['cic_actas']`, never `$_COOKIE`. The second test in `08-security.spec.js` deletes every cookie but the sign-in's and checks that the banner and the refusals stay.
+
+**Related.** Called by [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_rev_student_sessions` and the code under "What runs when the file loads". [`cic_actas_start`](#fn-cic_actas_start) makes the mark it reads.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/actas.php" name="cic_actas_start" hash="b1934ab955">
+<Summary>Signs the browser in as another account, in a new 4-hour session marked with the Administrator's ID, and logs that it started.</Summary>
+
+**When it runs.** When an Administrator presses "Act as …" on a person's page. The `admin_init` code under "What runs when the file loads" checks the nonce and calls it.
+
+**What goes in / what comes out.** The person's user ID. It hands back `true` once the browser is signed in as them, or a `WP_Error` (WordPress's way of saying "something went wrong", with a code and a message) when it refuses.
+
+<Walkthrough file="careers-industry-core/inc/accounts/actas.php" name="cic_actas_start">
+  <Step lines="1">The name and the person's ID, `$target`.</Step>
+  <Step lines="2-3">The Administrator's ID, and the person's account.</Step>
+  <Step lines="4-6">It refuses ("You can't act on behalf of that account.") unless the one asking has `manage_options`, the account exists, the account isn't an Administrator, and it isn't the one asking. It doesn't look at the account's status.</Step>
+  <Step lines="7">`cic_log` writes `acting_start` about the person, with the Administrator as the one who did it: "Industry Relations (their name) started acting on their behalf".</Step>
+  <Step lines="8-10">It defines the constant `CIC_EXT_LOGIN`, the mark [`external.php`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/) sets around its own sign-ins. That file's guard on the filter `authenticate` turns a partner or alum away unless the mark is set (or a converted alum is signing in through Illinois Login). `wp_set_auth_cookie` below doesn't ask that filter, so here the mark is a precaution.</Step>
+  <Step lines="11-12">`wp_clear_auth_cookie` tells the browser to forget the Administrator's sign-in cookies. Then, for the rest of this request, WordPress treats the person as the one signed in. The Administrator's own session record isn't deleted; no cookie points at it any more.</Step>
+  <Step lines="13-18">Two small anonymous functions. `$tag` adds `cic_actas`, the Administrator's ID, to a new session's record. `$life` gives a sign-in cookie 4 hours of life (`CIC_ACTAS_HOURS` times an hour in seconds).</Step>
+  <Step lines="19-21">It adds both at WordPress's two filters for a new sign-in, `attach_session_information` and `auth_cookie_expiration`, with the highest priority there is, so they run last and win. Then `wp_set_auth_cookie` signs the person in: it makes the session record and sends the cookies. `false` means it isn't "remember me", and `is_ssl()` makes the cookie secure on an HTTPS site.</Step>
+  <Step lines="22-25">It takes both filters off again, so no other sign-in in this request is marked, and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** A longer life in `CIC_ACTAS_HOURS` would let an acting session outlast the Administrator's attention. Adding filters after `wp_set_auth_cookie` would leave the session unmarked: the browser would be signed in as the person with no banner, no refusals and no second name in the log. `dev/checks.php` checks that both filters are added before `wp_set_auth_cookie`. `08-security.spec.js` and the Review Notes test in `22-portfolio-reviews.spec.js` press the button and use the result.
+
+**Related.** Uses [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). [`cic_acting_admin`](#fn-cic_acting_admin) reads the mark it makes. Its button is [`cic_actas_button`](#fn-cic_actas_button).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/actas.php" name="cic_actas_button" hash="9cf957ac79">
+<Summary>Draws the "Act on their behalf" part of a person's page in Accounts: a sentence about what acting means, and the "Act as …" button.</Summary>
+
+**When it runs.** When staff open one person's page in Careers & Industry › Accounts. [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls it for an account whose status is approved or pending.
+
+**What goes in / what comes out.** The person's user ID. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/actas.php" name="cic_actas_button">
+  <Step lines="1">The name and the person's ID.</Step>
+  <Step lines="2-5">It reads the account and prints nothing when there is none or when it is an Administrator's.</Step>
+  <Step lines="6">The heading and the sentence. It says the banner shows the whole time, that everything is recorded under both names, and that the password, two-step verification and deleting the account can't be changed this way. `esc_html` makes the person's name safe to print.</Step>
+  <Step lines="7-9">A form with the nonce `cic_actas` and one button named `cic_actas_start`, whose value is the person's ID. The form posts back to the same page, where the `admin_init` code picks it up.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different section. The sentence lists three of the five things the REST filter refuses; sharing and the directory terms aren't named. Changing the button's `name` would break the `admin_init` code, which looks for `cic_actas_start`, and the end-to-end tests, which press `button[name=cic_actas_start]`.
+
+**Related.** Called by [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one). The form leads to [`cic_actas_start`](#fn-cic_actas_start).
+</Function>

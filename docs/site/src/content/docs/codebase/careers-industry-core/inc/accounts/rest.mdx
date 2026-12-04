@@ -1,0 +1,236 @@
+---
+title: rest.php
+description: The REST API addresses the account page calls, under ci/v1/me and ci/v1/signups. The account data they answer with, the tabs each person sees, and the first sign-in, profile, files, sharing, saved jobs, applications, Event sign-ups and deleting an account.
+source: careers-industry-core/inc/accounts/rest.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+The account page is one page that changes without reloading. When you open it, or save your profile, or upload a resume, its <Term k="javascript">JavaScript</Term> sends a <Term k="request">request</Term> to the site's <Term k="rest-api">REST API</Term> and gets plain data back, written in <Term k="json">JSON</Term>. This <Term k="file">file</Term> adds the addresses those requests go to, all starting `/wp-json/ci/v1/`.
+
+Most of them answer with the same thing: everything the account page needs to draw itself for this person, built by [`cic_me_data`](#fn-cic_me_data). So after any change, the page redraws from a fresh copy. The file also works out which tabs a person sees, for the account page and for the menu in the site's header.
+
+Three small helpers here are used by addresses all over the <Term k="plugin">plugin</Term>: [`cic_rest_user`](#fn-cic_rest_user) (is someone signed in?), [`cic_ok`](#fn-cic_ok) (answer with the account data) and [`cic_bad`](#fn-cic_bad) (answer with a mistake to fix).
+
+## Where it fits
+
+- The <Term k="theme">theme</Term>'s `careers-industry/assets/js/account.js` draws the account page from what these addresses send, and calls every one of them. The site's main script, `careers-industry/assets/js/site.js`, calls `me/saved`, `me/apps` and `signups` from the job board and the [Events](/domain-words/#event) pages.
+- The header's account menu, `ci_account_button` in the theme's `careers-industry/inc/chrome.php`, asks [`cic_account_tabs`](#fn-cic_account_tabs) for its links, so the menu always matches the page.
+- To build the account data, `cic_me_data` asks nearly every other file in the folder, through [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/), [`files.php`](/codebase/careers-industry-core/inc/accounts/files/), [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/) and more, plus the Portfolio reviews code and `inc/advising.php`.
+- Nine other files in the folder answer their own addresses with `cic_ok` and `cic_bad`, such as [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/) and [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/). The Portfolio reviews code and the [Expo](/domain-words/#expo)'s survey use `cic_bad` too.
+
+## Before reading this
+
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains requests and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Read [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) first: this file asks it what kind of account someone has.
+
+Three ideas come up on every address:
+
+- **The <Term k="nonce">nonce</Term>.** <Term k="wordpress">WordPress</Term> counts a REST request as signed in only when it carries the nonce of a page the person opened. Without it, `is_user_logged_in` says no, even in a <Term k="browser">browser</Term> that is signed in. So another website can't make your browser change your account. "Signed in" below always means "signed in, with the nonce". The end-to-end <Term k="test">test</Term> "a signed-in browser without the nonce is treated as signed out" in `tests/e2e/specs/08-security.spec.js` checks this on four of these addresses.
+- **<Term k="user-meta">User meta</Term>.** WordPress's store of small named facts about each account. Almost everything here reads or writes it, like `cic_major` (a student's major).
+- **The <Term k="status-code">status code</Term>.** Each answer carries a <Term k="number">number</Term> saying how it went: 200 is fine, 400 means something in the request was wrong, 401 means "sign in first", 429 means "too many, wait", 500 means the server failed.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it joins two WordPress <Term k="action">actions</Term>, each with an <Term k="anonymous-function">anonymous function</Term>.
+
+**At `rest_api_init`**, which WordPress fires while it gets the REST API ready, the <Term k="function">function</Term> calls WordPress's `register_rest_route` eleven times. Each call takes the start of the address (`ci/v1`), the rest of it, the method (GET to read, POST to send), a `permission_callback` that says who may use it, and a <Term k="callback">callback</Term> that does the work. Every one has the same `permission_callback`: the one [`cic_rest_user`](#fn-cic_rest_user) makes, which lets anyone signed in through. Some callbacks then check the kind of account themselves. The others (`me`, `me/agree`, `me/file/remove` and `me/saved`) let any signed-in account through, and `signups` leaves the check to `signups.php`.
+
+- **GET `me`** answers with the account data ([`cic_ok`](#fn-cic_ok)) and adds the <Term k="header">header</Term> `Cache-Control: no-store`, which tells browsers and anything in between not to keep a copy. The account page asks it when it opens.
+- **POST `me/onboard`** is a NetID account's first sign-in form: Student or Faculty, a student's major and expected graduation year, and the box to agree to the privacy notice and terms. It answers 400 with a sentence, and saves nothing, when:
+  - the account isn't Pending ("Your account is already set up.");
+  - it is a partner's or alum's account, which chose its kind when it joined ([`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external)). `dev/checks.php` checks this refusal comes before anything is written;
+  - its status in the user meta `cic_status` is anything but empty, `pending` or `declined`. Suspended and removed accounts are also given the Pending <Term k="role">role</Term>, and this keeps them from putting themselves back in the queue ("Your account is on hold. Contact the Careers & Industry office.").
+
+  Then it checks the answers. The role must be `student` or `faculty`. A student needs a major from `CIC_ACCT_MAJORS` (with their own words when it is Other), and a year from last year to seven years ahead. Someone who still has to agree ([`cic_user_needs_agreement`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_user_needs_agreement)) must send `agree`. Any mistake answers 400 with "Check the highlighted fields." and a message for each field, through [`cic_bad`](#fn-cic_bad). Otherwise it saves `cic_req_role`, and for a student `cic_major`, `cic_major_other` and `cic_grad_year`, which it deletes for faculty. It notes whether `cic_onboarded` was set before, then sets it to now. It sets `cic_status` to `pending`, unless it is `declined`. If `agree` was sent and the person still needs to agree, it records the agreement with [`cic_record_agreement`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_record_agreement). The first time, when the status is `pending`, [`cic_acct_mail_new_request`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_new_request) <Term k="email">emails</Term> Industry Relations that someone is waiting. Last, an `onboarded` line goes in the activity log with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), like "Student, Graphic Design, 2027", with " (changed)" when it isn't the first time. The answer is the account data.
+- **POST `me/agree`** is the Agree button the account page shows after the privacy notice or terms change. If the person needs to agree, it records it with `cic_record_agreement`. Either way, the answer is the account data.
+- **POST `me/profile`** saves the profile. Only an approved kind of account may use it: a Pending account, or one with no role, gets 400 "Your account needs approval first.". Then, by kind:
+  - Faculty, partners and alumni may send a `title`, cut to 150 characters.
+  - Alumni may send a `company` (ignored when they are a [Member](/domain-words/#member) of a [Partner Organization](/domain-words/#partner-organization), whose name is used instead), a `program` (one of the majors) and a `year` from 1950 to this year. A program or year outside those is ignored, with no message.
+  - Faculty and partners may send a `phone`. Their profile is saved, and the answer comes back here.
+  - Students, alumni and Administrators go on. `about`, `experience` and `education` are cleaned and cut to 2,000, 4,000 and 2,000 characters. A `portfolio` link must start with `http://` or `https://` and have a dot after that. A `phone` keeps only digits, spaces and `+ ( ) - . x`. A `personal_email` must be an email, and not an `illinois.edu` one, because it is the address a student keeps after graduating. A student may also change their major and graduation year, with the same rules as the first sign-in.
+
+  Any mistake answers 400 with a message for each field. Only then is the profile saved, in the user meta `cic_profile`. When the personal email is new, [`cic_pemail_request`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request) in `convert.php` sends a link to confirm it, and it counts only once that link is used. When it was removed, `cic_pemail_ok` is emptied. The answer is the account data.
+
+  One thing to know: the title, an alum's company, program and year, and a student's major and graduation year are each saved as soon as they pass their own check, before the 400. So an answer that says "Check the highlighted fields." may still have saved some of them.
+- **POST `me/file`** uploads a resume or portfolio. It is for students and Administrators only (400 "File uploads are for approved student accounts."). Each account may try 30 times, counted by `cic_rate_ok` in `inc/helpers.php`, even when a try fails. The count clears an hour after the last try it counted. Until then, the 31st try gets 429 "Too many uploads. Try again later.". [`cic_file_store`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_file_store) in `files.php` checks the slot (`resume` or `portfolio`), the size and that it is a real PDF, and stores it privately. Its error, if any, comes back as a 400 with the message beside the file field.
+- **POST `me/file/remove`** removes the file in a slot with [`cic_file_remove`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_file_remove), for any signed-in account. It answers with the account data.
+- **POST `me/share`** is a student choosing what faculty, approved partners and alumni may see of their profile. It is for students and Administrators only (400 "Sharing is for approved student accounts."). From the `items` sent, it keeps only the keys of `CIC_SHARE_ITEMS` in `policies.php`. It saves the choice, the time and the wording's version, `CIC_CONSENT_VERSION`, in the user meta `cic_share`. It also adds a row to the consents <Term k="table">table</Term>, so each change is kept as a record. A `sharing` line goes in the log, like "Sharing: resume, career interests", or "Stopped sharing". An Administrator acting on a student's behalf can't use this address: `actas.php` turns it away with 403.
+- **POST `me/saved`** saves the jobs a person bookmarked on the job board, for any signed-in account. Each job's key is cut to 600 characters, empty ones and repeats are dropped, and only the first 500 are kept, in the user meta `cic_saved`. It answers `{ ok, saved }`, not the whole account data, because the job board calls it too.
+- **POST `me/apps`** saves the application tracker. It needs the <Term k="capability">capability</Term> `cic_track_jobs` (400 "Application tracking is for approved student accounts."). It keeps the first 300 entries and skips any without a title. Each is cleaned: an `id` of letters and digits (or a new random one), the job's `key`, the `title` and `company` (200 characters each), a `link` only if it starts with `http://` or `https://`, a `stage` of `saved`, `applied`, `interview`, `offer` or `closed` (else `applied`), a `date` written like `2026-12-04` (else today), and `notes` (1,000 characters). The list replaces the user meta `cic_apps`, and it answers `{ ok, apps }`.
+- **POST `signups`** signs the person up for an Event on the site, or with `cancel` cancels the sign-up. `key` keeps only the characters `0`–`9` and `a`–`f`, and `ts` is the date's <Term k="timestamp">timestamp</Term>. The work is done by [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add) or [`cic_signup_cancel`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cancel) in `signups.php`, which check who may sign up. An error from either comes back as it is (`dev/checks.php` checks the cancel's error does too). Otherwise it answers with the person's sign-ups in two shapes: `signups` for the Events pages and `list` for the account page.
+- **POST `me/delete`** deletes the person's own account. An Administrator gets 400 "Administrator accounts are deleted from Users in WordPress.". Anyone else must send `confirm` as the word `DELETE`. WordPress's `wp_delete_user` deletes the account. That fires the `delete_user` action, where `core.php` removes the person's files, Event sign-ups and consents, and `inc/privacy.php` removes the records that hold their email. If it fails, the answer is 500 "Your account couldn’t be deleted. Contact Industry Relations.". Then it clears the sign-in <Term k="cookie">cookie</Term> and treats the rest of the request as signed out. A comment says why it doesn't use WordPress's `wp_logout`: the NetID sign-in plugin would send the browser somewhere else partway through. The answer holds the home page's address, and the account page goes there. `actas.php` turns this address away too, while an Administrator acts on someone's behalf.
+
+**At `save_post_ci_inquiry`**, which WordPress fires each time an inquiry from the contact form is saved, the second function fills in two pieces of <Term k="post-meta">post meta</Term> from the inquiry's text when they are missing. If there is no `ci_email`, it looks for a line starting "Email: " and saves the rest of that line. If there is no `ci_interest`, it does the same with "Interest: ". The comment above it explains what it deliberately doesn't do: it never sets `ci_user`, the account an inquiry belongs to. Only the site's own forms set that, for whoever is signed in, so an Administrator who opens an inquiry and saves it doesn't make it theirs. `dev/checks.php` checks that this file never ties an inquiry to whoever saves it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_account_tabs" hash="e9fead0cf6">
+<Summary>Works out which tabs of the account page a person sees, in order, each with the part of the address that opens it and its label.</Summary>
+
+**When it runs.** When [`cic_me_data`](#fn-cic_me_data) builds the account data, and on every page for someone signed in, when the header's account menu is drawn by `ci_account_button` in the theme's `careers-industry/inc/chrome.php`.
+
+**What goes in / what comes out.** The account's ID. It hands back an <Term k="array">array</Term> of tabs. Each tab is a pair: the part of the address after `#` that opens it (like `profile`, or empty for the first tab), and its label (like "Profile"). An account that doesn't exist gets an empty array.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_account_tabs">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2-5">It reads the account with WordPress's `get_userdata`. With no account, there are no tabs.</Step>
+  <Step lines="6-7">What kind of account it is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind)) and whether it is approved ([`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status)).</Step>
+  <Step lines="8-10">A Pending account sees one tab, "Your account", where it waits for approval.</Step>
+  <Step lines="11-13">An Administrator sees a fixed list: Overview, To review, Advising & inquiries, Event sign-ups, Students and Shortcuts.</Step>
+  <Step lines="14-17">Four things it needs below. `$can` is a short function that asks `cic_can` in `perms.php` whether this account may do something. Asking `function_exists` first means it says no, rather than failing, if that file isn't loaded. `$inv` is the kinds of people this account may invite (`cic_invite_roles_for` in `invites.php`). `$prop` is whether it may propose an Event, an idea or a project. `$t` starts the list with Overview.</Step>
+  <Step lines="18-22">A student's tabs start with Profile, then Saved jobs and Applications if they may track jobs.</Step>
+  <Step lines="23-34">Then Jobs, Proposals, Events and Invite, each only if they may.</Step>
+  <Step lines="35-37">Portfolio reviews, only if they have a [Review Session](/domain-words/#review-session) ([`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions)).</Step>
+  <Step lines="38-40">Advising always comes last for a student, and their list is done. The comment says why it isn't "inquiries": students book career advising instead.</Step>
+  <Step lines="41-46">Everyone else. An alum's Profile comes second. Partners, and alumni who are Members of a Partner Organization (`cic_user_org` in `orgs.php`), get Organization.</Step>
+  <Step lines="47-49">Students, the student directory, for an approved account with the capability `cic_directory`.</Step>
+  <Step lines="50-64">The same Saved jobs, Applications, Jobs, Proposals, Events and Invite tabs as a student's. For faculty, the Proposals tab is labeled "Submit events".</Step>
+  <Step lines="65-67">Portfolio reviews, for a [Reviewer](/domain-words/#reviewer) with an account that may review ([`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok)) and has sign-ups to show ([`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing)).</Step>
+  <Step lines="68-70">Faculty get no advising tab. Partners and alumni, the kinds in `CIC_MEETING_KINDS`, get "Meetings & inquiries"; anyone else, "Inquiries".</Step>
+  <Step lines="71-73">Everyone but alumni gets a details tab near the end: "Profile" for faculty, "Your details" for anyone else.</Step>
+  <Step lines="74-78">Security, where people change their password and two-step verification, only for partners' and alumni's own logins ([`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external)). NetID accounts sign in through the university instead. Then it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The account page and the header menu would both change, because they share this list. A tab you add here also needs its own drawing code in `account.js`, which looks the tab up by the part of the address. Taking a tab away hides it but doesn't stop the address behind it: each address checks who may use it on its own. Nothing stores the list, so a change shows on the next page.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), `cic_can`, `cic_invite_roles_for`, `cic_user_org`, [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions), [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok), [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing) and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by [`cic_me_data`](#fn-cic_me_data) and the theme's `ci_account_button`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_me_data" hash="f5ee2fbd9f">
+<Summary>Builds everything the account page needs for one person: their tabs, who they are, their profile and files, what they share, their saved jobs and applications, their sign-ups, appointments and inquiries, what they may do, and the lists of choices the page's forms offer.</Summary>
+
+**When it runs.** Each time [`cic_ok`](#fn-cic_ok) answers, which is after nearly every address the account page calls. The address `me/advising/move` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) calls it directly, to add a note to the answer.
+
+**What goes in / what comes out.** The account's ID. It hands back one large array, which WordPress sends as JSON. Everything in it is about the person themselves, so it is only ever sent to them.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_me_data">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2-5">The account, its kind and its status, and an empty list of files to fill.</Step>
+  <Step lines="6-15">For each file the person uploaded (`cic_files` in `files.php`), if its slot is still one of `CIC_FILE_SLOTS`, it keeps the name, the size, when it was uploaded, and a link to open it (`cic_file_url`). The link is made fresh each time, because links to private files expire.</Step>
+  <Step lines="16">What the student shares, from the user meta `cic_share`, through [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr), which gives an empty array when it's missing.</Step>
+  <Step lines="17-18">The array begins. `tabs` is [`cic_account_tabs`](#fn-cic_account_tabs), with the empty address of the first tab replaced by `overview`.</Step>
+  <Step lines="19-27">`user` starts with who they are: ID, name, first name (or the first word of the name), last name, email, NetID, kind and status.</Step>
+  <Step lines="28-33">What they chose at their first sign-in: the role they asked for, their major and its label, their graduation year (or `null`), and whether they have done the first sign-in (`onboarded`).</Step>
+  <Step lines="34-37">`needsAgreement`: whether the page must ask them to agree to the privacy notice and terms first, never for an Administrator ([`cic_user_needs_agreement`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_user_needs_agreement)). `note` is the note staff wrote with their last decision on the account: approving, declining, suspending or reactivating it. `senior` is [`cic_is_senior`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_senior). `seniorBanner` adds `wp_date( 'n' ) >= 1`, "the month is 1 or later", which every month passes, so it always matches `senior`.</Step>
+  <Step lines="38-48">The rest of `user`: whether it is a partner's or alum's own login, its two-step method ([`cic_2fa_method`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_2fa_method)), job title, company (their Partner Organization's name when they have one, and then `companyLocked` is true), an alum's program and year, the organization they named when joining, whether they want [Return Invitations](/domain-words/#return-invitation) to the Expo ([`cic_expo_invites_on`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_invites_on)), and the label of the kind of account they asked for.</Step>
+  <Step lines="49-54">`profile` is [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) plus whether their personal email is confirmed. `files` is the list from the start. `(object)` makes it a JSON <Term k="object">object</Term> even when it is empty. `share` is the chosen items and when they were chosen.</Step>
+  <Step lines="55-60">`careerInterests`: a student's [Career Interests](/domain-words/#career-interests), with whether they were asked yet, or `null` for anyone who may not change them. `ciOptions` is every [Pathway](/domain-words/#pathway) and [Industry](/domain-words/#industry) they can pick from.</Step>
+  <Step lines="61-66">Saved jobs and applications from the user meta `cic_saved` and `cic_apps`, their Event sign-ups (`cic_signup_list`), their advising appointments ([`cic_me_advising`](#fn-cic_me_advising)) and inquiries ([`cic_me_inquiries`](#fn-cic_me_inquiries)), and the Events open for sign-up, only for someone with the capability `cic_events` or an Administrator.</Step>
+  <Step lines="67-71">`reviews`: a Reviewer's sign-ups, one for each [Review Event](/domain-words/#review-event) they signed up for, and a student's Review Sessions. `advTopics` is the list of advising topics from `inc/advising.php`.</Step>
+  <Step lines="72-81">`can`: what they may do, so the page shows only the buttons that will work. They may submit a job, an Event, an idea or a project; track jobs; sign up for Events; see the student directory; and invite which kinds of people.</Step>
+  <Step lines="82-85">`org` is their Partner Organization as its Members see it. `jobs`, `proposals` and `invites` are what they sent, each only when they may send it. A Member's `jobs` also include their Partner Organization's, and a Member gets them even without leave to submit a job.</Step>
+  <Step lines="86-96">`alumni`, for an Alumni account only: their photo, what they show on their [Public Alumni Profile](/domain-words/#public-alumni-profile), what is missing from it, whether it is shown, the fields they can show and the ways they can offer to help (like mentoring or hiring), the Alumni page's address, and whether the account was a student's. `empReq` is an alum's request to become an Employer Partner, if any.</Step>
+  <Step lines="97-100">`studentTerms`: whether they agreed to the student information terms, and the terms' text from [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/).</Step>
+  <Step lines="101-116">The choices the page's forms offer, read from <Term k="constant">constants</Term> in other files: job programs, job types, regions, kinds of proposal, labels, majors, the five sharing items, and each file slot's label and largest size.</Step>
+  <Step lines="117-120">The addresses of the privacy notice and terms of use ([`cic_policy_url`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_url)). Then the end of the array and the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The account page would get different data on its next request. `account.js` reads these keys by name, so renaming one breaks the part of the page that uses it. Anything added here goes to the person's own browser only, but it does go there: never add something about them that staff keep private, like an internal note. Nothing stores the answer, and `GET me` tells the browser not to keep it. Many end-to-end tests read it, like the Portfolio reviews tests in `tests/e2e/specs/22-portfolio-reviews.spec.js`, which look for a student's sign-ups in it.
+
+**Related.** Uses [`cic_account_tabs`](#fn-cic_account_tabs), [`cic_me_advising`](#fn-cic_me_advising), [`cic_me_inquiries`](#fn-cic_me_inquiries) and functions in most of the folder's files. Called by [`cic_ok`](#fn-cic_ok) and the `me/advising/move` address in `manage.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_me_advising" hash="12446050cc">
+<Summary>Lists a person's career advising appointments and meetings with staff, newest first, for the account page.</Summary>
+
+**When it runs.** When [`cic_me_data`](#fn-cic_me_data) builds the account data.
+
+**What goes in / what comes out.** The account, as WordPress's account object. It hands back an array of requests. Each has its type, organization, when it is (as words and as a timestamp), status, topic, format, staff's reply, the person's notes, whether it is still to come, and whether the person may still change it.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_me_advising">
+  <Step lines="1">The function's name and the account.</Step>
+  <Step lines="2-4">If advising requests aren't set up on this site (their <Term k="post-type">post type</Term>, `ci_adv_request`, doesn't exist), there is nothing to list.</Step>
+  <Step lines="5-10">WordPress's `get_posts` finds up to 50 requests in any status but the Trash, and hands back only their IDs. With no order given, WordPress takes the 50 made most recently.</Step>
+  <Step lines="11-28">Which ones: those whose post meta `ci_user` is this account. If the account's email is known to be theirs ([`cic_email_verified`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_email_verified)), also those sent from that email while signed out (`ci_email`). An email that isn't confirmed doesn't count, so nobody can see another person's appointments by joining with their address.</Step>
+  <Step lines="29-34">For each ID, `cic_adv_req` in `inc/advising.php` reads the request. One it can't read is skipped.</Step>
+  <Step lines="35-36">`future`: it starts after now. `open`: it is still to come and `pending` or `confirmed`, so the person may still move or cancel it.</Step>
+  <Step lines="37-50">The facts the page shows. `when` is written out by `cic_adv_when`, like "Monday, December 7, 2 pm–2:30 pm (Central)".</Step>
+  <Step lines="51-54">After the loop, `usort` puts the list in order, the latest start first (`<=>` compares two numbers), and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Advising tab on the account page would list other requests. Whether the person may really change one is checked again by the addresses in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/), so `canChange` only decides which buttons show. A person with more than 50 requests sees only the 50 made most recently.
+
+**Related.** Uses [`cic_email_verified`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_email_verified), and `cic_adv_req` and `cic_adv_when` in `inc/advising.php`. Called by [`cic_me_data`](#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_me_inquiries" hash="f9d9e12667">
+<Summary>Lists the inquiries a person sent through the contact form, newest first, each with its message and follow-ups.</Summary>
+
+**When it runs.** When [`cic_me_data`](#fn-cic_me_data) builds the account data.
+
+**What goes in / what comes out.** The account, as WordPress's account object. It hands back an array of inquiries, each with its ID, what it was about, when it was sent, the message and its follow-ups.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_me_inquiries">
+  <Step lines="1">The function's name and the account.</Step>
+  <Step lines="2-4">Students and faculty don't send inquiries (`cic_inquiry_allowed` in `inc/contact.php`), so they get an empty list.</Step>
+  <Step lines="5-28">The same search as [`cic_me_advising`](#fn-cic_me_advising), for the post type `ci_inquiry`: up to 50, tied to this account, or sent from its email when that email is known to be theirs.</Step>
+  <Step lines="29-31">For each ID, it reads the inquiry with WordPress's `get_post`.</Step>
+  <Step lines="32-33">The message. The inquiry's text starts with lines like "Email: …" and a blank line. The first <Term k="regular-expression">regular expression</Term> cuts off everything up to that blank line. The second cuts off anything after a "--- Follow-up" line, because follow-ups are listed separately. Nothing in the code today writes such a line: follow-ups are kept in the post meta `ci_followups`, read in the next steps.</Step>
+  <Step lines="34-38">Its ID; what it was about, from the post meta `ci_interest` or else the title up to its first `:`; when it was sent, as a timestamp; and the message.</Step>
+  <Step lines="39-48">Its follow-ups, from the post meta `ci_followups`, each with when it was sent and its words.</Step>
+  <Step lines="49-52">After the loop, the newest first, and the list is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Inquiries tab on the account page would show something else. The message depends on how the contact form in `inc/contact.php` writes an inquiry's text: if that changes, these regular expressions may cut in the wrong place. The anonymous function on `save_post_ci_inquiry` above keeps `ci_interest` filled in for inquiries staff save.
+
+**Related.** Uses `cic_inquiry_allowed` in `inc/contact.php` and [`cic_email_verified`](/codebase/careers-industry-core/inc/accounts/manage/#fn-cic_email_verified). Called by [`cic_me_data`](#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_rest_user" hash="f74e7d2069">
+<Summary>Makes the check "is someone signed in?" that WordPress runs before an address's work. Anyone not signed in gets 401 "Sign in first.".</Summary>
+
+**When it runs.** While the addresses are added, at `rest_api_init`: once for each of this file's eleven addresses, and once for `me/career-interests` in [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/). The function it hands back then runs at the start of every request to those addresses.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a function, which WordPress calls with the request. That function hands back `true`, or a `WP_Error` (WordPress's way of saying "something went wrong", with a code, a message and a status).
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_rest_user">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2-4">It hands back an anonymous function. That function asks WordPress's `is_user_logged_in`. If yes, it answers `true` and the request goes on. If no, it answers with the error `rest_forbidden`, "Sign in first.", status 401.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every address that uses it would let different people through. It checks only that someone is signed in: any check of the kind of account is in each address's callback, and some addresses have none. `tests/e2e/specs/08-security.spec.js` checks that visitors who aren't signed in are refused everywhere but the public addresses.
+
+**Related.** Used by the addresses in this file and in `career-interests.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_ok" hash="7521b3c462">
+<Summary>Answers a request with the person's whole account data and the status 200.</Summary>
+
+**When it runs.** At the end of most addresses the account page calls: in this file, `me`, `me/onboard`, `me/agree`, `me/profile`, `me/file`, `me/file/remove` and `me/share`. Nine other files in the folder use it too, such as [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/).
+
+**What goes in / what comes out.** The account's ID. It hands back a `WP_REST_Response`, WordPress's answer to a REST request, holding [`cic_me_data`](#fn-cic_me_data).
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_ok">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2">It builds the account data and wraps it in an answer with the status 200.</Step>
+</Walkthrough>
+
+**If you changed this.** Every address that uses it would answer differently, and the account page expects this exact data after each change, to redraw itself. Only `GET me` adds `Cache-Control: no-store`: the others are POST requests, which browsers don't keep.
+
+**Related.** Uses [`cic_me_data`](#fn-cic_me_data). Called by the addresses named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/rest.php" name="cic_bad" hash="240c4cf273">
+<Summary>Makes the usual answer for a request with a mistake in it: status 400, a sentence, and a message for each field that needs fixing.</Summary>
+
+**When it runs.** Whenever an address refuses a request it can explain: in this file, `me/onboard`, `me/profile`, `me/file`, `me/share`, `me/apps` and `me/delete`. It is used across the accounts files, by the Portfolio reviews code (such as [`reviews/rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) and [`reviews/sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/)) and by the Expo's survey.
+
+**What goes in / what comes out.** The sentence to show, and optionally an array of messages by field name, like `[ 'major' => 'Choose your major.' ]`. It hands back a `WP_Error` with the code `cic_invalid`, which WordPress sends as a 400 answer.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_bad">
+  <Step lines="1">The function's name, the sentence, and the field messages, which are an empty array when none are given.</Step>
+  <Step lines="2-4">A new `WP_Error` with the code `cic_invalid` and the sentence.</Step>
+  <Step lines="5-9">Its data: the status 400, and `fields`. `(object)` makes the field messages a JSON object, `{}` when empty, so the page can always look a field up by name.</Step>
+</Walkthrough>
+
+**If you changed this.** The forms that show a message beside a field read `fields` from this answer, so the account page, the Reviewer forms and others would all change together. It only builds the answer: anything the caller saved before it stays saved, which matters in `me/profile` (see above).
+
+**Related.** Called by the addresses named under "When it runs".
+</Function>

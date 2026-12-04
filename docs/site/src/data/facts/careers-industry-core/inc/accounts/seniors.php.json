@@ -1,0 +1,72 @@
+{
+ "cic_seniors_missing_email": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "careers-industry-core/inc/accounts/convert.php#cic_pemail_confirmed"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year",
+    "note": "every account in the `ci_student` role whose graduation year is this year, by `wp_date( 'Y' )`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "its `personal_email`, through `cic_profile`"
+   }
+  ],
+  "assumes": [
+   "No limit on how many accounts it reads. It does not look at the month."
+  ]
+ },
+ "cic_seniors_daily": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_acct_daily",
+    "note": "through a closure in `core.php`, each morning"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "runs the cron event `cic_acct_daily` through the test-only routes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "cic_seniors_missing_email",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "the `seniors` switch, through `cic_acct_opts`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_senior_mailed",
+    "note": "the year and month it last queued the email for this person"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_senior_mailed",
+    "note": "this year and month, like `2027-03`, after queueing"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Add a personal email (seniors)",
+    "note": "`alumni_add_personal_email`, through the mail queue, at most once a month in March, April and May"
+   }
+  ],
+  "assumes": [
+   "The month is in WordPress's time zone setting (`wp_date`). The queue write's result is not checked: `cic_senior_mailed` is set even if the email couldn't be queued."
+  ]
+ }
+}

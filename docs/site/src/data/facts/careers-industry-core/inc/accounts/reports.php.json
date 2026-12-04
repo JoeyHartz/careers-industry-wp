@@ -1,0 +1,319 @@
+{
+ "cic_admins_actions": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/admin-menu.php",
+    "note": "the `admin_init` code, for any form sent by someone with `manage_options`; it flashes the answer and redirects back"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/accounts/signin.php#cic_netid_login_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_adm_do",
+    "note": "`add` or `remove`"
+   },
+   {
+    "kind": "request",
+    "name": "_wpnonce",
+    "note": "checked against `cic_adm_do`"
+   },
+   {
+    "kind": "request",
+    "name": "netid, first, last",
+    "note": "`add`"
+   },
+   {
+    "kind": "request",
+    "name": "user",
+    "note": "`remove`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "`add`: an account whose login or email is `<netid>@illinois.edu`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`remove`: how many accounts have the administrator role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role",
+    "note": "`remove`: the role to give back"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "`add` with no account yet: a new one, login and email `<netid>@illinois.edu`, a random 40-character password"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`add`: `administrator`. `remove`: the saved role, or `ci_faculty`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role",
+    "note": "`add`: the account's first role, when it had one. `remove`: deleted"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`add`: `approved`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "first_name, last_name",
+    "note": "`add` with no account yet"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`admin_created` (\"NetID …\") or `admin_removed` (\"Now <role name>\")"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "admin_added",
+    "note": "\"Made an Administrator\", to the account's email, with who added them and the NetID sign-in link that returns to the dashboard"
+   },
+   {
+    "kind": "response",
+    "name": "a message for staff",
+    "note": "success or a reason, such as \"Enter a NetID (letters and numbers, without @illinois.edu).\", \"You can’t remove yourself. Ask another Administrator.\" or \"The site needs at least one Administrator.\"; an empty string when the form wasn't this one"
+   }
+  ],
+  "assumes": [
+   "`check_admin_referer` stops the request with WordPress's \"link has expired\" page when the nonce is wrong.",
+   "A NetID is a letter, then 1 to 15 letters or digits, after `@illinois.edu` is cut off and it is lowercased.",
+   "`remove` counts accounts with the `administrator` role and refuses when there are fewer than two; it does not end the removed person's sessions."
+  ]
+ },
+ "cic_accounts_admins": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "opens every tab of Accounts, Administrators among them"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "every account with the `administrator` role, by display name"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Administrators tab",
+    "note": "a table with a Remove form (nonce `cic_adm_do`) for every other Administrator while there are two or more, and the Make Administrator form"
+   }
+  ],
+  "assumes": [
+   "Its caller has checked `manage_options`; both forms are handled by `cic_admins_actions`."
+  ]
+ },
+ "cic_report_range": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q11 \"reports\" check"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/submissions.php#cic_day_end"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "from, to",
+    "note": "from the address, as `YYYY-MM-DD`"
+   },
+   {
+    "kind": "option",
+    "name": "timezone_string",
+    "note": "WordPress's time zone, through `wp_timezone`"
+   }
+  ],
+  "assumes": [
+   "A missing or impossible `to` becomes today, and a missing or impossible `from` becomes the date 12 months before today (whatever `to` is), both in the site's time zone. It does not check that `from` comes before `to`.",
+   "Returns `[ from, to, start of from, 23:59:59 on to ]`, the last two as timestamps."
+  ]
+ },
+ "cic_report": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_report_csv",
+    "note": "the closure in this file that sends a report as a CSV file"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "the `sharing` and `interests` reports"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the Q11 (`date_query` in the site's time) and P16 (`measures`) checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
+   "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_report",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "careers-industry-core/inc/accounts/files.php#cic_files",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_shares",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/admin.php#cic_fmt_mysql",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "careers-industry-core/inc/accounts/admin.php#cic_members_by_org",
+   "careers-industry-core/inc/accounts/convert.php#cic_seniors"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_users",
+    "note": "names in `views` and `invites`; a missing account shows as \"Deleted account\""
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "accounts by role: the six `ci_` roles (`accounts`, `measures`), `ci_student` (`sharing`, `measures`)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role, cic_approved_at, cic_onboarded, cic_converted",
+    "note": "`accounts` and `measures`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year, cic_major",
+    "note": "`sharing`; `cic_major` also picks the ID and GD students in `measures`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile, cic_files, cic_share, cic_org",
+    "note": "through `cic_profile`, `cic_files`, `cic_student_shares`, `cic_user_org` and `cic_members_by_org`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "`jobs` and `measures`: submitted in the range, by `post_date` in the site's time"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_live_at",
+    "note": "a job that went live"
+   },
+   {
+    "kind": "post",
+    "name": "ci_proposal",
+    "note": "`proposals`: submitted in the range"
+   },
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "`advising`: `ci_start` in the range"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start, ci_status",
+    "note": "`advising`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "`measures`, through `cic_orgs_all`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "`events` and `measures`: rows whose `event_ts` is in the range"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`views`: `profile_viewed` and `file_viewed` in the range, newest first, at most 5000"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "`invites`: `created` in the range (UTC)"
+   }
+  ],
+  "assumes": [
+   "`$a` and `$b` are timestamps. Returns `[ title, description, column headings, rows ]` for the ten report keys, or `null` for any other key.",
+   "`interests` ignores the range: it hands back `cic_ci_report()` as it is. `sharing`, the student and senior measures and \"Students converted to Alumni\" count today's accounts, not the range.",
+   "`events` counts any sign-up status other than `confirmed` and `waitlist` as cancelled.",
+   "The caller has checked `manage_options`."
+  ]
+ },
+ "cic_accounts_reports": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Reports, Reports tab",
+    "note": "the `reports` tab of `cic_reports_hub` in admin-menu.php"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "opens the Reports page and its tabs"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "reads the `sharing` and `interests` tables"
+   }
+  ],
+  "calls": [
+   "cic_report_range",
+   "cic_report",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "r",
+    "note": "the report key; anything not in `CIC_REPORTS` becomes `measures`"
+   },
+   {
+    "kind": "request",
+    "name": "from, to",
+    "note": "through `cic_report_range`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Reports tab",
+    "note": "the date form, a button per report, the report's title and description, a Download CSV link (nonce `cic_report_csv`), and the table or \"Nothing in this date range.\""
+   }
+  ],
+  "assumes": [
+   "Its caller has checked `manage_options`. Every cell is escaped as text."
+  ]
+ }
+}

@@ -1,0 +1,528 @@
+---
+title: core.php
+description: The base of accounts. Its tables and roles, the account settings, who an account belongs to and whether it is approved, the activity log, the mail queue, the daily clean-up, and staff's approve, decline and suspend.
+source: careers-industry-core/inc/accounts/core.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Everyone who uses the site's accounts passes through this <Term k="file">file</Term>. It makes the <Term k="database">database</Term> <Term k="table">tables</Term> accounts keep their records in, and the <Term k="role">roles</Term> (Pending, Student, Faculty, Employer Partner, Community Partner, Alumni) that decide what each account can do. It answers the questions every other accounts file asks: what kind of account is this, is it approved, what are the settings.
+
+It also holds three services the whole <Term k="plugin">plugin</Term> uses: the activity log, which records what happened to accounts for 90 days; the mail queue, which sends bulk <Term k="email">email</Term> a few at a time; and a daily task that sends reminders and clears out old records. Last come staff's decisions on an account: approve, decline, suspend and reactivate.
+
+The file's top comment calls this "stage 1" of accounts: people at the university sign in with their NetID (their university sign-in name), choose Student or Faculty, and wait for an Administrator to approve them. Partners and alumni, stage 2, have their own file, [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), but their approval also ends here.
+
+## Where it fits
+
+- The plugin's main file, `careers-industry-core.php`, loads this file first of the files in `inc/accounts/`, so the others can use its <Term k="function">functions</Term> as soon as they run.
+- Almost every other accounts file asks [`cic_user_kind`](#fn-cic_user_kind), [`cic_user_status`](#fn-cic_user_status), [`cic_acct_opts`](#fn-cic_acct_opts) or [`cic_acct_tables`](#fn-cic_acct_tables), and writes to the log with [`cic_log`](#fn-cic_log). So do the files for [Events](/domain-words/#event), Portfolio reviews and the [Expo](/domain-words/#expo).
+- The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) call [`cic_acct_decide`](#fn-cic_acct_decide) and [`cic_acct_suspend`](#fn-cic_acct_suspend), show the log with [`cic_log_label`](#fn-cic_log_label), and can run the mail queue at once.
+- `inc/emails.php` puts emails in the queue with [`cic_mailq_add`](#fn-cic_mailq_add). This file sends them, and its own emails, through `emails.php` and `inc/helpers.php`.
+- To approve a partner, it asks [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for their [Partner Organization](/domain-words/#partner-organization). To tell whoever invited them, it asks [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth, and Part 4 will cover WordPress's accounts and roles.
+
+Two WordPress ideas come up on every line here. A role is a named set of <Term k="capability">capabilities</Term>, and each capability is permission to do one thing. And <Term k="user-meta">user meta</Term> is WordPress's store of small named facts about each account, like `cic_status`, the account's approval state.
+
+## What runs when the file loads
+
+Besides the functions, the file sets these up as it loads:
+
+- **Two version numbers**, `CIC_ACCT_DB` (8) and `CIC_ACCT_ROLES` (3). Each is a <Term k="constant">constant</Term>: a value given a name once that never changes while the site runs. Someone raises one when a table or a role changes.
+- **An <Term k="anonymous-function">anonymous function</Term> on the `plugins_loaded` hook**, at priority 5, so it runs early on every page. It compares each number with the one saved in the <Term k="option">options</Term> `cic_acct_db` and `cic_acct_roles`, and runs [`cic_acct_install_tables`](#fn-cic_acct_install_tables) or [`cic_acct_install_roles`](#fn-cic_acct_install_roles) when the saved one is lower. That is how a plugin update brings the tables and roles up to date: WordPress runs a plugin's activation code only when someone switches the plugin on, not when it is updated.
+- **`CIC_ACCT_DEFAULTS`**, the account settings and their starting values. Staff change them in Settings › Accounts and sign-in, which saves them in the option `cic_acct`. Each one has a comment in the code saying what it does: `live` (whether visitors see sign-in at all), `reminders`, `seniors`, `batch` (how many queued emails go per run), the test Event's three settings, the June Alumni conversion's two, and `external` (whether partners and alumni can join without an invitation).
+- **`CIC_ACCT_MAJORS`**, the three majors a student can choose: Graphic Design, Industrial Design and Other.
+- **`CIC_MAILQ_TRIES`** (5), how many times the mail queue tries an email before it gives up.
+- **Two <Term k="cron">cron</Term> tasks**, scheduled on WordPress's `init` hook when they aren't scheduled yet. `cic_acct_mailq` runs every 5 minutes and calls [`cic_mailq_run`](#fn-cic_mailq_run). `cic_acct_daily` is first set for 7:00 in the morning, Chicago time, and then repeats every 24 hours. 24 hours is not always a day on Chicago's clock, so after the clocks change in spring or fall it runs at 6:00 or 8:00 instead, depending on when it was first scheduled.
+- **The daily task** itself, an anonymous function on `cic_acct_daily`. It calls, in order: [`cic_signup_queue_reminders`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_queue_reminders) in `signups.php` (tomorrow's Event reminders), [`cic_seniors_daily`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_daily) in `seniors.php`, [`cic_rev_remind`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind) in the reviews folder, and [`cic_acct_retention`](#fn-cic_acct_retention). The first three are each asked for only if their file is loaded (`function_exists`).
+- **An anonymous function on WordPress's `delete_user` hook**, which WordPress runs right before it deletes an account. It calls [`cic_acct_delete_user_data`](#fn-cic_acct_delete_user_data), then logs `deleted`. Two other files add their own function to the same hook. `inc/privacy.php` adds one at priority 5, so it runs before this one: it runs the plugin's privacy erasers for the account (advising requests, inquiries, invitations, Portfolio reviews, the Expo, queued emails and submissions). [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/) adds one that removes the person's photo.
+- **Three emails**, defined with `cic_email_def` in `inc/emails.php` so staff can change their wording under Settings › Email: "Account approved" (`acct_approved`), "Account request declined" (`acct_declined`) and "New account to approve (to you)" (`acct_new_request`).
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_tables" hash="afb6b28ab9">
+<Summary>Gives the full names of the five accounts tables, keyed by a short name: the log, consents, Event sign-ups, the mail queue and invitations.</Summary>
+
+**When it runs.** Whenever code reads or writes one of these tables. That is several accounts files (sign-ups, invitations, the account page's routes, the staff screens, the dashboard and the reports), the Event code in `inc/events/`, `inc/privacy.php`, and the test-only routes in `tests/e2e/mu-plugins/ci-e2e.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of five table names.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_tables">
+  <Step lines="1-2">The name, and `global $wpdb`, which brings in WordPress's object for talking to the database.</Step>
+  <Step lines="3-9">Each name is `$wpdb->prefix` (the start every table on this site shares, usually `wp_`) followed by the table's own name. So `log` is usually `wp_cic_log`.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Renaming a table here would make every caller look for a table that doesn't exist, unless [`cic_acct_install_tables`](#fn-cic_acct_install_tables) made it and the old rows were moved. Since every file asks this function, a name lives in one place.
+
+**Related.** Called by [`cic_acct_install_tables`](#fn-cic_acct_install_tables), [`cic_log`](#fn-cic_log), [`cic_mailq_add`](#fn-cic_mailq_add), [`cic_mailq_run`](#fn-cic_mailq_run), [`cic_acct_retention`](#fn-cic_acct_retention), [`cic_acct_delete_user_data`](#fn-cic_acct_delete_user_data) and many functions in other files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_install_tables" hash="ea75dd5f13">
+<Summary>Makes the five accounts tables, or brings them up to date, then marks the queued emails the old queue gave up on and saves the tables' version.</Summary>
+
+**When it runs.** On `plugins_loaded`, through this file's anonymous function, while the saved `cic_acct_db` is lower than `CIC_ACCT_DB`. Also when someone switches the plugin on, from `cic_activate` in `careers-industry-core.php`, before anything is written to the log.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. The work is in the database.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_install_tables">
+  <Step lines="1-5">It loads WordPress's `upgrade.php`, which holds `dbDelta`, then gets the table names and the site's character set (`$c`), which decides how text is stored.</Step>
+  <Step lines="6-20">`dbDelta` takes a description of a table, written in <Term k="sql">SQL</Term>, and makes the database match it: it creates a missing table and adds missing columns, but never removes any. This is the log: when (`at`), who did it (`actor_id`), who it was about (`subject_id`), what (`action`) and the details. The `KEY` lines are indexes, which let the database find rows by those columns quickly.</Step>
+  <Step lines="21-31">The consents: which account agreed to which version of the privacy notice and terms, and when.</Step>
+  <Step lines="32-51">The Event sign-ups. Each row is one person at one Event at one time. `UNIQUE KEY one_per_user` means the database itself refuses a second row for the same person, Event and time.</Step>
+  <Step lines="52-68">The mail queue: the address, subject and body of each email, when it was queued, when it was sent, how many tries, when to try next, and `sys`, set for sign-in emails that someone is waiting for.</Step>
+  <Step lines="69-88">The invitations: a secret link code (`token`), who was invited and as what, who invited them, and what became of it.</Step>
+  <Step lines="89-90">An older version of the queue gave up after three tries. This marks those emails as having had all five tries, so the new queue doesn't send them months late. The daily clean-up deletes them later.</Step>
+  <Step lines="91-92">It saves `CIC_ACCT_DB` as `cic_acct_db`, so this doesn't run again until the number goes up. The option is loaded on every page, because every page checks it.</Step>
+</Walkthrough>
+
+**If you changed this.** A new column needs `CIC_ACCT_DB` raised too, or sites that already have the table never get it. `dbDelta` is particular about how the SQL is written (two spaces after `PRIMARY KEY`, one column to a line), and quietly skips what it can't read. `dev/checks.php` checks that the mail queue has its `next_try` and `sys` columns and that `CIC_ACCT_DB` is 8.
+
+**Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables). Called by `cic_activate` in `careers-industry-core.php` and this file's `plugins_loaded` function.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_install_roles" hash="34fb7f4521">
+<Summary>Makes the six account roles with their capabilities, gives Administrators the plugin's capabilities, and saves the roles' version.</Summary>
+
+**When it runs.** On `plugins_loaded`, through this file's anonymous function, while the saved `cic_acct_roles` is lower than `CIC_ACCT_ROLES`. Also from `cic_activate` in `careers-industry-core.php`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_install_roles">
+  <Step lines="1-2">`$caps` starts every role with `read`, the WordPress capability every signed-in account has.</Step>
+  <Step lines="3-4">The list begins. Each entry is a role's name in the code, then its label and its capabilities. `ci_pending` has only `read`: a Pending account can sign in, and nothing else.</Step>
+  <Step lines="5-12">Student: `read` plus `cic_student`, `cic_events` (sign up for Events) and `cic_track_jobs` (save jobs and track applications). `+` joins two arrays.</Step>
+  <Step lines="13-23">Faculty: `cic_faculty`, Events, `cic_submit_jobs`, `cic_propose` (propose Events), `cic_directory` (see students who share their profile) and `cic_invite`.</Step>
+  <Step lines="24-45">Employer Partner and Community Partner have the same capabilities: `cic_partner` and the same five as Faculty.</Step>
+  <Step lines="46-56">Alumni: `cic_alumni`, Events, tracking jobs, proposing, the student directory and inviting, but not submitting jobs.</Step>
+  <Step lines="57-60">For each role, it removes it and adds it again with the new capabilities. People keep their roles through this, because each account stores only its role's name.</Step>
+  <Step lines="61-66">The Administrator role gets `cic_manage_accounts` and the six capabilities the other roles use.</Step>
+  <Step lines="67-68">It saves `CIC_ACCT_ROLES` as `cic_acct_roles`. This option isn't loaded on every page, because only the `plugins_loaded` check reads it.</Step>
+</Walkthrough>
+
+**If you changed this.** A capability added here reaches existing sites only when `CIC_ACCT_ROLES` goes up. What an account can do also depends on Settings › Permissions in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), which can switch these on and off by group and by person. Which kind an account is comes from its role, through [`cic_user_kind`](#fn-cic_user_kind), not from these capabilities. `dev/checks.php` reads the list of roles here and checks the uninstall wipe removes every one.
+
+**Related.** Called by `cic_activate` in `careers-industry-core.php` and this file's `plugins_loaded` function.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_umeta_arr" hash="5d205eac82">
+<Summary>Reads a user meta value that should be an array, and gives an empty array when there is nothing there or it isn't an array.</Summary>
+
+**When it runs.** Wherever the accounts files read a list kept on an account, like the profile ([`cic_profile`](#fn-cic_profile)), the files a student uploaded, or a sign-in link. Many accounts files call it.
+
+**What goes in / what comes out.** The account's ID and the user meta key. It hands back an array.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_umeta_arr">
+  <Step lines="1-2">`get_user_meta( …, true )` reads one value. When nothing is saved, WordPress gives an empty <Term k="string">string</Term>, `''`.</Step>
+  <Step lines="3">`is_array` keeps the value only if it is an array. The comment above the function says why it doesn't use PHP's `(array)` instead: that turns `''` into an array holding one empty string, not an empty array.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list read from an account would change together. Callers count on always getting an array, so they can loop over it or read keys from it without checking first.
+
+**Related.** Called by [`cic_profile`](#fn-cic_profile) and functions in many other accounts files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_ptitle" hash="35c45ba0be">
+<Summary>Reads a <Term k="post">post</Term>'s title as it is saved, without the "Private:" WordPress puts in front of a private post's title.</Summary>
+
+**When it runs.** Wherever the accounts files show the name of a Partner Organization, a job or a proposal. Those records are private posts, so WordPress's usual `get_the_title` would show "Private: Acme".
+
+**What goes in / what comes out.** A post's ID. It hands back its title as a string, or `''` when there is no such post.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_ptitle">
+  <Step lines="1-2">`get_post_field` reads one field of a post, here `post_title`, straight from the saved post, before anything is added to it.</Step>
+</Walkthrough>
+
+**If you changed this.** Organization and job names on the account pages, the staff screens, emails and the log would change together. The title isn't made safe for a page here: callers do that (`esc_html`) when they show it.
+
+**Related.** Called by functions in many accounts files and `inc/privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_opts" hash="ddee779e58">
+<Summary>Reads the account settings, with each missing setting at its default value.</Summary>
+
+**When it runs.** Wherever a setting matters: [`cic_acct_visible`](#fn-cic_acct_visible) asks for `live`, [`cic_mailq_run`](#fn-cic_mailq_run) for `batch`, [`cic_seniors_daily`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_daily) for `seniors`, and the sign-up, sign-in, join, conversion, dashboard and settings code for the rest. The reviews reminders in `inc/reviews/notify.php` ask too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with every key of `CIC_ACCT_DEFAULTS`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_opts">
+  <Step lines="1-2">It reads the option `cic_acct` (an empty array when it isn't saved) and `wp_parse_args` fills in each missing key from `CIC_ACCT_DEFAULTS`.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing a default in `CIC_ACCT_DEFAULTS` changes it only on sites where staff never saved that setting. A new setting needs a default there, or callers read a missing key.
+
+**Related.** Called by [`cic_acct_visible`](#fn-cic_acct_visible), [`cic_mailq_run`](#fn-cic_mailq_run), [`cic_seniors_daily`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_daily), [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings) and functions in other files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_visible" hash="ed9321f74d">
+<Summary>Says whether this visitor should see sign-in and account features: yes when the setting `live` is on, and always for someone signed in.</Summary>
+
+**When it runs.** When the <Term k="theme">theme</Term> draws the header's sign-in or account button (`ci_account_button` in `careers-industry/inc/chrome.php`), and when [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) in `signin.php` gives the page its account facts.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_visible">
+  <Step lines="1-2">`live` from [`cic_acct_opts`](#fn-cic_acct_opts), or WordPress's `is_user_logged_in`. `||` means "or": either is enough.</Step>
+</Walkthrough>
+
+**If you changed this.** While `live` is off, the site is in preview: visitors see no Sign in button, and only people already signed in, like staff, see the account button. Turning it on shows Sign in to every visitor. Only what is shown follows this answer: the header's button, and the `visible` fact `cic_acct_front` hands the site's pages.
+
+**Related.** Uses [`cic_acct_opts`](#fn-cic_acct_opts). Called by [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) and `ci_account_button` in the theme.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_is_admin_user" hash="0bd22cbbe9">
+<Summary>Says whether an account is an Administrator's: one that can change the site's settings.</Summary>
+
+**When it runs.** In [`cic_user_kind`](#fn-cic_user_kind), and before anything that must never touch an Administrator: [`cic_acct_decide`](#fn-cic_acct_decide) and [`cic_acct_suspend`](#fn-cic_acct_suspend) here, removing someone from an organization in `orgs.php`, and checks in other accounts files.
+
+**What goes in / what comes out.** An account, as a WordPress user object or an ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_is_admin_user">
+  <Step lines="1-2">An empty account gives `false`. Otherwise WordPress's `user_can` checks for `manage_options`, the capability to change settings, which only Administrators have.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check that keeps staff accounts out of approve, decline, suspend, removal from an organization, deleting their own account from the account page, and per-person permissions would follow. `cic_user_kind` would stop calling some people `admin`, so every check for `admin` would treat them by their role instead.
+
+**Related.** Called by [`cic_user_kind`](#fn-cic_user_kind), [`cic_acct_decide`](#fn-cic_acct_decide), [`cic_acct_suspend`](#fn-cic_acct_suspend) and functions in other accounts files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_user_kind" hash="c4aebc4593">
+<Summary>Says what kind of account this is, as one word the whole site uses: `admin`, `student`, `faculty`, `employer`, `community`, `alumni`, `pending`, or nothing.</Summary>
+
+**When it runs.** Very often: the account page and its tabs, the header, the staff screens, the student directory, invitations, advising, the contact form, Portfolio reviews and the Expo all ask it who someone is. The test-only routes in `tests/e2e/mu-plugins/ci-e2e.php` report it too.
+
+**What goes in / what comes out.** An account, as a user object or an ID. It hands back a string. The comment above the function lists only some of the answers; the code gives the eight above.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_kind">
+  <Step lines="1-5">An ID is turned into the account with `get_userdata`. No account: `''`.</Step>
+  <Step lines="6-8">An Administrator is `admin` whatever their roles.</Step>
+  <Step lines="9-27">Otherwise it looks for each role in turn and gives the first it finds. The order matters only for an account with two roles, which the site never gives on purpose.</Step>
+  <Step lines="28-29">None of these roles, like a WordPress Editor: `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** What each person sees on their account page, which emails they get and which checks they pass would change, everywhere at once. [`cic_user_status`](#fn-cic_user_status) builds on it: every kind but `pending` and `''` counts as approved.
+
+**Related.** Uses [`cic_is_admin_user`](#fn-cic_is_admin_user). Called by [`cic_user_status`](#fn-cic_user_status), [`cic_is_senior`](#fn-cic_is_senior), [`cic_acct_mail_decision`](#fn-cic_acct_mail_decision) and functions across the plugin and theme.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_user_status" hash="e505eb00ac">
+<Summary>Says where an account stands: `approved`, or for an account in the Pending role, why it is there (`pending`, `declined`, `unverified`, `suspended` or `removed`).</Summary>
+
+**When it runs.** Before almost anything an account does: signing up for an Event, submitting a job, seeing the student directory, taking part in the Expo or Portfolio reviews. `dev/checks.php` reads `submissions.php` to check that, before a submission is matched to its sender or organization, this is asked first. The test-only routes in `ci-e2e.php` report it.
+
+**What goes in / what comes out.** An account, as a user object or an ID. It hands back one of the words above, or `''` when there is no such account. The comment above the function names only three of them.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_status">
+  <Step lines="1-5">An ID becomes the account; no account gives `''`.</Step>
+  <Step lines="6-9">An account with an approved role, or an Administrator, is `approved`. The role alone decides: `cic_status` isn't read.</Step>
+  <Step lines="10-13">For anyone else, it reads the user meta `cic_status`. A suspended or removed account is moved to the Pending role too, the comment says, so its status tells them apart. Any status but those four, including none, counts as `pending`.</Step>
+</Walkthrough>
+
+**If you changed this.** Who may do what across the site would change. Because the role decides first, giving someone an approved role in WordPress's own Users screen approves them here, whatever `cic_status` says.
+
+**Related.** Uses [`cic_user_kind`](#fn-cic_user_kind). Called by functions across accounts, Portfolio reviews and the Expo.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_user_netid" hash="f5dfa0a596">
+<Summary>Gives an account's NetID: its sign-in name in lowercase, without `@illinois.edu` at the end.</Summary>
+
+**When it runs.** Where staff see who someone is: the email [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request), the staff screens (Accounts › Graduating among them), the list of Administrators in the reports, the account page's data, and the "Account created" log line `signin.php` writes.
+
+**What goes in / what comes out.** An account, as a user object or an ID. It hands back a string, `''` when there is no such account.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_netid">
+  <Step lines="1-5">An ID becomes the account; no account gives `''`.</Step>
+  <Step lines="6-8">The sign-in name (`user_login`) in lowercase. A <Term k="regular-expression">regular expression</Term> removes `@illinois.edu` when the name ends with it. For a partner or alumni account, whose sign-in name is an ordinary email address, the whole address comes back.</Step>
+</Walkthrough>
+
+**If you changed this.** NetIDs shown to staff and written in reports and emails would change. Nothing stores the result.
+
+**Related.** Called by [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request) and functions in `admin.php`, `reports.php`, `rest.php`, `signin.php` and `convert.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_user_major_label" hash="6d95e10a71">
+<Summary>Gives a student's major in words: Graphic Design, Industrial Design, or what they typed for Other.</Summary>
+
+**When it runs.** In the email [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request), the log lines for a student's details, the account page's data, the staff screens (Accounts › Graduating among them), the reports, the student directory and [Career Interests](/domain-words/#career-interests).
+
+**What goes in / what comes out.** The account's ID. It hands back a string, `''` when no known major is saved.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_major_label">
+  <Step lines="1-2">It reads the user meta `cic_major`, one of the keys of `CIC_ACCT_MAJORS`.</Step>
+  <Step lines="3-5">For `other`, it gives what the student typed (`cic_major_other`), or the word Other when that is empty. `?:` picks the right side when the left is empty.</Step>
+  <Step lines="6-7">Otherwise the label from `CIC_ACCT_MAJORS`. `??` gives `''` when the key isn't there.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows a major would change. A major added to `CIC_ACCT_MAJORS` is shown here at once; the form that lets students choose it is in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) and the account page's <Term k="javascript">JavaScript</Term>.
+
+**Related.** Called by [`cic_acct_mail_new_request`](#fn-cic_acct_mail_new_request) and functions in other accounts files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_is_senior" hash="0d4de32f0e">
+<Summary>Says whether a student is a senior: their expected graduation year is this year, and it is still January to June.</Summary>
+
+**When it runs.** When the account page's data is built, by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php`. The account page then adds a personal email step to a senior's setup list, and shows a banner asking for one while they haven't typed one in.
+
+**What goes in / what comes out.** The account's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_is_senior">
+  <Step lines="1-4">Only a `student` can be a senior.</Step>
+  <Step lines="5-7">The graduation year from the user meta `cic_grad_year`, and this year and month from `wp_date`, which uses WordPress's <Term k="time-zone">time zone</Term> setting. `n` is the month as a number from 1 to 12.</Step>
+  <Step lines="8-9">Both must hold: the year matches, and the month is 6 (June) or earlier.</Step>
+</Walkthrough>
+
+**If you changed this.** The banner and the setup step would show at other times. The emails to seniors don't ask this function: [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email) in `seniors.php` and [`cic_seniors`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_seniors) in `convert.php` find seniors with their own query by graduation year.
+
+**Related.** Uses [`cic_user_kind`](#fn-cic_user_kind). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_profile" hash="9ecf765ae8">
+<Summary>Reads an account's profile (about, experience, education, portfolio link, phone and personal email), with an empty string for each part that isn't filled in.</Summary>
+
+**When it runs.** Wherever a profile is shown or checked: the account page, the staff screens, the student directory, [Public Alumni Profiles](/domain-words/#public-alumni-profile), the reports, the June conversion (which needs the personal email), and [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email). The test-only routes in `ci-e2e.php` use it to set a profile up.
+
+**What goes in / what comes out.** The account's ID. It hands back an array with at least those six keys.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_profile">
+  <Step lines="1-3">It reads the user meta `cic_profile` through [`cic_umeta_arr`](#fn-cic_umeta_arr), so it is always an array.</Step>
+  <Step lines="4-13">`wp_parse_args` adds each of the six keys that is missing, as `''`. A key that is saved keeps its value.</Step>
+</Walkthrough>
+
+**If you changed this.** A new profile part needs a key here, so every reader can count on it. Where the profile is saved, and what is checked first, is in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+
+**Related.** Uses [`cic_umeta_arr`](#fn-cic_umeta_arr). Called by [`cic_seniors_missing_email`](/codebase/careers-industry-core/inc/accounts/seniors/#fn-cic_seniors_missing_email), [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed) and functions in other files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log" hash="1e80f65ff1">
+<Summary>Writes one line in the activity log: what happened, to whom, by whom and the details. While an Administrator is acting for someone, it records the Administrator and says so.</Summary>
+
+**When it runs.** Whenever something worth recording happens, all over the plugin: account decisions, sign-ins, sign-ups, files opened, organizations, invitations, submissions, Events, Portfolio reviews, the Expo and email wording. This file calls it from [`cic_acct_decide`](#fn-cic_acct_decide), [`cic_acct_suspend`](#fn-cic_acct_suspend), and the `delete_user` function, which logs `deleted`.
+
+**What goes in / what comes out.** `$action`, a short key like `approved`; `$subject_id`, the account it is about (0 for none); `$detail`, text or anything that can be turned into <Term k="json">JSON</Term>; and `$actor_id`, who did it. Leave `$actor_id` out and it is whoever is signed in, which is 0 when cron runs it. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_log">
+  <Step lines="1-4">The name and its four <Term k="argument">arguments</Term>. Detail that isn't text is written as JSON.</Step>
+  <Step lines="5">The condition for acting on someone's behalf: [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin) in `actas.php` names an Administrator acting right now, the action isn't the start or end of acting, and no other person was named as the actor.</Step>
+  <Step lines="6-8">Then "(done by Administrator on behalf of person)" is added to the detail, and the Administrator becomes the actor.</Step>
+  <Step lines="9-18">One new row in the log table: the time in UTC (the clock the world's computers share), the actor, the subject, the action cut to the column's 40 characters, and the detail. The detail is already text by now, so the second check on it changes nothing.</Step>
+  <Step lines="19">The end. Whether the row was written isn't checked.</Step>
+</Walkthrough>
+
+**If you changed this.** Every activity log line would change. Staff read the log under Reports › Activity log and on each account's page, and the reports of who viewed students' profiles count its rows. It keeps 90 days, because [`cic_acct_retention`](#fn-cic_acct_retention) deletes older lines. An action needs a label in [`cic_log_label`](#fn-cic_log_label), or staff see the raw key.
+
+**Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables) and [`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin). Called by [`cic_acct_decide`](#fn-cic_acct_decide), [`cic_acct_suspend`](#fn-cic_acct_suspend) and functions across the plugin.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_log_label" hash="eb121f4dec">
+<Summary>Turns an activity log key, like `approved`, into the words staff see, like "Approved".</Summary>
+
+**When it runs.** When the log is shown: the Activity log screen and its filter, through [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity) and [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) in `admin.php`, and the recent activity on the Administrator's dashboard ([`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity) in `dashboard.php`).
+
+**What goes in / what comes out.** A key. It hands back its label, or the key itself when it has none. It is a <Term k="pure-function">pure function</Term>: the same key always gives the same words, and nothing else is read or changed.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_log_label">
+  <Step lines="1-2">The name, and the start of a list of every labeled key.</Step>
+  <Step lines="3-82">Each key with its label, roughly grouped: accounts, Events, organizations, sign-in, invitations, submissions, permissions, acting for someone, the June conversion, Public Alumni Profiles, Administrators, reports and Portfolio reviews.</Step>
+  <Step lines="83-84">`[ $action ]` picks the label for this key from the list it built. `?? $action` gives the key itself when it isn't there.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words staff read change: the log keeps the key, so a new label shows on old lines too. `dev/checks.php` runs this function. It checks that every action the Partner Organization files log has a label, and that `event_cancelled` and `event_restored` read "Event cancelled" and "Event restored". Several keys that other files log have no label here, like `rev_shift` and the Expo's `expo_` keys, so staff see those raw.
+
+**Related.** Called by [`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity), [`cic_log_table`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_log_table) and [`cic_dash_activity`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_activity).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_add" hash="6034c44b05">
+<Summary>Puts one email in the mail queue, to be sent by the next run of [`cic_mailq_run`](#fn-cic_mailq_run). Says whether it was saved.</Summary>
+
+**When it runs.** From `cic_email_queue` in `inc/emails.php`, which every queued email goes through: Event reminders, the seniors' email, password reset links, Event cancellations and more. The campus mail relay accepts only so many emails at once, so anything sent to many people goes this way.
+
+**What goes in / what comes out.** The address, the subject, the email's <Term k="html">HTML</Term>, and `$args`, the extra settings the sender would get (a reply-to address, a calendar invite, `system` for a sign-in email). It hands back `true` when the row was written, `false` when the database refused it.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_add">
+  <Step lines="1-4">`$wpdb->insert` adds a row to the queue table and gives back `false` when it fails. `false !== …` turns that into true or false.</Step>
+  <Step lines="5-10">The row: address, subject, body, the settings as JSON, and the time it was queued, in UTC.</Step>
+  <Step lines="11-14">`sys` is 1 for a sign-in email (a reset or confirmation link), which the queue sends before anything else, because someone is waiting for it.</Step>
+</Walkthrough>
+
+**If you changed this.** Every queued email would change. Nothing here checks the address: that is the sender's job. `dev/checks.php` reads the code to check that `sys` is set from `system`, and that the result is handed back and passed on by `cic_email_queue`.
+
+**Related.** Called by `cic_email_queue` in `inc/emails.php`. The queue is sent by [`cic_mailq_run`](#fn-cic_mailq_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_wait" hash="58940f50c6">
+<Summary>Says how long a queued email waits before its next try after a failed one: 5 minutes, then 30, then 2 hours, and no more tries after the fifth.</Summary>
+
+**When it runs.** In [`cic_mailq_run`](#fn-cic_mailq_run), each time it takes an email from the queue. `dev/checks.php` runs it with real inputs.
+
+**What goes in / what comes out.** `$tries`, how many tries the email has had, counting this one. It hands back a number of seconds, or `null` when it has had them all. It is a pure function.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_wait">
+  <Step lines="1-4">At `CIC_MAILQ_TRIES` (5) tries or more, `null`: give up.</Step>
+  <Step lines="5-9">After the first try, 300 seconds; after the second, 1800. Anything else, which is the third and fourth, 7200.</Step>
+</Walkthrough>
+
+**If you changed this.** Failed emails would be tried at other times. `dev/checks.php` checks the waits after tries 1 to 4 are 300, 1800, 7200 and 7200 seconds, that it gives `null` at 5 and 6, and that `CIC_MAILQ_TRIES` is 5. The settings screen describes the waits in words ("one that fails is tried again after 5, 30 and 120 minutes"), so change those with it.
+
+**Related.** Called by [`cic_mailq_run`](#fn-cic_mailq_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_run" hash="12a4135482">
+<Summary>Sends the next batch of queued emails: sign-in emails first, then the oldest. Each email is claimed before it is sent, so two runs at once never send it twice.</Summary>
+
+**When it runs.** Every 5 minutes, on the cron task `cic_acct_mailq` this file schedules. Also when staff press "Send next batch now" in Settings › Accounts and sign-in, through [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads and changes the queue table and sends email.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_run">
+  <Step lines="1-5">The batch size is the `batch` setting, kept between 1 and 100 by `max` and `min`.</Step>
+  <Step lines="6">It reads that many unsent rows that still have tries left and are due (no next try set, or it has come). `ORDER BY sys DESC, id ASC` puts sign-in emails first, then the oldest.</Step>
+  <Step lines="7-8">For each row, the number this try will be.</Step>
+  <Step lines="9-14">The claim. One SQL update raises `tries` and sets `next_try`, but only if the row is still unsent and its `tries` hasn't changed since it was read. If another run got there first, the database changes no row, and this run skips it. Setting `next_try` now means a send that fails, or a run that stops halfway, waits as [`cic_mailq_wait`](#fn-cic_mailq_wait) says before the next try. After the last try, the wait is 0, so `next_try` records when it gave up.</Step>
+  <Step lines="15-17">A sign-in email goes from the site's own address through [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) in `external.php`. Everything else goes through `cic_mail` in `inc/helpers.php`, with its saved settings.</Step>
+  <Step lines="18-22">When the send worked, `sent_at` records when. A failed one stays for a later run.</Step>
+</Walkthrough>
+
+**If you changed this.** How fast queued email reaches people would change. "Worked" means WordPress handed the email to the mail server, not that it arrived. Staff see what is waiting and what couldn't be sent in Settings › Accounts and sign-in. `dev/checks.php` reads this function's code to check the claim comes before the send, that only due rows with tries left are picked, and that sign-in emails go first and from the site's own address.
+
+**Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables), [`cic_acct_opts`](#fn-cic_acct_opts), [`cic_mailq_wait`](#fn-cic_mailq_wait), [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system) and `cic_mail` in `inc/helpers.php`. Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_retention" hash="7a6b37df64">
+<Summary>The daily clean-up: deletes log lines and sent or given-up emails after 90 days, and deletes accounts that were declined more than 90 days ago.</Summary>
+
+**When it runs.** Once a day, last in the daily task on the cron event `cic_acct_daily`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_retention">
+  <Step lines="1-4">`$cut` is the moment 90 days ago, written the way the tables store time, in UTC.</Step>
+  <Step lines="5">Log lines from before `$cut` are deleted.</Step>
+  <Step lines="6-7">Emails sent before `$cut` are deleted. So are emails that gave up (all their tries used), once their last try is more than 90 days ago.</Step>
+  <Step lines="8-16">`get_users` finds up to 200 accounts in the Pending role whose `cic_status` is `declined`, as IDs only.</Step>
+  <Step lines="17-18">If there are any, it loads WordPress's `user.php`, which holds `wp_delete_user`.</Step>
+  <Step lines="19-26">For each one declined more than 90 days ago (`cic_declined_at`), it removes their accounts data with [`cic_acct_delete_user_data`](#fn-cic_acct_delete_user_data) and deletes the account. `wp_delete_user` fires `delete_user`, whose function in this file calls `cic_acct_delete_user_data` again and logs `deleted`.</Step>
+</Walkthrough>
+
+**If you changed this.** The privacy notice in `policies.php` and the privacy text in `inc/privacy.php` tell people these records are kept 90 days, so a change here should go with a change there. `dev/checks.php` reads the code to check given-up emails are deleted 90 days after their last try.
+
+**Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables) and [`cic_acct_delete_user_data`](#fn-cic_acct_delete_user_data). Runs from the daily task in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_delete_user_data" hash="46eefd58c6">
+<Summary>Removes what the accounts system holds for one person: their files, Event sign-ups (moving the next person up each waitlist), consents, a waiting request to list an organization, and their Expo records.</Summary>
+
+**When it runs.** Right before WordPress deletes any account, from this file's function on `delete_user`, whoever deletes it: staff in the dashboard, staff on the account's page, the person deleting their own account, or the clean-up. [`cic_acct_retention`](#fn-cic_acct_retention) also calls it directly before it deletes a declined account.
+
+**What goes in / what comes out.** The account's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_delete_user_data">
+  <Step lines="1-6">Their uploaded resume and portfolio files go, through [`cic_files_delete_all`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_files_delete_all) in `files.php`.</Step>
+  <Step lines="7-9">It notes their confirmed places at Events still to come, then deletes all their sign-up rows.</Step>
+  <Step lines="10-14">For each freed place, [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now) in `signups.php` moves the next person off that waitlist, under the sign-up <Term k="lock">lock</Term>, and emails them. If it can't get the lock, that place isn't filled now.</Step>
+  <Step lines="15">Their consent records go.</Step>
+  <Step lines="16-18">A request they made to have a Partner Organization [Listed](/domain-words/#listed) goes, through [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop) in `org-public.php`.</Step>
+  <Step lines="19-20">If the Expo code is loaded, their [Expo Attendee](/domain-words/#expo-attendee) rows go, in the table [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) names. The comment says the privacy eraser takes these under each Expo's lock first; this line doesn't take it.</Step>
+  <Step lines="21-24">[`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) removes their [Program Pitches](/domain-words/#program-pitch), Program roles and choices, and gives their [Workshop Places](/domain-words/#workshop-place) to the waitlists. The last `true` tells it to go ahead even when an Expo is busy.</Step>
+  <Step lines="25-30">[`cic_expo_erase_after`](/codebase/careers-industry-core/inc/expo/survey/personal-data/#fn-cic_expo_erase_after) removes their [Expo Survey](/domain-words/#expo-survey) answers and [Return Invitations](/domain-words/#return-invitation). Both Expo erasers get the account's email, read while the account still exists.</Step>
+</Walkthrough>
+
+**If you changed this.** Something left out here would stay in the database after the account is gone. Log lines are kept for their 90 days on purpose. `inc/privacy.php` adds its own function on `delete_user`, which runs first and runs the plugin's privacy erasers for the person (advising requests, inquiries, invitations, Portfolio reviews, the Expo, queued emails and submissions). Its eraser for privacy requests does similar work. `dev/checks.php` checks this function promotes through `cic_signup_promote_now`, under the lock.
+
+**Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables), [`cic_files_delete_all`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_files_delete_all), [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now), [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), [`cic_expo_erase_person`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_erase_person) and [`cic_expo_erase_after`](/codebase/careers-industry-core/inc/expo/survey/personal-data/#fn-cic_expo_erase_after). Called by [`cic_acct_retention`](#fn-cic_acct_retention) and this file's `delete_user` function.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_mail_decision" hash="ef71c7530d">
+<Summary>Emails a person staff's decision on their account: "Account approved", with what their kind of account can do, or "Account request declined". Either carries staff's note.</Summary>
+
+**When it runs.** At the end of [`cic_acct_decide`](#fn-cic_acct_decide), after the account's role has changed.
+
+**What goes in / what comes out.** The account's ID, `$approved` (true or false), and staff's note, which may be empty. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_mail_decision">
+  <Step lines="1-5">No account, or no valid email address: nothing is sent.</Step>
+  <Step lines="6">The first name: the account's `first_name`, or the first word of the name shown on the site, or "there" ("Hi there").</Step>
+  <Step lines="7">The account page's address, from the theme's `ci_page_url` when the theme is active.</Step>
+  <Step lines="8-15">The kind of account, read now that the role is set, picks two pieces of wording: the kind in words and a sentence on what it can do. A kind not in the list, like `pending` after a decline, gets two empty strings.</Step>
+  <Step lines="16-27">Approved: `cic_email` in `inc/emails.php` sends "Account approved" with the name, the kind, the sentence, the note (as a highlighted block from `cic_email_note`, or nothing) and the link.</Step>
+  <Step lines="28-38">Declined: "Account request declined", with the name and the note.</Step>
+</Walkthrough>
+
+**If you changed this.** People would get different emails. Staff can change the emails' wording in Settings › Email without touching code, but the sentences about each kind of account live here. These emails are sent at once, not through the queue.
+
+**Related.** Uses [`cic_user_kind`](#fn-cic_user_kind), `cic_email` and `cic_email_note` in `inc/emails.php`, and `ci_page_url` in the theme. Called by [`cic_acct_decide`](#fn-cic_acct_decide).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_decide" hash="56c446327f">
+<Summary>Staff approve or decline an account. Approving gives it its role (linking a partner to their Partner Organization first); declining moves it to Pending. Either way it is logged, the person is emailed, and whoever invited them is told.</Summary>
+
+**When it runs.** When staff press Approve or Decline in the Review queue or on an account's page, and when they approve or decline several at once, all through [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php`.
+
+**What goes in / what comes out.** The account's ID; `$approve`; `$role`, the kind to approve it as (for NetID accounts `student` or `faculty`, for partners and alumni `employer`, `community` or `alumni`); staff's note; and `$org`, the organization for a partner, an ID or `new`. It hands back `true`, or a `WP_Error`, WordPress's way of saying "something went wrong", with the sentence staff see.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_decide">
+  <Step lines="1-5">No account, or an Administrator's: refused with "That account can't be changed here."</Step>
+  <Step lines="6">`$ext` is whether it is a partner or alumni account, from [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external) in `external.php`.</Step>
+  <Step lines="7-12">Approving. With no role chosen, it takes the one the person asked for (`cic_req_role`), or `student`. The role must fit the kind of account, or staff are told which to choose.</Step>
+  <Step lines="13-15">A partner or alumni account must have confirmed its email and set up two-step verification first, which its status `unverified` says it hasn't.</Step>
+  <Step lines="16-17">For an Employer or Community Partner: `new` makes a Partner Organization with [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) in `orgs.php`, named as the person typed when they joined (or after them), with their email's domain from [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). When their address is a free webmail one (`cic_personal_email` is set), the organization gets no domain. Otherwise `$org` is the ID staff chose.</Step>
+  <Step lines="18-25">A failed create, or no organization, refuses the approval. Otherwise [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) makes them a [Member](/domain-words/#member) of it.</Step>
+  <Step lines="26-30">The role is set (`ci_` and the kind), the status becomes `approved`, the time is saved, an old decline time is removed, and the log says "As Employer Partner" (or Student, Faculty…) with the note.</Step>
+  <Step lines="31-36">Declining: the role becomes Pending, the status `declined`, and the time is saved, which starts the 90 days before [`cic_acct_retention`](#fn-cic_acct_retention) deletes the account.</Step>
+  <Step lines="37-38">The note is kept on the account, and [`cic_acct_mail_decision`](#fn-cic_acct_mail_decision) emails the person.</Step>
+  <Step lines="39-43">If they joined from an invitation, [`cic_invite_event`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_event) in `invites.php` marks it and, on approval, emails whoever invited them. Then `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** What an approval gives and what a decline takes away would change for everyone staff decide on. It doesn't look at the account's current status, so staff's screens decide which buttons to offer. The two bulk approvals in `admin.php` pass only accounts whose status is `pending`.
+
+**Related.** Uses [`cic_is_admin_user`](#fn-cic_is_admin_user), [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external), [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create), [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain), [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link), [`cic_log`](#fn-cic_log), [`cic_acct_mail_decision`](#fn-cic_acct_mail_decision) and [`cic_invite_event`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_event). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_suspend" hash="2be89b9167">
+<Summary>Staff suspend an account (it loses all access and is signed out, and nothing is deleted) or reactivate it with the role it had.</Summary>
+
+**When it runs.** When staff press Suspend or Reactivate on an account's page, through [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions). The test-only routes in `ci-e2e.php` call it to suspend an account and to undo that.
+
+**What goes in / what comes out.** The account's ID, `$on` (true to suspend, false to reactivate) and staff's note. It hands back `true` or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_suspend">
+  <Step lines="1-5">No account, or an Administrator's: refused.</Step>
+  <Step lines="6-10">Suspending. `reset` gives the first of the account's roles. Unless it is already Pending, it is saved as `cic_prev_role`, so reactivating can give it back.</Step>
+  <Step lines="11-12">The role becomes Pending, which can do nothing, and the status `suspended`, which tells [`cic_user_status`](#fn-cic_user_status) why.</Step>
+  <Step lines="13-15">`destroy_all` ends every signed-in session the account has, on every device, so the person is signed out at once.</Step>
+  <Step lines="16">The log says `suspended`, with the note.</Step>
+  <Step lines="17-21">Reactivating needs the saved role, and that role must still exist. Without it, staff are told to approve the account from the review queue instead.</Step>
+  <Step lines="22-26">The saved role comes back, the status becomes `approved`, the saved role is removed, and the log says `reactivated`.</Step>
+  <Step lines="27-29">The note is kept on the account. Then `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** A suspended person would keep or lose different things. No email is sent either way, and nothing they made is deleted: their sign-ups, files and submissions stay. A Partner Organization's Member removed from it is put in the same Pending role by [`cic_org_remove_member`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_remove_member) in `orgs.php`, with the status `removed`.
+
+**Related.** Uses [`cic_is_admin_user`](#fn-cic_is_admin_user) and [`cic_log`](#fn-cic_log). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_mail_new_request" hash="a8edc76754">
+<Summary>Emails Industry Relations that a new NetID account is waiting for approval, with the person's name, NetID and what they asked for.</Summary>
+
+**When it runs.** From the account page's <Term k="rest-api">REST API</Term> address `POST /ci/v1/me/onboard` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), when a Pending NetID account sends its role and details for the first time. Sending them again later doesn't email again.
+
+**What goes in / what comes out.** The account's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_acct_mail_new_request">
+  <Step lines="1-5">No account: nothing is sent.</Step>
+  <Step lines="6-8">`cic_email` sends "New account to approve (to you)" to the address `cic_notify_to( 'accounts' )` gives, both in `inc/emails.php`: the one staff set under Notifications for new accounts, or, when none is set, the advising notification address (the site's admin address if advising isn't loaded).</Step>
+  <Step lines="9-12">The name, the NetID from [`cic_user_netid`](#fn-cic_user_netid), and the request: for a student "Student, Industrial Design, class of 2027" from [`cic_user_major_label`](#fn-cic_user_major_label) and `cic_grad_year`; for anything else "Faculty".</Step>
+  <Step lines="13-16">A link to the review queue, Careers & Industry › Accounts.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would hear about new accounts differently. Partners and alumni join another way, in `external.php`, which has its own email to staff.
+
+**Related.** Uses `cic_email` and `cic_notify_to` in `inc/emails.php`, [`cic_user_netid`](#fn-cic_user_netid) and [`cic_user_major_label`](#fn-cic_user_major_label). Called from the `/me/onboard` route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>

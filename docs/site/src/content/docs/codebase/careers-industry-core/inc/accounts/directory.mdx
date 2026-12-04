@@ -1,0 +1,148 @@
+---
+title: directory.php
+description: The student directory. Who may see it, the student information terms they agree to first, what each student shares, the card the directory shows for a student, and the three addresses the account page calls.
+source: careers-industry-core/inc/accounts/directory.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Students choose what to share about themselves: their resume, their portfolio, their contact details, their profile details and their [Career Interests](/domain-words/#career-interests). This <Term k="file">file</Term> shows what they share to the people who may see it: approved faculty, partners and alumni, and Administrators. Together, the students who share something make up the **student directory**, a tab on the account page.
+
+Before anyone but an Administrator sees a student, they agree to the **student information terms**: seven promises, such as using the information only for career purposes. When the terms change, everyone agrees again. Every time someone opens a student's full profile, the file writes a line in the <Term k="plugin">plugin</Term>'s log, so Industry Relations can see who looked.
+
+## Where it fits
+
+- The account page's script, `careers-industry/assets/js/account.js`, calls the file's three addresses: one to agree to the terms, one for the list of students, and one for a single student's profile.
+- The account page learns whether someone has agreed, and gets the terms' text, from `cic_me_data` in `accounts/rest.php`, which asks [`cic_student_terms_ok`](#fn-cic_student_terms_ok) and [`cic_student_terms_html`](#fn-cic_student_terms_html).
+- The [Expo](/domain-words/#expo) shows its attending students with the same rules: [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer) asks [`cic_dir_viewer`](#fn-cic_dir_viewer), and [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) builds its cards with [`cic_dir_card`](#fn-cic_dir_card).
+- Portfolio reviews use the same terms for [Reviewers](/domain-words/#reviewer). [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok) and [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) in `sessions.php` ask `cic_student_terms_ok`, and a Reviewer without an account reads the same text on their own page, from [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view).
+- What each student shares is saved by other files in `careers-industry-core/inc/accounts/`. The list of things that can be shared, `CIC_SHARE_ITEMS`, is in `policies.php`, and the files themselves are kept by `files.php`.
+- The staff reports in `reports.php` count the students who share, with [`cic_student_shares`](#fn-cic_student_shares), and list who viewed which profile from the log.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Two <Term k="wordpress">WordPress</Term> ideas come up here. Each account has a <Term k="role">role</Term>, like `ci_student` or `ci_faculty`, and each role gives a set of <Term k="capability">capabilities</Term>: named permissions. The capability `cic_directory` is the permission to use the directory. Faculty, partners, alumni and Administrators have it. Students don't. Administrators can switch it off for a whole group, or for one account, under Settings › Permissions (`perms.php`), but can never give it to students.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it does three things.
+
+**It sets the terms' version.** `CIC_STUDENT_TERMS_VERSION` is a <Term k="constant">constant</Term>, a name for a value that never changes while the site runs. It holds a date, `2026-11-11`. When someone agrees, this text is saved on their account. Change it, and everyone who agreed to the old text has to agree again.
+
+**It joins the <Term k="filter">filter</Term> `cic_file_can_view`.** Before anyone opens a student's resume or portfolio, `cic_file_can_view` in `files.php` lets the student and Administrators through, then asks this filter. The <Term k="anonymous-function">anonymous function</Term> here says yes when the answer was already yes, or when the person may use the directory ([`cic_dir_viewer`](#fn-cic_dir_viewer), terms agreed) and the student shares that file ([`cic_student_shares`](#fn-cic_student_shares)). `sessions.php` joins the same filter, so a Reviewer can open the portfolio of a student they review.
+
+**It adds three addresses** to the site's <Term k="rest-api">REST API</Term>, in one anonymous function at the <Term k="action">action</Term> `rest_api_init`. Each starts `/wp-json/ci/v1/`. For all three, the `permission_callback` is a short anonymous function that asks `is_user_logged_in`: only someone signed in may use them. Each callback then checks more itself.
+
+- **POST `directory/terms`** is someone agreeing to the terms. It answers 403, "Your account can’t see the student directory.", unless `cic_dir_viewer` says the account may use the directory once the terms are set aside (its second <Term k="argument">argument</Term> is `false`). Without `agree` in the request, it answers 400 with "Tick the box to agree." beside the box, through `cic_bad` in `accounts/rest.php`. Otherwise it saves the version in the <Term k="user-meta">user meta</Term> `cic_student_terms` and the time in `cic_student_terms_at`, writes a `student_terms` line in the log with `cic_log`, and answers with the person's account data from `cic_ok`.
+- **GET `directory`** is the list. It answers 403, "Agree to the student information terms first.", unless `cic_dir_viewer` says yes with the terms. Then it asks WordPress's `get_users` for the IDs of up to 2000 accounts with the role `ci_student` that have the user meta `cic_share`. `cache_users` loads all of those accounts and their meta at once, so the loop that follows doesn't ask the <Term k="database">database</Term> twice for each student. It keeps each student who shares at least one thing and makes their short card with [`cic_dir_card`](#fn-cic_dir_card). It sorts the cards by name, ignoring capitals, with PHP's `strcasecmp`. The answer carries the <Term k="header">header</Term> `Cache-Control: no-store`, which tells the browser not to keep a copy.
+- **GET `directory/<id>`** is one student's full profile, where `<id>` is digits. It answers the same 403 as the list. When the student shares nothing, or isn't a student, it answers 404, "This student isn’t sharing their profile." Unless the person is looking at their own profile, it writes a `profile_viewed` line in the log, against the student. The line says "Viewed by", the viewer's name and, when they belong to a [Partner Organization](/domain-words/#partner-organization), its name in brackets. Then it answers with the full card from `cic_dir_card( $sid, true )`, again with `Cache-Control: no-store`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/directory.php" name="cic_student_terms_html" hash="e4b51220f5">
+<Summary>Builds the text of the student information terms, as <Term k="html">HTML</Term>: an opening paragraph, seven numbered promises, and a closing warning.</Summary>
+
+**When it runs.** When the account page asks for someone's account data: `cic_me_data` in `accounts/rest.php` puts the text in `studentTerms.html`, and the page shows it on the directory tab until they agree. [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) in `reviewers.php` shows it to a Reviewer without an account who hasn't agreed yet.
+
+**What goes in / what comes out.** Nothing goes in. It hands back one <Term k="string">string</Term> of HTML.
+
+<Walkthrough file="careers-industry-core/inc/accounts/directory.php" name="cic_student_terms_html">
+  <Step lines="1">The function's name. It takes no arguments.</Step>
+  <Step lines="2-10">`$li` is a list of seven pairs. In each pair, the first text is a short heading ("Use it only for career purposes.") and the second says what it means. The fifth asks people to stop when a student stops sharing; the last says that Industry Relations records who viewed each student profile.</Step>
+  <Step lines="11-13">The opening paragraph, then an `<ol>`, a numbered list. PHP's `array_map` turns each pair into a list item with the heading in bold, and `implode` joins the items into one string. Then the closing paragraph: if the terms are broken, Industry Relations may suspend or end the account's access and may tell the organization.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everyone who opens the directory tab, and every Reviewer without an account who hasn't agreed, would read the new wording. People who already agreed would not be asked again: only a new `CIC_STUDENT_TERMS_VERSION` does that. The text is HTML, so `&amp;` is how it writes "&", and the page puts it in as it is: anything you add here must be safe HTML.
+
+**Related.** Called by `cic_me_data` in `accounts/rest.php` and [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view). [`cic_student_terms_ok`](#fn-cic_student_terms_ok) checks whether someone agreed to it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/directory.php" name="cic_student_terms_ok" hash="5e683a1c43">
+<Summary>Says whether an account has agreed to the current version of the student information terms.</Summary>
+
+**When it runs.** Whenever something needs to know. [`cic_dir_viewer`](#fn-cic_dir_viewer) asks it. `cic_me_data` in `accounts/rest.php` asks it for the account page. In `sessions.php`, [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok), [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) and [`cic_rev_reviewer_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_reviewer_sessions) ask it about a Reviewer with an account. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, asks it after it sets or clears the agreement for a test account.
+
+**What goes in / what comes out.** An account's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/directory.php" name="cic_student_terms_ok">
+  <Step lines="1">The name and the account's ID.</Step>
+  <Step lines="2">It reads the user meta `cic_student_terms` and compares it with `CIC_STUDENT_TERMS_VERSION` using `===`, which is true only when the two are exactly the same. An account that agreed to an older version, or never agreed, gets `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** The directory, the Expo's list of attending students and the student names Reviewers see would all follow your new rule at once. Nothing stores the answer.
+
+**Related.** Called by [`cic_dir_viewer`](#fn-cic_dir_viewer), `cic_me_data` in `accounts/rest.php`, and the functions in `sessions.php` named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/directory.php" name="cic_dir_viewer" hash="761fe2f6df">
+<Summary>Says whether an account may use the student directory: approved, with the `cic_directory` capability, and, unless you ask it to set the terms aside, agreed to the terms or an Administrator.</Summary>
+
+**When it runs.** In all three of the file's addresses and in its `cic_file_can_view` filter (see "What runs when the file loads"). [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer) asks it twice: first without the terms, to tell "your account can't see student profiles" apart from "agree to the terms first".
+
+**What goes in / what comes out.** The account's ID, and `$need_terms`, `true` unless you pass `false`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/directory.php" name="cic_dir_viewer">
+  <Step lines="1">The name, the ID, and `$need_terms`, which is `true` when the caller leaves it out.</Step>
+  <Step lines="2-4">No ID, an account whose status isn't `approved` (`cic_user_status` in `core.php`), or an account without the capability `cic_directory`: `false`. A suspended or removed account has been moved to the Pending role (`ci_pending`), which has none of the site's own capabilities, so its status isn't `approved` and it fails here.</Step>
+  <Step lines="5">Otherwise it is `true` when the terms don't matter, when the account agreed ([`cic_student_terms_ok`](#fn-cic_student_terms_ok)), or when the account has the capability `manage_options`, which is how WordPress says "Administrator".</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** You would change who sees every student who shares, and who may open their files. `cic_account_tabs` and `cic_me_data` in `accounts/rest.php` decide whether to show the directory tab with their own copy of the first two checks, so a change here alone leaves the tab as it was. The comment above the function says Administrators "have also agreed to the terms", but the code lets an Administrator through without agreeing. The account page does the same: it shows an Administrator the directory without asking.
+
+**Related.** Uses `cic_user_status` in `core.php` and [`cic_student_terms_ok`](#fn-cic_student_terms_ok). Called by [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer), and by this file's addresses and filter.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/directory.php" name="cic_student_shares" hash="4d54e7da4d">
+<Summary>Lists what a student shares right now, such as `resume` and `contact`. An empty list means the student isn't in the directory.</Summary>
+
+**When it runs.** In this file's addresses, its filter and [`cic_dir_card`](#fn-cic_dir_card). [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) asks it for each attending student. `cic_ci_admin_rows` in `career-interests.php` asks it to show staff whether a student's Career Interests are shared, and `cic_report` in `reports.php` asks it to count the students who share.
+
+**What goes in / what comes out.** An account's ID. It hands back a list of the keys of `CIC_SHARE_ITEMS`, the five things a student can share: `resume`, `portfolio`, `contact`, `profile` and `career_interests`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/directory.php" name="cic_student_shares">
+  <Step lines="1">The name and the student's ID.</Step>
+  <Step lines="2-4">Anyone who isn't a student (`cic_user_kind` in `core.php`) shares nothing. That covers a student who is no longer approved: a suspended student's account moves to another role, so it isn't a student's any more.</Step>
+  <Step lines="5">It reads the user meta `cic_share` with `cic_umeta_arr` in `core.php`, which gives an empty <Term k="array">array</Term> when there is none.</Step>
+  <Step lines="6">It keeps only the `items` that are keys of `CIC_SHARE_ITEMS`, so an old or unknown key never shows anything. `array_values` numbers the list from 0 again.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows a student to others would follow: the directory, the Expo's attending students, and who may open a student's files. Nothing stores the answer, so a student who stops sharing drops out at once.
+
+**Related.** Uses `cic_user_kind` and `cic_umeta_arr` in `core.php`. Called by [`cic_dir_card`](#fn-cic_dir_card), [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students), `cic_ci_admin_rows` in `career-interests.php`, `cic_report` in `reports.php`, and this file's addresses and filter.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/directory.php" name="cic_dir_card" hash="17d91c5cab">
+<Summary>Builds what the directory shows about one student: a short card for the list, or the full profile, with only what the student shares.</Summary>
+
+**When it runs.** The list address makes a short card for each student who shares something, and the profile address makes a full one (see "What runs when the file loads"). [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) makes short cards for the Expo's attending students.
+
+**What goes in / what comes out.** The student's ID, and `$full`, `true` for the full profile. It hands back an array the browser receives as <Term k="json">JSON</Term>. Every card has the ID, the name, the major, the graduation year and the list of what is shared. The rest depends on what the student shares.
+
+<Walkthrough file="careers-industry-core/inc/accounts/directory.php" name="cic_dir_card">
+  <Step lines="1">The name, the ID, and `$full`, `false` when the caller leaves it out.</Step>
+  <Step lines="2-5">It reads the account, what it shares ([`cic_student_shares`](#fn-cic_student_shares)), the profile (`cic_profile` in `core.php`: about, experience, education, portfolio link, phone and personal email) and the files (`cic_files` in `files.php`).</Step>
+  <Step lines="6-14">The short card. `major` is the major's name from `cic_user_major_label` in `core.php`, and `majorKey` the stored key, `cic_major`. `year` is the graduation year, `cic_grad_year`, or `null` when there is none: `?:` picks the right side when the left is 0. `about` is the first 30 words of the student's "about", only when they share their profile.</Step>
+  <Step lines="15-25">Only when the student shares Career Interests: the names of their [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry), from `cic_ci_names`, and their IDs, from `cic_career_interests`, both in `career-interests.php`. The page shows the names and matches its filters on the IDs. `+=` adds these keys to the card.</Step>
+  <Step lines="26-28">For the list, that's all: the short card goes back.</Step>
+  <Step lines="29-32">The full profile. With `profile` shared: the whole "about" in place of the 30 words, and experience and education.</Step>
+  <Step lines="33-38">With `portfolio` shared: the portfolio link, and, when the student has uploaded a portfolio file, a link to open it from `cic_file_url` in `files.php`. That link works for 10 minutes.</Step>
+  <Step lines="39-41">With `resume` shared and a resume uploaded: a link to the resume, made the same way.</Step>
+  <Step lines="42-48">With `contact` shared: the account's email address and phone, and the personal email when there is one.</Step>
+  <Step lines="49-50">The card goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** You would change what faculty, partners and alumni see about each student, in the directory and on the Expo's list. Whatever you add goes to everyone who may see the student, so check it against what the student agreed to share. The file links in a full profile stop working after 10 minutes. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` read both cards and check that Career Interests appear only when shared.
+
+**Related.** Uses [`cic_student_shares`](#fn-cic_student_shares), `cic_profile` and `cic_user_major_label` in `core.php`, `cic_files` and `cic_file_url` in `files.php`, and `cic_career_interests` and `cic_ci_names` in `career-interests.php`. Called by [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) and this file's two GET addresses.
+</Function>

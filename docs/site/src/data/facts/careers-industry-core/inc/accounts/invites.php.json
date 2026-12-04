@@ -1,0 +1,330 @@
+{
+ "cic_invite_roles_for": {
+  "calls": [
+   "careers-industry-core/inc/accounts/perms.php#cic_can"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_perms",
+    "note": "`invite_employer`, `invite_community`, `invite_alumni`, `invite_student` for the person's kind, through `cic_can`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over",
+    "note": "per-person overrides, through `cic_can`"
+   },
+   {
+    "kind": "other",
+    "name": "the account",
+    "note": "its role and status, through `cic_can`"
+   }
+  ],
+  "assumes": [
+   "An Administrator may invite every kind; an account that isn't approved may invite none (both through `cic_can`). An alum who works at a partner follows the employer settings for `invite_employer`."
+  ]
+ },
+ "cic_invite_hash": {
+  "assumes": [
+   "PURE apart from `wp_salt( 'auth' )`: HMAC-SHA256 keyed with the auth salt plus `|invite`, so changing the salts voids every outstanding invitation."
+  ]
+ },
+ "cic_invite_find": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/auth/invite",
+    "note": "from the route callback in this file"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "from the route callback in `external.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_invite_hash"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "the row whose `token` is the hash"
+   },
+   {
+    "kind": "global",
+    "name": "$wpdb"
+   }
+  ],
+  "assumes": [
+   "A token is exactly 32 letters or digits; usable means status `sent` and `created` (UTC) under `CIC_INVITE_DAYS` (30) days ago."
+  ]
+ },
+ "cic_invite_allows": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "from the route callback in `external.php`; its answer becomes the `email` field's error"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run: another address refused, the invited one allowed in any case, and no address checks the role only"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the invitation's organization and its `cic_domains`, through `cic_org_get`"
+   }
+  ],
+  "assumes": [
+   "`$d['role']` and `$d['email']` are already cleaned by the join route.",
+   "The messages are HTML-escaped (`esc_html`), though the Join page puts them in as plain text (`textContent`)."
+  ]
+ },
+ "cic_invite_claim": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "from the route callback in `external.php`, before `cic_ext_create`"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body for the conditional `UPDATE`, and the join route's order"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "`status` `sent` → `joined` and `updated`, only while `sent`"
+   }
+  ],
+  "assumes": [
+   "The caller found the invitation usable with `cic_invite_find`; this does not check its age."
+  ]
+ },
+ "cic_invite_unclaim": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "from the route callback in `external.php`, when `cic_ext_create` fails"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "`status` back to `sent`, only while `joined` with `user_id` 0; `updated` is left as it was"
+   }
+  ]
+ },
+ "cic_invite_attach": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "the row, read back after the update"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "`status` `joined`, `user_id`, `updated`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_invite_org",
+    "note": "when the invitation names an organization"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_invited_by"
+   }
+  ]
+ },
+ "cic_invite_event": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "the newest row with this `user_id`"
+   },
+   {
+    "kind": "other",
+    "name": "the inviter's and the new person's accounts",
+    "note": "`get_userdata`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "`status` = `$what` (`accepted`, `approved` or `declined`) and `updated`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`invite_accepted`, for `accepted` only"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Invitation accepted",
+    "note": "`invite_accepted`, sent at once to the inviter, for `accepted`"
+   },
+   {
+    "kind": "email",
+    "name": "Invited account approved",
+    "note": "`invite_approved`, sent at once to the inviter, for `approved`"
+   }
+  ],
+  "assumes": [
+   "Nothing is sent for `declined`, or when the account was not invited or either account is gone."
+  ]
+ },
+ "cic_invite_send": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/invite",
+    "note": "from the route callback in this file, for the signed-in person"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body: counted before any other check, and no \"already has an account\""
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_rate_ok",
+   "cic_invite_roles_for",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain",
+   "careers-industry-core/inc/accounts/rest.php#cic_bad",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_invite_hash",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/accounts/signin.php#cic_signin_url",
+   "careers-industry-core/inc/accounts/external.php#cic_join_url"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_rl_invite_u<id>",
+    "note": "the sender's daily count, through `cic_rate_ok` (25 a day)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the sender's organization, through `cic_user_org`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its name and `cic_domains`, through `cic_org_get` and `cic_ptitle`"
+   },
+   {
+    "kind": "other",
+    "name": "an account with the email",
+    "note": "`get_user_by( 'email' )`, never told to the sender"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "a `sent` invitation to the same email in the last day, by anyone"
+   },
+   {
+    "kind": "other",
+    "name": "the sender's account",
+    "note": "`get_userdata`: display name, and `user_email` for Reply-To; kind through `cic_user_kind`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_rl_invite_u<id>",
+    "note": "counted, through `cic_rate_ok`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "a new row: token hash, email, role, org_id, inviter_id, note, status `student` or `sent`, created and updated in UTC"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`invite_sent`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Invitation",
+    "note": "`invite_join`, sent at once, with the Join link `?invite=<token>`; reply-to the sender"
+   },
+   {
+    "kind": "email",
+    "name": "Invitation (student)",
+    "note": "`invite_student`, sent at once, with the sign-in page; reply-to the sender"
+   },
+   {
+    "kind": "response",
+    "name": "true or WP_Error",
+    "note": "429 `cic_rate`; 400 `cic_invalid` with `fields` (`role`, `email`); true also when the address has an account and nothing is emailed"
+   }
+  ],
+  "assumes": [
+   "`$from_uid` is a real account (its display name and email are read without a check).",
+   "The same-day duplicate check looks only at status `sent`, so student invitations (status `student`) are never treated as duplicates."
+  ]
+ },
+ "cic_invites_by": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "the newest 100 with this `inviter_id`"
+   }
+  ],
+  "assumes": [
+   "`expired` is worked out here (a `sent` row over 30 days old); it is never stored."
+  ]
+ }
+}

@@ -1,0 +1,793 @@
+{
+ "cic_org_clean_details": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org",
+    "note": "from the callback, with every request parameter"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks (Partner Organizations: public details, and T6)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "site, loc, summary, focus, industries, majors",
+    "note": "from `$in`; every other key is ignored"
+   }
+  ],
+  "assumes": [
+   "PURE. A field missing from `$in` is in neither result, so saving the clean values keeps what is stored.",
+   "A website with an error is left out of the clean values; an empty website is kept as `''` (which clears it).",
+   "`focus` is kept only for `community`, `industries` and `majors` only for `employer`.",
+   "A bare host is given `https://` only when it is ASCII letters, digits and hyphens; any other address without a scheme gets `esc_url_raw`'s `http://`."
+  ]
+ },
+ "cic_org_ways_since": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks (`ways window`)"
+   }
+  ],
+  "assumes": [
+   "PURE. An academic year starts at midnight on 1 August in `$tz`; its caller passes `cic_ev_tz()` (America/Chicago), not WordPress's time zone setting."
+  ]
+ },
+ "cic_org_ways_labels": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks (`ways labels: order`)"
+   }
+  ],
+  "assumes": [
+   "PURE. The order is fixed: Hiring, Illinois Design Expo, Portfolio reviews, then `CIC_ORG_TICKS` in its own order, whatever order `$ticks` is in."
+  ]
+ },
+ "cic_org_compare": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run with `usort` (`org order: level then name`)"
+   }
+  ],
+  "assumes": [
+   "PURE. A level not in `CIC_ORG_LEVELS` ranks after Supporter; names are compared with `strnatcasecmp`."
+  ]
+ },
+ "cic_org_match": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks (`match: …`)"
+   }
+  ],
+  "assumes": [
+   "PURE. Order of preference: the old entry an Expo linked to, then a domain equal to the website's host (without `www.`), then the same name reduced to lowercase letters and digits. The type must equal the entry's kind.",
+   "With several organizations matching at one step, the first in `$orgs` wins."
+  ]
+ },
+ "cic_org_logo": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "from the callback in `expo/rest.php`, for the caller's own organization"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id"
+   },
+   {
+    "kind": "post",
+    "name": "attachment",
+    "note": "the `medium` size's address, through `wp_get_attachment_image_url`"
+   }
+  ]
+ },
+ "cic_org_logo_store": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org/logo",
+    "note": "from the callback, after the `orglogo` rate limit"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/logo",
+    "note": "from the callback in `expo/rest.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_org_name",
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_logo_in_use",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "careers-industry-core/inc/expo/expos.php#cic_expo_front_bust",
+   "cic_org_logo"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "the uploaded file (`tmp_name`)",
+    "note": "its size, type and pixel size"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "the old logo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_expo_logo",
+    "note": "on the old logo: only a marked one may be deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "whether another post has the old logo as `_thumbnail_id`, through `cic_expo_logo_in_use`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "attachment",
+    "note": "the new picture, through `media_handle_sideload`, parent the organization, then `post_author` 0; the old marked picture is deleted with `wp_delete_attachment` when no other post uses it"
+   },
+   {
+    "kind": "file",
+    "name": "the uploads folder",
+    "note": "the picture and its sizes, through `media_handle_sideload`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_expo_logo",
+    "note": "1, on the new picture"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "on the organization"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_expo_front",
+    "note": "deleted, through `cic_expo_front_bust` (twice in effect: deleting `cic_site_data` already runs it)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "the logo's address, or a WP_Error",
+    "note": "400 `cic_expo_logo_size` (over 2 MB), `cic_expo_logo_none`, `cic_expo_logo_type`, `cic_expo_logo_px` (over 4000 pixels a side)"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person may change this organization's logo.",
+   "Only PNG, JPEG and WebP are allowed, judged by `wp_check_filetype_and_ext` and `getimagesize`."
+  ]
+ },
+ "cic_org_details": {
+  "calls": [
+   "cic_org_logo"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_loc"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_summary"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_focus"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_industries"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_majors"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_level"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "a time; read as true or false"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_strip"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_ticks",
+    "note": "only keys of `CIC_ORG_TICKS` kept"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "`null` unless a non-empty array"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "through `cic_org_logo`"
+   }
+  ],
+  "assumes": [
+   "`$oid` is a `ci_org` post: it is not checked."
+  ]
+ },
+ "cic_org_save_details": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org",
+    "note": "from the callback, when `cic_org_clean_details` found no errors"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors",
+    "note": "only the fields in `$clean`; an empty string or empty list deletes the meta"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data` (which also clears `cic_expo_front`, through `expos.php`'s hook), even when nothing changed"
+   }
+  ],
+  "assumes": [
+   "`$clean` comes from `cic_org_clean_details`: the values are not checked again."
+  ]
+ },
+ "cic_org_ways_hits": {
+  "calls": [
+   "cic_org_ways_since",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs",
+    "note": "`org_id` of rows `confirmed` or `withdraw_req`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_expos",
+    "note": "not `cancelled` or `draft`, `start_ts` in the window"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers",
+    "note": "`approved` Reviewers"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "not `cancelled`, `start_ts` in the window"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the Reviewer's organization as it is now, joined in SQL"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "not in the Trash"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org",
+    "note": "on the job posting"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_live_at",
+    "note": "on the job posting, in the window"
+   }
+  ],
+  "assumes": [
+   "The window runs from `cic_org_ways_since( $now )` to `$now`, both included; an Expo or Review Event counts once it has started.",
+   "A Reviewer without an account (`user_id` 0) never counts for an organization."
+  ]
+ },
+ "cic_org_ways": {
+  "calls": [
+   "cic_org_ways_hits",
+   "cic_org_ways_labels",
+   "cic_org_details"
+  ],
+  "assumes": [
+   "It runs the three queries for every organization to answer for one."
+  ]
+ },
+ "cic_org_ways_all": {
+  "calls": [
+   "cic_org_ways_hits",
+   "cic_org_ways_labels",
+   "cic_org_details"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every one with `post_status` `any` (not the Trash), IDs only, then their post meta in one query"
+   }
+  ]
+ },
+ "cic_org_public_lists": {
+  "calls": [
+   "cic_org_ways_all",
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "cic_org_details",
+   "cic_org_compare"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every one, through `cic_orgs_all`; only `publish` ones are used"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed, cic_org_strip and the other details",
+    "note": "through `cic_org_details`"
+   }
+  ],
+  "assumes": [
+   "In the Strip is independent of Listed; neither shows an organization that is not published.",
+   "Employer entries carry `majors` and `engaged`; community entries carry `focus` and `summary` instead."
+  ]
+ },
+ "cic_org_can_edit": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org",
+    "note": "the permission check and the callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org/logo",
+    "note": "the permission check and the callback"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org/listing",
+    "note": "the permission check and the callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "through `cic_user_org`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`, for an account not in an approved role"
+   }
+  ]
+ },
+ "cic_org_industry_choices": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org",
+    "note": "from the callback, for the IDs a Member may choose"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "published ones, by title"
+   }
+  ]
+ },
+ "cic_org_major_choices": {
+  "assumes": [
+   "PURE. The choices are `CIC_MAJORS` (`collections.php`), in its order."
+  ]
+ },
+ "cic_org_list_requests": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "up to 200 with the meta `cic_org_list_req`, any status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "a request on a Listed organization is left out"
+   }
+  ],
+  "assumes": [
+   "Organizations past the first 200 with the meta (by ID) are not seen."
+  ]
+ },
+ "cic_org_list_reqs_by": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "every row with `meta_key` `cic_org_list_req`, unserialized and filtered by `by`, whatever the post's type or status"
+   }
+  ]
+ },
+ "cic_org_list_req_drop": {
+  "calls": [
+   "cic_org_list_reqs_by"
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted on each organization with a request by this account, or only on `$oid`"
+   }
+  ],
+  "assumes": [
+   "It takes no lock and does not clear the public data (a waiting request is not shown publicly).",
+   "Only `cic_org_remove_member`, staff clearing the organization, account deletion and erasure call it: moving a Member straight to another organization (`cic_org_link`) leaves their request on the old one."
+  ]
+ },
+ "cic_org_list_blocked": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its status, and its title when it is not `publish`"
+   }
+  ]
+ },
+ "cic_org_page_url": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_type",
+    "note": "through `cic_org_get`"
+   }
+  ],
+  "assumes": [
+   "The public pages are at `/community/` and `/employers/`; anything not community, or not found, gets `/employers/`."
+  ]
+ },
+ "cic_org_list_ask": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org/listing",
+    "note": "with `ask` `list`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_org_list_ask_locked",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "org_list_<organization id>",
+    "note": "the lock, through `cic_lock` (5 seconds' wait): a MySQL `GET_LOCK`, or an option `cic_lock_<md5>` where `GET_LOCK` is missing; let go in `finally`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "through `cic_org_list_ask_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_list_asked` line, actor the Member"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "org_listing_request",
+    "note": "sent at once to `cic_notify_to( 'accounts' )`, after the lock"
+   },
+   {
+    "kind": "response",
+    "name": "true or a WP_Error",
+    "note": "503 `cic_org_busy`; 409 `cic_org_listed` or `cic_org_waiting`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person may change `$oid`; whether the organization is published is not checked here."
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the Member's account",
+    "note": "`display_name`, through `get_userdata`, for the email"
+   }
+  ]
+ },
+ "cic_org_list_ask_locked": {
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "`[ by => user id, at => time() ]`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "true or a WP_Error",
+    "note": "409 `cic_org_listed` or `cic_org_waiting`"
+   }
+  ],
+  "assumes": [
+   "The caller holds the `org_list_<id>` lock."
+  ]
+ },
+ "cic_org_unlist": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org/listing",
+    "note": "with `ask` `remove`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the Member's account",
+    "note": "`display_name`, through `get_userdata`, for the email"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "org_list_<organization id>",
+    "note": "the lock, through `cic_lock` (5 seconds' wait); let go in `finally`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_unlisted` line, actor the Member"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "org_unlisted",
+    "note": "sent at once to `cic_notify_to( 'accounts' )`, with the edit screen's link"
+   },
+   {
+    "kind": "response",
+    "name": "true or a WP_Error",
+    "note": "503 `cic_org_busy`; 409 `cic_org_not_listed`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person may change `$oid`."
+  ]
+ },
+ "cic_org_list_decide": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_org_list_blocked",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "cic_org_page_url",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its post type, its status (through `cic_org_list_blocked`) and its title"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "only on a `ci_org` post"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed"
+   },
+   {
+    "kind": "other",
+    "name": "the requester's account",
+    "note": "`user_email`, `first_name` and `display_name`, through `get_userdata` on the request's `by`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "org_list_<organization id>",
+    "note": "the lock, through `cic_lock` (5 seconds' wait); let go in `finally`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "set to `time()` on approval, unless already set"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_list_approved` or `org_list_declined` line, with the note"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "org_listing_approved",
+    "note": "sent at once to the requester's `user_email`, when the account still exists"
+   },
+   {
+    "kind": "email",
+    "name": "org_listing_declined",
+    "note": "sent at once to the requester's `user_email`, when the account still exists"
+   },
+   {
+    "kind": "response",
+    "name": "true or a WP_Error",
+    "note": "503 `cic_org_busy`; `cic_acct` (no status) for no request waiting, or for approving an organization that is not published"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff.",
+   "Approving an organization that is already Listed still deletes the request and sends `org_listing_approved`."
+  ]
+ },
+ "cic_org_logo_remove": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org/logo",
+    "note": "with `remove`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/expo/registrations.php#cic_expo_logo_in_use",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_expo_logo",
+    "note": "on the old picture"
+   },
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "whether another post uses the picture, through `cic_expo_logo_in_use`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "deleted"
+   },
+   {
+    "kind": "post",
+    "name": "attachment",
+    "note": "the old picture, deleted with `wp_delete_attachment` when marked `cic_expo_logo` and not used by another post"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person may change `$oid`."
+  ]
+ }
+}

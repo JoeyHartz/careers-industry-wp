@@ -1,0 +1,647 @@
+---
+title: org-public.php
+description: The public side of Partner Organizations. The details a Member keeps (website, location, summary, focus, Industries, majors, logo), the Ways engaged tags, the lists the Employers and Community pages show, and asking to be Listed or removed.
+source: careers-industry-core/inc/accounts/org-public.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The site's Employers and Community pages show the [Partner Organizations](/domain-words/#partner-organization) the program works with. This <Term k="file">file</Term> decides what those pages show, and lets an organization's [Members](/domain-words/#member) look after their own entry. It does four jobs:
+
+- **The details.** It checks and saves what a Member may change: the website, location, summary, a community organization's focus, an employer's [Industries](/domain-words/#industry) and majors, and the logo.
+- **Ways engaged.** On the Employers page, each organization shows tags for how it has worked with the program lately: Hiring, Illinois Design Expo, Portfolio reviews, and two that staff tick by hand, Sponsored studio and Field trip.
+- **The public lists.** It builds the lists of [Listed](/domain-words/#listed) organizations, strongest [Partnership level](/domain-words/#partnership-level) first, and the strip of names [In the Strip](/domain-words/#in-the-strip).
+- **Asking to be Listed or removed.** A Member may ask for their organization to be Listed, and staff decide. A Member may take it off the page at once.
+
+Its top comment says that some of these functions are rules: they take facts and hand back answers, and `dev/checks.php` checks them.
+
+## Where it fits
+
+Here is what happens when a Member asks for their organization to be Listed. Choose Next to follow it.
+
+<Flow title="A Member asks for their organization to be Listed">
+  <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, `careers-industry/assets/js/account.js`, sends `ask: list` to the address `me/org/listing`.</Stage>
+  <Stage label="Wait" who="plugin">[`cic_org_list_ask`](#fn-cic_org_list_ask) saves the request on the organization, writes a line in the log and <Term k="email">emails</Term> Industry Relations.</Stage>
+  <Stage label="Queue" who="wordpress">The request waits in the Accounts review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
+  <Stage label="Decide" who="plugin">Staff approve or decline it. [`cic_org_list_decide`](#fn-cic_org_list_decide) marks the organization Listed, or not, and emails the Member.</Stage>
+  <Stage label="Show" who="browser">The next time the public data is built, [`cic_org_public_lists`](#fn-cic_org_public_lists) puts the organization on the Employers or Community page.</Stage>
+</Flow>
+
+The rest of the file is used from several places:
+
+- `cic_site_data` in `careers-industry-core/inc/site-data.php` asks [`cic_org_public_lists`](#fn-cic_org_public_lists) for the employers, the community organizations and the strip. It keeps the result in the <Term k="transient">transient</Term> `cic_site_data` for up to 12 hours. Every change here that the public pages show deletes it, through `cic_bust_site_data`, so the pages are rebuilt.
+- The staff edit screen for an organization, in `accounts/orgs.php`, shows its details and Ways engaged and saves them with [`cic_org_clean_details`](#fn-cic_org_clean_details) and [`cic_org_save_details`](#fn-cic_org_save_details).
+- The [Expo](/domain-words/#expo) uses the same logo: a logo uploaded on the Expo's [Table Registration](/domain-words/#table-registration) form goes through [`cic_org_logo_store`](#fn-cic_org_logo_store), and its pages read it with [`cic_org_logo`](#fn-cic_org_logo).
+- `accounts/org-move.php`, which moved the old Employers and Community entries onto organizations, uses [`cic_org_match`](#fn-cic_org_match) and the details functions.
+- The Accounts screens in [`accounts/admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) list and decide the requests to be Listed.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, <Term k="post">posts</Term> and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Each Partner Organization is a post of the <Term k="post-type">post type</Term> `ci_org`. Its public details are post meta whose names start `cic_org_`: `cic_org_site`, `cic_org_loc`, `cic_org_summary`, `cic_org_focus`, `cic_org_industries`, `cic_org_majors`, `cic_org_level`, `cic_org_listed`, `cic_org_strip`, `cic_org_ticks` and `cic_org_list_req`. Its logo is its featured image: the post meta `_thumbnail_id`, the ID of a picture in <Term k="wordpress">WordPress</Term>'s media library.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it does three things.
+
+**It names two lists**, as <Term k="constant">constants</Term>. `CIC_ORG_LEVELS` holds the Partnership levels in rank order: Program Partner, Studio Partner, Supporter. `CIC_ORG_TICKS` holds the two Ways engaged ticks staff set by hand, `studio` and `trip`, with the words each shows: Sponsored studio and Field trip. `accounts/orgs.php` and `accounts/org-move.php` use both.
+
+**It adds four emails** to the list staff can edit under Settings › Email, with `cic_email_def` in `careers-industry-core/inc/emails.php`:
+
+| Email | Sent when |
+|---|---|
+| `org_listing_request`, "A Member asked for their organization to be listed (to you)" | A Member asks to be Listed. It goes to Industry Relations. |
+| `org_listing_approved`, "Organization listed" | Staff approve a request. It goes to the Member who asked. |
+| `org_listing_declined`, "Request to be listed declined" | Staff decline a request. It goes to the Member who asked. |
+| `org_unlisted`, "A Member removed their organization from the page (to you)" | A Member takes their organization off the page. It goes to Industry Relations. |
+
+**It adds three addresses** to the site's <Term k="rest-api">REST API</Term>, in one <Term k="anonymous-function">anonymous function</Term> at the <Term k="action">action</Term> `rest_api_init`. Each is a POST under `/wp-json/ci/v1/`, called by the account page. All three share one `permission_callback`, the check WordPress runs first. It answers 401, "Sign in first.", to someone not signed in, and 403, "Only an approved Member of an organization can change it.", unless [`cic_org_can_edit`](#fn-cic_org_can_edit) finds the organization they may change. Each <Term k="callback">callback</Term> asks `cic_org_can_edit` again for that organization's ID. When it works, each answers with the person's account data from `cic_ok` in `accounts/rest.php`.
+
+- **POST `me/org`** saves the details. It reads the organization's type with `cic_org_get` in `accounts/orgs.php`, and the IDs of the Industries a Member may choose from with [`cic_org_industry_choices`](#fn-cic_org_industry_choices). It passes everything in the request to [`cic_org_clean_details`](#fn-cic_org_clean_details), with the majors in `CIC_MAJORS`. That function reads only the Member's own fields, so a Partnership level, Listed or In the Strip sent here is ignored. If any field has a mistake, it answers 400 with "Check the highlighted fields." and the message for each field, through `cic_bad` in `accounts/rest.php`, and saves nothing. Otherwise [`cic_org_save_details`](#fn-cic_org_save_details) saves, and an `org_details_saved` line goes in the log.
+- **POST `me/org/logo`** changes the logo. With `remove` in the request, [`cic_org_logo_remove`](#fn-cic_org_logo_remove) takes it away. Otherwise `cic_rate_ok` in `careers-industry-core/inc/helpers.php` allows each account 20 uploads an hour, and answers 429, "Too many uploads. Try again later.", after that. The file sent as `logo` goes to [`cic_org_logo_store`](#fn-cic_org_logo_store), and any `WP_Error` it hands back is the answer.
+- **POST `me/org/listing`** asks to be Listed or removed. It cleans `ask` with WordPress's `sanitize_key`. `list` goes to [`cic_org_list_ask`](#fn-cic_org_list_ask), `remove` to [`cic_org_unlist`](#fn-cic_org_unlist), and anything else gets 400, "Choose what to ask for."
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_clean_details" hash="1999dd50d6">
+<Summary>Checks and tidies the details a Member may change, and says which fields have mistakes. Anything else in what was sent is ignored.</Summary>
+
+**When it runs.** When a Member saves the details (POST `me/org`), and when staff save an organization's edit screen (`cic_org_save_public_fields` in `accounts/orgs.php`). `accounts/org-move.php` uses it too, to tidy the old entries it moves. `dev/checks.php` lifts it out of the file and <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** `$in`, what was sent. `$type`, `employer` or `community`. `$industry_ids`, the IDs of the Industries that may be chosen, and `$major_keys`, the majors that may be chosen (`gd` and `id`). It hands back two <Term k="array">arrays</Term> in one: the clean values, and the mistakes, each under its field's name. A field that wasn't sent is in neither.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_clean_details">
+  <Step lines="1">The name and the four things it is given. `: array` says it hands back an array.</Step>
+  <Step lines="2-4">Two empty arrays to fill, and `$cut`, a short anonymous function that keeps the first `$n` characters of a <Term k="string">string</Term>. `mb_substr` counts characters, not bytes, so an accented letter isn't cut in half.</Step>
+  <Step lines="5-6">The website, only if `site` was sent. `trim` takes spaces off both ends.</Step>
+  <Step lines="7-9">A website typed without `https://`, like `acme.com` or `www.acme.com/about`, gets `https://` put in front. The test is a <Term k="regular-expression">regular expression</Term>: an optional `www.`, then letters, digits and hyphens with at least one dot, then the end or a `:`, `/`, `?` or `#`.</Step>
+  <Step lines="10">WordPress's `esc_url_raw` cleans the address. It gives an empty string for an address it won't allow, like `javascript:alert(1)`, and puts `http://` in front of one with no scheme at all.</Step>
+  <Step lines="11-15">If something was typed, the cleaned address must start with `http://` or `https://`, its host must be letters, digits and hyphens with at least one dot, and it must be 200 characters or fewer. If not, `site` gets the mistake "Enter a web address such as https://example.com" and is left out of the clean values. Otherwise it goes in, even when it is empty.</Step>
+  <Step lines="16">The end of the website part.</Step>
+  <Step lines="17-19">The location: tags and extra spaces removed by `sanitize_text_field`, then cut to 100 characters.</Step>
+  <Step lines="20-22">The summary, cut to 300 characters. `sanitize_textarea_field` removes tags but keeps line breaks.</Step>
+  <Step lines="23-25">The focus, cut to 80 characters, only for a community organization.</Step>
+  <Step lines="26">Industries and majors are only for an employer.</Step>
+  <Step lines="27-30">The Industries: only numbers are kept, turned into whole numbers, and only the ones in `$industry_ids`, each once.</Step>
+  <Step lines="31-34">The majors: only strings, only the ones in `$major_keys`, each once.</Step>
+  <Step lines="35">The end of the employer part.</Step>
+  <Step lines="36-37">It hands back the clean values and the mistakes, together.</Step>
+</Walkthrough>
+
+**If you changed this.** Members and staff would be held to your new rules the next time they save. What is already saved doesn't change. The two callers treat a mistake differently: the Member's address saves nothing and shows the messages, and the staff screen saves the other fields and keeps the old website. `dev/checks.php` checks it: `javascript:alert(1)` is refused, `<b>Hi</b>` becomes `Hi`, a Partnership level and an employer's focus are ignored, `acme.com` becomes `https://acme.com`, `not a website` is refused, an empty website clears it, and Industry `9` and major `zz` are dropped when they aren't allowed. Its section T6 checks that `https://intranet` and `https://localhost:8080/x` are refused and `https://xn--bcher-kva.de` is kept. The end-to-end test "a website typed without https:// is saved with it, by staff and by a Member", in `tests/e2e/specs/32-partner-orgs.spec.js`, checks it in real WordPress.
+
+**Related.** Called by `cic_org_save_public_fields` in `accounts/orgs.php`, `cic_org_move_cuts` and `cic_org_move_apply` in `accounts/org-move.php`, and the `me/org` address. Its clean values go to [`cic_org_save_details`](#fn-cic_org_save_details).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_since" hash="8352778b69">
+<Summary>Works out where the Ways engaged window starts: 1 August of the academic year before this one. So the window holds all of last academic year and this one so far.</Summary>
+
+**When it runs.** [`cic_org_ways_hits`](#fn-cic_org_ways_hits) asks it before it looks for each organization's engagement. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** `$now`, the moment to ask about, as a <Term k="timestamp">timestamp</Term>, and the <Term k="time-zone">time zone</Term> to count days in. It hands back the start of the window as a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_since">
+  <Step lines="1">The name, the moment and the time zone. `: int` says it hands back a whole <Term k="number">number</Term>.</Step>
+  <Step lines="2">PHP's `DateTime` turns the timestamp into a date in that time zone. `'@'` in front tells it the number is a timestamp.</Step>
+  <Step lines="3">Which academic year we are in, named by the year it started. An academic year starts on 1 August, so from August (month 8) on it is this calendar year, and before August it is last year. `format( 'n' )` gives the month as a number.</Step>
+  <Step lines="4-5">Midnight on 1 August of the year before that, in the time zone, as a timestamp.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Hiring, Illinois Design Expo and Portfolio reviews tags would count a different stretch of time. The public pages would show the change after their next rebuild, up to 12 hours later, since nothing here clears the stored public data. `dev/checks.php` checks three dates, in Chicago time: on 20 November 2026 and on 1 March 2027 the window starts on 1 August 2025, and at midnight on 1 August 2027 it starts on 1 August 2026.
+
+**Related.** Called by [`cic_org_ways_hits`](#fn-cic_org_ways_hits), which passes the Chicago time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_labels" hash="4b961c957d">
+<Summary>Turns what an organization did into its Ways engaged tags, always in the same order: Hiring, Illinois Design Expo, Portfolio reviews, then the ticks staff set.</Summary>
+
+**When it runs.** [`cic_org_ways`](#fn-cic_org_ways) and [`cic_org_ways_all`](#fn-cic_org_ways_all) ask it for each organization. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** `$hits`, which of `hiring`, `expo` and `reviews` are true, and `$ticks`, the tick keys staff set. It hands back the list of tags.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_labels">
+  <Step lines="1">The name and the two arrays.</Step>
+  <Step lines="2">An empty list to fill.</Step>
+  <Step lines="3-11">For each of the three dated facts, in this order, its tag goes on the list when `$hits` has it. `empty` is true for a key that is missing or false.</Step>
+  <Step lines="12-16">Then each tick in `CIC_ORG_TICKS`, in that list's order (Sponsored studio, then Field trip), when staff set it. The order the ticks were given in doesn't matter.</Step>
+  <Step lines="17-18">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The tags on the Employers page, and on the staff edit screen, would read differently, after the next rebuild of the public data. `dev/checks.php` checks that hiring and the Expo, with the ticks `trip` and `studio`, give "Hiring", "Illinois Design Expo", "Sponsored studio", "Field trip".
+
+**Related.** Called by [`cic_org_ways`](#fn-cic_org_ways) and [`cic_org_ways_all`](#fn-cic_org_ways_all).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_compare" hash="3508e87f82">
+<Summary>Says which of two organizations comes first on the public pages: the stronger Partnership level first, those with none last, then by name.</Summary>
+
+**When it runs.** [`cic_org_public_lists`](#fn-cic_org_public_lists) hands it to PHP's `usort`, which asks it about pairs of organizations until the list is sorted. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** Two organizations, each an array with a `level` and a `name`. It hands back a negative number when the first comes first, a positive one when the second does, and 0 when they are equal.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_compare">
+  <Step lines="1">The name and the two organizations.</Step>
+  <Step lines="2-5">`$rank` gives a level's place in `CIC_ORG_LEVELS`: 0 for Program Partner, 1 for Studio Partner, 2 for Supporter. A missing or unknown level gets 3, after all of them.</Step>
+  <Step lines="6">`<=>` compares the two ranks and gives -1, 0 or 1. When they are equal, `?:` moves on to the names, compared by `strnatcasecmp`: capitals don't matter, and numbers count as numbers, so "Studio 2" comes before "Studio 10".</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Employers and Community pages would show their organizations in your new order, after the next rebuild of the public data. `dev/checks.php` checks that beta (no level), Zed (Program Partner), Alpha (no level) and Mid (Supporter) come out as Zed, Mid, Alpha, beta. The end-to-end test "only Listed organizations show, strongest level first" checks the page.
+
+**Related.** Used by [`cic_org_public_lists`](#fn-cic_org_public_lists).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_match" hash="5e6d645e80">
+<Summary>Finds the Partner Organization an old Employers or Community entry belongs to, or hands back 0 when a new organization should be made for it.</Summary>
+
+**When it runs.** When staff move the old entries onto organizations, in `accounts/org-move.php`: `cic_org_move_page` shows its guess for each entry, and `cic_org_move_run` uses it for any entry staff didn't choose for. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** `$entry`, an old entry with its `id`, `kind` (`employer` or `community`), `name` and `url`. `$orgs`, every organization with its `id`, `type`, `name`, `domains` (the email domains its Members use) and `linked` (the old entry an Expo linked it to). It hands back an organization's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_match">
+  <Step lines="1">The name, the entry and the organizations. `: int` says it hands back a whole number.</Step>
+  <Step lines="2">It keeps only organizations of the entry's kind, so an employer entry never lands on a community organization.</Step>
+  <Step lines="3-7">First choice: an organization an Expo already linked to this very entry.</Step>
+  <Step lines="8-9">Next it takes the host from the entry's website with WordPress's `wp_parse_url`, in lowercase, with any `www.` taken off the front.</Step>
+  <Step lines="10-16">Second choice: an organization whose domains include that host.</Step>
+  <Step lines="17-18">`$norm` keeps only the letters and digits of a name, in lowercase, so "ACME Labs" and "acme labs!" both become `acmelabs`.</Step>
+  <Step lines="19-25">Third choice: an organization whose name is the same once both are cut down that way.</Step>
+  <Step lines="26-27">Nothing matched: 0, which the move screen shows as "create new".</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other guesses on the move screen, and entries they don't choose for would land elsewhere. `dev/checks.php` checks each choice: the Expo's link wins over a different name, `https://www.acme.com/about` finds the organization with the domain `acme.com`, "acme labs!" finds "ACME Labs", "Acme" doesn't (it is only the start of the name), and a community name never matches for an employer entry.
+
+**Related.** Called by `cic_org_move_run` and `cic_org_move_page` in `accounts/org-move.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo" hash="f66744fbe9">
+<Summary>Gives the address of a Partner Organization's logo at WordPress's medium size, or an empty string when it has none.</Summary>
+
+**When it runs.** [`cic_org_details`](#fn-cic_org_details) asks it for every organization, and [`cic_org_logo_store`](#fn-cic_org_logo_store) for the logo it saved. The Expo asks it too: the GET `expo/me` address in [`expo/rest.php`](/codebase/careers-industry-core/inc/expo/rest/), [`cic_expo_exhibitors`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_exhibitors), [`cic_expo_reg_front`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_front) and the staff list of registrations, [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
+
+**What goes in / what comes out.** The organization's ID. It hands back a <Term k="url">web address</Term>, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo">
+  <Step lines="1">The name, the ID, and `: string`.</Step>
+  <Step lines="2">The logo is the organization's featured image: the post meta `_thumbnail_id`. With no ID, it is 0.</Step>
+  <Step lines="3">With a picture, WordPress's `wp_get_attachment_image_url` gives the address of its `medium` size. Without one, `''`.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every logo on the Employers and Community pages and on the Expo's pages would change together. The public pages and the Expo keep copies (the transients `cic_site_data` and `cic_expo_front`), so they would show the change after their next rebuild.
+
+**Related.** Called by [`cic_org_details`](#fn-cic_org_details), [`cic_org_logo_store`](#fn-cic_org_logo_store) and the Expo functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo_store" hash="778866330c">
+<Summary>Checks an uploaded logo and makes it the organization's logo: PNG, JPEG or WebP, 2 MB at most, at most 4000 pixels a side. The old logo is deleted if nothing else uses it.</Summary>
+
+**When it runs.** When a Member uploads a logo (POST `me/org/logo`), and when a Member uploads one on the Expo's registration form (POST `expo/registration/logo`, in [`expo/rest.php`](/codebase/careers-industry-core/inc/expo/rest/)).
+
+**What goes in / what comes out.** The organization's ID, and the uploaded file as PHP describes it: its `name`, `tmp_name` (where the server put it for now), `size` and `error`. It hands back the new logo's address, or a `WP_Error` with status 400 and a message for the person.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo_store">
+  <Step lines="1">The name, the ID and the file.</Step>
+  <Step lines="2">PHP's own error code for the upload. With none given, it counts as "no file".</Step>
+  <Step lines="3-5">PHP refused the file as too big: "The logo must be 2 MB or smaller."</Step>
+  <Step lines="6-8">Any other upload error, or no file where it should be: "Choose a logo to upload."</Step>
+  <Step lines="9-11">Bigger than 2 MB, by what the browser said or by the file itself: the same "2 MB" message.</Step>
+  <Step lines="12-16">The kinds of file allowed: PNG, JPEG and WebP, each with its file endings.</Step>
+  <Step lines="17">WordPress's `wp_check_filetype_and_ext` looks at the file's name and its contents and says what kind of file it is, among those allowed.</Step>
+  <Step lines="18">If it is an allowed kind, PHP's `getimagesize` reads its width and height. `@` hides PHP's warning when the file isn't really a picture.</Step>
+  <Step lines="19-21">Not an allowed kind, or not a picture: "The logo must be a PNG, JPEG or WebP image."</Step>
+  <Step lines="22-24">Wider or taller than 4000 pixels: refused before WordPress makes the smaller sizes, which happens in this same request and could run out of memory on a huge picture.</Step>
+  <Step lines="25-27">WordPress's own upload functions live in files it loads only on admin screens, so these lines load them.</Step>
+  <Step lines="28">The file's name is cleaned with `sanitize_file_name` and given the ending of the kind it really is.</Step>
+  <Step lines="29-33">`media_handle_sideload` adds the file to the media library, attached to the organization, with the title "*name* logo" from [`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name). Being attached to the organization means it goes when the organization is removed with the plugin.</Step>
+  <Step lines="34-36">If WordPress couldn't save it: "The logo couldn’t be saved. Use a PNG, JPEG or WebP image."</Step>
+  <Step lines="37-42">`wp_update_post` sets the picture's author to 0, nobody, so deleting the Member who sent it doesn't delete the logo.</Step>
+  <Step lines="43">The post meta `cic_expo_logo` marks the picture as one this code made. Only pictures with this mark are ever deleted later.</Step>
+  <Step lines="44-45">It remembers the old logo, then sets the new one as the featured image.</Step>
+  <Step lines="46-48">The old logo is deleted for good when it is a different picture, has the mark, and isn't the featured image of any other post, such as another organization ([`cic_expo_logo_in_use`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_logo_in_use)).</Step>
+  <Step lines="49">`cic_bust_site_data` in `site-data.php` deletes the stored public data, so the Employers and Community cards show the new logo.</Step>
+  <Step lines="50-52">Then, if the Expo's code is loaded, [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust) clears the Expo's stored data, for its list of [Exhibitors](/domain-words/#exhibitor). `expos.php` already does this whenever `cic_site_data` is deleted, so this second call changes nothing.</Step>
+  <Step lines="53-54">It hands back the new logo's address from [`cic_org_logo`](#fn-cic_org_logo).</Step>
+</Walkthrough>
+
+**If you changed this.** Members would be held to your new rules for logos, on their account page and on the Expo's registration form. The error codes all start `cic_expo_logo_`, even for a Member's upload. `dev/checks.php` checks that the 4000-pixel check comes before `media_handle_sideload`, and that the function clears the Expo's data once. The end-to-end tests "a .txt logo is refused and the old logo stays" and "an Exhibitor’s Expo logo shows on the Employers page at once" check it in WordPress.
+
+**Related.** Uses [`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name), [`cic_expo_logo_in_use`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_logo_in_use), `cic_bust_site_data` in `site-data.php`, [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust) and [`cic_org_logo`](#fn-cic_org_logo). [`cic_org_logo_remove`](#fn-cic_org_logo_remove) undoes it. Called by the `me/org/logo` address and the Expo's `expo/registration/logo` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_details" hash="ed87c5f701">
+<Summary>Gathers everything the public pages and the Member's form know about one organization: its details, logo, Partnership level, Listed, In the Strip, ticks and any waiting request to be Listed.</Summary>
+
+**When it runs.** [`cic_org_ways`](#fn-cic_org_ways), [`cic_org_ways_all`](#fn-cic_org_ways_all) and [`cic_org_public_lists`](#fn-cic_org_public_lists) ask it. In `accounts/orgs.php`, `cic_org_front` builds the Member's form from it, and `cic_org_public_fields` the staff edit screen. `cic_pp_view` in `pathway-pages.php` asks it which Listed organizations work in an Industry, for that Industry's page. `cic_org_move_apply` in `accounts/org-move.php` asks it too.
+
+**What goes in / what comes out.** The organization's ID. It hands back an array with twelve keys.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_details">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2">`$m` is a short anonymous function that reads one post meta of this organization.</Step>
+  <Step lines="3">The ticks: only keys of `CIC_ORG_TICKS` are kept, so an old or unknown tick never shows.</Step>
+  <Step lines="4">The waiting request to be Listed, if any.</Step>
+  <Step lines="5-11">The details, each as text or as a list: website, location, summary, focus, Industries (as numbers) and majors.</Step>
+  <Step lines="12">The logo, from [`cic_org_logo`](#fn-cic_org_logo).</Step>
+  <Step lines="13-16">The staff settings. `listed` is stored as the time it was Listed, so `(bool) (int)` turns it into true or false. `strip` is true when set.</Step>
+  <Step lines="17">The request: its array when there is one, otherwise `null`.</Step>
+  <Step lines="18-19">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that shows an organization would change with it. `cic_org_front` passes the result to the Member's form without the level, In the Strip and ticks, so a key you add here reaches every Member of the organization too.
+
+**Related.** Uses [`cic_org_logo`](#fn-cic_org_logo). Called by [`cic_org_ways`](#fn-cic_org_ways), [`cic_org_ways_all`](#fn-cic_org_ways_all), [`cic_org_public_lists`](#fn-cic_org_public_lists), and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_save_details" hash="324abfa0f3">
+<Summary>Saves the clean details from [`cic_org_clean_details`](#fn-cic_org_clean_details), only the fields it holds, and clears the stored public data.</Summary>
+
+**When it runs.** After a Member's details pass their checks (POST `me/org`), when staff save the edit screen (`cic_org_save_public_fields` in `accounts/orgs.php`), and in `cic_org_move_apply` in `accounts/org-move.php`, which passes only the fields that aren't empty.
+
+**What goes in / what comes out.** The organization's ID and the clean values. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_save_details">
+  <Step lines="1">The name, the ID, the values, and `: void`: nothing comes back.</Step>
+  <Step lines="2">For each of the six fields a Member may change.</Step>
+  <Step lines="3-5">A field that isn't in the clean values is skipped, so it keeps what is saved. That is how a website with a mistake leaves the old one in place.</Step>
+  <Step lines="6-10">An empty value (an empty string or an empty list) deletes the post meta `cic_org_` plus the field's name. Anything else is saved there.</Step>
+  <Step lines="11">The end of the loop.</Step>
+  <Step lines="12-13">`cic_bust_site_data` deletes the stored public data, so the pages are rebuilt with the new details.</Step>
+</Walkthrough>
+
+**If you changed this.** The details would be saved differently from every place that saves them. Without the last line, the public pages would show the old details for up to 12 hours. The end-to-end test "a Member edits their organization’s details and logo, and they show at once" checks that a Member's details reach their account page and the staff edit screen.
+
+**Related.** Uses `cic_bust_site_data` in `site-data.php`. Called by `cic_org_save_public_fields` in `accounts/orgs.php`, `cic_org_move_apply` in `accounts/org-move.php`, and the `me/org` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_hits" hash="294505ccc1">
+<Summary>Finds which organizations have each dated kind of engagement in the Ways engaged window: a job posting that went live, a confirmed table at an Expo, or a Reviewer at a Portfolio reviews date.</Summary>
+
+**When it runs.** [`cic_org_ways`](#fn-cic_org_ways) and [`cic_org_ways_all`](#fn-cic_org_ways_all) ask it.
+
+**What goes in / what comes out.** `$now`, the moment to ask about, or 0 for now. It hands back an array keyed by organization ID. Each holds `true` under `hiring`, `expo` or `reviews` for each kind that organization has. Organizations with none are left out.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_hits">
+  <Step lines="1">The name and `$now`, 0 when the caller leaves it out.</Step>
+  <Step lines="2">`$wpdb` is WordPress's way to talk to the <Term k="database">database</Term>.</Step>
+  <Step lines="3-4">`$now` becomes now if it was 0. The window starts at [`cic_org_ways_since`](#fn-cic_org_ways_since), in the Chicago time zone from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz).</Step>
+  <Step lines="5-7">The names of the Expo's <Term k="table">tables</Term> ([`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables)) and the Portfolio reviews tables ([`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables)), and an empty array to fill.</Step>
+  <Step lines="8">A comment that tells the code checker, PHPCS, not to warn about the direct database <Term k="query">queries</Term> that follow.</Step>
+  <Step lines="9-15">The Expo: the organizations with a Table Registration that is `confirmed` or `withdraw_req` (asked to withdraw, not yet decided), at an Expo that isn't cancelled or a draft and started inside the window. `$wpdb->prepare` puts the two times into the <Term k="sql">SQL</Term> safely, where the `%d` marks are.</Step>
+  <Step lines="16-23">Portfolio reviews: the organizations of `approved` Reviewers at a [Review Event](/domain-words/#review-event) that isn't cancelled and started inside the window. The organization is the Reviewer's account's <Term k="user-meta">user meta</Term> `cic_org` as it is now, so a Reviewer without an account, or one who has moved on, doesn't count for the organization they came from.</Step>
+  <Step lines="24-31">Hiring: the organizations named in the post meta `cic_org` of job postings (`ci_job_sub` posts not in the Trash) whose `cic_live_at`, the time the posting went live, is inside the window.</Step>
+  <Step lines="32">The end of the list of queries.</Step>
+  <Step lines="33-37">It runs each query. `get_col` gives back one column, the organization IDs, and each gets `true` under the query's name.</Step>
+  <Step lines="38">The PHPCS warnings come back on.</Step>
+  <Step lines="39-40">It hands back the array.</Step>
+</Walkthrough>
+
+**If you changed this.** The Hiring, Illinois Design Expo and Portfolio reviews tags would follow your new rules, on the staff edit screen at once and on the Employers page after the next rebuild of the public data. The end-to-end test "Ways engaged counts the last two academic years" checks the window.
+
+**Related.** Uses [`cic_org_ways_since`](#fn-cic_org_ways_since), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables) and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_org_ways`](#fn-cic_org_ways) and [`cic_org_ways_all`](#fn-cic_org_ways_all).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways" hash="356bac73dd">
+<Summary>Gives one organization's Ways engaged tags.</Summary>
+
+**When it runs.** When staff open an organization's edit screen: `cic_org_public_fields` in `accounts/orgs.php` shows the tags under "Ways engaged (last two academic years)".
+
+**What goes in / what comes out.** The organization's ID and `$now`, 0 for now. It hands back the list of tags.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways">
+  <Step lines="1">The name, the ID and the moment.</Step>
+  <Step lines="2">It asks [`cic_org_ways_hits`](#fn-cic_org_ways_hits), which looks at every organization at once, even though only one is needed.</Step>
+  <Step lines="3">This organization's dated facts (none when it isn't in the list) and its ticks from [`cic_org_details`](#fn-cic_org_details) become the tags, through [`cic_org_ways_labels`](#fn-cic_org_ways_labels).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the staff edit screen would change. The Employers page uses [`cic_org_ways_all`](#fn-cic_org_ways_all).
+
+**Related.** Uses [`cic_org_ways_hits`](#fn-cic_org_ways_hits), [`cic_org_ways_labels`](#fn-cic_org_ways_labels) and [`cic_org_details`](#fn-cic_org_details). Called by `cic_org_public_fields` in `accounts/orgs.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_all" hash="227c0b2d09">
+<Summary>Gives every organization's Ways engaged tags at once, with three database queries for the dated facts in all.</Summary>
+
+**When it runs.** [`cic_org_public_lists`](#fn-cic_org_public_lists) asks it once, when the public data is built.
+
+**What goes in / what comes out.** `$now`, 0 for now. It hands back an array keyed by organization ID, each holding its list of tags (an empty list when it has none).
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_ways_all">
+  <Step lines="1">The name and the moment.</Step>
+  <Step lines="2">The dated facts for every organization, from [`cic_org_ways_hits`](#fn-cic_org_ways_hits).</Step>
+  <Step lines="3-10">The IDs of every `ci_org` post, whatever its <Term k="post-status">status</Term>.</Step>
+  <Step lines="11">`update_meta_cache` loads the post meta of all of them in one query, so reading each one's ticks doesn't ask the database again.</Step>
+  <Step lines="12-15">For each organization, its tags from [`cic_org_ways_labels`](#fn-cic_org_ways_labels), with its ticks from [`cic_org_details`](#fn-cic_org_details).</Step>
+  <Step lines="16-17">It hands back the array.</Step>
+</Walkthrough>
+
+**If you changed this.** The tags on the Employers page would change after the next rebuild of the public data. Community organizations get tags here too, but the Community page's entries don't carry them.
+
+**Related.** Uses [`cic_org_ways_hits`](#fn-cic_org_ways_hits), [`cic_org_ways_labels`](#fn-cic_org_ways_labels) and [`cic_org_details`](#fn-cic_org_details). Called by [`cic_org_public_lists`](#fn-cic_org_public_lists).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_public_lists" hash="d67f8a27fa">
+<Summary>Builds what the public pages show: the Listed employers and the Listed community organizations, each strongest Partnership level first and then by name, and the names In the Strip.</Summary>
+
+**When it runs.** When the site's public data is built, by `cic_site_data` in `site-data.php`. That happens when the stored copy, the transient `cic_site_data`, is missing, more than 12 hours old, or from an older version of the plugin.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with three keys: `employers`, `community` and `strip`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_public_lists">
+  <Step lines="1">The name. It takes no <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-5">Every organization's Ways engaged tags from [`cic_org_ways_all`](#fn-cic_org_ways_all), and three empty lists.</Step>
+  <Step lines="6">For each organization, from `cic_orgs_all` in `accounts/orgs.php`.</Step>
+  <Step lines="7-9">An organization that isn't published (a draft, pending or private) never goes public, whatever staff ticked.</Step>
+  <Step lines="10">Its details, from [`cic_org_details`](#fn-cic_org_details).</Step>
+  <Step lines="11-13">In the Strip: its name goes on the strip, whether or not it is Listed.</Step>
+  <Step lines="14-16">Not Listed: nothing more.</Step>
+  <Step lines="17-26">A community organization's entry: name, website, logo, Partnership level, focus, location and summary.</Step>
+  <Step lines="27-36">Any other organization's, an employer's: name, website, logo, Partnership level, location, majors and its Ways engaged tags.</Step>
+  <Step lines="37-38">The end of the choice and of the loop.</Step>
+  <Step lines="39-41">Both lists are sorted with [`cic_org_compare`](#fn-cic_org_compare), and the strip by name with `strnatcasecmp`.</Step>
+  <Step lines="42-47">It hands back the three lists.</Step>
+</Walkthrough>
+
+**If you changed this.** The Employers and Community pages and the strip would change after the next rebuild. The saves in this file clear the stored copy, so their changes show at once. A Ways engaged tag that comes from elsewhere, such as a job posting going live, shows once the stored copy is next rebuilt. The end-to-end tests "only Listed organizations show, strongest level first", "the strip lists In the Strip organizations, Listed or not" and "a draft organization that is Listed and In the Strip does not go public" check the pages. `dev/checks.php` checks that `site-data.php` asks this function rather than the old post types.
+
+**Related.** Uses [`cic_org_ways_all`](#fn-cic_org_ways_all), `cic_orgs_all` in `accounts/orgs.php`, [`cic_org_details`](#fn-cic_org_details) and [`cic_org_compare`](#fn-cic_org_compare). Called by `cic_site_data` in `site-data.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_can_edit" hash="553f8eb244">
+<Summary>Gives the ID of the organization a person may change: their own, while their account is approved. Anyone else gets 0.</Summary>
+
+**When it runs.** In the shared permission check and in each callback of the three `me/org` addresses (see "What runs when the file loads"). `cic_org_front` in `accounts/orgs.php` asks it to tell the account page whether to show the form.
+
+**What goes in / what comes out.** An account's ID. It hands back an organization's ID, or 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_can_edit">
+  <Step lines="1">The name, the ID, and `: int`.</Step>
+  <Step lines="2">Their organization, from `cic_user_org` in `accounts/orgs.php`: the user meta `cic_org`, when it names a `ci_org` post. No account: 0.</Step>
+  <Step lines="3">The organization, when there is one and the account's status is `approved` (`cic_user_status` in `core.php`). Otherwise 0. A Member who was removed or suspended is no longer approved, so they get 0.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** You would change who may edit an organization's public details, logo and listing. The end-to-end test "a removed Member gets 403" checks all three addresses refuse a Member who left.
+
+**Related.** Uses `cic_user_org` in `accounts/orgs.php` and `cic_user_status` in `core.php`. Called by `cic_org_front` in `accounts/orgs.php` and the three `me/org` addresses.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_industry_choices" hash="4915027855">
+<Summary>Lists the published Industries a Member may choose from, each as its ID and its name, in name order.</Summary>
+
+**When it runs.** `cic_org_front` in `accounts/orgs.php` sends the list to the Member's form. The `me/org` address asks for their IDs, to check what was sent. `cic_org_move_run` in `accounts/org-move.php` asks too.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of pairs: an ID and a name.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_industry_choices">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">`array_map` turns each post into a pair: its ID, as a whole number, and its title.</Step>
+  <Step lines="4-12">The posts: every published `ci_industry`, by title from A to Z.</Step>
+  <Step lines="13-14">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Members would choose from a different list, and the `me/org` address would accept a different set of IDs. The staff edit screen reads its own list in `cic_org_save_public_fields`, so it wouldn't follow.
+
+**Related.** Called by `cic_org_front` in `accounts/orgs.php`, `cic_org_move_run` in `accounts/org-move.php`, and the `me/org` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_major_choices" hash="dd6c969e9b">
+<Summary>Lists the majors a Member may choose from, each as its key and its name.</Summary>
+
+**When it runs.** `cic_org_front` in `accounts/orgs.php` sends the list to the Member's form.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of pairs, such as `id` and "Industrial Design".
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_major_choices">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">An empty list.</Step>
+  <Step lines="3-5">One pair for each entry of `CIC_MAJORS`, in `collections.php`, both as strings.</Step>
+  <Step lines="6-7">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the choices shown on the form would change. What is accepted comes from `CIC_MAJORS` directly, in the `me/org` address.
+
+**Related.** Called by `cic_org_front` in `accounts/orgs.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_requests" hash="3759b0cb50">
+<Summary>Lists the organizations with a request to be Listed waiting, oldest request first, with who asked and when.</Summary>
+
+**When it runs.** Wherever staff see what waits: the Accounts review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), the count of things waiting ([`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count)), and the Dashboard's queue (`cic_dash_queue` in `accounts/dashboard.php`). `cic_org_save_public_fields` in `accounts/orgs.php` asks it whether ticking Listed answers a waiting request.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID, each with `by`, the account that asked, and `at`, when.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_requests">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-12">The IDs of up to 200 `ci_org` posts, of any status, that have the post meta `cic_org_list_req`, in ID order.</Step>
+  <Step lines="13">An empty array to fill.</Step>
+  <Step lines="14-22">For each, it reads the request. It keeps it when it is a non-empty array and the organization isn't Listed already.</Step>
+  <Step lines="23">`uasort` sorts by the time asked, oldest first, and keeps the organization IDs as keys.</Step>
+  <Step lines="24-25">It hands back the array.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different queue, and the count beside the Accounts menu would change with it.
+
+**Related.** Called by [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), `cic_dash_queue` in `accounts/dashboard.php` and `cic_org_save_public_fields` in `accounts/orgs.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_reqs_by" hash="130fa97663">
+<Summary>Lists the waiting requests to be Listed one person made, on any organization, with when they asked.</Summary>
+
+**When it runs.** [`cic_org_list_req_drop`](#fn-cic_org_list_req_drop) asks it before it removes them. The personal-data export in `privacy.php` (inside `cic_priv_groups`) asks it so a person's export shows the requests that name them.
+
+**What goes in / what comes out.** An account's ID. It hands back an array of organization ID to the time asked. For 0 it is empty.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_reqs_by">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-3">`$wpdb` and an empty array.</Step>
+  <Step lines="4-6">No account: the empty array.</Step>
+  <Step lines="7">It reads every row of the post meta table named `cic_org_list_req`, straight from the database. That finds requests on organizations of any status, even ones in the Trash.</Step>
+  <Step lines="8-13">Each saved value is turned back into an array with `maybe_unserialize`. When it names this person in `by`, it is kept, with its time.</Step>
+  <Step lines="14-15">It hands back the array.</Step>
+</Walkthrough>
+
+**If you changed this.** A person's export and the clean-up when they leave or are deleted would find different requests. The end-to-end test in `tests/e2e/specs/16-privacy.spec.js` checks that a waiting request goes when its Member is erased or deleted.
+
+**Related.** Called by [`cic_org_list_req_drop`](#fn-cic_org_list_req_drop) and `cic_priv_groups` in `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_req_drop" hash="6acf38bab8">
+<Summary>Removes the waiting requests to be Listed one person made: all of them, or only the one for an organization they left.</Summary>
+
+**When it runs.** When a Member is removed from an organization (`cic_org_remove_member` in `accounts/orgs.php`), or staff set their organization to none on their account's screen ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions)): only that organization's request goes. When staff move them straight to a different organization, nothing calls it, so their request on the old one stays. When an account is deleted (`cic_acct_delete_user_data` in `core.php`) or erased (`cic_priv_groups` in `privacy.php`): all of them go.
+
+**What goes in / what comes out.** An account's ID, and `$oid`, an organization's ID, or 0 for every organization. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_req_drop">
+  <Step lines="1">The name, the ID, and `$oid`, 0 when the caller leaves it out.</Step>
+  <Step lines="2-6">For each organization with a request from this person ([`cic_org_list_reqs_by`](#fn-cic_org_list_reqs_by)), when no organization was named or it is the one named, the post meta `cic_org_list_req` is deleted.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A request could outlive the Member who made it, and approving it would email someone who no longer belongs. The end-to-end test "a Member who leaves takes their waiting request with them" checks the first case.
+
+**Related.** Uses [`cic_org_list_reqs_by`](#fn-cic_org_list_reqs_by). Called by `cic_org_remove_member` in `accounts/orgs.php`, [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), `cic_acct_delete_user_data` in `core.php` and `cic_priv_groups` in `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_blocked" hash="0f7218d5fe">
+<Summary>Says why a request to be Listed can't be approved yet, or gives an empty string when it can. Only a published organization shows on the public page.</Summary>
+
+**When it runs.** Before staff approve: [`cic_org_list_decide`](#fn-cic_org_list_decide) asks it, and so does `cic_org_save_public_fields` in `accounts/orgs.php` when staff tick Listed. `cic_org_public_fields` in `accounts/orgs.php` and [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing) show the reason beside the request.
+
+**What goes in / what comes out.** The organization's ID. It hands back a sentence for staff, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_blocked">
+  <Step lines="1">The name, the ID, and `: string`.</Step>
+  <Step lines="2">Published: `''`. Otherwise "*name* isn’t published, so it can’t show on the public page. Publish it, then approve the request.", with the name from `cic_ptitle` in `core.php`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff could approve a request for an organization that won't show, and the Member would be told it is Listed when it isn't on the page. The end-to-end test "a request for an organization that isn’t published can’t be approved until it is" checks it.
+
+**Related.** Uses `cic_ptitle` in `core.php`. Called by [`cic_org_list_decide`](#fn-cic_org_list_decide), [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing), and `cic_org_public_fields` and `cic_org_save_public_fields` in `accounts/orgs.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_page_url" hash="934ec98074">
+<Summary>Gives the address of the public page an organization is Listed on: Community for a community organization, Employers for any other.</Summary>
+
+**When it runs.** In the "is now listed" email from [`cic_org_list_decide`](#fn-cic_org_list_decide), and on an Industry's page, where `cic_pp_view` in `pathway-pages.php` links each Listed organization in that Industry.
+
+**What goes in / what comes out.** The organization's ID. It hands back an address.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_page_url">
+  <Step lines="1">The name, the ID, and `: string`.</Step>
+  <Step lines="2">The organization, from `cic_org_get` in `accounts/orgs.php`.</Step>
+  <Step lines="3">`/community/` for a community organization, `/employers/` for anything else, even when there is no such organization. `home_url` puts the site's address in front.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The link in the email and on Industry pages would go elsewhere. The page addresses are fixed here, so if the pages moved, this would need changing too.
+
+**Related.** Uses `cic_org_get` in `accounts/orgs.php`. Called by [`cic_org_list_decide`](#fn-cic_org_list_decide) and `cic_pp_view` in `pathway-pages.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_ask" hash="b8206f6712">
+<Summary>A Member asks for their organization to be Listed. The request is saved under a <Term k="lock">lock</Term>, and Industry Relations is told.</Summary>
+
+**When it runs.** When a Member sends `ask: list` to `me/org/listing`.
+
+**What goes in / what comes out.** The organization's ID and the Member's account ID. It hands back `true`, or a `WP_Error`: 409 when the organization is Listed or a request is waiting already, and 503 when the lock was busy.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_ask">
+  <Step lines="1">The name, the organization and the Member.</Step>
+  <Step lines="2">The lock's name, one per organization. Asking, removing and deciding all use the same one.</Step>
+  <Step lines="3-5">`cic_lock` in `helpers.php` waits up to 5 seconds for the lock. If another request still holds it: 503, "Lots of requests right now. Please try again in a moment."</Step>
+  <Step lines="6-10">Inside the lock, [`cic_org_list_ask_locked`](#fn-cic_org_list_ask_locked) checks and saves. `finally` lets the lock go whatever happens, even if something fails.</Step>
+  <Step lines="11-13">When it was saved, outside the lock: a line `org_list_asked` in the log, with the organization's name, from `cic_log` in `core.php`.</Step>
+  <Step lines="14-22">Then the email `org_listing_request` goes at once to the Industry Relations address for new accounts (`cic_notify_to( 'accounts' )` in `emails.php`), with the organization's name, the Member's name and a link to the Accounts review queue.</Step>
+  <Step lines="23-25">It hands back what the check said.</Step>
+</Walkthrough>
+
+**If you changed this.** Members' requests would follow your new rules. The lock stops two clicks at once from saving two requests and sending two emails. The end-to-end test "asking to be listed waits in the Review queue; approving lists it and emails the Member" checks it, with a second ask answered 409.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_list_ask_locked`](#fn-cic_org_list_ask_locked), `cic_log` and `cic_ptitle` in `core.php`, and `cic_email` and `cic_notify_to` in `emails.php`. Called by the `me/org/listing` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_ask_locked" hash="b5c8ec6230">
+<Summary>The check and the save of a request to be Listed, run while [`cic_org_list_ask`](#fn-cic_org_list_ask) holds the lock.</Summary>
+
+**When it runs.** Only from [`cic_org_list_ask`](#fn-cic_org_list_ask).
+
+**What goes in / what comes out.** The organization's ID and the Member's ID. It hands back `true`, or a `WP_Error` with status 409.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_ask_locked">
+  <Step lines="1">The name, the organization and the Member.</Step>
+  <Step lines="2-4">Already Listed: "Your organization is already listed."</Step>
+  <Step lines="5-7">A request already waiting, from anyone: "You’ve already asked. Industry Relations will get back to you."</Step>
+  <Step lines="8-15">It saves the request in the post meta `cic_org_list_req`: who asked (`by`) and when (`at`).</Step>
+  <Step lines="16-17">It hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** It must stay quick and only read and write the organization: it runs while other requests for the same organization wait.
+
+**Related.** Called by [`cic_org_list_ask`](#fn-cic_org_list_ask).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_unlist" hash="feabe41b27">
+<Summary>A Member takes their organization off the public page. It is no longer Listed at once, any waiting request goes, and Industry Relations is told.</Summary>
+
+**When it runs.** When a Member sends `ask: remove` to `me/org/listing`. The account page asks them to confirm first.
+
+**What goes in / what comes out.** The organization's ID and the Member's ID. It hands back `true`, or a `WP_Error`: 409 when the organization isn't Listed, and 503 when the lock was busy.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_unlist">
+  <Step lines="1">The name, the organization and the Member.</Step>
+  <Step lines="2-5">The same lock as asking, with the same 503 when it is busy.</Step>
+  <Step lines="6-9">Inside the lock: not Listed answers 409, "Your organization isn’t listed."</Step>
+  <Step lines="10-11">It deletes the post meta `cic_org_listed` and any waiting request.</Step>
+  <Step lines="12-14">`finally` lets the lock go, on the 409 too.</Step>
+  <Step lines="15">`cic_bust_site_data` deletes the stored public data, so the page drops the organization.</Step>
+  <Step lines="16-17">A line `org_unlisted` in the log.</Step>
+  <Step lines="18-26">The email `org_unlisted` goes at once to Industry Relations, with a link to the organization's edit screen.</Step>
+  <Step lines="27-28">It hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Members would leave the page differently. Staff aren't asked: the email says "nothing is waiting for you". The end-to-end test "asking to be removed unlists at once and tells staff" checks it.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, `cic_bust_site_data` in `site-data.php`, `cic_log` and `cic_ptitle` in `core.php`, and `cic_email` and `cic_notify_to` in `emails.php`. Called by the `me/org/listing` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_decide" hash="b5f019dd52">
+<Summary>Staff approve or decline a waiting request to be Listed. Approving lists the organization now, and is refused while it isn't published. The Member who asked is emailed.</Summary>
+
+**When it runs.** When staff press Approve or Decline beside a request, on the Accounts screens or the organization's edit screen ([`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions)). Also when staff tick Listed on the edit screen while a request waits (`cic_org_save_public_fields` in `accounts/orgs.php`), which counts as approving it.
+
+**What goes in / what comes out.** The organization's ID, `$approve` (true to approve), and an optional note from staff. It hands back `true`, or a `WP_Error`: "There’s no request waiting.", the reason from [`cic_org_list_blocked`](#fn-cic_org_list_blocked), or 503 when the lock was busy.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_list_decide">
+  <Step lines="1">The name, the organization, the choice and the note.</Step>
+  <Step lines="2-5">The same lock as asking and removing.</Step>
+  <Step lines="6-7">Inside the lock, it reads the request, but only from a `ci_org` post.</Step>
+  <Step lines="8-10">No request: "There’s no request waiting."</Step>
+  <Step lines="11-13">Approving an organization that isn't published is refused, and the request keeps waiting. Otherwise the Member would be told "now Listed" about a page that doesn't show it.</Step>
+  <Step lines="14">The request is deleted.</Step>
+  <Step lines="15-17">Approving: unless it is Listed already, `cic_org_listed` is set to now.</Step>
+  <Step lines="18-20">`finally` lets the lock go.</Step>
+  <Step lines="21">The stored public data is deleted, so the page shows the change.</Step>
+  <Step lines="22-23">A line `org_list_approved` or `org_list_declined` in the log, with the organization's name and the note.</Step>
+  <Step lines="24">The account that asked, from the request's `by`.</Step>
+  <Step lines="25-37">If it still exists, it gets `org_listing_approved` or `org_listing_declined` at once, at its own email address. The email has their first name (or their display name), the note in a box from `cic_email_note` in `emails.php`, the public page from [`cic_org_page_url`](#fn-cic_org_page_url), and their account page from `cic_account_url` in `signin.php`.</Step>
+  <Step lines="38-39">It hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff decisions and the emails Members get would change. Approving an organization that is Listed already still sends "is now listed". The end-to-end tests "asking to be listed waits in the Review queue; approving lists it and emails the Member", "declining a listing request clears it and emails the Member the note", "ticking Listed on the edit screen while a request waits approves it and emails the Member" and "Enter in the note never approves a request to be listed" check it.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_list_blocked`](#fn-cic_org_list_blocked), `cic_bust_site_data` in `site-data.php`, `cic_ptitle` and `cic_log` in `core.php`, `cic_email` and `cic_email_note` in `emails.php`, [`cic_org_page_url`](#fn-cic_org_page_url) and `cic_account_url` in `signin.php`. Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) and `cic_org_save_public_fields` in `accounts/orgs.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo_remove" hash="e80f9435f4">
+<Summary>Removes an organization's logo. The picture itself is deleted too when this code made it and no other organization uses it.</Summary>
+
+**When it runs.** When a Member sends `remove` to `me/org/logo`. The account page asks them to confirm first.
+
+**What goes in / what comes out.** The organization's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-public.php" name="cic_org_logo_remove">
+  <Step lines="1">The name, the ID, and `: void`.</Step>
+  <Step lines="2-3">It remembers the logo, then deletes the post meta `_thumbnail_id`, so the organization has none.</Step>
+  <Step lines="4-6">The picture is deleted for good when it has the mark `cic_expo_logo` (it was uploaded through [`cic_org_logo_store`](#fn-cic_org_logo_store)) and no other post uses it as its featured image ([`cic_expo_logo_in_use`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_logo_in_use)). A picture staff chose from the media library is left there.</Step>
+  <Step lines="7">The stored public data is deleted, so the cards drop the logo.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Removing a logo would leave or delete different files. The end-to-end test "a Member edits their organization’s details and logo, and they show at once" removes a logo this way.
+
+**Related.** Uses [`cic_expo_logo_in_use`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_logo_in_use) and `cic_bust_site_data` in `site-data.php`. Called by the `me/org/logo` address.
+</Function>

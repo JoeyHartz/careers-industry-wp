@@ -1,0 +1,255 @@
+---
+title: invites.php
+description: Who may invite whom, sending an invitation, using its link to join, and emailing the person who invited when the account is accepted and approved.
+source: careers-industry-core/inc/accounts/invites.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+People with an account can invite others to make one: faculty can invite partners, alumni and students, a [Member](/domain-words/#member) of a [Partner Organization](/domain-words/#partner-organization) can invite colleagues, alumni can invite other alumni, and Administrators can invite anyone. Those are the starting choices: staff can change who may invite which kind in Settings › Permissions.
+
+An invitation is an <Term k="email">email</Term> with a link to the Join page that fills in the form. It is a shortcut, not a pass: the new person still confirms their email, sets up two-step verification and waits for staff to approve them. This <Term k="file">file</Term> keeps the invitations in a <Term k="table">table</Term> of their own, checks each sign-up against its invitation, and emails the person who invited when the account is accepted and when it is approved.
+
+## Where it fits
+
+<Flow title="A partner invites a colleague">
+  <Stage label="Invite" who="browser">On the Invite tab of their account page, the partner types a colleague's work email and presses "Send invitation". Someone who may invite only one kind of account, as a partner usually can, gets no choice of kind. The page's script, `careers-industry/assets/js/account.js`, sends it to the <Term k="rest-api">REST API</Term> address `/ci/v1/me/invite`.</Stage>
+  <Stage label="Send" who="plugin">[`cic_invite_send`](#fn-cic_invite_send) checks the partner may invite that kind of account and that the email is at their organization's domain, saves a row in the invitations table, and emails the colleague a link like `/join/?invite=…`.</Stage>
+  <Stage label="Open the link" who="browser">The Join page asks `/ci/v1/auth/invite` what the link fills in. [`cic_invite_find`](#fn-cic_invite_find) finds the invitation by its <Term k="token">token</Term>, and the page shows who invited them and fills in the email.</Stage>
+  <Stage label="Join" who="plugin">The form goes to `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/). It checks the form against the invitation ([`cic_invite_allows`](#fn-cic_invite_allows)), uses it up ([`cic_invite_claim`](#fn-cic_invite_claim)), makes the account, and links the two ([`cic_invite_attach`](#fn-cic_invite_attach)).</Stage>
+  <Stage label="Accepted" who="plugin">When the colleague has confirmed their email and set up two-step verification, [`cic_invite_event`](#fn-cic_invite_event) emails the partner "accepted your invitation".</Stage>
+  <Stage label="Approved" who="plugin">When staff approve the account, [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide) in `core.php` calls [`cic_invite_event`](#fn-cic_invite_event) again, and the partner gets "is approved".</Stage>
+</Flow>
+
+- [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) asks [`cic_invite_roles_for`](#fn-cic_invite_roles_for) whether to show the Invite tab and which kinds of account to offer on it, and [`cic_invites_by`](#fn-cic_invites_by) for the list of invitations someone sent.
+- Staff can invite too, from Careers & Industry › Accounts: [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php` calls [`cic_invite_send`](#fn-cic_invite_send), and [`cic_accounts_invites`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites) lists the newest 300 invitations from everyone. When staff decide on an invited partner, the decision form in `admin.php` starts with the organization the invitation named.
+- This file asks [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) what someone may do, [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for their organization, and [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) for the table's name and the activity log. It sends its emails through `inc/emails.php`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others, and [About external.php](/codebase/careers-industry-core/inc/accounts/external/) follows a partner from joining to approval.
+
+Each invitation is a row in the table `wp_cic_invites`, read and written with <Term k="sql">SQL</Term>, the language <Term k="database">databases</Term> understand. A row has the invited `email`, the `role` they are invited as, the organization (`org_id`, 0 for none), who sent it (`inviter_id`), the note, a `status`, the account it became (`user_id`, 0 until then), and when it was `created` and `updated`. The `status` starts at `sent`, and becomes `joined`, `accepted`, then `approved` or `declined`. An invitation for a student starts at `student` instead and has no Join link.
+
+The link's token is never stored as it is. The table keeps a <Term k="hash">hash</Term> of it: a scrambled copy that can be checked but can't be turned back into the token. So someone who reads the table can't use the links.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then:
+
+- **Two <Term k="constant">constants</Term>.** `CIC_INVITE_DAYS` is 30, how many days a link works. `CIC_INVITE_ROLE_LABELS` gives each kind of account its name for people: `employer` is "Employer Partner", `community` "Community Partner", `alumni` "Alumni", `student` "Student".
+- **It describes four emails** with `cic_email_def` from `inc/emails.php`. Each description holds the subject, the text with its fill-in words, and a sample for staff's email screen, where staff can change the wording. "Invitation accepted" (`invite_accepted`) and "Invited account approved" (`invite_approved`) go to the person who invited. "Invitation" (`invite_join`) goes to an invited partner or alum with the Join link. "Invitation (student)" (`invite_student`) goes to an invited student and asks them to sign in with their NetID.
+- **On the <Term k="action">action</Term> `rest_api_init`**, an <Term k="anonymous-function">anonymous function</Term> adds two REST addresses:
+  - **`POST /ci/v1/me/invite`**, for anyone signed in. It calls [`cic_invite_send`](#fn-cic_invite_send) for the signed-in person with the `email`, `role` and `note` sent. On success it answers with the person's account data from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok), so the page can redraw its list. An error goes back as it is, with its <Term k="status-code">status code</Term>: 400 for a field to fix, 429 for too many.
+  - **`GET /ci/v1/auth/invite`**, open to anyone, which the Join page asks with `t`, the link's token. [`cic_invite_find`](#fn-cic_invite_find) looks it up. No usable invitation: a 404 with "This invitation has expired or was already used. Ask the person who invited you to send a new one." Otherwise it answers 200 with the invited `email`, the `role`, the organization's name (`org`) and the inviter's name (`from`), or "Industry Relations" when that account is gone. The end-to-end <Term k="test">test</Term> in `tests/e2e/specs/08-security.spec.js` lists this address as one of the few that need no sign-in.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_roles_for" hash="7e0de1de0f">
+<Summary>Lists the kinds of account a person may invite, from employer, community, alumni and student.</Summary>
+
+**When it runs.** In [`cic_invite_send`](#fn-cic_invite_send), before an invitation is sent. In `rest.php`, when the account page is built: [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs) uses it to decide whether there is an Invite tab, and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) sends the list so the tab offers only those kinds.
+
+**What goes in / what comes out.** The account's ID. It hands back an <Term k="array">array</Term> of up to four words, in the order employer, community, alumni, student.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_roles_for">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-3">`array_filter` keeps each of the four kinds for which [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can) says yes to the permission `invite_` plus that kind, such as `invite_employer`. `fn( $r ) => …` is a short anonymous function. `array_values` numbers what is left from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** The Invite tab and the server's check would change together. `cic_can` says yes to everything for an Administrator, and no for an account that isn't approved, so a Pending account can't invite anyone. Who else may invite which kind is staff's choice in Settings › Permissions, handled by `perms.php`.
+
+**Related.** Uses [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can). Called by [`cic_invite_send`](#fn-cic_invite_send), [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_hash" hash="bc6c2be903">
+<Summary>Turns an invitation link's token into the hash the table keeps.</Summary>
+
+**When it runs.** When an invitation is saved ([`cic_invite_send`](#fn-cic_invite_send)) and when one is looked up by its link ([`cic_invite_find`](#fn-cic_invite_find)).
+
+**What goes in / what comes out.** The token, the 32 letters and digits from the link. It hands back 64 characters of letters and digits.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_hash">
+  <Step lines="1">The name and the token.</Step>
+  <Step lines="2">PHP's `hash_hmac` makes a SHA-256 hash of the token mixed with a secret key: the site's `auth` salt from WordPress's settings file (`wp_salt`), followed by `|invite`. The same token always gives the same hash, and without the key nobody can make a matching one.</Step>
+</Walkthrough>
+
+**If you changed this.** Every invitation already sent would stop working, because its stored hash would no longer match its link. The same happens if the site's salts are changed in `wp-config.php`. The `|invite` makes these hashes different from the ones made with the same salt for other links, such as [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make)'s.
+
+**Related.** Called by [`cic_invite_send`](#fn-cic_invite_send) and [`cic_invite_find`](#fn-cic_invite_find).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_find" hash="16afff9d18">
+<Summary>Finds a usable invitation by its link's token: one still `sent` and under 30 days old. Otherwise it hands back nothing.</Summary>
+
+**When it runs.** When the Join page opens with an invitation link, through `GET /ci/v1/auth/invite` (in this file). And when the Join form is sent, in the route `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/): an invitation lets someone join even while joining is closed to everyone else.
+
+**What goes in / what comes out.** The token. It hands back the invitation's row as an <Term k="object">object</Term>, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_find">
+  <Step lines="1">The name and the token.</Step>
+  <Step lines="2">`global $wpdb` brings in WordPress's database helper.</Step>
+  <Step lines="3-5">A <Term k="regular-expression">regular expression</Term> checks the token is exactly 32 letters or digits. Anything else is `null` before the database is asked.</Step>
+  <Step lines="6-7">The table's name comes from [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). `$wpdb->prepare` puts the token's hash ([`cic_invite_hash`](#fn-cic_invite_hash)) into the <Term k="query">query</Term> safely, and `get_row` reads the one row with that hash.</Step>
+  <Step lines="8-10">No row, a status other than `sent`, or created more than 30 days ago: `null`. `created` is stored in UTC, the clock the world's computers share, so ` UTC` is added before `strtotime` turns it into a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="11-12">Otherwise the row.</Step>
+</Walkthrough>
+
+**If you changed this.** Links would work for longer or shorter, or after being used. A student's invitation has the status `student`, so it is never found here, but it has no Join link anyway. Nothing stores the answer.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) and [`cic_invite_hash`](#fn-cic_invite_hash). Called by the `/auth/invite` route in this file and the `/auth/join` route in `external.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_allows" hash="49d95434e7">
+<Summary>Checks a Join form against its invitation: the same kind of account, the invited email, and an email at the organization's domain. It hands back an empty string when all is well, or a sentence saying what is wrong.</Summary>
+
+**When it runs.** In the route `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/), after the form's own checks, when the form came with an invitation. Its sentence is shown under the email field. `dev/checks.php` tests it directly.
+
+**What goes in / what comes out.** The invitation's row (`$inv`) and the form (`$d`), an array with at least `role` and `email`. It hands back a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_allows">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2-4">The chosen kind of account must be the invitation's. If not: "This invitation is for a … account." with the kind's name from `CIC_INVITE_ROLE_LABELS`.</Step>
+  <Step lines="5-7">If the invitation has an email, the form's email must be the same, ignoring capital letters and spaces at the ends. If not, it names the invited address and says to use it or ask for a new invitation.</Step>
+  <Step lines="8-13">If the invitation names an organization, it reads it with [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get). If the organization has email domains on file and the form's email isn't at one of them ([`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain)), it says "Use your … email (@….)".</Step>
+  <Step lines="14-15">Nothing wrong: an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Invited people could join as another kind of account or with another address. `dev/checks.php` checks three cases: another address is refused; the invited address is allowed in any mix of capital letters (`Ada@Example.com` for `ada@example.com`); and an invitation with no address checks only the kind of account. The sentences pass the address and the organization's name through `esc_html`, which turns `&` into `&amp;`, but the Join page shows them as plain text, so an organization named with an `&` would show `&amp;` there.
+
+**Related.** Uses [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get) and [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). Called by the `/auth/join` route in `external.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_claim" hash="3168f505f7">
+<Summary>Uses up an invitation before its account is made, in one database step that only one request can win. It says whether this request won.</Summary>
+
+**When it runs.** In the route `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/), after every check has passed and no account has the email, right before [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) makes the account. If it says no, the route answers 409 with "This invitation has expired or was already used." `dev/checks.php` checks that the claim comes before the account is made.
+
+**What goes in / what comes out.** The invitation's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_claim">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-3">The database helper and the table's name.</Step>
+  <Step lines="4-5">One `UPDATE`: set the status to `joined` and the time it changed, but only on this row and only while its status is `sent`. `$wpdb->query` hands back how many rows changed. Two people pressing Join with the same link at the same moment both send this, but the database changes the row once, so only one gets 1, which means `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** If it read the status first and wrote it afterwards, two sign-ups at once could both see `sent` and make two accounts from one invitation. Doing both in one step is what prevents that.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by the `/auth/join` route in `external.php`. [`cic_invite_unclaim`](#fn-cic_invite_unclaim) undoes it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_unclaim" hash="20179708de">
+<Summary>Gives a claimed invitation back when its account couldn't be made, so the link works again.</Summary>
+
+**When it runs.** In the route `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/), when [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) hands back an error after [`cic_invite_claim`](#fn-cic_invite_claim) won.
+
+**What goes in / what comes out.** The invitation's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_unclaim">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-3">The database helper and the table's name.</Step>
+  <Step lines="4-5">Sets the status back to `sent`, but only while it is `joined` and no account is attached (`user_id = 0`). An invitation that already became an account is never given back.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, a failed sign-up would use up the invitation, and the person would need a new one. The `updated` time is left as the claim set it.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by the `/auth/join` route in `external.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_attach" hash="43cfff3f91">
+<Summary>Links a new account to the invitation it came from, and remembers on the account who invited them and for which organization.</Summary>
+
+**When it runs.** In [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) in `external.php`, when the account it has made came with an invitation.
+
+**What goes in / what comes out.** The invitation's ID and the new account's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_attach">
+  <Step lines="1">The name and the two IDs.</Step>
+  <Step lines="2-3">The database helper and the table's name.</Step>
+  <Step lines="4-12">`$wpdb->update` sets the row's status to `joined`, its `user_id` to the new account, and its `updated` time.</Step>
+  <Step lines="13">It reads the row back.</Step>
+  <Step lines="14-16">If the invitation named an organization, it saves its ID as the <Term k="user-meta">user meta</Term> `cic_invite_org`.</Step>
+  <Step lines="17-20">It saves who invited them as the user meta `cic_invited_by`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's review screens in `admin.php` read both pieces of user meta: `cic_invite_org` picks the organization already chosen when staff approve a partner, and `cic_invited_by` shows who invited them. [`cic_invite_event`](#fn-cic_invite_event) finds the invitation later by `user_id`, so without that the inviter would never be emailed.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_event" hash="6af008db71">
+<Summary>Records what became of an invited account (accepted, approved or declined) and emails the person who invited, except for a decline.</Summary>
+
+**When it runs.** With `accepted` from [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) in `external.php`, when a new partner or alum has confirmed their email and set up two-step verification. With `approved` or `declined` from [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide) in `core.php`, every time staff decide on any account.
+
+**What goes in / what comes out.** The account's ID and `$what`: `accepted`, `approved` or `declined`. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_event">
+  <Step lines="1">The name and the two arguments.</Step>
+  <Step lines="2-7">It reads the newest invitation whose `user_id` is this account. An account that wasn't invited has none, and it stops there.</Step>
+  <Step lines="8-15">It sets the invitation's status to `$what`, with the time.</Step>
+  <Step lines="16-18">A decline stops here: the person who invited isn't told.</Step>
+  <Step lines="19-23">It reads both accounts, the one who invited and the new one. If either is gone, it stops.</Step>
+  <Step lines="24-31">`cic_email` in `inc/emails.php` sends "Invited account approved" for `approved`, otherwise "Invitation accepted", to the inviter's email, with the new person's name and a link to the Invite tab of the inviter's account page. It is sent at once, not through the mail queue.</Step>
+  <Step lines="32-35">For `accepted` only, [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `invite_accepted` with the inviter's name.</Step>
+</Walkthrough>
+
+**If you changed this.** The inviter's emails and the status they see on their Invite tab would change. Staff can approve an account they declined earlier: the inviter hears nothing at the decline, then gets "is approved". The status of the invitation is overwritten each time, so it shows only the latest decision.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url), `cic_email` in `inc/emails.php` and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) and [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_send" hash="f3bac9e751">
+<Summary>Sends one invitation: checks the sender may invite that kind of account at that address, saves it, and emails the invited person, unless the address already has an account.</Summary>
+
+**When it runs.** When someone presses Send on the Invite tab of their account page, through `POST /ci/v1/me/invite` (in this file). When staff send an invitation from Careers & Industry › Accounts, through [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php`. `dev/checks.php` reads its code to check that it counts the attempt before any other check and never says "already has an account".
+
+**What goes in / what comes out.** The sender's account ID, the email to invite, the kind of account (`employer`, `community`, `alumni` or `student`) and an optional note. It hands back `true`, or a `WP_Error` (WordPress's way of saying "something went wrong") with a message and, for fields to fix, the fields.
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_send">
+  <Step lines="1">The name and the four arguments.</Step>
+  <Step lines="2-6">It cleans what came in: the email in lowercase, the kind as a plain key, and the note as text, cut to 1,000 characters. `$e` will hold the problems, by field.</Step>
+  <Step lines="7-10">`cic_rate_ok` in `inc/helpers.php` allows each person 25 tries a day, counting this one. It runs first, as the comment says, so nobody can use the answers below to test addresses without limit. Over the limit: a 429 error, "That's a lot of invitations for one day."</Step>
+  <Step lines="11-16">The kind must be one [`cic_invite_roles_for`](#fn-cic_invite_roles_for) allows this sender, and the email must be a real address.</Step>
+  <Step lines="17-29">When a partner or an alum invites an Employer or Community Partner, the colleague must be at the sender's organization: [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) finds it and [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get) reads it. No organization, no email domain on file, or an email at another domain: each gets its own sentence. The invitation keeps the organization's ID in `$org`.</Step>
+  <Step lines="30-35">A student must be invited at an `@illinois.edu` address. Everyone else must not be at `illinois.edu` or any address ending in it, because those people sign in with a NetID.</Step>
+  <Step lines="36-38">Any problem: [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad) makes a 400 error, "Check the highlighted fields.", with the problems.</Step>
+  <Step lines="39-46">It notes whether an account already has this email (`$has`), without saying so yet. Then it looks for an invitation to this address still `sent` and made in the last day, by anyone. If there is one: "Someone already invited that person today."</Step>
+  <Step lines="47-62">`wp_generate_password` makes a 32-character token of letters and digits. The row is saved with the token's hash, the email, kind, organization, sender, note, the status `student` for a student or `sent` for anyone else, and the time in UTC twice.</Step>
+  <Step lines="63-66">If the address already has an account, it logs `invite_sent` with "(already has an account, so not emailed)" and hands back `true`, as if it had been sent. The sender sees the same answer either way, so the Invite tab can't be used to find out who has an account.</Step>
+  <Step lines="67-79">It reads the sender's account, chooses the words for the kind ("an employer partner" and so on), and gathers the email's fill-in words: the sender's name, " at " and their organization's title ([`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle)) when there is one, the kind, and the note, shaped by `cic_email_note` in `inc/emails.php`.</Step>
+  <Step lines="80-92">A student gets "Invitation (student)" with the sign-in page's address ([`cic_signin_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_signin_url)). Anyone else gets "Invitation" with the number of days and their Join link, made by [`cic_join_url`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_join_url) with `invite` set to the token. Both are sent at once with `cic_email`, and replies go to the sender's email.</Step>
+  <Step lines="93-95">It logs `invite_sent` with the kind and the address, and hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can invite whom, and what the invited person receives, would change. The token exists only in the email: only its hash is saved, so an invitation's link can't be sent again, and a new invitation is needed. The check for an invitation already sent today looks only at rows with the status `sent`, and a student's invitation is saved as `student`, so a student without an account can be invited, and emailed, again and again on the same day, up to the sender's 25 a day.
+
+**Related.** Uses `cic_rate_ok` in `inc/helpers.php`, [`cic_invite_roles_for`](#fn-cic_invite_roles_for), [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org), [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get), [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain), [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad), [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_invite_hash`](#fn-cic_invite_hash), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), `cic_email_note` and `cic_email` in `inc/emails.php`, [`cic_signin_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_signin_url) and [`cic_join_url`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_join_url). Called by the `/me/invite` route in this file and [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invites_by" hash="24c77fa95a">
+<Summary>Lists the newest 100 invitations a person sent, each with the address, the kind of account, its status and when it was sent.</Summary>
+
+**When it runs.** When the account page's data is built, in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php`, for someone with the <Term k="capability">capability</Term> `cic_invite`. The Invite tab shows the list.
+
+**What goes in / what comes out.** The sender's account ID. It hands back an array of rows, newest first, each with `email`, `role` (the kind's name for people), `status` and `at` (a timestamp).
+
+<Walkthrough file="careers-industry-core/inc/accounts/invites.php" name="cic_invites_by">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2-3">The database helper and the table's name.</Step>
+  <Step lines="4-10">`array_map` turns each row from the query in the last step into a small array. The kind gets its name from `CIC_INVITE_ROLE_LABELS`. An invitation still `sent` after 30 days shows as `expired`; any other status shows as it is.</Step>
+  <Step lines="11-13">The query, which runs first: up to 100 rows with this `inviter_id`, newest first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only what people see on their Invite tab would change. A student's invitation never shows as `expired`: its status is `student`. Invitations sent to an address that already had an account show as `sent`, then `expired`, like ones nobody answered.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>

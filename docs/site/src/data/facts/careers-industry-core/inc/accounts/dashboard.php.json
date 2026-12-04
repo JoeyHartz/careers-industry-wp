@@ -1,0 +1,284 @@
+{
+ "cic_dash_role_label": {
+  "assumes": [
+   "PURE. Knows `student`, `faculty`, `employer`, `community` and `alumni`; anything else, an empty string included, is `Account`."
+  ]
+ },
+ "cic_dash_queue": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/admin.php#cic_pending_users",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "cic_dash_role_label",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "careers-industry-core/inc/accounts/admin.php#cic_emp_requests",
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/admin.php#cic_pending_subs"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "which accounts wait, through `cic_pending_users` (Pending role, status `pending` or none, at most 500)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_ext",
+    "note": "through `cic_is_external`: a partner or alum account rather than a NetID one"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org_name",
+    "note": "the organization typed at sign-up"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_onboarded",
+    "note": "`since`; the account's `user_registered` (UTC) when missing"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "alumni's Employer Partner requests, through `cic_emp_requests` and `cic_emp_req`: `company`, `at`, `status`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "requests to be Listed, through `cic_org_list_requests` (organizations not yet `cic_org_listed`)"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the organization's title"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "with `cic_status` `pending`, through `cic_pending_subs`: title, author and date"
+   },
+   {
+    "kind": "post",
+    "name": "ci_proposal",
+    "note": "with `cic_status` `pending`, through `cic_pending_subs`: title, author and date"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "each waiting account’s `display_name`, `user_email` and `user_registered`, and the name of whoever asked or sent"
+   }
+  ],
+  "assumes": [
+   "Each list is read in full every time; nothing is cached. Entries are sorted by `since` only, so ties keep the order the five lists were read in."
+  ]
+ },
+ "cic_dash_advising": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/advising.php#cic_adv_req",
+   "careers-industry-core/inc/advising.php#cic_adv_when",
+   "careers-industry-core/inc/advising.php#cic_adv_link"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "private posts, at most 60, soonest first"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_start",
+    "note": "must not have passed; also the sort order"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_status",
+    "note": "`pending` or `confirmed`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_created",
+    "note": "through `cic_adv_link`, to sign the confirm and decline links"
+   },
+   {
+    "kind": "option",
+    "name": "cic_adv",
+    "note": "the advising time zone, through `cic_adv_when`"
+   }
+  ],
+  "assumes": [
+   "Returns empty lists when `advising.php` is not loaded (`cic_adv_req` missing). A confirmed appointment more than 21 days away is left out."
+  ]
+ },
+ "cic_dash_inquiries": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_inquiry",
+    "note": "the 8 newest of any status but the Trash, and a count of those made in the last 30 days"
+   }
+  ]
+ },
+ "cic_dash_events": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/accounts/signups.php#cic_test_event_key",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, first 12 by start: confirmed and waitlist counts"
+   },
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "through `cic_acct_opts`: `test` and `test_off`, to keep or drop the test Event"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the limit, through `cic_signup_cap`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`test_cap`, the test Event’s limit, through `cic_signup_cap`"
+   }
+  ],
+  "assumes": [
+   "`LIMIT 12` is applied before the test Event's row is dropped, so the list can hold fewer than 12.",
+   "An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting."
+  ]
+ },
+ "cic_dash_accounts": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "accounts per role",
+    "note": "WordPress's `count_users`: `ci_student`, `ci_faculty`, `ci_employer` plus `ci_community`, `ci_alumni`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_approved_at",
+    "note": "counted (not loaded) for the last 30 days"
+   }
+  ]
+ },
+ "cic_dash_activity": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log_label",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "the 10 newest rows except `signed_in`, `file_viewed` and `profile_viewed`; `at` is read as UTC"
+   },
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the subject’s and actor’s `display_name`, through `get_userdata`"
+   }
+  ]
+ },
+ "cic_dash_measures": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/reports.php#cic_report"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_dash_measures",
+    "note": "used when its `a` is this academic year's August 1"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_dash_measures",
+    "note": "`{ a, v }` for an hour"
+   }
+  ],
+  "assumes": [
+   "The academic year starts at midnight on August 1 in WordPress's time zone setting (`wp_timezone`). The numbers can be up to an hour old; `asOf` says when they were made."
+  ]
+ },
+ "cic_dash_links": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me/admin",
+    "note": "from the route callback, for Administrators only (`manage_options`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url"
+  ],
+  "assumes": [
+   "The twelve addresses are written by hand; nothing checks the screens and tabs exist."
+  ]
+ }
+}

@@ -1,0 +1,272 @@
+{
+ "cic_ci_clean": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/career-interests",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks: allowed IDs only, once each, in page order"
+   }
+  ],
+  "assumes": [
+   "PURE. Only integers and strings of digits count as IDs; anything else sent gives empty lists."
+  ]
+ },
+ "cic_ci_options": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/career-interests",
+    "note": "from the route callback"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the end-to-end helper, to tick a real Pathway and to report the options"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/site-data.php#cic_q",
+   "careers-industry-core/inc/pathways.php#cic_pathway_name",
+   "careers-industry-core/inc/site-data.php#cic_majors_of",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_url"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "published only, in menu order then title"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "published only, in menu order then title"
+   }
+  ],
+  "assumes": [
+   "Only a Pathway's name is decoded with `cic_pathway_name`; an Industry's title is used as stored."
+  ]
+ },
+ "cic_ci_stored": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/career-interests",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "both lists, made integers and without repeats; hidden ticks included"
+   }
+  ]
+ },
+ "cic_career_interests": {
+  "calls": [
+   "cic_ci_options",
+   "cic_ci_clean",
+   "cic_ci_stored"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "through `cic_ci_stored`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "through `cic_ci_options`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "through `cic_ci_options`"
+   }
+  ],
+  "assumes": [
+   "Does not check who may see them: callers do (`cic_ci_can_edit`, or the student's sharing in `cic_dir_card`)."
+  ]
+ },
+ "cic_ci_names": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the end-to-end helper, to report what is shown"
+   }
+  ],
+  "calls": [
+   "cic_ci_options",
+   "cic_career_interests"
+  ]
+ },
+ "cic_ci_can_edit": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/career-interests",
+    "note": "from the route callback"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_onboarded"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "empty or `pending`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_ext",
+    "note": "through `cic_is_external`"
+   }
+  ]
+ },
+ "cic_ci_forget": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "deleted_post",
+    "note": "for a `ci_pathway` or `ci_industry` deleted for good"
+   }
+  ],
+  "calls": [
+   "cic_ci_stored"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "every account that has it"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "the ID taken out of that kind's list, for each account that had it"
+   }
+  ]
+ },
+ "cic_ci_tally": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks: the report's rows"
+   }
+  ],
+  "assumes": [
+   "PURE. IDs not in `$names` are ignored, so someone with only such IDs counts as ticking nothing. Classes sort by major, then year as a number."
+  ]
+ },
+ "cic_ci_report": {
+  "calls": [
+   "cic_ci_options",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "cic_ci_stored",
+   "cic_ci_tally"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_pathway",
+    "note": "through `cic_ci_options`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "through `cic_ci_options`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_converted",
+    "note": "which `ci_alumni` accounts were students here"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major",
+    "note": "through `cic_user_major_label`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "through `cic_ci_stored`"
+   }
+  ],
+  "assumes": [
+   "Counts every `ci_student` and converted alum, shared or not; pending students are not counted. The report's date range is ignored."
+  ]
+ },
+ "cic_ci_counts": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_footer",
+    "note": "this file's hook, on the Pathways and Industries list and edit screens"
+   }
+  ],
+  "calls": [
+   "cic_ci_can_edit",
+   "cic_ci_stored"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_career_interests",
+    "note": "`ci_student` and `ci_pending` accounts that have it; hidden ticks counted too"
+   }
+  ]
+ },
+ "cic_ci_admin_rows": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "cic_ci_can_edit",
+   "cic_ci_names",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_shares"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_converted"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_share",
+    "note": "through `cic_student_shares`: whether `career_interests` is shared"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a `form-table` row \"Career Interests\"",
+    "note": "the names with `esc_html`, or \"None ticked\", and a note: shared, not shared, or kept for staff"
+   }
+  ]
+ }
+}

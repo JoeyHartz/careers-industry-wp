@@ -1,0 +1,82 @@
+---
+title: external.php
+description: Partner and alumni accounts. Joining with an email and password, confirming the email, two-step verification, signing in, lockouts, reset links, and the routes the sign-in and Join pages call.
+source: careers-industry-core/inc/accounts/external.php
+sidebar:
+  label: About external.php
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Students and staff sign in with their Illinois NetID. Everyone else who needs an account, Employer Partners, Community Partners and Alumni, makes their own on the site's Join page with an <Term k="email">email</Term> address and a password. This <Term k="file">file</Term> is everything about those accounts, which the code calls **external** accounts:
+
+- **Joining.** The Join page's <Term k="form">form</Term> makes a Pending account and emails a link to confirm the address.
+- **Two-step verification.** After the password, a partner or alum also gives a six-digit code, from an authenticator app on their phone or sent by email. The file makes and checks both kinds of code itself.
+- **Signing in.** Always on the site's own Sign in page, never on <Term k="wordpress">WordPress</Term>'s `wp-login.php`, so the second step can't be skipped. Five wrong tries lock the account for 15 minutes.
+- **Links that work once**: confirm your email, reset your password, and reset two-step verification when a phone is lost.
+- **The queue.** Once the email is confirmed and two-step verification is set up, the account waits for an Administrator to approve it, and Industry Relations gets an email.
+
+What happens after approval, such as joining a [Partner Organization](/domain-words/#partner-organization) as a [Member](/domain-words/#member), lives in other files in `careers-industry-core/inc/accounts/`.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [Basics, the bot check and password rules](/codebase/careers-industry-core/inc/accounts/external/basics/) | Whether an account is external, the Join page's address, system emails, the check that a form wasn't sent by a robot, and the password rules. |
+| [Two-step verification](/codebase/careers-industry-core/inc/accounts/external/two-step/) | Locking away an authenticator app's key, making and checking the app's codes, and codes sent by email. |
+| [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/) | Links that work once, making a new account, joining the review queue, and the two links that open a page on the site. |
+| [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/) | Keeping partners and alumni off WordPress's own sign-in, the half-finished sign-in between password and code, counting wrong tries, and finishing a sign-in. |
+| [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) | The emails the routes send, every address the Join and Sign in pages call, and the daily clean-up of sign-ups that were never confirmed. |
+
+## Where it fits
+
+A partner's first visit goes through every part of this file. Choose Next to follow it.
+
+<Flow title="A partner joins and signs in for the first time">
+  <Stage label="Join" who="browser">On the Join page, they choose Employer Partner, fill in the form and press the button. The page's script, `careers-industry/assets/js/account.js`, sends the form to the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/auth/join`.</Stage>
+  <Stage label="Create" who="plugin">The route checks the form, then [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) makes the account with the role Pending and the status `unverified`, and emails a link that works once.</Stage>
+  <Stage label="Confirm" who="plugin">They open the link. Code waiting at WordPress's `template_redirect` <Term k="action">action</Term> checks it with [`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use), notes that the email is confirmed, and sends them to the Sign in page.</Stage>
+  <Stage label="Password" who="browser">They type their email and password. The route `/auth/signin` checks them, and [`cic_lc_put`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lc_put) gives the <Term k="browser">browser</Term> a <Term k="cookie">cookie</Term> that says "password done, code still needed". They have no two-step verification yet, so the next step is to set it up.</Stage>
+  <Stage label="Code" who="plugin">They choose codes by email. [`cic_email_code_send`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_email_code_send) sends one, they type it in, and [`cic_email_code_check`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_email_code_check) says it's right.</Stage>
+  <Stage label="Signed in" who="wordpress">[`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) signs them in with WordPress's own cookie. Their email is confirmed and two-step verification is set up, so [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) moves them to `pending` and emails Industry Relations.</Stage>
+  <Stage label="Approve" who="plugin">An Administrator approves them on Accounts in the <Term k="dashboard">dashboard</Term>. That part is in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) and [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), not here.</Stage>
+</Flow>
+
+The rest of the <Term k="plugin">plugin</Term> reaches this file in a few places:
+
+- Many files ask [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external) whether an account is a partner's or an alum's: the account page's data in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), the Accounts screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), approval in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), and others.
+- [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/) hands the Sign in and Join pages the Join address, whether Join is open, the password rules and the bot check's public key, all from this file.
+- [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/) makes the invitations the Join route accepts, and [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) use this file's one-time links for links of their own.
+- The bot check, [`cic_turnstile_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_check), also guards the advising request, the contact form and a [Reviewer](/domain-words/#reviewer)'s sign-up for portfolio reviews.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains the <Term k="request">requests</Term> and answers every route here deals in.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets some <Term k="constant">constants</Term>, gives the site's email list the emails it sends, and hands code to WordPress's hooks.
+
+**Constants.** `CIC_EXT_ROLES` names the three kinds of account (`employer`, `community`, `alumni`). `CIC_TS_SITEKEY` is the bot check's public key. `CIC_2FA_NO_SEAL`, `CIC_PW_LINK_TTL`, `CIC_FREE_DOMAINS` and `CIC_LC_COOKIE` sit beside the functions that use them, and their pages explain them.
+
+**Emails.** Ten calls to `cic_email_def`, in `careers-industry-core/inc/emails.php`, add this file's emails to the list staff can edit under Settings › Email: the sign-in code, confirming an email, a new account to approve, the reset of two-step verification, and six more near the routes. Each has a subject, a body with places for words like `{code}`, and sample words for the preview.
+
+**Hooks.** Each of these waits for WordPress:
+
+| Hook | What waits there | Explained on |
+|---|---|---|
+| The action `template_redirect` | Code that answers the email confirmation link | [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#the-email-confirmation-link) |
+| The action `template_redirect` | Code that answers the link that resets two-step verification | [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#the-link-that-resets-two-step-verification) |
+| The <Term k="filter">filter</Term> `authenticate` | Code that turns partners and alumni away from `wp-login.php` | [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#keeping-partners-and-alumni-off-wp-loginphp) |
+| The filter `wp_is_application_passwords_available_for_user` | Code that gives them no application passwords | [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#keeping-partners-and-alumni-off-wp-loginphp) |
+| The filter `lostpassword_errors` | Code that sends them to the site's own reset | [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#keeping-partners-and-alumni-off-wp-loginphp) |
+| The actions `login_form_rp` and `login_form_resetpass` | [`cic_ext_wp_reset_redirect`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_wp_reset_redirect) | [wp-login.php and lockouts](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/) |
+| The action `rest_api_init` | Code that adds the twelve routes under `/wp-json/ci/v1/` | [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) |
+| The action `cic_acct_daily`, run by <Term k="cron">cron</Term> each morning | Code that deletes sign-ups never confirmed after 7 days | [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#the-daily-clean-up) |

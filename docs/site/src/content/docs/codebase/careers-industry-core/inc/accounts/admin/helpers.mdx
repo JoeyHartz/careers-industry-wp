@@ -1,0 +1,217 @@
+---
+title: Counts and small helpers
+description: The first part of accounts/admin.php. The lists of what waits for a decision, counts per Partner Organization, the roles an account may be given, the Accounts screen's address and two date formats.
+source: careers-industry-core/inc/accounts/admin.php
+sidebar:
+  label: Counts and helpers
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), the <Term k="file">file</Term> behind the staff screens of accounts. It holds the small <Term k="function">functions</Term> the screens lean on:
+
+- **What waits for a decision.** [`cic_pending_users`](#fn-cic_pending_users), [`cic_emp_requests`](#fn-cic_emp_requests) and [`cic_pending_subs`](#fn-cic_pending_subs) each read one kind of request from the <Term k="database">database</Term>, and [`cic_pending_count`](#fn-cic_pending_count) adds them up.
+- **Counts per [Partner Organization](/domain-words/#partner-organization)**, for the Organizations tab and the Reports screen, each read with one <Term k="query">query</Term>.
+- **Which <Term k="role">roles</Term> an account may be given**, the address of the Accounts screen, and two ways of printing a date.
+
+Between the counts and the roles, the file also tells <Term k="wordpress">WordPress</Term> about the Settings › Accounts and sign-in <Term k="option">option</Term>. [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads) explains that code.
+
+## Where it fits
+
+- The [Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/) shows what the first three functions find, and the Careers & Industry <Term k="dashboard">dashboard</Term>, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), builds its own queue from them.
+- `careers-industry-core/inc/admin-menu.php` shows [`cic_pending_count`](#fn-cic_pending_count) beside Accounts in the menu.
+- [`cic_acct_url`](#fn-cic_acct_url), [`cic_fmt_time`](#fn-cic_fmt_time) and [`cic_fmt_mysql`](#fn-cic_fmt_mysql) are used all over the staff screens, in this file and in others in `careers-industry-core/inc/accounts/`.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_users" hash="fcfae09e51">
+<Summary>Finds the accounts waiting for a first decision: the oldest 500 that are Pending and not declined, suspended or removed.</Summary>
+
+**When it runs.** Whenever the Review queue is drawn ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), whenever the waiting things are counted ([`cic_pending_count`](#fn-cic_pending_count)), and when the Careers & Industry dashboard builds its queue with `cic_dash_queue`, in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of WordPress user <Term k="object">objects</Term>, oldest sign-up first.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_users">
+  <Step lines="1-3">`get_users` is WordPress's way to ask for accounts. It is given an <Term k="array">array</Term> of what to look for.</Step>
+  <Step lines="4-7">Accounts with the role `ci_pending`, at most 500, the oldest sign-up first.</Step>
+  <Step lines="8-18">A `meta_query` looks at each account's <Term k="user-meta">user meta</Term>. `'relation' => 'OR'` keeps an account when either part is true: its `cic_status` is `pending`, or it has no `cic_status` at all. An account that is declined, suspended, removed or still `unverified` has some other status, so it is left out.</Step>
+  <Step lines="19-21">The ends of the array and the call.</Step>
+</Walkthrough>
+
+**If you changed this.** The Review queue, the count beside Accounts in the menu and the dashboard's queue would all change together. The count in the menu is kept for a minute as the <Term k="transient">transient</Term> `cic_menu_counts`, so it catches up a little later. A queue of more than 500 people would show only the oldest 500, and say nothing about the rest.
+
+**Related.** Called by [`cic_pending_count`](#fn-cic_pending_count), [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue) and `cic_dash_queue` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_emp_requests" hash="ec8046b594">
+<Summary>Finds the Alumni accounts asking to become Employer Partners whose request is still waiting.</Summary>
+
+**When it runs.** With [`cic_pending_users`](#fn-cic_pending_users): from the Review queue, from [`cic_pending_count`](#fn-cic_pending_count), and from the dashboard's `cic_dash_queue`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of user objects, numbered from 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_emp_requests">
+  <Step lines="1-3">The answer is built from the inside out: `get_users` finds accounts, `array_filter` keeps some of them, and `array_values` numbers what is left from 0 again.</Step>
+  <Step lines="4-11">Up to 500 accounts with the role `ci_alumni` that have the user meta `cic_emp_req` at all. That is where an alum's request to be an Employer Partner is kept.</Step>
+  <Step lines="12-15">The filter keeps an account only when its request's `status` is `pending`. `cic_emp_req`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), reads the request as an array, and `?? ''` gives an empty status when there is none.</Step>
+</Walkthrough>
+
+**If you changed this.** The Review queue's "Alumni asking to be Employer Partners" section, the menu's count and the dashboard's queue would change together. An alum whose request was approved or declined keeps `cic_emp_req`, with a new status, so the filter is what takes them off the list.
+
+**Related.** Calls [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req). Called by [`cic_pending_count`](#fn-cic_pending_count), [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue) and `cic_dash_queue`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_subs" hash="c711150f07">
+<Summary>Finds the jobs, or the proposals, waiting for a decision: up to 200 IDs, oldest first.</Summary>
+
+**When it runs.** From [`cic_pending_count`](#fn-cic_pending_count) and [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue), once for jobs and once for proposals each, and from the dashboard's `cic_dash_queue`.
+
+**What goes in / what comes out.** `$type` is the <Term k="post-type">post type</Term>: `ci_job_sub` for jobs, `ci_proposal` for proposals. It hands back a list of <Term k="post">post</Term> IDs.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_subs">
+  <Step lines="1-3">`get_posts` is WordPress's way to ask for posts.</Step>
+  <Step lines="4-7">Posts of the type it was given, in any <Term k="post-status">post status</Term> except the bin and unsaved drafts (`any`), at most 200, and only their IDs (`'fields' => 'ids'`), which is quicker than whole posts.</Step>
+  <Step lines="8-9">Only those whose <Term k="post-meta">post meta</Term> `cic_status` is `pending`. A job or proposal keeps its own status there, apart from WordPress's post status.</Step>
+  <Step lines="10-14">The oldest first.</Step>
+</Walkthrough>
+
+**If you changed this.** The Jobs and the Events and proposals sections of the Review queue, the menu's count and the dashboard's queue would change together.
+
+**Related.** Called by [`cic_pending_count`](#fn-cic_pending_count), [`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue) and `cic_dash_queue`. A job's status is set by `cic_sub_decide`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_count" hash="551637c1a3">
+<Summary>Counts everything waiting for a decision: accounts, Employer Partner requests, jobs, proposals and requests to be Listed.</Summary>
+
+**When it runs.** Each time the Accounts page is drawn, by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), for the "Review queue (n)" tab. Code in `careers-industry-core/inc/admin-menu.php`, at the `admin_menu` action, also shows it beside Accounts in the menu, and keeps that number for a minute.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a whole number.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_pending_count">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2-3">`count` counts each list and `+` adds them: waiting accounts, Employer Partner requests, jobs, proposals, and the requests to be [Listed](/domain-words/#listed) from `cic_org_list_requests`, in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests).</Step>
+</Walkthrough>
+
+**If you changed this.** The number on the Review queue tab and beside Accounts in the menu would change. The dashboard counts its queue its own way: `dev/checks.php` checks that `dashboard.php` no longer calls `cic_pending_count`, so the queue is built once there. Each list is read in full only to be counted, so the count costs as much as the queue.
+
+**Related.** Calls [`cic_pending_users`](#fn-cic_pending_users), [`cic_emp_requests`](#fn-cic_emp_requests), [`cic_pending_subs`](#fn-cic_pending_subs) and [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) and the menu code in `admin-menu.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_members_by_org" hash="28a2dfd881">
+<Summary>Lists every account linked to a Partner Organization, grouped by organization, with one query.</Summary>
+
+**When it runs.** On the Organizations tab, from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), and on the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/), whose measures count the organizations that have accounts linked to them.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array keyed by organization ID. Each holds a list of the accounts linked to it, each with its `ID` and `display_name`, in name order.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_members_by_org">
+  <Step lines="1-3">`global $wpdb` brings in WordPress's link to the database. `$out` starts empty.</Step>
+  <Step lines="4">One query in <Term k="sql">SQL</Term> joins two <Term k="table">tables</Term>: the user meta and the accounts. It finds every row whose key is `cic_org`, the organization an account belongs to, and reads its value with the account's ID and name, ordered by name. Nothing typed by a person goes into the query, so it needs no `prepare`.</Step>
+  <Step lines="5-7">For each row, `(int)` makes the ID a whole number, and the row is added to its organization's list.</Step>
+  <Step lines="8-9">It hands back the groups.</Step>
+</Walkthrough>
+
+**If you changed this.** The Members column on the Organizations tab and the Reports screen's count of organizations with accounts would change together. `dev/checks.php` checks that both read the members this way, from one query, rather than one query per organization. Every account with `cic_org` is listed, whatever its status, so a suspended [Member](/domain-words/#member) still shows.
+
+**Related.** Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) and the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/). An account is linked by `cic_org_link`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_count_by_org" hash="fc3d7c481c">
+<Summary>Counts how many posts of one type each Partner Organization has, with one query.</Summary>
+
+**When it runs.** Twice from [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs): once for jobs and once for proposals.
+
+**What goes in / what comes out.** `$type` is the post type to count. It hands back an array of organization ID to count. An organization with none isn't in it.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_count_by_org">
+  <Step lines="1-2">The function's name and the database link.</Step>
+  <Step lines="3">One query joins the post meta and the posts. It keeps rows whose key is `cic_org` and whose post is of this type and not in the bin or an unsaved draft, then `GROUP BY` counts them per organization. `$wpdb->prepare` puts `$type` in at `%s` safely.</Step>
+  <Step lines="4-7">Each row becomes one entry, both numbers made whole.</Step>
+  <Step lines="8-9">It hands back the counts.</Step>
+</Walkthrough>
+
+**If you changed this.** The Jobs and Proposals columns on the Organizations tab would change. Jobs and proposals of every status are counted: waiting, live, closed and declined alike.
+
+**Related.** Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_role_choices" hash="b3caa2207c">
+<Summary>Says which roles an account may be given on its page: Student or Faculty for a NetID account, the partner and alumni roles for a partner or alumni account, and all five for any other account.</Summary>
+
+**When it runs.** On one account's page, where [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) fills the Role list with it, and when that <Term k="form">form</Term> is saved, where [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) checks the role sent against it.
+
+**What goes in / what comes out.** `$u` is the account, as a user object. It hands back an array of role key to label, like `'student' => 'Student'`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_role_choices">
+  <Step lines="1-5">The NetID roles: Student and Faculty.</Step>
+  <Step lines="6-8">A partner or alumni account, which signs in with an email and password, gets the three roles in `CIC_EXT_ROLES`: Employer Partner, Community Partner and Alumni. `cic_is_external`, in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), tells them apart by the user meta `cic_ext`.</Step>
+  <Step lines="9-11">A NetID account has a login name ending `@illinois.edu`. The <Term k="regular-expression">regular expression</Term> checks that ending, in any mix of capitals, and such an account gets the NetID roles.</Step>
+  <Step lines="12-13">Any other account, like one made under Users › Add New for testing, gets all five. `+` joins two arrays.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see different roles in the Role list on an account's page, and the save would accept different ones. "Pending (no access)" is added by the callers, not here.
+
+**Related.** Called by [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) and [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions). Calls [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_acct_url" hash="2d55baac15">
+<Summary>Makes the address of the Accounts screen, with any extra settings added to it.</Summary>
+
+**When it runs.** Wherever a link or a <Term k="redirect">redirect</Term> leads to the Accounts screen: across this file, in the dashboard ([`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/) and `careers-industry-core/inc/admin-menu.php`), and in the lists of [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/), [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/).
+
+**What goes in / what comes out.** `$args` is an array of extra settings for the address, like `[ 'user' => 12 ]` or `[ 'tab' => 'orgs' ]`. It hands back the address as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_acct_url">
+  <Step lines="1">The function's name. `$args = []` means it may be called with nothing.</Step>
+  <Step lines="2">`admin_url` makes the dashboard address `admin.php?page=cic-accounts`, and `add_query_arg` adds each setting to it, as in `&user=12`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to an account's page and every redirect back to the Accounts screen would change. The address is printed through WordPress's `esc_url` wherever it is used.
+
+**Related.** Called from this file's screens and actions, and by the files named above. `cic_admin_url`, in `admin-menu.php`, makes the addresses of the other staff screens.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_fmt_time" hash="70348bfdaf">
+<Summary>Prints a moment kept as a <Term k="timestamp">timestamp</Term> the way the staff screens show dates, like "Mar 4, 2027 2:30 pm", in the site's <Term k="time-zone">time zone</Term>.</Summary>
+
+**When it runs.** Wherever a staff screen shows when something happened that was saved as a timestamp: in this file's screens, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`org-move.php`](/codebase/careers-industry-core/inc/accounts/org-move/), and on the Settings › Email list in `careers-industry-core/inc/emails.php`.
+
+**What goes in / what comes out.** `$ts` is a timestamp, the number of seconds since 1 January 1970. It hands back the date and time as text, or `''` when `$ts` is empty or 0.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_fmt_time">
+  <Step lines="1">The function's name and the timestamp it is given.</Step>
+  <Step lines="2">`? :` chooses between two answers. When there is a timestamp, WordPress's `wp_date` writes it in the site's time zone as month, day, year, hour and minute with am or pm. Otherwise, `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every date shown this way on the staff screens would change at once.
+
+**Related.** [`cic_fmt_mysql`](#fn-cic_fmt_mysql) does the same for times kept as database text.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_fmt_mysql" hash="8628351b0c">
+<Summary>Prints a time kept in the database as UTC text the same way as cic_fmt_time, in the site's time zone.</Summary>
+
+**When it runs.** Wherever a staff screen shows a time read from the database in the form `2027-03-04 20:30:00`: when an account signed up, a log line's time, a sign-up's time in the <Term k="csv">CSV</Term>, and on the Reports screen in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/).
+
+**What goes in / what comes out.** `$dt` is the text of a date and time in UTC, the world's reference clock. It hands back the same kind of text as [`cic_fmt_time`](#fn-cic_fmt_time), or `''` when `$dt` is empty.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_fmt_mysql">
+  <Step lines="1">The function's name and the text it is given.</Step>
+  <Step lines="2">`strtotime` turns the text into a timestamp. Adding `' UTC'` tells it the text is in UTC, not in the <Term k="server">server</Term>'s own time. Then `wp_date` writes it in the site's time zone.</Step>
+</Walkthrough>
+
+**If you changed this.** Every time from the database on the staff screens would change. Dropping `' UTC'` would shift them by the server's difference from UTC.
+
+**Related.** [`cic_fmt_time`](#fn-cic_fmt_time) does the same for timestamps.
+</Function>

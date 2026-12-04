@@ -1,0 +1,209 @@
+---
+title: alumni.php
+description: Public Alumni Profiles. What an alum chose to show, when a profile is complete enough to be public, the cards on the Alumni page, and the profile photo, stored privately and served only while the profile is public.
+source: careers-industry-core/inc/accounts/alumni.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+An alum with an account can show their profile on the site's Alumni page: a [Public Alumni Profile](/domain-words/#public-alumni-profile). They switch it on from their account page, once it has a name, a program, a graduation year and a photo. They also choose which other details show, and the ways they will help students. Nobody reviews it first. Partners' profiles are never public.
+
+This <Term k="file">file</Term> keeps those choices, decides whether a profile is public, builds the cards the Alumni page shows, and looks after the photo. The photo is kept in the <Term k="plugin">plugin</Term>'s private folder, apart from the site's other images, and the site hands it out only while the profile is public, or to the alum and Administrators.
+
+## Where it fits
+
+- The Alumni page's cards come from [`cic_alumni_public`](#fn-cic_alumni_public), which `cic_site_data` in `careers-industry-core/inc/site-data.php` puts in the site data every page receives. That site data is saved for 12 hours in the <Term k="transient">transient</Term> `cic_site_data`, so this file throws the saved copy away (`cic_bust_site_data`) whenever a public profile may have changed.
+- The account page's script, `careers-industry/assets/js/account.js`, calls the file's two addresses: one for the photo and one for the public profile's switches. It learns the alum's choices, photo, what is missing and whether the profile is public from [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php`, which asks [`cic_public_prefs`](#fn-cic_public_prefs), [`cic_photo_url`](#fn-cic_photo_url), [`cic_alum_missing`](#fn-cic_alum_missing) and [`cic_alum_is_public`](#fn-cic_alum_is_public).
+- The staff screen for one account, [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php`, says whether an alum's profile is shown, switched on but missing something, or private.
+- The photo's folder comes from [`cic_private_dir`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir) in `files.php`. The privacy tools in `careers-industry-core/inc/privacy.php` remove the photo with [`cic_photo_remove`](#fn-cic_photo_remove) when someone asks for their data to be erased.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Everything here is kept as <Term k="user-meta">user meta</Term> on the alum's account: `cic_public` holds the choices, `cic_photo` the photo's file name, and `cic_alum_program`, `cic_alum_year`, `cic_title` and `cic_alum_company` the details the account page's profile form saves.
+
+## What runs when the file loads
+
+The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`ABSPATH` is set only by WordPress). Then it does five things.
+
+**It names two lists**, as <Term k="constant">constants</Term>. `CIC_PUBLIC_FIELDS` is the three details an alum can show or hide: their job title and company, "About you", and their portfolio or website link. `CIC_ALUM_WAYS` is the four ways they can offer to help: Mentoring, Portfolio reviews, Talks, and Hiring. The first word of each pair is what is saved; the second is what the page shows.
+
+**It hands out photos**, at the <Term k="action">action</Term> `template_redirect`, which WordPress runs before it draws any page. When the address carries `?cic_photo=` and an account's ID, the <Term k="anonymous-function">anonymous function</Term> looks up that account's photo. It sends it only when the profile is public ([`cic_alum_is_public`](#fn-cic_alum_is_public)), or the person asking is that alum, or an Administrator. Otherwise, or when the file is missing, it answers 404 with <Term k="header">headers</Term> that tell the <Term k="browser">browser</Term> not to keep the answer. When it sends the photo, it says it is a JPEG image and how long it is, tells the browser not to guess another type (`X-Content-Type-Options: nosniff`), and sets how long it may be kept: a day, by anyone (`public, max-age=86400`), for a public profile; not at all (`private, no-store`) otherwise. Then PHP's `readfile` sends the file and `exit` stops WordPress from drawing a page.
+
+**It keeps the Alumni page up to date** by joining five actions, each of which throws away the saved site data with `cic_bust_site_data`:
+
+- `updated_user_meta`, when an alum's `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program` or `cic_alum_year` changes. WordPress runs this action only when a value that already existed changes. A value saved for the first time runs `added_user_meta` instead, which this one doesn't join.
+- `updated_user_meta` and `added_user_meta`, when an alum's `cic_org` changes: a [Member](/domain-words/#member)'s company on the Alumni page is their [Partner Organization](/domain-words/#partner-organization)'s name.
+- `deleted_user_meta`, when anyone's `cic_org` is deleted. It doesn't check that the account is an alum's, because by then it may not be.
+- `set_user_role`, when anyone's <Term k="role">role</Term> changes, for example when a student becomes an alum, or an alum is suspended.
+
+**It removes the photo with the account**, at the action `delete_user`, with [`cic_photo_remove`](#fn-cic_photo_remove).
+
+**It adds two addresses** to the site's <Term k="rest-api">REST API</Term>, in one anonymous function at `rest_api_init`. Both start `/wp-json/ci/v1/`, take a POST, and are open only to someone signed in (the `permission_callback` asks `is_user_logged_in`, so anyone else gets 401). Both answer 400 through [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad) to anyone but an alum, and answer success with the person's account data from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok).
+
+- **`me/photo`** adds or removes the photo. With `remove` set, it calls [`cic_photo_remove`](#fn-cic_photo_remove). Otherwise, after 20 uploads in an hour (`cic_rate_ok` in `helpers.php`), it answers 429, "Too many uploads. Try again later." It takes the uploaded `file` and hands it to [`cic_photo_store`](#fn-cic_photo_store). If that refuses, its message comes back as a 400, shown beside the photo.
+- **`me/public`** saves the switches. Turning the profile on (`on`) while [`cic_alum_missing`](#fn-cic_alum_missing) lists something answers "Add your" and the list, like "Add your graduation year, photo first." Otherwise it saves `on`, the `ways` that are in `CIC_ALUM_WAYS`, and `title`, `about` and `portfolio` as true or false, in `cic_public`. When `on` changed, it logs `public_on` or `public_off` with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Then it throws away the saved site data.
+
+The end-to-end test "an alum who is a Member shows the organization’s name, and can’t change it" in `tests/e2e/specs/32-partner-orgs.spec.js` uploads a photo, makes the profile public, and checks that the Alumni page shows the organization's name, not the company the alum typed.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_public_prefs" hash="b19aa4455f">
+<Summary>Reads an alum's choices for their public profile, filling in the defaults for anything not saved: off, with every detail shown and no ways to help.</Summary>
+
+**When it runs.** Wherever the choices matter: [`cic_alum_is_public`](#fn-cic_alum_is_public) and [`cic_alumni_public`](#fn-cic_alumni_public) here, the `me/public` address before it saves (to know whether `on` changed), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) for the account page, and [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) for staff.
+
+**What goes in / what comes out.** The account's ID. It hands back an <Term k="array">array</Term> with `on`, `title`, `about` and `portfolio` (each true or false) and `ways` (a list).
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_public_prefs">
+  <Step lines="1-3">The name. [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) reads `cic_public`, or an empty array when it isn't an array.</Step>
+  <Step lines="4-12">WordPress's `wp_parse_args` fills each missing part from these defaults: off, the three details on, no ways.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing a default would change every alum who hasn't saved that choice yet. Turning `on` to `true` would count every complete alum who never saved their switches as public without their asking: their photo would be handed to anyone, and staff's screen would say "Shown on the Alumni page." They still wouldn't get a card, because [`cic_alumni_public`](#fn-cic_alumni_public) reads only alumni who have `cic_public` saved.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by [`cic_alum_is_public`](#fn-cic_alum_is_public), [`cic_alumni_public`](#fn-cic_alumni_public), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) and the `me/public` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo" hash="784f7695f8">
+<Summary>Reads what is saved about an account's photo, or says there is none.</Summary>
+
+**When it runs.** Before anything uses the photo: [`cic_alum_missing`](#fn-cic_alum_missing), [`cic_photo_url`](#fn-cic_photo_url), [`cic_photo_store`](#fn-cic_photo_store) (to delete the old one), [`cic_photo_remove`](#fn-cic_photo_remove), and the `template_redirect` hook that hands photos out.
+
+**What goes in / what comes out.** The account's ID. It hands back the saved array, with `file` (the file's name) and `at` (when it was uploaded), or `null` when there is no photo.
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo">
+  <Step lines="1-2">The name. [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) reads `cic_photo`.</Step>
+  <Step lines="3">Only an array with a file name counts as a photo.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows or checks the photo would follow, since they all ask here.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_alum_missing" hash="5017b2a7c4">
+<Summary>Lists what an alum still needs before their profile can be public: a name, a program, a graduation year and a photo.</Summary>
+
+**When it runs.** In [`cic_alum_is_public`](#fn-cic_alum_is_public); in the `me/public` address before it turns a profile on; in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), so the account page can say what's missing; and in [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), for staff.
+
+**What goes in / what comes out.** The account's ID. It hands back a list of the missing parts in words, like `[ 'graduation year', 'photo' ]`. An empty list means the profile is complete. (The comment above the function says it hands back `''` when complete, but the code hands back an empty list.)
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_alum_missing">
+  <Step lines="1-3">The name. It reads the account and starts an empty list.</Step>
+  <Step lines="4-6">No account, or a display name that is only spaces: `name` is missing.</Step>
+  <Step lines="7-12">No `cic_alum_program` or no `cic_alum_year` saved.</Step>
+  <Step lines="13-17">No photo, from [`cic_photo`](#fn-cic_photo). Then the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding a part would hide every public profile that lacks it at once, the next time the Alumni page's data is built, because [`cic_alum_is_public`](#fn-cic_alum_is_public) checks this list too, not only when the switch is turned on. The words go straight into the message "Add your … first.", so keep them lowercase.
+
+**Related.** Uses [`cic_photo`](#fn-cic_photo). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_alum_is_public" hash="50d006c608">
+<Summary>Says whether an account's profile shows on the Alumni page right now: an approved alum who switched it on and has nothing missing.</Summary>
+
+**When it runs.** For each alum [`cic_alumni_public`](#fn-cic_alumni_public) looks at, twice each time a photo is asked for (once to allow it, once to choose how long it may be kept), in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), and in [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one).
+
+**What goes in / what comes out.** The account's ID. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_alum_is_public">
+  <Step lines="1">The name and the ID.</Step>
+  <Step lines="2">Four things must all be true, joined by `&&`: [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) says `alumni`, [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status) says `approved`, the switch `on` from [`cic_public_prefs`](#fn-cic_public_prefs) is true, and [`cic_alum_missing`](#fn-cic_alum_missing) lists nothing (`!` turns an empty list into `true`).</Step>
+</Walkthrough>
+
+**If you changed this.** Who appears on the Alumni page would change, and so would who can see each photo. An alum who is suspended loses the alumni role, so they drop off at once; the role change throws away the saved site data.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_public_prefs`](#fn-cic_public_prefs) and [`cic_alum_missing`](#fn-cic_alum_missing). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_url" hash="c270c6c0f7">
+<Summary>Makes the web address of an account's photo, or an empty string when there is no photo.</Summary>
+
+**When it runs.** In [`cic_alumni_public`](#fn-cic_alumni_public), for each card, and in [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data), for the alum's own account page.
+
+**What goes in / what comes out.** The account's ID. It hands back the site's home address followed by something like `?cic_photo=42&v=1a2b3c4d`, or `''`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_url">
+  <Step lines="1-2">The name. [`cic_photo`](#fn-cic_photo) reads the photo.</Step>
+  <Step lines="3-9">With a photo, WordPress's `add_query_arg` adds two parts to the site's home address. `cic_photo` is the account's ID, which the `template_redirect` hook looks for. `v` is the first 8 characters of a <Term k="hash">hash</Term> of the file's name, from `md5`. Each new photo gets a new file name, so a new `v`, so a browser that kept the old photo asks for the new one.</Step>
+</Walkthrough>
+
+**If you changed this.** The address has to match what the `template_redirect` hook reads, or every photo stops showing. The `v` part changes only with a new photo, so a browser may keep showing a photo for up to a day after the profile goes private.
+
+**Related.** Uses [`cic_photo`](#fn-cic_photo). Called by [`cic_alumni_public`](#fn-cic_alumni_public) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_alumni_public" hash="e757bef605">
+<Summary>Builds the cards for the Alumni page: one for each alum whose profile is public, with only the details they chose to show.</Summary>
+
+**When it runs.** When `cic_site_data` in `site-data.php` builds the site data that every page receives, which happens when the 12-hour saved copy is missing or was thrown away.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of cards, in order of name. Each has the alum's `name`, `photo` address, graduation `year`, job `title` and `company` (both empty if they hid them), the `ways` they help, `majors` (their program, when it is Industrial Design `id` or Graphic Design `gd`), `about` (cut to 45 words) and their portfolio `url`, and `account` set to true.
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_alumni_public">
+  <Step lines="1-11">WordPress's `get_users` asks for up to 1000 accounts with the role `ci_alumni` that have `cic_public` saved, sorted by display name. An alum who never saved the switches can't be public, so they aren't read at all.</Step>
+  <Step lines="12-14">Anyone whose profile isn't public right now ([`cic_alum_is_public`](#fn-cic_alum_is_public)) is skipped.</Step>
+  <Step lines="15-17">The choices, the profile from [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) (where "About you" and the portfolio link are kept), and the program.</Step>
+  <Step lines="18-19">The company: for a Member, their Partner Organization's name, from [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle); otherwise what the alum typed, `cic_alum_company`.</Step>
+  <Step lines="20-25">The card's name, photo address from [`cic_photo_url`](#fn-cic_photo_url), year, and the title and company, both only when `title` is switched on.</Step>
+  <Step lines="26-27">Only the ways that are in `CIC_ALUM_WAYS`, and the program only when it is `id` or `gd`.</Step>
+  <Step lines="28-34">"About you" cut to 45 words with `wp_trim_words`, and the portfolio link, each only when switched on. `account` marks the card as coming from an account. Then the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The Alumni page would show different cards, but only once the saved site data is thrown away or its 12 hours run out. The hooks listed under "What runs when the file loads" throw it away when an alum's details change. A detail saved for the first time doesn't (see the code note), so a card can lag behind by up to 12 hours.
+
+**Related.** Uses [`cic_alum_is_public`](#fn-cic_alum_is_public), [`cic_public_prefs`](#fn-cic_public_prefs), [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile), [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle) and [`cic_photo_url`](#fn-cic_photo_url). Called by `cic_site_data` in `site-data.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_store" hash="c095b79d5f">
+<Summary>Saves an uploaded photo: checks it is a real image of a sensible size, crops it to a 600-pixel square from the middle, and saves it as a JPEG in the private folder, replacing the old one.</Summary>
+
+**When it runs.** When an alum uploads a photo through the `me/photo` address.
+
+**What goes in / what comes out.** The account's ID, and the upload as PHP describes it: `tmp_name` (where PHP put the file for now), `size` and `error`. It hands back `true`, or a `WP_Error` (WordPress's way of saying "something went wrong") with a sentence for the alum.
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_store">
+  <Step lines="1-4">No file, or PHP reported an error with the upload: "The upload didn’t arrive. Try again."</Step>
+  <Step lines="5-7">Over 8 megabytes (`MB_IN_BYTES` is WordPress's name for a megabyte): refused.</Step>
+  <Step lines="8-11">PHP's `getimagesize` reads the image's type and size from the file itself, not from its name. The `@` hides its warning for a file that isn't an image. Only JPEG, PNG and WebP are taken.</Step>
+  <Step lines="12-15">Width times height over 40 million pixels is refused: a small file can unpack into an image that needs gigabytes of memory to open.</Step>
+  <Step lines="16-19">WordPress's `wp_get_image_editor` opens the image for changing. If it can't: "That image couldn’t be read."</Step>
+  <Step lines="20-23">The square's side is the shorter of width and height. `crop` cuts that square from the middle and scales it to 600 by 600 pixels. The JPEG quality is set to 85 out of 100.</Step>
+  <Step lines="24-31">The private folder, from [`cic_private_dir`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir), and a folder inside it named after the account's ID, made if it isn't there.</Step>
+  <Step lines="32-36">The new file's name is `photo-` and 16 random characters, so nobody can guess it. The editor saves the image there as a JPEG.</Step>
+  <Step lines="37-40">Only once the new photo is saved, the old one's file is deleted.</Step>
+  <Step lines="41-48">`cic_photo` is saved with the new file name and the time.</Step>
+  <Step lines="49-54">A `photo_uploaded` line goes in the activity log, the saved site data is thrown away, and it hands back `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new photo on the Alumni page would follow, but old photos stay as they were saved. The comment above the function says re-saving as JPEG drops the camera's hidden details, like where a photo was taken. The function has no step of its own that removes them: it relies on WordPress's image editor, whose code isn't in this repository, so a code note asks the owner to confirm it on the live site. The end-to-end test in `tests/e2e/specs/32-partner-orgs.spec.js` uploads a PNG through this function.
+
+**Related.** Uses [`cic_private_dir`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir), [`cic_photo`](#fn-cic_photo), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and `cic_bust_site_data` in `site-data.php`. Called by the `me/photo` address.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_remove" hash="910624b4db">
+<Summary>Deletes an account's photo: the file and what is saved about it.</Summary>
+
+**When it runs.** When an alum removes their photo (the `me/photo` address with `remove`), when an account is deleted (the `delete_user` hook here), and when the privacy tools erase someone's files (`cic_priv_groups` in `privacy.php`).
+
+**What goes in / what comes out.** The account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/alumni.php" name="cic_photo_remove">
+  <Step lines="1-5">No photo, nothing to do.</Step>
+  <Step lines="6">PHP's `unlink` deletes the file. `basename` keeps only the file's name, so a saved name can't point outside the account's folder. The `@` hides the warning if the file is already gone.</Step>
+  <Step lines="7-11">`cic_photo` is deleted, and the saved site data is thrown away.</Step>
+</Walkthrough>
+
+**If you changed this.** A profile without a photo is no longer complete, so removing the photo also takes the profile off the Alumni page: the account page warns the alum of this before it asks. The account's folder in the private folder is left behind, empty.
+
+**Related.** Uses [`cic_photo`](#fn-cic_photo), [`cic_private_dir`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir) and `cic_bust_site_data` in `site-data.php`. Called by the `me/photo` address, the `delete_user` hook, and `cic_priv_groups` in `privacy.php`.
+</Function>

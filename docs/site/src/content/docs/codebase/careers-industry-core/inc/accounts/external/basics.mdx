@@ -1,0 +1,244 @@
+---
+title: Basics, the bot check and password rules
+description: The first part of external.php. Whether an account is a partner's or an alum's, the Join page's address, system emails, the check that a form came from a person, and the password rules.
+source: careers-industry-core/inc/accounts/external.php
+sidebar:
+  label: Basics, bot check, passwords
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), the <Term k="file">file</Term> behind partner and alumni accounts. It holds small pieces the rest of the file stands on:
+
+- **Who is external.** [`cic_is_external`](#fn-cic_is_external) says whether an account is a partner's or an alum's, the kind made on the Join page.
+- **The Join page.** Its address, and whether anyone may use it or only people with an invitation.
+- **System emails.** [`cic_mail_system`](#fn-cic_mail_system) sends the sign-in emails in the site's email design.
+- **The bot check.** The forms that anyone can send (Join, Sign in, Forgot password) are tempting targets for programs that send forms by the thousand. [`cic_bot_check`](#fn-cic_bot_check) stops them three ways: a hidden trap field, a limit on tries, and Cloudflare Turnstile, a service that checks the visitor is a person.
+- **Password rules**, and the message that says what a password is missing.
+
+## Where it fits
+
+- The routes on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) call the bot check and the password check first, before they read the form.
+- [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/) hands the Sign in and Join pages the Join address, whether Join is open, the password rules (so the page can show them as you type) and the bot check's public key.
+- Many other files ask [`cic_is_external`](#fn-cic_is_external), including [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) and [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+- [`cic_turnstile_check`](#fn-cic_turnstile_check) also guards three forms outside accounts: the advising request in `advising.php`, the contact form in `contact.php`, and a [Reviewer](/domain-words/#reviewer)'s sign-up in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/).
+
+## Before reading this
+
+Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term> line by line.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_is_external" hash="96f40a225d">
+<Summary>Says whether an account is a partner's or an alum's: one made with an email and password on the Join page, rather than a NetID.</Summary>
+
+**When it runs.** Very often, wherever the site treats these accounts differently. In this file: the two links that open a page, the three filters that keep partners and alumni off `wp-login.php`, [`cic_ext_wp_reset_redirect`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_wp_reset_redirect), and the routes that resend a link, sign in, reset a password and change a password or two-step verification. Elsewhere: the account page's data and its tabs in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), the Accounts screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), approval in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), code in `manage.php` that marks a partner's new email as not confirmed, and others.
+
+**What goes in / what comes out.** An account, as WordPress's user <Term k="object">object</Term> or as its ID. It hands back a <Term k="boolean">boolean</Term>: `true` when the account is external. PHP's `&&` always hands back `true` or `false`, whatever the two sides are.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_is_external">
+  <Step lines="1">The function's name and the one thing it is given, `$u`.</Step>
+  <Step lines="2">If `$u` is a number, `get_userdata` looks the account up by its ID. Otherwise `$u` is kept as it is.</Step>
+  <Step lines="3">With no account, the answer is false. With one, it reads the <Term k="user-meta">user meta</Term> `cic_ext`, which [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) sets to `1` when someone joins. A NetID account has none, and `get_user_meta` hands back `''`, which counts as false. Both must be true for the answer to be true.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that tells partners and alumni apart from NetID accounts would follow: who may use the Sign in page's password form, who is kept off `wp-login.php`, which tabs the account page shows, and how staff approve them. Nothing stores the answer, so a change shows at once. The end-to-end <Term k="test">test</Term> `08-security`, "a partner signs up, confirms their email and sets up two-step verification", goes through every step that depends on it.
+
+**Related.** Called by [`cic_ext_wp_reset_redirect`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_wp_reset_redirect) and many functions in other files. The mark it reads is set by [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_join_url" hash="04c51c30d5">
+<Summary>Makes the address of the Join page, with any extra parts added, like an invitation.</Summary>
+
+**When it runs.** When something needs to link to Join: the Sign in page's data in `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), the invitation email made by `cic_invite_send` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), and the email `cic_expo_reps_mail` sends to an [Expo](/domain-words/#expo) table's [Representatives](/domain-words/#representative) in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/), which adds the Join link for an address no account uses.
+
+**What goes in / what comes out.** An <Term k="array">array</Term> of extra parts for the address, like `[ 'invite' => … ]`, or nothing. It hands back the address as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_join_url">
+  <Step lines="1-2">The page's address comes from `ci_page_url( 'join' )` in the theme's `careers-industry/inc/pages.php`, which finds the page made for that view. If the theme isn't active, that function doesn't exist, so it falls back to the site's address with `/join/`. `add_query_arg` adds the extra parts after a `?`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Join link, in the Sign in page and in invitation emails, would lead somewhere new. An invitation email already sent keeps the old address.
+
+**Related.** Uses `ci_page_url` in `careers-industry/inc/pages.php`. [`cic_ext_open`](#fn-cic_ext_open) says whether the page works without an invitation.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_open" hash="17b749aa4e">
+<Summary>Says whether anyone can use the Join page, or only people with an invitation.</Summary>
+
+**When it runs.** In the Join route, before it reads the form (see [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#join-make-an-account)), and in `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), which tells the Join page what to show.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when "Partner and alumni sign-up" is switched on in Accounts › Settings, and `false` otherwise.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_open">
+  <Step lines="1-2">`cic_acct_opts`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), reads the accounts settings from the <Term k="option">option</Term> `cic_acct`, filled in with the defaults. `external` is the switch, `0` by default. `! empty()` turns it into `true` or `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** Join would open to everyone, or close to everyone without an invitation. The Join route answers "Partner and alumni accounts open soon. For now, you need an invitation." with the <Term k="status-code">status code</Term> 403 while it is closed.
+
+**Related.** Uses `cic_acct_opts` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_mail_system" hash="940d3a41fb">
+<Summary>Sends one of the site's system emails, like a sign-in code, as an <Term k="html">HTML</Term> email in the site's design.</Summary>
+
+**When it runs.** When `cic_email`, in `careers-industry-core/inc/emails.php`, is asked to send an email marked `system`. Every email this file sends is, except the one to Industry Relations about a new account to approve. Also when the mail queue, `cic_mailq_run` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), sends a queued email marked `system`.
+
+**What goes in / what comes out.** The address to send to, the subject, and the body as HTML. It hands back what WordPress's `wp_mail` hands back: whether the email was handed on to be sent.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_mail_system">
+  <Step lines="1">The function's name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">`cic_mail_wrap`, in `careers-industry-core/inc/helpers.php`, puts the body inside the site's email design: a white card with an orange line on top and the program's name at the bottom. Then `wp_mail` sends it, with a <Term k="header">header</Term> saying it is HTML in the UTF-8 <Term k="encoding">encoding</Term>.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+The comment above the function says these emails come "from the site's own address", not the address staff set for personal emails. That is because it adds no `From` header: WordPress then uses its own default sender, unless a mail plugin on the server sets one. `cic_mail`, in `helpers.php`, is the one that adds the personal emails' sender.
+
+**If you changed this.** Every sign-in email (codes, confirmation links, reset links, "your password was changed") would change. The end-to-end tests that sign up a partner read these emails, so `08-security` and `10-emails` would show a broken change.
+
+**Related.** Uses `cic_mail_wrap` in `helpers.php`. Called by `cic_email` in `emails.php` and `cic_mailq_run` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_mail_h" hash="23ca6c447e">
+<Summary>Wraps some text as a large heading for an email.</Summary>
+
+**When it runs.** Nothing in the repository calls it. The emails in this file get their headings from a paragraph that starts with `# ` instead, which `emails.php` turns into a heading with the same style.
+
+**What goes in / what comes out.** The heading's text, as HTML. It hands back a paragraph styled as a 20-pixel bold serif heading.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_mail_h">
+  <Step lines="1-2">The text goes inside a `<p>` with its style written on it. Email programs ignore most stylesheets, so the style sits on the tag itself.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change, because nothing calls it.
+
+**Related.** [`cic_mail_p`](#fn-cic_mail_p) is its paragraph partner.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_mail_p" hash="c2779d9700">
+<Summary>Wraps some text as a paragraph for an email.</Summary>
+
+**When it runs.** Only in [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review), for the line "Personal email: link them to an organization when you approve."
+
+**What goes in / what comes out.** The text, as HTML. It hands back a `<p>` with a 12-pixel gap below.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_mail_p">
+  <Step lines="1-2">The text goes inside a `<p>` whose style sets the space below it.</Step>
+</Walkthrough>
+
+**If you changed this.** The note about a personal email in the email to Industry Relations would look different.
+
+**Related.** Called by [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_turnstile_ready" hash="9162ea442c">
+<Summary>Says whether Cloudflare Turnstile, the robot check, is set up: whether its secret key is in the site's settings file.</Summary>
+
+**When it runs.** In [`cic_turnstile_check`](#fn-cic_turnstile_check) before every check. In the theme's `careers-industry/inc/setup.php`, at the action `wp_enqueue_scripts`, to load Cloudflare's script on the Sign in and Join pages. In `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), to give those pages the public key. And on Accounts › Settings, in `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), which shows whether the key was found.
+
+**What goes in / what comes out.** Nothing goes in. It hands back whether `CI_TURNSTILE_SECRET` is defined and not empty.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_turnstile_ready">
+  <Step lines="1-2">`defined` asks whether the constant exists at all. It lives in `wp-config.php`, WordPress's settings file on the <Term k="server">server</Term>, so it never sits in the repository. Then the constant itself must not be empty.</Step>
+</Walkthrough>
+
+**If you changed this.** The robot check would be on or off everywhere at once. Until the key is set, the other two parts of [`cic_bot_check`](#fn-cic_bot_check), the trap field and the limit on tries, still work.
+
+**Related.** Called by [`cic_turnstile_check`](#fn-cic_turnstile_check). The public key that goes with the secret one is the constant `CIC_TS_SITEKEY`, at the top of this file.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_bot_check" hash="f523f662aa">
+<Summary>Checks that a form was sent by a person, not a program: the hidden trap field must be empty, this connection must not have sent too many, and the Turnstile check must pass.</Summary>
+
+**When it runs.** First thing in five routes: join (8 tries an hour), resend the confirmation (6, without Turnstile), sign in (30), forgot password (6) and reset password (10). [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) shows each.
+
+**What goes in / what comes out.** The <Term k="request">request</Term>, a name for its count (its "bucket", like `join`), the number of tries allowed in an hour, and whether to run Turnstile. It hands back `true`, or a `WP_Error`: WordPress's way to hand back a problem with a message and a status code, which a route sends to the browser as its answer.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_bot_check">
+  <Step lines="1">The function's name and its four arguments. `$limit` is 10 and `$turnstile` is `true` unless the caller says otherwise.</Step>
+  <Step lines="2-4">The trap. The forms have a field called `website` that a person never sees, so a person leaves it empty. A program that fills in every field fills it in too. Then the answer is a vague "Something went wrong" with the status code 400, so the program learns nothing.</Step>
+  <Step lines="5-7">The limit. `cic_rate_ok`, in `careers-industry-core/inc/helpers.php`, counts tries per connection in a <Term k="transient">transient</Term> that lasts an hour (`HOUR_IN_SECONDS`). Past the limit, the answer is "Too many attempts from this connection" with 429, the status code for too many requests.</Step>
+  <Step lines="8">Then Turnstile, through [`cic_turnstile_check`](#fn-cic_turnstile_check), unless the caller turned it off.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** All five forms would change how hard they are for programs, and how soon a person sending the same form again and again is turned away. The count is per connection: everyone behind one office network shares it. The e2e tests clear the counts first, with a test-only route, so tests that sign up many accounts aren't stopped.
+
+**Related.** Uses `cic_rate_ok` in `helpers.php` and [`cic_turnstile_check`](#fn-cic_turnstile_check).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_turnstile_check" hash="21ac926ba6">
+<Summary>Asks Cloudflare whether the Turnstile answer sent with a form is real and was solved on this site.</Summary>
+
+**When it runs.** From [`cic_bot_check`](#fn-cic_bot_check), and on its own in three other routes: `POST /ci/v1/advising/request` in `advising.php` and `POST /ci/v1/inquiry` in `contact.php` (both only for visitors who aren't signed in), and a Reviewer's sign-up in [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/).
+
+**What goes in / what comes out.** The request. It reads its `turnstile` field, the answer Cloudflare's widget put in the form. It hands back `true`, or a `WP_Error` with the status code 400.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_turnstile_check">
+  <Step lines="1">The function's name. `WP_REST_Request $q` says it must be given a REST request.</Step>
+  <Step lines="2-4">Without the secret key, there is no check: every form passes.</Step>
+  <Step lines="5">The answer from the form, as a string.</Step>
+  <Step lines="6-15">No answer: "Please complete the check that you’re not a robot." It also names the field, `turnstile`, so the page can show "Complete the check." beside the widget.</Step>
+  <Step lines="16-26">`wp_remote_post` sends a request from the server to Cloudflare's address with three things: the secret key, the answer, and the visitor's address from `cic_client_ip` in `helpers.php`. That function hands back `'x'` when it doesn't know the address, and then an empty address is sent. Cloudflare gets 10 seconds to answer.</Step>
+  <Step lines="27-29">If Cloudflare can't be reached, the form passes. The comment says why: a Cloudflare outage shouldn't lock everyone out, and the trap field and limits still work.</Step>
+  <Step lines="30">`json_decode` turns Cloudflare's answer, written in <Term k="json">JSON</Term>, into a PHP array.</Step>
+  <Step lines="31-35">Cloudflare also says which site the widget was solved on. If it says a different host from this site's, the answer doesn't count. The same public key could be used on another site, so an answer solved there can't be carried here.</Step>
+  <Step lines="36">`success` true: `true`. Otherwise: "The robot check didn’t pass. Please try again."</Step>
+  <Step lines="37">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Join, Sign in, Forgot password and reset forms, the advising request, the contact form and Reviewer sign-up would all change at once. On sites without the secret key, which includes the end-to-end test site, nothing changes, because the check is skipped.
+
+**Related.** Uses [`cic_turnstile_ready`](#fn-cic_turnstile_ready) and `cic_client_ip` in `helpers.php`. Called by [`cic_bot_check`](#fn-cic_bot_check).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_password_rules" hash="0452b48101">
+<Summary>Gives the password rules: at least 12 characters, with a capital letter, a lowercase letter, a number and a symbol.</Summary>
+
+**When it runs.** In [`cic_password_problem`](#fn-cic_password_problem) for every password check, and in `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), so the Join and Sign in pages can show the same rules.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array: `min` (12), and `upper`, `lower`, `digit` and `special`, each `true` when that kind of character is needed.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_password_rules">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-11">The rules pass through the filter `cic_password_rules`, so code elsewhere could change them. Nothing in the repository does, so the rules are these defaults. The heading comment says they are kept in line with the defaults of Password Policy Manager, a separate WordPress plugin. Nothing in this repository can confirm that they match.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** New passwords on Join, on a reset and on the account page would follow the new rules, and the pages would show them. Passwords already set aren't checked again.
+
+**Related.** Called by [`cic_password_problem`](#fn-cic_password_problem) and `cic_acct_front` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_password_problem" hash="410323efee">
+<Summary>Checks a new password against the rules and says what it is missing, in one sentence, or that it contains the email address.</Summary>
+
+**When it runs.** In three routes: join, reset password, and change password on the account page. [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) shows each.
+
+**What goes in / what comes out.** The password and the person's email address. It hands back `''` when the password is fine, or a message like "Use at least 12 characters, a number."
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_password_problem">
+  <Step lines="1">The function's name. The email is `''` unless given.</Step>
+  <Step lines="2-3">The rules, from [`cic_password_rules`](#fn-cic_password_rules), and an empty list of what is missing.</Step>
+  <Step lines="4-6">The length. `mb_strlen` counts letters, not bytes, so an accented letter counts once.</Step>
+  <Step lines="7-9">A capital letter. The <Term k="regular-expression">regular expression</Term> `\p{Lu}` matches a capital in any alphabet, not only A to Z.</Step>
+  <Step lines="10-12">A lowercase letter, `\p{Ll}`, in the same way.</Step>
+  <Step lines="13-15">A number, `\d`.</Step>
+  <Step lines="16-18">A symbol: anything that isn't a letter or a digit. So a space counts as a symbol too.</Step>
+  <Step lines="19-21">If anything is missing, the message joins the list with commas: "Use a capital letter, a symbol."</Step>
+  <Step lines="22-25">Only then the email. `strtok` takes the part before the `@`. If that part is 4 characters or more and appears anywhere in the password, in any letter case, the answer is "Don’t use your email address in your password."</Step>
+  <Step lines="26-27">Nothing wrong: `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The Join form, the reset form and the account page would accept or refuse different passwords, with different messages. The end-to-end tests sign up with `Partner-e2e-Pass1!`, which must keep passing.
+
+**Related.** Uses [`cic_password_rules`](#fn-cic_password_rules).
+</Function>

@@ -1,0 +1,271 @@
+---
+title: The Accounts page and its Review queue
+description: The third part of accounts/admin.php. Careers & Industry › Accounts with its tabs, and the Review queue section by section, from partner and alumni accounts to declined requests.
+source: careers-industry-core/inc/accounts/admin.php
+sidebar:
+  label: Accounts page and Review queue
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws Careers & Industry › Accounts in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>: its heading, its row of tabs, and the first tab, the **Review queue**. The Review queue shows everything waiting for staff to decide, one section for each kind:
+
+- partner and alumni accounts,
+- alumni asking to be Employer Partners,
+- [Partner Organizations](/domain-words/#partner-organization) asking to be [Listed](/domain-words/#listed),
+- jobs, then Events and proposals,
+- NetID accounts,
+- and a list of requests that were declined.
+
+Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term> and changes nothing. Every button sends a <Term k="form">form</Term> back to the same screen, which [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) receives.
+
+## Where it fits
+
+- `careers-industry-core/inc/admin-menu.php` adds the Accounts page with [`cic_accounts_page`](#fn-cic_accounts_page) as the function that draws it. Only people who may manage the site reach it.
+- `cic_accounts_page` draws the tab that was chosen. The Review queue is [`cic_accounts_queue`](#fn-cic_accounts_queue), which calls one function per section.
+- The other tabs are on [All accounts, one account, activity and settings](/codebase/careers-industry-core/inc/accounts/admin/account-screens/) and [Organizations, jobs and invitations](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/). Graduating is `cic_accounts_graduating`, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/), and Administrators is `cic_accounts_admins`, in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/).
+- The lists come from the [helpers](/codebase/careers-industry-core/inc/accounts/admin/helpers/) at the start of the <Term k="file">file</Term>.
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), then [Counts and small helpers](/codebase/careers-industry-core/inc/accounts/admin/helpers/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) shows the dashboard.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_page" hash="3c8eece4cd">
+<Summary>Draws Careers & Industry › Accounts: any message, the Preview mode notice, the row of tabs, and the tab or account that was chosen.</Summary>
+
+**When it runs.** When staff open Careers & Industry › Accounts. Code in `careers-industry-core/inc/admin-menu.php`, at WordPress's `admin_menu` <Term k="action">action</Term>, adds the page with `add_submenu_page` and names this function to draw it.
+
+**What goes in / what comes out.** Nothing is handed in. It reads `tab`, `user` and `msg` from the address. It hands back nothing: it prints the page.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_page">
+  <Step lines="1-4">Only people who may manage the site (`manage_options`) see anything.</Step>
+  <Step lines="5">It asks each of four functions in turn whether a form was sent: this file's [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), then the ones for permissions ([`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/)), the alumni conversion ([`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)) and Administrators ([`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/)). `?:` moves on to the next one while the answer is empty. Code at `admin_init` has normally done this already and sent the <Term k="browser">browser</Term> back, so the answer is usually empty here.</Step>
+  <Step lines="6-8">After a Delete, the address carries `msg=deleted`, which becomes "Account deleted."</Step>
+  <Step lines="9-11">The tab, `pending` (the Review queue) when none is named, the account's ID when one is named, and the count of what waits, from [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count).</Step>
+  <Step lines="12">The page's wrapper and heading.</Step>
+  <Step lines="13-15">While the `live` switch in Settings › Accounts and sign-in is off, a blue notice says the site is in Preview mode, with a link to that setting. `cic_acct_opts`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), reads the settings.</Step>
+  <Step lines="16-20">An error <Term k="object">object</Term> shows as a red notice and any other message as a green one. Both are <Term k="escape">escaped</Term>.</Step>
+  <Step lines="21-33">The row of tabs. A <Term k="loop">loop</Term> prints a link for each of the seven, the Review queue with its count when it isn't 0. The chosen tab is marked active, unless one account's page is open.</Step>
+  <Step lines="34-50">What to draw below the tabs: one account's page when `user` is set, otherwise the function for the tab. A tab name it doesn't know draws the Review queue.</Step>
+  <Step lines="51-52">The wrapper is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different page. The tab count is read each time the page is drawn, but the count beside Accounts in the menu is kept for a minute. Old addresses to tabs that moved away (`reports`, `activity`, `settings`, `perms`) never reach this function: code in `admin-menu.php` sends them to the Reports and Settings pages first. The end-to-end <Term k="test">test</Term> `06-admin` opens this page and each of its tabs as an Administrator and checks that none shows an error.
+
+**Related.** Calls [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), and one tab function: [`cic_accounts_queue`](#fn-cic_accounts_queue), [`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), [`cic_accounts_subs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_subs), [`cic_accounts_invites`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_invites), `cic_accounts_graduating` or `cic_accounts_admins`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_acct_row_meta" hash="c96a3b3887">
+<Summary>Writes one line saying what a person chose when they set up their account: their <Term k="role">role</Term> and, for a student, their major and class; for a partner, their title and organization; for an alum, their program and year.</Summary>
+
+**When it runs.** In the "Asked for" or "Chose" column of the Review queue's partner and NetID sections ([`cic_queue_external`](#fn-cic_queue_external) and [`cic_queue_netid`](#fn-cic_queue_netid)), and in the "Chose at setup" row of an account's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)).
+
+**What goes in / what comes out.** `$u` is the account. It hands back a short piece of HTML, already escaped.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_acct_row_meta">
+  <Step lines="1-5">The role they asked for is kept as the <Term k="user-meta">user meta</Term> `cic_req_role`. Without it, they haven't finished setting up, and the line says so.</Step>
+  <Step lines="6-14">A partner or alumni account. The first part is the role's label. An alum adds their program, from `cic_alum_program` through `CIC_ACCT_MAJORS`, and their year. A partner adds "title at organization", from what they typed at sign-up (`cic_title` and `cic_org_name`). `array_filter` drops empty parts, and ` · ` joins the rest. A "Personal email" label follows when they signed up with a personal address.</Step>
+  <Step lines="15-18">A NetID account. The first part is the role with a capital letter. A student adds their major, from `cic_user_major_label` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), and "Class of" their year, with "—" for either one that is missing.</Step>
+  <Step lines="19-20">The parts joined and escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** The same line would change in the Review queue and on every account's page.
+
+**Related.** Calls [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/) and [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label). Called by [`cic_queue_external`](#fn-cic_queue_external), [`cic_queue_netid`](#fn-cic_queue_netid) and [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_queue" hash="8118c6b55b">
+<Summary>Draws the Review queue: each section that has something waiting, in a set order, then the declined requests.</Summary>
+
+**When it runs.** From [`cic_accounts_page`](#fn-cic_accounts_page), when the Review queue tab is chosen, or no known tab and no account is named.
+
+**What goes in / what comes out.** Nothing goes in. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_queue">
+  <Step lines="1-8">It reads each list once. The waiting accounts are split in two with `array_filter`: NetID accounts and partner or alumni accounts. Then the Employer Partner requests, the jobs, the proposals, and the requests to be Listed from `cic_org_list_requests`, in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests).</Step>
+  <Step lines="9-11">When every list is empty, "All caught up."</Step>
+  <Step lines="12-29">Each section is drawn only when its list has something: partner and alumni accounts, Employer Partner requests, requests to be Listed, jobs, proposals, then NetID accounts.</Step>
+  <Step lines="30-31">The declined requests come last, always asked for: [`cic_queue_declined`](#fn-cic_queue_declined) prints nothing when there are none.</Step>
+</Walkthrough>
+
+**If you changed this.** The order of the sections, or which ones show, would change. The count on the tab comes from [`cic_pending_count`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_count), which reads the same lists, so the two agree.
+
+**Related.** Calls [`cic_pending_users`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_users), [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests), [`cic_pending_subs`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_pending_subs), `cic_org_list_requests`, and each `cic_queue_` function on this page.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select" hash="5b158ed7a9">
+<Summary>Builds a drop-down list of every Partner Organization, with an extra first choice to create a new one from the name the person typed.</Summary>
+
+**When it runs.** In the partner rows of the Review queue ([`cic_queue_external`](#fn-cic_queue_external)), in the Employer Partner requests ([`cic_queue_emp`](#fn-cic_queue_emp)), and in the Decision row of a waiting partner's page ([`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one)).
+
+**What goes in / what comes out.** `$name` is the list's field name. `$selected` is the organization to choose at the start, or 0. `$typed` is the name the person typed at sign-up, and `$domain` the part of their email after `@`. It hands back the list as HTML.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_org_select">
+  <Step lines="1-2">The list opens with an empty "Organization…" choice. `esc_attr` makes the name safe inside the <Term k="attribute">attribute</Term>.</Step>
+  <Step lines="3-5">When they typed a name, a choice with the value `new` offers to create it, with the domain beside it. It starts chosen when no organization was suggested.</Step>
+  <Step lines="6-8">One choice per organization from `cic_orgs_all`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), with its domains. WordPress's `selected` marks the suggested one.</Step>
+  <Step lines="9-10">The list is closed and handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would choose organizations differently in all three places. Choosing `new` makes `cic_acct_decide` or `cic_emp_decide` create the organization when the account is approved.
+
+**Related.** Calls [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all). Called by [`cic_queue_external`](#fn-cic_queue_external), [`cic_queue_emp`](#fn-cic_queue_emp) and [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_external" hash="64cbe55abf">
+<Summary>Draws the Review queue's "Partner and alumni accounts" section: a row per person with a role, an organization, a note and Approve and Decline, and with two or more people, buttons to decide on the ticked ones together.</Summary>
+
+**When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a partner or alumni account is waiting.
+
+**What goes in / what comes out.** `$list` is the waiting partner and alumni accounts. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_external">
+  <Step lines="1-2">The heading and a line saying these people confirmed their email and set up two-step verification.</Step>
+  <Step lines="3-6">With two or more people, a separate form for the bulk buttons, with its own <Term k="nonce">nonce</Term> and `cic_acct_do` set to `bulk_ext`. Approve selected and Decline selected each ask staff to confirm first, with `confirm`.</Step>
+  <Step lines="7-9">A small <Term k="javascript">JavaScript</Term> <Term k="event-listener">event listener</Term> on that form's `submit`. It removes any copies left from an earlier try, then for each ticked row copies its `role`, `org` and `note` into hidden fields named like `ext[12][role]`. That is how each person's own choices travel with the bulk form.</Step>
+  <Step lines="10">The <Term k="table">table</Term>'s headings, with a tick-all box when there are two or more.</Step>
+  <Step lines="11-16">For each person: the role they asked for, whether they used a personal email, and a suggested organization, either the one their invitation named or one whose domain matches their email (`cic_org_for_email`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email)). Also who invited them, if anyone.</Step>
+  <Step lines="17">The tick box and the person's cell: their name, linked to their page, their email, and who invited them.</Step>
+  <Step lines="18">What they asked for, from [`cic_acct_row_meta`](#fn-cic_acct_row_meta), and when they signed up, from [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql).</Step>
+  <Step lines="19-25">The row's own form: its nonce, the account's ID, and a list of the three roles with the one they asked for chosen.</Step>
+  <Step lines="26-28">Except for someone asking to be Alumni, the organization list from [`cic_org_select`](#fn-cic_org_select), with the name they typed and their email's domain. A personal email offers no domain.</Step>
+  <Step lines="29">The note, and the Approve and Decline buttons. Each button sends `cic_acct_do` with its own value. Decline asks staff to confirm first.</Step>
+  <Step lines="30-32">For a personal email, a reminder: pick their organization, and a new one made from this request gets no domain.</Step>
+  <Step lines="33-36">The row and the table are closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would decide on partners and alumni differently. The bulk buttons only work because the JavaScript copies the rows' choices into their form: removing it would send the bulk form with no rows, and the answer would be "Nothing changed. Tick the people to decide on." The end-to-end test `11-admin-workflow`, "several partners are approved at once, each with the choices on their row", ticks two partners and presses Approve selected.
+
+**Related.** Calls [`cic_org_for_email`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_acct_row_meta`](#fn-cic_acct_row_meta), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_org_select`](#fn-cic_org_select) and `cic_email_domain`, in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). Its forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_emp" hash="c86a46b6bc">
+<Summary>Draws the Review queue's "Alumni asking to be Employer Partners" section: who they are, where they work, and an organization, a note, Approve and Decline.</Summary>
+
+**When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when an alum's request is waiting.
+
+**What goes in / what comes out.** `$list` is the alumni from [`cic_emp_requests`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_emp_requests). It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_emp">
+  <Step lines="1-2">The heading, a line saying approving lets them post jobs and propose projects for that organization, and the table.</Step>
+  <Step lines="3-5">For each alum, their request from `cic_emp_req`, in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req). The first cell is their name, linked to their page, and their title, company and work email.</Step>
+  <Step lines="6-8">The form: its nonce, their ID, the organization list with one matching their work email chosen, a note, and Approve (`emp_approve`) and Decline (`emp_decline`).</Step>
+  <Step lines="9-11">The row and the table are closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would decide on these requests differently. Decline here doesn't ask staff to confirm, unlike Decline for accounts.
+
+**Related.** Calls [`cic_emp_req`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_req), [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_org_select`](#fn-cic_org_select), [`cic_org_for_email`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_for_email) and `cic_email_domain`. Its form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which passes it to `cic_emp_decide`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing" hash="b16318a21d">
+<Summary>Draws the Review queue's "Asking to be listed" section: each Partner Organization a Member asked to have Listed, who asked and when, and Approve and Decline.</Summary>
+
+**When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a request to be Listed is waiting.
+
+**What goes in / what comes out.** `$list` is the requests from `cic_org_list_requests`, keyed by organization ID, each with `by` (who asked) and `at` (when). It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_listing">
+  <Step lines="1-2">The heading, a line saying an organization that isn't published can't be approved until it is, and the table's headings.</Step>
+  <Step lines="3-5">For each request, the [Member](/domain-words/#member) who asked, and from `cic_org_list_blocked`, in [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), whether the organization is unpublished.</Step>
+  <Step lines="6">The cells: the organization's name linked to its edit screen, a red "Not published" warning when it is, the Member's name or "A former Member", and the date asked.</Step>
+  <Step lines="7-10">The form: its nonce, the organization's ID, a note and the two buttons. A small piece of JavaScript stops Enter in the note from sending the form: Enter presses the first button, Approve, even while staff type a note to decline.</Step>
+  <Step lines="11-13">The row and the table are closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would decide on these requests differently. Approving an unpublished one is refused by `cic_org_list_decide`, whatever this screen shows. The end-to-end test `32-partner-orgs` approves one request here and declines another with a note.
+
+**Related.** Calls [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Its form goes to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which passes it to `cic_org_list_decide`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_jobs" hash="7d75f3ec81">
+<Summary>Draws the Review queue's "Jobs" section: a card for each waiting job, with its wording in boxes staff can tidy, and Approve and post or Decline.</Summary>
+
+**When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a job is waiting.
+
+**What goes in / what comes out.** `$ids` is the waiting jobs' post IDs. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_jobs">
+  <Step lines="1-2">The heading, and a line saying approved jobs go on the job board at once and stay until their apply-by date or until someone closes them.</Step>
+  <Step lines="3-5">For each job, its details from `cic_job_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data), and a form shaped like a card.</Step>
+  <Step lines="6-7">The nonce, the job's ID, and a first line: the program, type and region, who sent it from which organization, and when, through [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time).</Step>
+  <Step lines="8-11">Boxes holding the role, company, location, term, pay and note, named `e_title` and so on. Staff can change them before approving. The apply link is shown, not editable, with its deadline or "no deadline".</Step>
+  <Step lines="12">A note to the person, Approve and post (`sub_approve`) and Decline (`sub_decline`), which asks staff to confirm first.</Step>
+  <Step lines="13-14">The loop and the function end.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would review jobs differently. While the job is waiting, `cic_sub_decide` saves the tidied wording whichever button is pressed.
+
+**Related.** Calls [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time). Its forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_props" hash="af804c5e73">
+<Summary>Draws the Review queue's "Events and proposals" section: a card for each waiting proposal with its details, and Accept or Decline.</Summary>
+
+**When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a proposal is waiting.
+
+**What goes in / what comes out.** `$ids` is the waiting proposals' post IDs. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_props">
+  <Step lines="1-2">The heading, and a line saying an Event they accept still has to be added under Events › All events.</Step>
+  <Step lines="3-6">For each proposal, its details from `cic_prop_data`, in [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data), and a form with its nonce.</Step>
+  <Step lines="7">The proposal's ID, then its kind, title, who sent it from which organization, and when.</Step>
+  <Step lines="8-11">When, where, format and program, each only when given, joined on one line.</Step>
+  <Step lines="12">The details as they typed them. `white-space:pre-wrap` keeps their line breaks.</Step>
+  <Step lines="13">A note, Accept (`sub_approve`) and Decline (`sub_decline`).</Step>
+  <Step lines="14-15">The loop and the function end.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would review proposals differently. Accepting doesn't make an [Event](/domain-words/#event): it emails the person that staff will be in touch.
+
+**Related.** Calls [`cic_prop_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time). Its forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_netid" hash="ee165771df">
+<Summary>Draws the Review queue's "NetID accounts" section: a row per student or faculty member with a role, a note, Approve and Decline, and a button to approve the ticked ones with the role each chose.</Summary>
+
+**When it runs.** From [`cic_accounts_queue`](#fn-cic_accounts_queue), when a NetID account is waiting.
+
+**What goes in / what comes out.** `$pending` is the waiting NetID accounts. It prints the section.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_netid">
+  <Step lines="1-2">The heading, and a line saying people get an email either way.</Step>
+  <Step lines="3-4">`$done` keeps only those who have chosen a role.</Step>
+  <Step lines="5-11">An empty form with the ID `cic-bulk`, holding its nonce and `cic_acct_do` set to `bulk`. When two or more have chosen a role, it gets an Approve selected as chosen button, which asks staff to confirm first.</Step>
+  <Step lines="12">The table's headings. The tick-all box ticks every box with the class `cic-pick`.</Step>
+  <Step lines="13-15">For each person, a tick box, only when they have chosen a role. `form="cic-bulk"` makes it part of the bulk form even though it sits in the table, so the ticked IDs travel as `users[]`.</Step>
+  <Step lines="16-17">Their name linked to their page, their NetID from `cic_user_netid` and email, what they chose, and when their account was made, at their first sign-in.</Step>
+  <Step lines="18-24">The row's own form: its nonce, their ID, Student or Faculty with their choice selected (Student when they haven't chosen), a note, and Approve and Decline. Decline asks staff to confirm first. The hidden labels are read aloud by a <Term k="screen-reader">screen reader</Term>.</Step>
+  <Step lines="25-27">The row and the table are closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would decide on NetID accounts differently. The bulk button skips faculty, and anyone not finished or not `pending`, whatever is ticked: [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) checks each one again.
+
+**Related.** Calls [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid), [`cic_acct_row_meta`](#fn-cic_acct_row_meta) and [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_declined" hash="e4f84460c6">
+<Summary>Lists up to 100 declined requests, each linked to its page, with when it was declined.</Summary>
+
+**When it runs.** Last in every Review queue, from [`cic_accounts_queue`](#fn-cic_accounts_queue).
+
+**What goes in / what comes out.** Nothing goes in. It prints the list, or nothing when there are none.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_queue_declined">
+  <Step lines="1-9">Up to 100 accounts with the role `ci_pending` whose `cic_status` is `declined`.</Step>
+  <Step lines="10-17">When there are any, a heading, a line saying they are deleted 90 days after the decision, and a list: each name linked to its page, the NetID, and the date from `cic_declined_at`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the declined requests differently. They can still approve one from its page. The 90 days are counted by `cic_acct_retention`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_retention), which deletes the account once they pass.
+
+**Related.** Calls [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time).
+</Function>

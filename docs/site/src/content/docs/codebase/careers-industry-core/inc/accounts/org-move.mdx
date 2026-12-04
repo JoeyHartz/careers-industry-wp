@@ -1,0 +1,350 @@
+---
+title: org-move.php
+description: The one-time move from the old Employers, Community Partners and Alumni lists to Partner Organizations. The rules for what an old entry adds to an organization, the staff screen and its handler, and the CSV copies staff keep first.
+source: careers-industry-core/inc/accounts/org-move.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Before [Partner Organizations](/domain-words/#partner-organization), staff kept three separate lists on the site: Employers, Community Partners and Alumni. Each entry was a <Term k="post">post</Term> of its own <Term k="post-type">post type</Term>: `ci_employer`, `ci_community` and `ci_alumni`. Those post types are no longer registered, so <Term k="wordpress">WordPress</Term> doesn't show them anywhere, but their rows are still in the <Term k="database">database</Term> until someone moves them.
+
+This <Term k="file">file</Term> does that move, once per site. Staff choose the organization each old Employers or Community entry belongs to. The entry fills in what the organization doesn't have yet, and the old entry is deleted. The Alumni entries are deleted too: alumni now show from their own [Public Alumni Profiles](/domain-words/#public-alumni-profile). Staff can download a <Term k="csv">CSV</Term> copy of both lists first.
+
+Its top comment says the whole file can be deleted once every site has moved, with the line that loads it in `careers-industry-core.php` and its checks.
+
+## Where it fits
+
+Here is the move from the reminder to the last deleted entry. Choose Next to follow it.
+
+<Flow title="Staff move the old partner lists">
+  <Stage label="Reminder" who="wordpress">On the <Term k="dashboard">Dashboard</Term> and every Careers & Industry screen, an Administrator sees "Move the old partner lists." while [`cic_org_move_pending`](#fn-cic_org_move_pending) says entries are left.</Stage>
+  <Stage label="Screen" who="plugin">The link opens Accounts › Organizations › Move. [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to [`cic_org_move_page`](#fn-cic_org_move_page), which lists each entry with the organization it would go to.</Stage>
+  <Stage label="Keep a copy" who="browser">Staff download the CSV files. Two handlers in this file send them.</Stage>
+  <Stage label="Move" who="plugin">Staff press Move. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) checks the <Term k="nonce">nonce</Term> and calls [`cic_org_move_run`](#fn-cic_org_move_run).</Stage>
+  <Stage label="Each entry" who="plugin">For each entry, [`cic_org_move_apply`](#fn-cic_org_move_apply) fills the organization by the rules of [`cic_org_move_plan`](#fn-cic_org_move_plan), and [`cic_org_legacy_delete`](#fn-cic_org_legacy_delete) deletes the entry.</Stage>
+  <Stage label="Done" who="plugin">The <Term k="option">option</Term> `cic_orgs_moved` records the time. The public data is built again, and the theme marks the Employers, Community and Alumni page snapshots out of date.</Stage>
+</Flow>
+
+The file uses the organization functions of [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and the details and matching functions of [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/). The Site Content screen (`cic_content_page` in `inc/admin-menu.php`) also asks [`cic_org_move_pending`](#fn-cic_org_move_pending), to add a line saying the old entries aren't on the public pages yet.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, posts and <Term k="post-meta">post meta</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+An old entry's details are post meta whose names start `ci_`: `ci_website`, `ci_location`, `ci_summary`, `ci_focus`, `ci_semesters`, `ci_level`, `ci_marquee` (the old strip of names), `ci_engaged` and `ci_industries`. Its majors are links to the `ci_major` terms, and its picture is its featured image (`_thumbnail_id`). An organization keeps the same kinds of facts under names that start `cic_org_`, as [`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/) explains.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it adds three <Term k="anonymous-function">anonymous functions</Term> to WordPress <Term k="action">actions</Term>.
+
+**The reminder**, at `admin_notices`, the action where screens print their notices. It shows only to someone with `manage_options`. It shows on screens whose `page` starts `cic-`, on the Dashboard and on an organization's screens, but not on the move screen itself. It shows only while [`cic_org_move_pending`](#fn-cic_org_move_pending) says yes. The notice says the Employers, Community and Alumni pages won't show the old entries until they are moved, and links to the move screen.
+
+**The alumni CSV**, at `admin_init`, which runs at the start of every admin screen. It acts only when the address has `cic_orgs_alumni_csv`. Someone without `manage_options` gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer` checks the nonce `cic_orgs_alumni_csv`. It sends <Term k="header">headers</Term> that say "don't keep a copy" and "this is a file to save" (`alumni-list-` and today's date, `.csv`). It writes one row per old Alumni entry: name, program (the majors' names), class year, title, company, ways involved, and `Published` or `Draft`. Every cell goes through `cic_csv_safe` in `careers-industry-core/inc/helpers.php`, so a cell can't run as a formula in a spreadsheet. Then it stops, so no page is drawn.
+
+**The entries CSV**, the same way, for `cic_orgs_entries_csv`, with its own nonce. The file is `partner-entries-` and the date. It writes every old Employers and Community entry from [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), with every field: name, list, status, website, location, summary, focus area, semesters active, [Partnership level](/domain-words/#partnership-level), whether it was in the old strip, ways engaged, the [Industries](/domain-words/#industry)' names, the majors' names and the logo's address.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_plan" hash="2b116d77eb">
+<Summary>Works out what moving one old entry onto an organization changes. It never takes anything away: it fills only empty details, raises the Partnership level only to a stronger one, and only ever adds [Listed](/domain-words/#listed), [In the Strip](/domain-words/#in-the-strip), the studio tick and a logo.</Summary>
+
+**When it runs.** For each entry, inside [`cic_org_move_apply`](#fn-cic_org_move_apply). `dev/checks.php` lifts it out of the file and <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** `$entry`, the old entry as [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries) shapes it. `$org`, the organization's details now, with its Listed time and logo. `$now`, the move's <Term k="timestamp">timestamp</Term>. It hands back an <Term k="array">array</Term>: `fill` (the details to set), and the organization's `level`, `listed`, `strip`, `ticks` and `thumb` after the move. `thumb` is 0 when the logo stays as it is.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_plan">
+  <Step lines="1">The name, the three <Term k="argument">arguments</Term>, and `: array`.</Step>
+  <Step lines="2-4">The entry's kind, `community` or `employer`. `$empty` is a small function that says whether a value is `''`, an empty list or `null`. `$fill` starts empty.</Step>
+  <Step lines="5-9">A community entry looks at the website, location, summary and focus. An employer entry looks at the website, location, summary, Industries and majors. Each one fills in only when the organization's is empty and the entry's isn't.</Step>
+  <Step lines="10-13">`$rank` gives a level's place in `CIC_ORG_LEVELS`: 0 for Program Partner, the strongest. A missing or unknown level gets the last place, after Supporter.</Step>
+  <Step lines="14-15">The entry's level wins only when it ranks stronger. Otherwise the organization keeps its own, or none if its own isn't a known level. So with several entries, the strongest wins in any order.</Step>
+  <Step lines="16-17">The organization's Listed time, and the `studio` tick if the entry's ways engaged include "Sponsored studio".</Step>
+  <Step lines="18-21">The plan begins. `listed` keeps an earlier Listed time. Otherwise a published entry makes it Listed from now, and a draft leaves it as 0.</Step>
+  <Step lines="22-23">In the Strip if either had it. The ticks are the organization's plus the studio tick, kept only if they are in `CIC_ORG_TICKS`.</Step>
+  <Step lines="24-26">The entry's picture becomes the logo only when the organization has none.</Step>
+</Walkthrough>
+
+**If you changed this.** Organizations would end up with different details after the move. A <Term k="pure-function">pure function</Term> like this one can be tested without WordPress: `dev/checks.php` checks that it fills only empty fields; that a published entry onto a bare organization brings its level, Listed at the move's time and In the Strip; that "Sponsored studio" becomes the studio tick and the others stay; that the logo comes only when there is none; that a draft community entry isn't Listed and brings its focus but not Industries or majors; that a draft leaves a Listed organization as it was; that an earlier Listed time is kept; and that the strongest level wins in either order.
+
+**Related.** Called by [`cic_org_move_apply`](#fn-cic_org_move_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_cuts" hash="1eab764dc4">
+<Summary>Lists what moving an entry would cut or leave behind for good, whichever organization it goes to, one line each for staff.</Summary>
+
+**When it runs.** For each entry on the move screen ([`cic_org_move_page`](#fn-cic_org_move_page)), where the lines show in red under its name, and in [`cic_org_move_run`](#fn-cic_org_move_run), which writes them to the activity log before the entry is deleted. `dev/checks.php` lifts it out of the file and tests it.
+
+**What goes in / what comes out.** The entry. It hands back a list of <Term k="string">strings</Term>, empty when nothing is lost.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_cuts">
+  <Step lines="1">The name, the entry, and `: array`.</Step>
+  <Step lines="2-8">The kind, then `$in`: the website, location, summary and focus, each only when it isn't empty.</Step>
+  <Step lines="9-10">[`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details) checks them as it would for an organization. The empty lists say no Industries or majors are being checked. `$out` starts empty.</Step>
+  <Step lines="11-13">A website it refused: "Website dropped (not a web address): " and the website.</Step>
+  <Step lines="14-22">For the location, summary and focus, with their limits of 100, 300 and 80 characters: when the field was kept and its text is longer, a line like "Summary cut to 300 characters (it has 400)". `mb_strlen` counts letters, not bytes, so an accented letter counts once.</Step>
+  <Step lines="23-25">Organizations don't keep the semesters active, so any are reported as not kept.</Step>
+  <Step lines="26-27">It hands back the lines.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see other warnings on the move screen, and the log would keep other lines. `dev/checks.php` checks that a `javascript:` website, a 120-character location, a 400-character summary and "Fall 2025" give the four lines, and that an employer entry that fits gives none. The lengths are measured before `cic_org_clean_details` removes tags and extra spaces, so text with tags can be reported as cut when what is kept fits. An employer entry's focus isn't kept and isn't reported: `cic_org_clean_details` keeps focus only for community organizations.
+
+**Related.** Uses [`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details). Called by [`cic_org_move_page`](#fn-cic_org_move_page) and [`cic_org_move_run`](#fn-cic_org_move_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_posts" hash="789b8ca49f">
+<Summary>Reads the old entries of the post types asked for, drafts included, A to Z.</Summary>
+
+**When it runs.** From the other functions in this file, and from the alumni CSV handler at `admin_init`.
+
+**What goes in / what comes out.** A list of post types, and a limit (`-1`, no limit, by default). It hands back WordPress post objects.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_posts">
+  <Step lines="1">The name, the types, the limit and `: array`.</Step>
+  <Step lines="2-4">WordPress's `get_posts`, for these post types. It still works for post types that are no longer registered, because it only looks in the database.</Step>
+  <Step lines="5">Published, draft, pending and private entries. The Trash is left out.</Step>
+  <Step lines="6-12">Up to the limit, A to Z by title, without counting them all.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list of old entries would change: the move screen, the move, the reminder and the CSV files.
+
+**Related.** Called by [`cic_org_legacy_left`](#fn-cic_org_legacy_left), [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), [`cic_org_move_run`](#fn-cic_org_move_run), [`cic_org_move_page`](#fn-cic_org_move_page) and the alumni CSV handler.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_left" hash="613ef64463">
+<Summary>Says whether any old Employers, Community Partners or Alumni entry is left. The answer is remembered for ten minutes.</Summary>
+
+**When it runs.** From [`cic_org_move_pending`](#fn-cic_org_move_pending), which is asked on the Dashboard and every Careers & Industry screen.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_left">
+  <Step lines="1">The name and `: bool`.</Step>
+  <Step lines="2-5">The <Term k="transient">transient</Term> `cic_org_legacy_left` holds `y` or `n`. If it holds either, that is the answer.</Step>
+  <Step lines="6">Otherwise it asks [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts) for at most one entry of the three types. One is enough to say yes.</Step>
+  <Step lines="7">It keeps the answer in the transient for ten minutes.</Step>
+  <Step lines="8-9">It hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The reminder would show or hide differently. The move deletes the transient ([`cic_org_legacy_forget`](#fn-cic_org_legacy_forget)), so the reminder goes at once after a move. An entry put back in another way would only show after up to ten minutes.
+
+**Related.** Uses [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts). Called by [`cic_org_move_pending`](#fn-cic_org_move_pending).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_forget" hash="62aa340ffa">
+<Summary>Forgets the remembered answer of [`cic_org_legacy_left`](#fn-cic_org_legacy_left), so it is worked out again next time.</Summary>
+
+**When it runs.** At the end of a move ([`cic_org_move_run`](#fn-cic_org_move_run)). The end-to-end test plugin `tests/e2e/mu-plugins/ci-e2e.php` calls it after it puts old entries back for a test.
+
+**What goes in / what comes out.** Nothing goes in, and it hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_forget">
+  <Step lines="1">The name and `: void`.</Step>
+  <Step lines="2-3">WordPress's `delete_transient` deletes `cic_org_legacy_left`.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, the reminder could stay for up to ten minutes after a move. The move also writes `cic_orgs_moved`, which [`cic_org_move_pending`](#fn-cic_org_move_pending) checks first, so the reminder would go anyway.
+
+**Related.** Called by [`cic_org_move_run`](#fn-cic_org_move_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_pending" hash="5e69ac3a9c">
+<Summary>Says whether staff still have to move the old lists: the move hasn't been done, and entries are left.</Summary>
+
+**When it runs.** In the reminder at `admin_notices`, in this file, and on the Site Content screen (`cic_content_page` in `inc/admin-menu.php`).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_pending">
+  <Step lines="1">The name and `: bool`.</Step>
+  <Step lines="2-3">True when the option `cic_orgs_moved` is empty and [`cic_org_legacy_left`](#fn-cic_org_legacy_left) says entries are left. `&&` stops at the first false, so a moved site never looks for entries.</Step>
+</Walkthrough>
+
+**If you changed this.** The reminder and the Site Content line would show at other times. The end-to-end test "staff are told on the Dashboard and Careers & Industry screens until the old lists are moved" covers it.
+
+**Related.** Uses [`cic_org_legacy_left`](#fn-cic_org_legacy_left). Called by `cic_content_page` and the reminder.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_entries" hash="7261a6d2ea">
+<Summary>Reads every old Employers and Community entry, with its details, in the shape the matching and the move use.</Summary>
+
+**When it runs.** On the move screen ([`cic_org_move_page`](#fn-cic_org_move_page)), in the move ([`cic_org_move_run`](#fn-cic_org_move_run)), and in the entries CSV handler at `admin_init`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of entries, Employers first, each A to Z. Each has `id`, `kind`, `name`, `status`, `published`, `url` and `site` (both the website), `loc`, `summary`, `focus`, `semesters`, `level`, `strip`, `engaged`, `industries`, `majors` and `thumb`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_entries">
+  <Step lines="1-2">The name and `: array`. `$out` starts empty.</Step>
+  <Step lines="3-8">For each of the two old post types with its kind, for each of its entries from [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts). `$m` is a short function that reads the post meta `ci_` plus a name.</Step>
+  <Step lines="9-14">The ID, kind, name, status, and whether it is published.</Step>
+  <Step lines="15-20">The website (twice: `url` for [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), `site` for the move), location, summary, focus and semesters.</Step>
+  <Step lines="21-24">The level. `strip` is true only for an employer whose `ci_marquee` is 1. The ways engaged as strings and the Industries as whole numbers, each an empty list when missing.</Step>
+  <Step lines="25-26">An employer's majors from `cic_majors_of` in `inc/site-data.php`; a community entry has none. `thumb` is the picture's ID.</Step>
+  <Step lines="27-29">The end of the entry and of both loops.</Step>
+  <Step lines="30-31">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The move screen, the move and the entries CSV would all read the old entries differently.
+
+**Related.** Uses [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts) and `cic_majors_of`. Called by [`cic_org_move_page`](#fn-cic_org_move_page), [`cic_org_move_run`](#fn-cic_org_move_run) and the entries CSV handler.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_orgs" hash="3f438439f2">
+<Summary>Reads every organization, with the old entry an [Expo](/domain-words/#expo) linked it to, for matching.</Summary>
+
+**When it runs.** On the move screen and in the move.
+
+**What goes in / what comes out.** Nothing goes in. It hands back each organization as [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all) gives it, plus `linked`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_orgs">
+  <Step lines="1">The name and `: array`.</Step>
+  <Step lines="2">`array_map` runs a short function on each organization.</Step>
+  <Step lines="3">It adds `linked`: the post meta `cic_org_employer`, the old entry an Expo linked this organization to, or 0.</Step>
+  <Step lines="4">The organizations, with any empty ones taken out by `array_filter`.</Step>
+  <Step lines="5-6">The end of the call and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match) checks `linked` first, so an Expo's link decides the suggested organization before the website or the name do.
+
+**Related.** Uses [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all). Called by [`cic_org_move_page`](#fn-cic_org_move_page) and [`cic_org_move_run`](#fn-cic_org_move_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_delete" hash="9fe2be117d">
+<Summary>Deletes one old entry for good: its links to majors and the post. Its pictures stay in the media library.</Summary>
+
+**When it runs.** In the move, right after each Employers or Community entry is moved, and for each Alumni entry at the end.
+
+**What goes in / what comes out.** The entry's ID. It hands back `true` when the post was deleted.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_delete">
+  <Step lines="1">The name, the ID and `: bool`.</Step>
+  <Step lines="2">WordPress's `wp_delete_object_term_relationships` removes its links to the `ci_major` terms. WordPress no longer knows which terms an unregistered post type has, so it wouldn't remove them by itself.</Step>
+  <Step lines="3-4">`wp_delete_post` with `true` deletes it for good, not to the Trash, with its post meta. `(bool)` turns what it hands back into true or false.</Step>
+</Walkthrough>
+
+**If you changed this.** A deleted entry can't come back, which is why the move screen asks staff to download the CSV files first.
+
+**Related.** Called by [`cic_org_move_run`](#fn-cic_org_move_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_apply" hash="36b388a768">
+<Summary>Applies one old entry to its organization, following [`cic_org_move_plan`](#fn-cic_org_move_plan). Nothing is ever cleared.</Summary>
+
+**When it runs.** For each entry, in [`cic_org_move_run`](#fn-cic_org_move_run).
+
+**What goes in / what comes out.** The entry, the organization's ID, the move's time, and the IDs of the published Industries. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_apply">
+  <Step lines="1">The name, the four arguments and `: void`.</Step>
+  <Step lines="2-4">The organization now: its details from [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), its Listed time and its logo's ID.</Step>
+  <Step lines="5">[`cic_org_move_plan`](#fn-cic_org_move_plan) works out the changes.</Step>
+  <Step lines="6-7">The details to fill go through [`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details) with the organization's type from [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get). Empty values are filtered out before [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details), because saving an empty value would delete the detail.</Step>
+  <Step lines="8-10">A level in the plan is saved.</Step>
+  <Step lines="11-14">A new Listed time is saved, and a waiting request to be Listed is deleted: it is answered.</Step>
+  <Step lines="15-20">In the Strip and the ticks are saved when there are any.</Step>
+  <Step lines="21-22">A logo in the plan is saved, if WordPress says it is an image.</Step>
+  <Step lines="23-32">If the picture belonged to the old entry, it now belongs to the organization (its `post_parent`). The code's comment says this is so that removing the plugin removes it with the organization.</Step>
+</Walkthrough>
+
+**If you changed this.** Organizations would get different details from the move. An entry's link to an Industry that isn't published is dropped, because only the published IDs are passed in. Saving details deletes the transient `cic_site_data`, so the public pages are built again.
+
+**Related.** Uses [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), [`cic_org_move_plan`](#fn-cic_org_move_plan), [`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details), [`cic_org_get`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_get) and [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details). Called by [`cic_org_move_run`](#fn-cic_org_move_run).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_run" hash="ecfdb0672f">
+<Summary>The move itself. It checks every choice first, then moves each old Employers and Community entry onto its organization, deletes the old entries and the Alumni entries, drops the old Expo links, and records that the move is done.</Summary>
+
+**When it runs.** When an Administrator presses Move on the move screen. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) handles the action `orgs_move`, after checking the nonce and `manage_options`. It shows the message as a notice, through `cic_flash` in `helpers.php`.
+
+**What goes in / what comes out.** `$to`, each entry's ID with the organization chosen for it (an ID, or `new`). `$alumni_ok`, whether staff ticked "I’ve downloaded the alumni list". It hands back two things: whether it worked, and a message for staff.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_run">
+  <Step lines="1-2">The name, the two arguments, `: array`, and `$wpdb`, WordPress's connection to the database.</Step>
+  <Step lines="3-5">`cic_lock` in `helpers.php` takes a <Term k="lock">lock</Term> named `orgs_move`, waiting up to 30 seconds. If another move holds it: "Another move is running. Try again in a minute."</Step>
+  <Step lines="6-10">`try` makes sure the `finally` part at the end always runs. Then it reads the `cic_orgs_moved` row straight from the options <Term k="table">table</Term> with <Term k="sql">SQL</Term>, not from WordPress's <Term k="cache">cache</Term>, because another request may have finished the move a moment ago. If the row is there: "The old lists were already moved. Nothing was done."</Step>
+  <Step lines="11-15">The entries, and the Alumni entries' IDs. With Alumni entries and no tick: "Tick “I’ve downloaded the alumni list” first: moving deletes the alumni entries."</Step>
+  <Step lines="16-18">The organizations from [`cic_org_move_orgs`](#fn-cic_org_move_orgs), and the same list by ID. `$plan` starts empty.</Step>
+  <Step lines="19-28">Every choice is checked before anything changes. An entry with no choice takes [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match)'s, or `new`. A chosen organization must be the entry's kind, or nothing is moved and staff are told which entry to fix.</Step>
+  <Step lines="29-30">The time now, and the published Industries' IDs from [`cic_org_industry_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_industry_choices).</Step>
+  <Step lines="31-36">For each entry: `new` makes an organization with [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create), with the entry's name and kind. If that fails, it stops and says the entries before it were moved. Then [`cic_org_move_apply`](#fn-cic_org_move_apply) fills the organization.</Step>
+  <Step lines="37-40">What the entry loses, from [`cic_org_move_cuts`](#fn-cic_org_move_cuts), goes in the activity log as an `org_move_cut` line, because the entry is about to be deleted.</Step>
+  <Step lines="41-44">[`cic_org_legacy_delete`](#fn-cic_org_legacy_delete) deletes the entry at once, so a move that stops halfway can be run again for the rest without making anything twice. If deleting fails, it stops and says so.</Step>
+  <Step lines="45-49">Each Alumni entry is deleted the same way.</Step>
+  <Step lines="50-51">The post meta `cic_org_employer` is deleted from every post, because the old Expo links point at entries that are gone. Then the option `cic_orgs_moved` gets the time, without loading it on every page. It is written only now, after everything is moved.</Step>
+  <Step lines="52-54">The public data is built again (`cic_bust_site_data`), the remembered "entries left" answer is forgotten ([`cic_org_legacy_forget`](#fn-cic_org_legacy_forget)), and the WordPress action `cic_snapshots_stale` tells the theme the Employers, Community and Alumni page snapshots are out of date.</Step>
+  <Step lines="55-59">The message, like "Moved 3 organizations; removed 2 alumni entries.", goes in the log as `orgs_moved`. Staff see it with a reminder to rebuild the three page snapshots in Appearance › Page snapshots. The first number counts the entries in `$plan`, not the organizations, so two entries moved onto one organization still say "Moved 2 organizations".</Step>
+  <Step lines="60-63">`finally` lets go of the lock, whichever way the function ended.</Step>
+</Walkthrough>
+
+**If you changed this.** The move is run once per site, and what it deletes can't come back, so a mistake here loses data for good. The end-to-end tests in `tests/e2e/specs/32-partner-orgs.spec.js` cover it: the move proposes matches and staff correct one, moving twice does nothing the second time, the Move button needs the alumni box, and the page snapshots are out of date afterwards.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts), [`cic_org_move_orgs`](#fn-cic_org_move_orgs), [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), [`cic_org_industry_choices`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_industry_choices), [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create), [`cic_org_move_apply`](#fn-cic_org_move_apply), [`cic_org_move_cuts`](#fn-cic_org_move_cuts), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), [`cic_org_legacy_delete`](#fn-cic_org_legacy_delete), `cic_bust_site_data` and [`cic_org_legacy_forget`](#fn-cic_org_legacy_forget). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_alumni_csv_url" hash="5129680ed3">
+<Summary>Makes the download link for the old Alumni entries' CSV.</Summary>
+
+**When it runs.** On the move screen, when Alumni entries are left ([`cic_org_move_page`](#fn-cic_org_move_page)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the move screen's <Term k="url">address</Term> with `cic_orgs_alumni_csv=1` and a nonce.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_alumni_csv_url">
+  <Step lines="1">The name and `: string`.</Step>
+  <Step lines="2-6">WordPress's `add_query_arg` adds two <Term k="query-variable">query variables</Term> to an address: `cic_orgs_alumni_csv` and `_wpnonce`, a nonce made for `cic_orgs_alumni_csv` by `wp_create_nonce`.</Step>
+  <Step lines="7-9">The address they are added to: Accounts › Organizations › Move.</Step>
+</Walkthrough>
+
+**If you changed this.** The alumni CSV handler at `admin_init` looks for the same name and checks the same nonce, so both must change together. The end-to-end test "the alumni CSV has its header and both entries" downloads it.
+
+**Related.** Called by [`cic_org_move_page`](#fn-cic_org_move_page).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_entries_csv_url" hash="77a7c5f339">
+<Summary>Makes the download link for every old Employers and Community entry, with all their fields.</Summary>
+
+**When it runs.** On the move screen, under the table of entries ([`cic_org_move_page`](#fn-cic_org_move_page)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back the move screen's address with `cic_orgs_entries_csv=1` and a nonce.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_entries_csv_url">
+  <Step lines="1">The name and `: string`.</Step>
+  <Step lines="2-6">Adds `cic_orgs_entries_csv` and a nonce made for `cic_orgs_entries_csv`.</Step>
+  <Step lines="7-9">To the address of Accounts › Organizations › Move.</Step>
+</Walkthrough>
+
+**If you changed this.** The entries CSV handler at `admin_init` must change with it. The end-to-end test "the move screen flags what an entry loses, and the entries CSV has every field in full" downloads it.
+
+**Related.** Called by [`cic_org_move_page`](#fn-cic_org_move_page).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page" hash="deef665500">
+<Summary>Draws Accounts › Organizations › Move: each old entry with the organization it goes to, what it loses, the alumni list, and the Move button. After the move, it says when it happened.</Summary>
+
+**When it runs.** When an Administrator opens the Organizations tab with `move=1` in the address: [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs) hands the screen to it.
+
+**What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_page">
+  <Step lines="1-2">The name, `: void`, a link back to Organizations from [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), and the heading.</Step>
+  <Step lines="3-7">If the option `cic_orgs_moved` holds a time, it says when the lists were moved, through [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), and stops.</Step>
+  <Step lines="8-13">The entries and the Alumni entries. With neither, it says there's nothing to move.</Step>
+  <Step lines="14-15">The organizations, and a paragraph that tells staff what the move does and doesn't do.</Step>
+  <Step lines="16-18">The <Term k="form">form</Term> begins, with the nonce `cic_acct_do` and the hidden action `orgs_move`. It has no `action`, so it posts back to this address.</Step>
+  <Step lines="19-20">With entries, a table with Entry, List, Status, Website and Moves to.</Step>
+  <Step lines="21-29">For each entry, a choice named `to[` and its ID `]`: Create new, then every organization of the same kind. [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match)'s match is chosen already.</Step>
+  <Step lines="30-34">What it loses, from [`cic_org_move_cuts`](#fn-cic_org_move_cuts), in red under its name. Then the row: name, `Employers` or `Community Partners`, `Published` or `Draft`, website, and the choice. Every part is escaped before it is joined, so the row is printed whole.</Step>
+  <Step lines="35-37">The end of the table, and the link to download every entry ([`cic_org_entries_csv_url`](#fn-cic_org_entries_csv_url)).</Step>
+  <Step lines="38-42">With Alumni entries: how many, why the move deletes them, the link to their CSV ([`cic_org_alumni_csv_url`](#fn-cic_org_alumni_csv_url)), and a checkbox, `alumni_ok`, that the browser requires before the form can be sent.</Step>
+  <Step lines="43-44">The Move button and the end of the form.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different move screen. The choices' names (`to[…]`, `alumni_ok`) are what [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) reads, so a rename there must match. The move checks the alumni tick again on the <Term k="server">server</Term>, so removing `required` here wouldn't let the move skip it.
+
+**Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries), [`cic_org_legacy_posts`](#fn-cic_org_legacy_posts), [`cic_org_move_orgs`](#fn-cic_org_move_orgs), [`cic_org_match`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_match), [`cic_org_move_cuts`](#fn-cic_org_move_cuts), [`cic_org_entries_csv_url`](#fn-cic_org_entries_csv_url) and [`cic_org_alumni_csv_url`](#fn-cic_org_alumni_csv_url). Called by [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs).
+</Function>

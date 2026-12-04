@@ -1,0 +1,257 @@
+---
+title: files.php
+description: Where students' resumes and portfolios are kept, how an upload is checked and saved, who may open a file, and the signed 10-minute link that opens one.
+source: careers-industry-core/inc/accounts/files.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+A student can upload two <Term k="file">files</Term> to their account: a resume and a portfolio, each a PDF. They are private. Nobody should find them by guessing an address, and only certain people may open them.
+
+This file keeps them safe. It picks a private <Term k="folder">folder</Term> on the <Term k="server">server</Term>, outside the part of the server that visitors can reach when it can. It checks each upload and saves it there. It decides who may open a file. And it makes the only way in: a link that works for 10 minutes, carries a <Term k="signature">signature</Term>, and is checked again every time someone opens it.
+
+## Where it fits
+
+<Flow title="A student's resume is uploaded and opened">
+  <Stage label="Upload" who="browser">On the account page, the student picks a PDF. `account.js` sends it to the <Term k="rest-api">REST</Term> route `POST /ci/v1/me/file`, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).</Stage>
+  <Stage label="Save" who="plugin">The route checks that the account is a student's (or an Administrator's) and hands the upload to [`cic_file_store`](#fn-cic_file_store). It checks the file is a real PDF of an allowed size and moves it into the student's own folder inside [`cic_private_dir`](#fn-cic_private_dir).</Stage>
+  <Stage label="Remember" who="database">The file's details go into the student's <Term k="user-meta">user meta</Term> `cic_files`, and a line goes into the activity log.</Stage>
+  <Stage label="Link" who="plugin">Each time a page needs the file, [`cic_file_url`](#fn-cic_file_url) makes a fresh link that works for the next 10 minutes.</Stage>
+  <Stage label="Open" who="wordpress">Someone follows the link. This file's route on `template_redirect` checks the signature, the time and [`cic_file_can_view`](#fn-cic_file_can_view), then sends the PDF.</Stage>
+</Flow>
+
+- [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` lists the student's files, each with a link from [`cic_file_url`](#fn-cic_file_url). The upload and remove routes in `rest.php` call [`cic_file_store`](#fn-cic_file_store) and [`cic_file_remove`](#fn-cic_file_remove).
+- The student directory, in [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/), shows a student's resume or portfolio to the people allowed to use the directory (faculty, partners and alumni, by default), when the student shares it. It adds that permission through the <Term k="filter">filter</Term> `cic_file_can_view`.
+- The reviews code in [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) lets a [Reviewer](/domain-words/#reviewer) open a booked student's portfolio. It adds to the same filter, and to `cic_file_anon_ok` for a Reviewer who has no account.
+- An alum's profile photo, in [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), is kept in the same private folder.
+- When an account is deleted, [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `core.php` calls [`cic_files_delete_all`](#fn-cic_files_delete_all). So does the privacy eraser in `careers-industry-core/inc/privacy.php`.
+- The Settings screen, [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings), shows which folder is in use and whether it is outside WordPress's folder.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+One idea helps here. A server keeps many folders, but only one of them, the web root, is handed out to visitors: a file inside it can be fetched by typing its address. On many hosts the web root is a folder named `public_html`. A folder beside it, not inside it, can't be fetched from the web at all. That is where this file prefers to keep students' files.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then:
+
+- **The <Term k="constant">constant</Term> `CIC_FILE_SLOTS`** lists the two kinds of file a student can keep, called slots: `resume`, up to 5 MB, and `portfolio`, up to 25 MB. Each has a label for messages and the one file type it accepts, PDF. The account page and the staff screens read this list too.
+- **An <Term k="anonymous-function">anonymous function</Term> on the <Term k="action">action</Term> `admin_init`**, which runs at the start of every <Term k="dashboard">dashboard</Term> page. Sites that had a private folder before version 1.26 never wrote down which folder was theirs. When the <Term k="option">option</Term> `cic_private_dir_used` is still empty, this calls [`cic_private_dir`](#fn-cic_private_dir), which marks the folder and records it.
+- **An anonymous function on the action `template_redirect`**: the route that opens a file. WordPress reaches `template_redirect` on every page, before it draws anything. The function does nothing unless the address has `cic_file` in it. Then, in order:
+  1. It reads the owner's account number (`cic_file`), the slot (`slot`), the expiry time (`e`) and the signature (`s`) from the address. It calls `cic_no_store` from `helpers.php`, so no <Term k="browser">browser</Term> or <Term k="cache">cache</Term> on the way keeps a copy.
+  2. It asks the filter `cic_file_anon_ok` whether a visitor may come in without being checked as a person. Only a link that carries `rs` is asked about. The reviews code answers yes for a Reviewer without an account who opens a booked student's portfolio, from a link `cic_rev_portfolio_link` in `sessions.php` made.
+  3. Someone who isn't signed in, and wasn't let in that way, gets a <Term k="redirect">redirect</Term> to the sign-in page. Its `to` brings them back to this same address afterward.
+  4. A slot that isn't in `CIC_FILE_SLOTS`, or a signature that doesn't match the owner, slot and expiry, gets "This link isn’t valid." with the <Term k="status-code">status code</Term> 403. Changing any part of the address breaks the signature, so nobody can stretch the time or switch to another student.
+  5. A link whose time has passed gets "This link has expired. Go back and open the file again." with 403.
+  6. A signed-in person who wasn't let in by step 2 must pass [`cic_file_can_view`](#fn-cic_file_can_view), or gets "You don’t have access to this file." with 403.
+  7. If the owner has no file in that slot, or the file is missing from the folder, it answers "This file is no longer available." with 404.
+  8. When someone other than the owner opens it, it writes `file_viewed` in the activity log with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). The owner's own openings are not logged.
+  9. It sends the file. Its <Term k="header">headers</Term> say it is a PDF, to be shown in the browser (`inline`), under the name the student uploaded it with, with control characters, quotes and backslashes removed. The name goes twice: once with every character outside the plain keyboard set of English letters, digits and punctuation replaced by `_`, for old browsers, and once in full. `X-Content-Type-Options: nosniff` stops a browser from treating it as anything but a PDF, and `Cache-Control: private, no-store` stops anyone keeping a copy. Then PHP's `readfile` sends the file and the <Term k="request">request</Term> ends.
+
+The end-to-end test "a resume opens only for its owner, through a signed link, and must be a real PDF", in `tests/e2e/specs/08-security.spec.js`, walks through these steps: a signed-out visitor is sent to sign in, another signed-in person gets 403, and so do a changed signature and a later expiry.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_mark" hash="48f08c1a49">
+<Summary>Makes the short text this site writes into its private folder, so the folder can later be recognized as this site's.</Summary>
+
+**When it runs.** When [`cic_private_dir`](#fn-cic_private_dir) prepares a folder: it writes this text into the folder's `.cic-private` file, and compares the file with it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term>: `careers-industry-core`, a space, and a <Term k="hash">hash</Term> of the site's address (the option `siteurl`). Two sites with different addresses get different marks.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_mark">
+  <Step lines="1">The function's name. It takes no <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">PHP's `md5` turns the site's address into 32 letters and digits, and the plugin's name goes in front.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A folder that already has a `.cic-private` file keeps its old mark, because [`cic_private_dir`](#fn-cic_private_dir) writes the file only when it is missing. Such a folder would no longer match, so one not yet recorded would never be recorded. A new folder would get the new mark. The code that deletes the plugin's data, `cic_wipe_private_dirs` in `careers-industry-core/inc/uninstall-wipe.php`, writes out the old text for itself rather than calling this function, so it would not recognize that folder, and deleting the plugin with "Also delete all of its data" would leave it on the server. The two must change together. A `dev/checks.php` check looks for the `.cic-private` name in both files.
+
+**Related.** Called by [`cic_private_dir`](#fn-cic_private_dir).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir" hash="467042759c">
+<Summary>Finds, and makes if needed, the private folder where students' files and alumni photos are kept, and hands back its path, or an empty string when there is nowhere to write.</Summary>
+
+**When it runs.** Whenever a private file is saved, opened or removed: [`cic_file_store`](#fn-cic_file_store), [`cic_file_remove`](#fn-cic_file_remove), [`cic_files_delete_all`](#fn-cic_files_delete_all) and the file route in this file. In [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/), [`cic_photo_store`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_store), [`cic_photo_remove`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_photo_remove) and the photo route. The Settings screen ([`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings)) and [`cic_private_dir_outside_web`](#fn-cic_private_dir_outside_web). And on dashboard pages through this file's `admin_init` function, until the folder is recorded. The end-to-end test helper `tests/e2e/mu-plugins/ci-e2e.php` uses it to put a test resume in place.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the folder's full <Term k="path">path</Term>, without a slash at the end, or `''` when no folder could be made or written to.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">A `static` <Term k="variable">variable</Term> keeps its value between calls during one request. Once the folder is worked out, every later call hands it straight back.</Step>
+  <Step lines="6-12">Three places to try, in order. First, a folder named in `wp-config.php` with the constant `CIC_PRIVATE_DIR`, without a slash at its end. Second, a folder named `cic-private` beside WordPress's own folder: one level up from `ABSPATH`, where WordPress is installed. Third, `cic-private` inside WordPress's uploads folder.</Step>
+  <Step lines="13-16">For each place, if the folder doesn't exist, it tries to make it with WordPress's `wp_mkdir_p`, then with PHP's `mkdir`. The `@` hides PHP's warning when that fails.</Step>
+  <Step lines="17-19">If the folder now exists, PHP's `realpath` turns the path into its plain form, without any `../` in it, and WordPress's `wp_normalize_path` uses forward slashes.</Step>
+  <Step lines="20-27">The first folder that exists and can be written to is the one. In case it is inside the web root, it writes two files. A `.htaccess` file tells an Apache server to refuse every request for anything in the folder. An empty `index.php` means asking for the folder itself shows a blank page, never a list of what is in it.</Step>
+  <Step lines="28-33">It writes this site's mark, from [`cic_private_dir_mark`](#fn-cic_private_dir_mark), into a file named `.cic-private`, unless that file is already there.</Step>
+  <Step lines="34-36">If the folder's `.cic-private` holds this site's mark, and the option `cic_private_dir_used` doesn't already name this folder, it saves the folder's path there. The `false` at the end stops WordPress loading the option on every page. A folder that holds another site's mark is still used, but never recorded.</Step>
+  <Step lines="37-39">It keeps the path in the static variable and hands it back.</Step>
+  <Step lines="40-41">No place worked: it keeps and hands back an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Files would be saved in, and looked for in, another place. Files already saved in the old folder would seem to disappear: the route would answer "This file is no longer available." Deleting the plugin with its data removes the folder named in `cic_private_dir_used` (or, when none is recorded, the same three places), and only one that carries this site's mark, so a change to how the folder is marked or recorded changes what that removes. The Settings screen shows the folder in use, and the end-to-end test in `tests/e2e/specs/08-security.spec.js` uploads and opens a resume through it.
+
+**Related.** Uses [`cic_private_dir_mark`](#fn-cic_private_dir_mark). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_outside_web" hash="f2293cb509">
+<Summary>Says whether the private folder is outside WordPress's own folder, which the Settings screen reports as "outside the web root".</Summary>
+
+**When it runs.** Only when staff open the plugin's Settings screen: [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings) shows "Outside the web root" when this says yes, and "Inside the web root, blocked by the server" when it says no.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`. With no private folder at all, it hands back `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_private_dir_outside_web">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">It asks [`cic_private_dir`](#fn-cic_private_dir) for the folder. With none, the answer is `false`.</Step>
+  <Step lines="6">PHP's `strpos` looks for WordPress's folder, with a slash after it, at the start of the private folder's path. If it isn't at the start (`!== 0`), the private folder isn't inside WordPress's folder, and the answer is `true`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words on the Settings screen would change. Nothing else asks. The check compares with WordPress's folder, which is the web root on most hosts. On a site where WordPress sits in a folder inside the web root, a private folder beside WordPress is still inside the web root, and this says it isn't.
+
+**Related.** Uses [`cic_private_dir`](#fn-cic_private_dir). Called by [`cic_accounts_settings`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_settings).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_files" hash="ea51b1b6a1">
+<Summary>Reads the list of a person's private files: for each slot they have filled, the saved file's name, the name they uploaded it with, its size and when.</Summary>
+
+**When it runs.** Whenever the site needs to know a person's files: [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) for the account page, [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card) for the student directory, [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) on staff's account screen, [`cic_report`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_report) in `reports.php`, [`cic_rev_has_portfolio_file`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_has_portfolio_file) in `sessions.php`, and the file route and other functions in this file.
+
+**What goes in / what comes out.** The account's ID. It hands back an <Term k="array">array</Term> keyed by slot (`resume`, `portfolio`). Each entry has `file` (the name on the server), `name` (the name it was uploaded with), `size` in bytes and `at`, a <Term k="timestamp">timestamp</Term>. A person with no files gets an empty array.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_files">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2">[`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr), in `core.php`, reads the user meta `cic_files` and hands back an empty array if it isn't an array. The closing brace sits on the same line.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that shows or checks a person's files reads through here, except the privacy code in `careers-industry-core/inc/privacy.php`, which reads `cic_files` itself.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_file_store" hash="b2576dba71">
+<Summary>Checks an uploaded file and saves it as a person's resume or portfolio, in place of the one they had, and records it.</Summary>
+
+**When it runs.** When a student uploads a file on their account page. The route `POST /ci/v1/me/file`, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), lets only students and Administrators upload, allows 30 uploads an hour, and then calls this.
+
+**What goes in / what comes out.** The account's ID, the slot (`resume` or `portfolio`), and the upload as PHP describes it: its name, its size, the temporary place PHP saved it (`tmp_name`) and an error code. It hands back the new record (the same four details [`cic_files`](#fn-cic_files) lists) or a `WP_Error` with a message for the student.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_file_store">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-4">A slot not in `CIC_FILE_SLOTS` gets "Unknown file type."</Step>
+  <Step lines="5">`$cfg` is that slot's settings: its label, its largest size and its file type.</Step>
+  <Step lines="6-8">No temporary file, or an error code from PHP: "The upload didn’t arrive. Try again."</Step>
+  <Step lines="9-11">Too big: "Resume files can be up to 5 MB." (or 25 MB for a portfolio). WordPress's `size_format` writes the size in words.</Step>
+  <Step lines="12">WordPress's `wp_check_filetype_and_ext` checks the name ends in `.pdf` and, where the server can tell a file's type from its content, that the content agrees.</Step>
+  <Step lines="13">It reads the first five characters of the file itself.</Step>
+  <Step lines="14-16">Every real PDF starts with `%PDF-`. If the check failed or the start is wrong: "Upload a PDF." The end-to-end test sends a web page named `resume.pdf` and sees it refused.</Step>
+  <Step lines="17-20">It asks [`cic_private_dir`](#fn-cic_private_dir) for the folder. With none: "File storage isn’t available. Contact Industry Relations."</Step>
+  <Step lines="21-24">Each person has a folder of their own inside it, named with their account number. It makes it if needed.</Step>
+  <Step lines="25">The saved name is the slot, a dash, 24 random letters and digits, and `.pdf`. Nobody can guess it, and the student's own file name never reaches the server's disk.</Step>
+  <Step lines="26-28">PHP's `move_uploaded_file` moves the upload into place. If that fails, it tries `rename`. If both fail: "The file couldn’t be saved. Try again."</Step>
+  <Step lines="29">`chmod` sets the file so only its owner and group on the server can read it.</Step>
+  <Step lines="30-33">If the slot already held a file, that old file is deleted. `basename` keeps only the last part of the stored name, so it can't point outside the folder.</Step>
+  <Step lines="34-40">The slot's record: the saved name, the uploaded name made safe by WordPress's `sanitize_file_name`, the size and the time. It saves the whole list back to `cic_files`.</Step>
+  <Step lines="41">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `file_uploaded` in the activity log, like "Resume: my-resume.pdf".</Step>
+  <Step lines="42-43">It hands back the new record.</Step>
+</Walkthrough>
+
+**If you changed this.** The upload's rules (size, type) and messages are what students see on their account page when an upload fails. A new slot needs an entry in `CIC_FILE_SLOTS` first. The end-to-end test in `tests/e2e/specs/08-security.spec.js` checks that a fake PDF is refused and a real one is saved, and `tests/e2e/specs/22-portfolio-reviews.spec.js` uploads a portfolio this way.
+
+**Related.** Uses [`cic_private_dir`](#fn-cic_private_dir), [`cic_files`](#fn-cic_files) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by the upload route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_file_remove" hash="70b4187dde">
+<Summary>Deletes a person's resume or portfolio from the folder and from their record.</Summary>
+
+**When it runs.** When a student removes a file on their account page, through the route `POST /ci/v1/me/file/remove` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). Any signed-in person can call that route, and it only ever touches their own files.
+
+**What goes in / what comes out.** The account's ID and the slot. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_file_remove">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-5">It reads the list with [`cic_files`](#fn-cic_files). If that slot is empty, there is nothing to do.</Step>
+  <Step lines="6">It deletes the file from the person's folder. `basename` keeps the path inside the folder.</Step>
+  <Step lines="7-8">It drops the slot from the list and saves the list.</Step>
+  <Step lines="9">It writes `file_removed` in the activity log, with the slot's label.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A removed file would stay on the server, or stay listed. Any link already made for it stops working at once: the route answers "This file is no longer available." The end-to-end test in `tests/e2e/specs/22-portfolio-reviews.spec.js` removes a portfolio and checks that the booking form no longer offers "Use my portfolio PDF".
+
+**Related.** Uses [`cic_files`](#fn-cic_files), [`cic_private_dir`](#fn-cic_private_dir) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by the remove route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_files_delete_all" hash="9328585b5e">
+<Summary>Deletes everything in a person's private folder, the folder itself, and their list of files.</Summary>
+
+**When it runs.** When an account is deleted, from [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `core.php`. That runs on WordPress's `delete_user` action and when declined accounts are cleared out after 90 days. Also when staff erase a person's data with WordPress's Erase Personal Data tool: the eraser for uploaded files, which `cic_priv_groups` in `careers-industry-core/inc/privacy.php` sets up, calls it. The plugin's erasers leave an Administrator's data alone.
+
+**What goes in / what comes out.** The account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_files_delete_all">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2-5">With no private folder, there is nothing to delete, and it stops. The list in `cic_files` stays too.</Step>
+  <Step lines="6-8">PHP's `glob` lists every file in the person's folder, and each is deleted. An alum's profile photo lives in the same folder, so it goes too.</Step>
+  <Step lines="9">It removes the now-empty folder.</Step>
+  <Step lines="10">It deletes the user meta `cic_files`. The photo's record, `cic_photo`, is left for its own code to remove.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A deleted person's files could stay on the server. The privacy eraser removes the photo with `cic_photo_remove` first. The end-to-end test helper in `tests/e2e/mu-plugins/ci-e2e.php` reports whether the person's folder still exists, and `tests/e2e/specs/16-privacy.spec.js` uses it.
+
+**Related.** Uses [`cic_private_dir`](#fn-cic_private_dir). Called by [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data), and by the uploaded-files eraser that `cic_priv_groups` sets up in `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_file_can_view" hash="a77083e60f">
+<Summary>Says whether one person may open another's resume or portfolio: the owner and Administrators always may, and other code can say yes for others.</Summary>
+
+**When it runs.** In the file route in this file, for every signed-in person who opens a file, unless the link was let in by `cic_file_anon_ok` (step 2 of the route). The end-to-end test helper `tests/e2e/mu-plugins/ci-e2e.php` also asks it, through a test route.
+
+**What goes in / what comes out.** The viewer's account ID, the owner's account ID and the slot. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_file_can_view">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-4">No viewer (signed out): no.</Step>
+  <Step lines="5-7">The owner: yes. `(int)` makes both whole numbers, so `"5"` and `5` count as the same.</Step>
+  <Step lines="8-10">Anyone with the <Term k="capability">capability</Term> `manage_options`, which Administrators have: yes.</Step>
+  <Step lines="11">Everyone else: the answer starts as `false`, and the filter `cic_file_can_view` may turn it to `true`. [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/) says yes to directory viewers for a slot the student shares. [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/) says yes to a Reviewer, for the portfolio of a student they review.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** You would change who can open students' private files. Its comment says "stage 2 adds people the student shares with", but the two filters above already do that. The end-to-end test in `tests/e2e/specs/08-security.spec.js` checks that another signed-in person gets 403.
+
+**Related.** Called by the file route in this file. `directory.php` and `sessions.php` add to its filter.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/files.php" name="cic_file_url" hash="e02ff604ba">
+<Summary>Makes a link that opens a person's resume or portfolio for the next 10 minutes, signed so it can't be changed.</Summary>
+
+**When it runs.** Each time a page needs a link to a file: [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) for the student's own account page, [`cic_dir_card`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_card) for the student directory, [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) on staff's account screen, and in [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), [`cic_rev_reviewer_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_reviewer_sessions) for a Reviewer with an account and [`cic_rev_portfolio_link`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_portfolio_link) for a Reviewer without an account.
+
+**What goes in / what comes out.** The owner's account ID and the slot. It hands back a full web address: the home page with `cic_file`, `slot`, `e` (when the link stops working) and `s` (the signature) added.
+
+<Walkthrough file="careers-industry-core/inc/accounts/files.php" name="cic_file_url">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2">The expiry: now plus 10 minutes, as a timestamp.</Step>
+  <Step lines="3">`cic_sign`, in `helpers.php`, signs the words `file`, the owner, the slot and the expiry, joined by `|`, with a secret only the server knows.</Step>
+  <Step lines="4-12">WordPress's `add_query_arg` adds the four values to the home page's address, from `home_url`.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A longer time would let a copied link work for longer. A different list of signed words must match what the route checks with `cic_verify`, or every link would be refused as "This link isn’t valid." Pages that show a link make it when they are drawn, so a page left open for more than 10 minutes offers a link that has expired.
+
+**Related.** Uses `cic_sign` in `careers-industry-core/inc/helpers.php`. Called by the functions named under "When it runs".
+</Function>

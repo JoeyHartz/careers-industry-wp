@@ -1,0 +1,81 @@
+---
+title: Sign-ups and check-in
+description: The last part of accounts/admin.php. Events › Sign-ups and check-in, where staff see who signed up for each upcoming Event and check people in, and its CSV download.
+source: careers-industry-core/inc/accounts/admin.php
+sidebar:
+  label: Sign-ups and check-in
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This last part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) is the Sign-ups and check-in tab of Careers & Industry › Events. It has two screens:
+
+- **The list** of upcoming [Events](/domain-words/#event), each with how many signed up, how many wait, and a People and check-in button.
+- **One Event's people**, with a search box, a Check in button beside each person, and a Download <Term k="csv">CSV</Term> button.
+
+The <Term k="file">file</Term> marks this part with the comment "Events › Sign-ups and check-in".
+
+## Where it fits
+
+- `cic_events_hub`, in `careers-industry-core/inc/admin-menu.php`, names [`cic_signups_page`](#fn-cic_signups_page) as the Events page's `signups` tab. An old address, `page=cic-signups`, is sent there too.
+- The numbers and the people come from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), which also writes the check-in.
+- The list of Events comes from `cic_events_for_site`, in [`events.php`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/). The [Events tour](/learn/05-features/01-events/) follows an Event from the <Term k="dashboard">dashboard</Term> to its page, including sign-up.
+
+## The CSV download
+
+The Download CSV button leads to <Term k="wordpress">WordPress</Term>'s `admin-post.php` with `action=cic_signups_csv`, the Event's key, its start time and a <Term k="nonce">nonce</Term>. An <Term k="anonymous-function">anonymous function</Term> waits at the <Term k="action">action</Term> `admin_post_cic_signups_csv` and answers it:
+
+1. Someone who may not manage the site gets "Not allowed." with the <Term k="status-code">status code</Term> 403. A wrong nonce stops at `check_admin_referer`.
+2. It cleans the key to the letters `a` to `f` and digits, and reads the start time as a whole number.
+3. `cic_signup_people`, in [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_people), reads everyone confirmed or on the waitlist, confirmed first, then in the order they signed up.
+4. It sends <Term k="header">headers</Term> that stop the answer being kept by a <Term k="cache">cache</Term>, say it is a CSV, and name the file `sign-ups-` and the Event's date.
+5. It writes a heading row (Name, Email, NetID, Role, Major, Class of, Status, Signed up, Checked in), then one row per person whose account still exists. Every cell goes through `cic_csv_safe`, in `careers-industry-core/inc/helpers.php`, so a spreadsheet won't run a cell as a formula.
+6. `exit` stops, so nothing else is added to the file.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_signups_page" hash="d2155c9449">
+<Summary>Draws Events › Sign-ups and check-in: the upcoming Events with their counts, or, for one Event, its people with a Check in button each. A check-in sent from that screen is saved first.</Summary>
+
+**When it runs.** When staff open the Sign-ups and check-in tab of Careers & Industry › Events, and again when they press Check in or Undo there, because those <Term k="form">forms</Term> send back to the same address.
+
+**What goes in / what comes out.** Nothing is handed in. It reads `key` and `ts` (which Event) from the address, and `cic_checkin` and `undo` from a check-in form. It prints the screen.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_signups_page">
+  <Step lines="1-5">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>. Only people who may manage the site see anything.</Step>
+  <Step lines="6">`$t` is the sign-ups <Term k="table">table</Term>.</Step>
+  <Step lines="7-9">A Check in or Undo was pressed: `check_admin_referer` checks its nonce, then `cic_signup_checkin`, in [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_checkin), saves the time of the check-in, or clears it when `undo` was sent.</Step>
+  <Step lines="10-12">The Event's key, cleaned to `a`–`f` and digits, its start time, and the tab's own address.</Step>
+  <Step lines="13">The wrapper and heading.</Step>
+  <Step lines="14-20">With a key and a time, one Event's screen. The title comes from the site's public list of upcoming Events (`cic_signup_event`), or else from a saved sign-up, or else "Event". An Event with a password isn't on that list, so its title comes from a sign-up. Then its people, its limit, its counts, and `$in`, how many have checked in.</Step>
+  <Step lines="21-22">A link back to all Events, the title and date, and the counts: signed up (out of the limit, when there is one), on the waitlist, and checked in. The Download CSV link carries a nonce made for `cic_signups_csv`.</Step>
+  <Step lines="23">A search box. A small <Term k="javascript">JavaScript</Term> runs as staff type and hides every row whose text doesn't contain what they typed.</Step>
+  <Step lines="24">The table's headings.</Step>
+  <Step lines="25-29">For each sign-up, the account. One whose account is gone is skipped.</Step>
+  <Step lines="30">Their name, NetID and email, and their <Term k="role">role</Term> with their major.</Step>
+  <Step lines="31-34">Confirmed or Waitlist, then a form with its own nonce and the sign-up's ID. Someone checked in shows ✓ with the time and an Undo button. Anyone else gets Check in.</Step>
+  <Step lines="35-37">No sign-ups: one row says so.</Step>
+  <Step lines="38-40">The screen is closed, and the <Term k="function">function</Term> stops.</Step>
+  <Step lines="41">Otherwise, the list. A line on where limits are set, linking to All events.</Step>
+  <Step lines="42">The upcoming Events, including those with a password, so their people can still be checked in. `true` asks `cic_events_for_site` to build the list afresh for staff.</Step>
+  <Step lines="43">The table's headings.</Step>
+  <Step lines="44-56">For each Event: its date, its title with "(sign-up off)" when sign-up is turned off, signed up out of the limit, the waitlist, and People and check-in, a link with the Event's key and start time.</Step>
+  <Step lines="57-59">No upcoming Events: one row says so.</Step>
+  <Step lines="60-61">The table and the screen are closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see the sign-ups differently on the day. A check-in is saved while the screen is drawn, not before, so refreshing the page after pressing Check in may ask to send the form again. Sending it again saves the same check-in with a new time. `dev/checks.php` reads this function's code and checks that it asks `cic_events_for_site` for Events with a password too. The end-to-end <Term k="test">test</Term> `33-site-events` checks that such an Event is still listed here.
+
+**Related.** Calls [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_signup_checkin`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_checkin), [`cic_signup_event`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_event), [`cic_signup_people`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_people), [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap), [`cic_signup_counts`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_counts), [`cic_signup_enabled`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_enabled), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), `cic_admin_url`, `cic_user_netid`, `cic_user_kind` and `cic_user_major_label`.
+</Function>

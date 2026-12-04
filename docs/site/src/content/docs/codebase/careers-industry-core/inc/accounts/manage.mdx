@@ -1,0 +1,108 @@
+---
+title: manage.php
+description: Managing what someone sent from their account page. Cancelling and moving advising appointments, adding a follow-up to an inquiry, whether a record and an email are really theirs, and the Events open for sign-up on the Events tab.
+source: careers-industry-core/inc/accounts/manage.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+People send things to Industry Relations from the site: advising requests, booked from the adviser's open hours, and inquiries, sent through the contact form. Once they have an account, their account page lists what they sent. This <Term k="file">file</Term> lets them act on it there: cancel an advising appointment, move it to another open time, or add a follow-up to an inquiry.
+
+Before any of that, the file makes sure the record is theirs. A record is theirs when they sent it while signed in, or when it was sent from their email and the site knows that email belongs to them. The file also lists the [Events](/domain-words/#event) open for sign-up, for the account page's Events tab.
+
+## Where it fits
+
+- The account page's script, `careers-industry/assets/js/account.js`, calls the file's three addresses when someone presses Cancel, picks a new time, or sends a follow-up. Each answer carries the person's whole account data again, from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok) in `rest.php`, so the page redraws.
+- The work on the advising request itself happens in `careers-industry-core/inc/advising.php`: `cic_adv_set_status` cancels, `cic_adv_create` holds a new time, and both send the <Term k="email">emails</Term>.
+- [`cic_email_verified`](#fn-cic_email_verified) is asked by much more than this file: by [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising) and [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries) in `rest.php`, which list what someone sent; by [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim) for [Reviewers](/domain-words/#reviewer); by the [Expo](/domain-words/#expo)'s [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), [`cic_expo_invite_mine`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_mine) and [`cic_expo_verified_email`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_verified_email); and by `privacy.php` when an account is deleted.
+- [`cic_me_open_events`](#fn-cic_me_open_events) reads the Events from [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) and the sign-ups from [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/).
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains <Term k="request">requests</Term> and <Term k="response">responses</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Advising requests and inquiries are <Term k="post">posts</Term> in <Term k="wordpress">WordPress</Term>, of the <Term k="post-type">post types</Term> `ci_adv_request` and `ci_inquiry`. Their details are kept as <Term k="post-meta">post meta</Term>: `ci_user` is the account that sent it while signed in, and `ci_email` the email it was sent from.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it does three things.
+
+**It joins the <Term k="action">action</Term> `profile_update`.** WordPress runs this action after an account is saved, with the account as it was before. When a partner's or alum's email changed, the <Term k="anonymous-function">anonymous function</Term> here deletes their <Term k="user-meta">user meta</Term> `cic_email_ok`, so the new email doesn't count as theirs until it is confirmed. It writes an `email_changed` line in the activity log with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), with the old email. Capitals don't count as a change: both emails go through `strtolower` first. NetID accounts are left alone. `dev/checks.php` checks that this hook deletes `cic_email_ok` for a partner's or alum's new email.
+
+**It describes one email** with `cic_email_def` in `emails.php`: `partner_inquiry_followup`, "Follow-up to an inquiry (to you)". It goes to whoever gets inquiries, says who wrote, about what and when they first asked, and shows the follow-up. Staff can change its wording in Settings › Email, whose preview fills it with the sample values given here.
+
+**It adds three addresses** to the site's <Term k="rest-api">REST API</Term>, in one anonymous function at the action `rest_api_init`. Each starts `/wp-json/ci/v1/` and takes a POST. For all three, the `permission_callback` answers 401, "Sign in first.", to someone not signed in. A record that doesn't exist or isn't theirs ([`cic_me_owns`](#fn-cic_me_owns)) gets 404 with the code `cic_none`, the same answer for both, so nobody can find out which records exist. A refusal for any other reason is a 400 from [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad), and a success is the person's account data from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok).
+
+- **`me/advising/cancel`** takes the request's `id`. It answers "That appointment has already started." when its start has passed. Otherwise `cic_adv_set_status` sets it to `cancelled`, which emails the person and the adviser. If that fails, for example because it was already declined, the message it gave is sent back as a 400. Last it writes an `advising_cancelled` line in the log, with the time in words.
+- **`me/advising/move`** takes the request's `id` and a new start, `ts`. It answers "This appointment can’t be changed any more." when the old one has started or isn't `pending` or `confirmed`, and "Pick a different time." when `ts` is the same time. While the adviser's calendar can't be read (`feed_ok` from `cic_adv_slots` is false), it refuses before anything changes. Unless `ts` is one of the open times, it refuses, saying the time was taken and to pick another. Then it holds the new time first: `cic_adv_create` makes a new request with the old one's details, which emails the adviser and the person as for any new request. Only then does it cancel the old one, with a note saying where it moved. If the old one is being changed by someone else at that moment (`cic_busy`), it cancels the new one again, which sends the cancellation emails for it, and says the appointment is unchanged. If even that fails, an `advising_move_undo_failed` line goes in the log. If the old one had already ended, the new time stands and the answer adds `moved_note` to say there was nothing to cancel. The new request is saved as the person's (`ci_user`) and an `advising_moved` line is logged. `dev/checks.php` checks that a move is refused while the calendar can't be read, and that the new time is held before the old one is cancelled.
+- **`me/inquiry/followup`** takes the inquiry's `id` and the message, `msg`. Students and faculty can't send inquiries (`cic_inquiry_allowed` in `contact.php`), so they get the 404. An empty message gets "Write your follow-up first." and one over 3,000 characters "Keep it under 3,000 characters.", each shown under the box. After 10 follow-ups in an hour (`cic_rate_ok` in `helpers.php`), it answers 429, "Too many follow-ups. Try again later." Otherwise it adds the message and the time to the inquiry's post meta `ci_followups`, sends `partner_inquiry_followup` to the inquiry addresses from `cic_inquiry_recipients` with replies going to the person, and logs `inquiry_followup`.
+
+The end-to-end test "a student can’t cancel or move someone else’s advising request" in `tests/e2e/specs/08-security.spec.js` checks that both advising addresses answer 404 with `cic_none` for someone else's request, and that the move took no new time.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/manage.php" name="cic_me_owns" hash="403a5979a5">
+<Summary>Says whether an advising request or an inquiry belongs to an account: it was sent while that account was signed in, or from that account's email, if the site knows the email is theirs.</Summary>
+
+**When it runs.** At the start of each of the file's three addresses, before anything changes.
+
+**What goes in / what comes out.** The record's ID, the account's ID, and the post type it must be (`ci_adv_request` or `ci_inquiry`). It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/manage.php" name="cic_me_owns">
+  <Step lines="1-3">The name and its three <Term k="argument">arguments</Term>. It reads the post and the account.</Step>
+  <Step lines="4-6">No post, a post of another type, or no account: `false`. Checking the type means an inquiry's ID can't be used to cancel an advising request.</Step>
+  <Step lines="7-9">If the post's `ci_user` is this account, it is theirs. Both sides are turned into whole numbers with `(int)` before `===` compares them.</Step>
+  <Step lines="10-11">Otherwise it is theirs only when [`cic_email_verified`](#fn-cic_email_verified) says their email is proven, and the post's `ci_email` is the same email, ignoring capitals.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can cancel, move or follow up on a record would change. A looser check would let one person cancel another's appointment, which the end-to-end test in `tests/e2e/specs/08-security.spec.js` would catch. The lists on the account page are made by [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising) and [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries) in `rest.php` with the same two rules, so change them together: a record shown that can't be managed, or managed but not shown, would puzzle people.
+
+**Related.** Uses [`cic_email_verified`](#fn-cic_email_verified). Called by the three addresses above.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/manage.php" name="cic_email_verified" hash="feb66d60b3">
+<Summary>Says whether an account's email is proven to be theirs, so records sent from that email can be treated as theirs.</Summary>
+
+**When it runs.** Whenever the site matches records to an account by email. [`cic_me_owns`](#fn-cic_me_owns) asks it, and so do the functions listed under "Where it fits", in the account page, portfolio reviews, the Expo and the privacy tools.
+
+**What goes in / what comes out.** An account, as its ID or as the account itself. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/manage.php" name="cic_email_verified">
+  <Step lines="1-5">The name. `is_numeric` asks whether it was given a number. If so, `get_userdata` reads the account. No account: `false`.</Step>
+  <Step lines="6-8">A partner or alum, who joined with an email and a password ([`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external)), counts only once the user meta `cic_email_ok` is set: they used the link sent to that email. `(bool)` turns the saved time into `true`.</Step>
+  <Step lines="9-10">Anyone else signs in with a NetID, so the university already proved the email: `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything that matches by email would follow: which advising requests and inquiries the account page shows and lets someone manage, whether a Reviewer's sign-up can be claimed by an account, which Expo records count as someone's, and which records go when an account is deleted. A student who becomes an alum gets a new email, and `cic_email_ok` is deleted then (in `convert.php`), so until they use the welcome link sent to it, records from that email aren't theirs.
+
+**Related.** Uses [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by [`cic_me_owns`](#fn-cic_me_owns), [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising), [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries), [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim), [`cic_expo_account_for`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_account_for), [`cic_expo_invite_mine`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_mine), [`cic_expo_verified_email`](/codebase/careers-industry-core/inc/expo/myexpo/who-takes-part/#fn-cic_expo_verified_email), and the `delete_user` hook in `privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/manage.php" name="cic_me_open_events" hash="262fc62220">
+<Summary>Lists up to 30 upcoming Events that take sign-ups on the site, for the account page's Events tab, with whether this person signed up and how many places are left.</Summary>
+
+**When it runs.** When the account page asks for someone's data: [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` calls it for an account with the <Term k="capability">capability</Term> `cic_events`, or an Administrator. Everyone else gets an empty list.
+
+**What goes in / what comes out.** The account's ID. It hands back a list of entries. Each has the Event's `key` and start (`ts`), its `title`, the date and time in words (`when`), its place and short description, `mine` (`confirmed`, `waitlist`, or empty), `full`, and `spots`, the places left, or `null` when there is no limit.
+
+<Walkthrough file="careers-industry-core/inc/accounts/manage.php" name="cic_me_open_events">
+  <Step lines="1-3">[`cic_signup_map`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_map) reads this person's sign-ups, as a list keyed by Event key and start, like `abc123:1770000000`.</Step>
+  <Step lines="4-7">It goes through the upcoming Events from [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), skipping any that don't take sign-ups on the site (`signup`) or have started.</Step>
+  <Step lines="8-10">At 30 it stops. The tab shows only 30, so the limits and counts below are read for those only.</Step>
+  <Step lines="11-12">The Event's limit, from [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap) (0 means none), and its confirmed and waitlist counts, from [`cic_signup_counts`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_counts).</Step>
+  <Step lines="13-19">The entry's facts. [`cic_signup_when`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_when) writes the date in Chicago time, with the time after it.</Step>
+  <Step lines="20">`mine` is this person's status for that Event, or empty.</Step>
+  <Step lines="21-22">`full` when there is a limit and the confirmed sign-ups reach it. `spots` is the limit minus the confirmed, never below 0 (`max`).</Step>
+  <Step lines="23-26">The entry is added, and the list handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Events tab on the account page would change. The sign-up itself is checked again by the sign-up address in `signups.php`, so a mistake here can't overfill an Event, but people might see the wrong number of places. `dev/checks.php` checks that the function stops at 30 before it reads a limit or a count.
+
+**Related.** Uses [`cic_signup_map`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_map), [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), [`cic_signup_cap`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cap), [`cic_signup_counts`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_counts) and [`cic_signup_when`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_when). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
+</Function>
