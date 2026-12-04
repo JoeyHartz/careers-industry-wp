@@ -582,6 +582,14 @@ Draws one of the big numbers at the top of an Overview, as a link to the tab it 
 - Sends:
   - output `returned HTML`: a.ac-stat
 
+Known quirks:
+
+- **dead-code, open** (`account-css-weights-overridden`, found batch 7 (theme styles, data, templates and patterns)): `account.css`'s block 'weights: big numbers light, titles medium' uses `!important` to set font-weight 300 on `.ac-stat .v` and 500 on `.ac-item h3`, `.ac-sec h2` and `.ac-empty b`. So the 800 and 700 weights the same file sets earlier never apply.
+
+  CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.
+
+  Evidence: account.css:230-233 override the weights in the font shorthands at 89 (.ac-sec > h2, 800), 95 (.ac-stat .v, 800), 107 (.ac-item h3, 700) and 128 (.ac-empty b, 700); account.js:332 (stat).
+
 ## `expoOver`
 
 - Id: `careers-industry/assets/js/account.js#expoOver`
@@ -2357,6 +2365,14 @@ Draws one Review Event a Reviewer signed up for: their status, when, how many ti
   - global `REV_STATUS`
 - Sends:
   - output `returned HTML`: div.ac-item
+
+Known quirks:
+
+- **question, open** (`account-pill-withdrawn-uncolored`, found batch 7 (theme styles, data, templates and patterns)): `account.css` colors `.ac-pill` for only eight statuses: pending, waitlist, approved, confirmed, declined, cancelled, expired and closed. A Reviewer's offer can be 'withdrawn', and that pill has the pill's shape but no background or color of its own.
+
+  `reviewsTab.item` builds the pill's class straight from the server's status. CSS files have no units, so the note sits here.
+
+  Evidence: account.css:62-65; account.js:516 (REV_STATUS includes withdrawn: 'Withdrawn') and 569 ('<span class="ac-pill ' + esc(x.status) + '">'). The Core plugin sets Reviewer status 'withdrawn' (careers-industry-core/inc/reviews/change.php:612).
 
 ## `advItem`
 

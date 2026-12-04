@@ -82754,6 +82754,31 @@
    "calledBy": [
     "careers-industry/inc/updater.php#CI_GitHub_Updater::download"
    ]
+  },
+  "tools/patterns.py#btn": {
+   "file": "tools/patterns.py",
+   "name": "btn",
+   "hasFacts": false
+  },
+  "tools/patterns.py#cover": {
+   "file": "tools/patterns.py",
+   "name": "cover",
+   "hasFacts": false
+  },
+  "tools/patterns.py#feature": {
+   "file": "tools/patterns.py",
+   "name": "feature",
+   "hasFacts": false
+  },
+  "tools/patterns.py#grid": {
+   "file": "tools/patterns.py",
+   "name": "grid",
+   "hasFacts": false
+  },
+  "tools/patterns.py#tier": {
+   "file": "tools/patterns.py",
+   "name": "tier",
+   "hasFacts": false
   }
  },
  "notes": [
@@ -82818,6 +82843,16 @@
    "found": "batch 6 (theme JavaScript)"
   },
   {
+   "id": "account-css-weights-overridden",
+   "unit": "careers-industry/assets/js/account.js#stat",
+   "hash": "daad116dda",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`account.css`'s block 'weights: big numbers light, titles medium' uses `!important` to set font-weight 300 on `.ac-stat .v` and 500 on `.ac-item h3`, `.ac-sec h2` and `.ac-empty b`. So the 800 and 700 weights the same file sets earlier never apply.",
+   "detail": "CSS files have no units, so this note sits on `stat`, which draws `.ac-stat .v`.\n\nEvidence: account.css:230-233 override the weights in the font shorthands at 89 (.ac-sec > h2, 800), 95 (.ac-stat .v, 800), 107 (.ac-item h3, 700) and 128 (.ac-empty b, 700); account.js:332 (stat).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "account-fallback-tab-lists-unused-and-drifted",
    "unit": "careers-industry/assets/js/account.js#tabsFor",
    "hash": "30118644f8",
@@ -82856,6 +82891,16 @@
    "summary": "overviewTab's faculty branch and its Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first.",
    "detail": "For the same reason, expoInvitesCard's Administrator check (356) never matches from either caller (overviewTab is student-only, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.\n\nEvidence: careers-industry/assets/js/account.js:161-162 and 175 (`std` is student or admin; admin returns adminTab unless TAB is students), 373-376 (faculty branch), 379 (`k === 'admin' ? []`), 392 (the Administrator tools when there are no steps).",
    "found": "batch 6 (theme JavaScript)"
+  },
+  {
+   "id": "account-pill-withdrawn-uncolored",
+   "unit": "careers-industry/assets/js/account.js#reviewsTab.item",
+   "hash": "404dc25fca",
+   "kind": "question",
+   "status": "open",
+   "summary": "`account.css` colors `.ac-pill` for only eight statuses: pending, waitlist, approved, confirmed, declined, cancelled, expired and closed. A Reviewer's offer can be 'withdrawn', and that pill has the pill's shape but no background or color of its own.",
+   "detail": "`reviewsTab.item` builds the pill's class straight from the server's status. CSS files have no units, so the note sits here.\n\nEvidence: account.css:62-65; account.js:516 (REV_STATUS includes withdrawn: 'Withdrawn') and 569 ('<span class=\"ac-pill ' + esc(x.status) + '\">'). The Core plugin sets Reviewer status 'withdrawn' (careers-industry-core/inc/reviews/change.php:612).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "account-save-apps-not-undone-on-failure",
@@ -83478,6 +83523,36 @@
    "found": "batch 3 (Accounts)"
   },
   {
+   "id": "editor-canvas-css-comment-too-narrow",
+   "unit": "careers-industry/inc/setup.php#ci_asset",
+   "hash": "3949e89f34",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "`editor-canvas.css`'s opening comment says it 'only turns off entrance animations and shows what can be edited'. The file also lays out the guides for editing, hides the editor's own title box on section pages, and draws the 'Show to' tag on groups.",
+   "detail": "CSS files have no units, and the file is loaded by an anonymous callback in `sections.php`, so this note sits on `ci_asset`, which gives it its address.\n\nEvidence: editor-canvas.css:1-2 (the comment); 21-31 and 34-36 (guide layout, .ci-step-proc, .ci-ed-card, .ci-rg-bar); 33 (hides .editor-visual-editor__post-title-wrapper); 38-39 (.ci-show-to and ::before).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "editor-canvas-missing-inter-font-face",
+   "unit": "careers-industry/inc/setup.php#ci_local_inter_css",
+   "hash": "290a85b26b",
+   "kind": "bug",
+   "status": "open",
+   "summary": "The block editor's canvas never gets Inter Tight's `@font-face` rules, so its text is drawn in Helvetica Neue or Arial rather than the site's text font.",
+   "detail": "With both InterTight .woff2 files committed, `--font-sans` (\"Inter Tight\", \"Helvetica Neue\", Arial, sans-serif) falls back in the canvas unless the editor's computer has Inter Tight installed. A likely fix: `wp_add_inline_style( 'ci-fonts', ci_local_inter_css() )` in the `enqueue_block_assets` callback when `ci_has_local_inter()`, as `setup.php` does for the site.\n\nEvidence: setup.php:78 adds ci_local_inter_css() to `ci-fonts` only inside the wp_enqueue_scripts callback, which runs on the site. The canvas gets its styles from add_editor_style (setup.php:14: tokens.css, fonts.css, editor.css) and from the enqueue_block_assets callback in inc/sections.php:565-578. That callback adds fonts.css and ci_tokens_css() but not ci_local_inter_css(), and it loads Google Fonts only when !ci_has_local_inter(). The only other use of ci_local_inter_css is sections.php:548 (CI_ED.fontCss), which editor.js:462 and guide-editor.js:170 write only into their separate preview documents. fonts.css has only Fraunces' rules. A grep for `font-face` in careers-industry/ finds only fonts.css and setup.php.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "editor-card-styled-twice",
+   "unit": "careers-industry/inc/setup.php#ci_asset",
+   "hash": "3949e89f34",
+   "kind": "question",
+   "status": "open",
+   "summary": "`editor.css` and `editor-canvas.css` style `.ci-ed-card` two different ways, and both reach the editor canvas. `editor.css` gives a 2px solid navy border, 16px radius, Inter Tight font, an orange `.k` label and a Fraunces h3. `editor-canvas.css` gives a 1px dashed `--mist` border, 10px radius and a smaller slate `.k` label in `var(--sans)`. Which wins depends on how WordPress rewrites `add_editor_style` selectors and on load order.",
+   "detail": "CSS files have no units, and the two files are loaded by anonymous callbacks, so this note sits on `ci_asset`, which gives `editor-canvas.css` its address. The owner should decide which look is meant and remove the other.\n\nEvidence: editor.css:3-6 (loaded with add_editor_style in setup.php:14); editor-canvas.css:29-31 (enqueued at enqueue_block_assets in sections.php:576). editor.js:992 and 1007 draw .ci-ed-card.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "editor-fields-cards-shares-live-object",
    "unit": "careers-industry/assets/js/editor.js#FieldsCards",
    "hash": "d80836e221",
@@ -83506,6 +83581,16 @@
    "summary": "`window.CI_EDITOR = true` in lib changes nothing: site.js reads it only once, as it loads, and sections.php has already set it before site.js loads.",
    "detail": "Evidence: careers-industry/assets/js/editor.js:21; careers-industry/assets/js/site.js:1740 `if (!window.CI_EDITOR) window.CI_SITE(window.CI);` is the only read; careers-industry/inc/sections.php:173 adds `window.CI_EDITOR = true;` before ci-site-lib. Inside CI_SITE it is `CI.editor` (site.js:55, 1733) that makes it hand back editorApi.",
    "found": "batch 6 (theme JavaScript)"
+  },
+  {
+   "id": "editor-panel-css-unused-rl-classes",
+   "unit": "careers-industry/assets/js/editor.js#ResumeLayoutPanel.row",
+   "hash": "30de027300",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`editor-panel.css` styles `.ci-rl-pin`, `.ci-rl-num`, `.ci-rl-ask` and `.ci-rl-co`, but no script draws these classes. `editor.js` and `guide-editor.js` use the other `ci-rl-*` classes.",
+   "detail": "CSS files have no units, so this note sits on `ResumeLayoutPanel.row`, which draws the panel's only built `ci-rl` class.\n\nEvidence: editor-panel.css:40-43 (.ci-rl-pin, .ci-rl-num), 55-56 (.ci-rl-ask), 59-60 (.ci-rl-co). A whole-word grep over careers-industry and careers-industry-core *.js/*.php finds 0 hits for each. The only built ci-rl class is 'ci-rl-row' + ' off'/' over'/' sel' (editor.js:331).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "editor-pg-page-keys-tiles-twice",
@@ -83756,6 +83841,16 @@
    "summary": "Both branches of `$moved ? [ 'id' => $hit['id'], 'redirect' => $hit['redirect'] ] : $hit` give the same value, so `$moved` has no effect on the answer.",
    "detail": "`$resolve` is `cic_event_resolve`, which returns only `id` and `redirect`, so the rebuilt array equals `$hit`. `$moved` is set to true only on the `ci_rev` branch (an Event's slug asked for under the Portfolio Reviews page), and is read nowhere else. Such a request gets `redirect` false when the slug is the Event's current one. The visitor is still sent on, because the `template_redirect` code compares paths in `cic_event_needs_redirect`. That function's docblock says `$moved` means \"an old one or under the wrong base\", but its only caller passes `$GLOBALS['cic_event_route']['redirect']`, which is true only for an old slug. When the first lookup finds an Event, the `ci_rev` branch also calls `$resolve` for the same slug a second time (lines 214 and 236), so the same slug queries run twice for one request. Either the ternary was meant to force `redirect` to true when moved, or it can go.\n\nEvidence: careers-industry-core/inc/events/routes.php:212-218, 236, 247-250; routes.php:78-91 (cic_event_resolve returns only id, redirect); routes.php:282, 363.",
    "found": "pilot (Events)"
+  },
+  {
+   "id": "event-rows-default-img-unused",
+   "unit": "careers-industry-core/inc/events.php#cic_events_for_site_build",
+   "hash": "104310b3a2",
+   "kind": "question",
+   "status": "open",
+   "summary": "Every listed Event with no photo gets a default picture address in its row's `img`, but none of the lists the theme draws shows a picture.",
+   "detail": "The rows also go out through `GET /ci/v1/events` (events.php:141-150, `cic_events_for_lists()`), so something outside the theme may read them. If nothing does, the filter call and the field could go. If the lists should show pictures, the theme doesn't draw them yet.\n\nEvidence: careers-industry-core/inc/events.php:73 runs apply_filters('cic_event_default_img', '', $facts['type']) for each listed Event; careers-industry-core/inc/events/rules.php:270 copies it into the row as 'img'. A grep of careers-industry/assets/js (site.js, sections/*.js, account.js) finds no read of a row's img. The only picture drawn is on an Event's own page (careers-industry/inc/event-page.php:41), fed by cic_event_view (events/store.php:112), not by these rows.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "event-slug-check-expects-stand-in-output",
@@ -84498,6 +84593,26 @@
    "found": "batch 3 (Accounts)"
   },
   {
+   "id": "guide-css-rules-overridden-later",
+   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
+   "hash": "5ff3f59662",
+   "kind": "question",
+   "status": "open",
+   "summary": "`guide.css` overrides its own rules later in the file. `.pd-ov` gets background `rgba(255,255,255,.94)`, then `#fff`. `.pd-ov.pd-open` gets `rgba(14,23,40,.9)`, then `.92`. `.pd-prog`'s `grid-template-columns` is set three times, twice with `!important`, and `.pd-prog` is itself unused. Only the last value of each takes effect.",
+   "detail": "CSS files have no units, so this note sits on `pgDoc`, which draws `.pd-ov` and `.pd-open`.\n\nEvidence: guide.css:241 then 446 (.pd-ov background); 380 then 447 (.pd-ov.pd-open background); 266, 280 (!important) and 326 (!important) (.pd-prog grid-template-columns); guides.js:638, 697, 699 draw .pd-ov.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "guide-css-unused-classes",
+   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc",
+   "hash": "5ff3f59662",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`guide.css` styles classes that no JS, PHP, JSON or HTML in the theme or plugin writes: `.xyz-f`, `.xyz-try`, `.dd`, `.pd-hero`, `.pd-crumb`, `.pd-frames` (`.n1`/`.n2`/`.n3`), `.pd-about`, `.pd-face`, `.pin.blk`, the older sketch progression (`.pd-prog`, `.pd-pc`, `.pd-rough`, `.pd-mid`, `.pd-fin`), `.pd-cols` and the older callouts (`.cl-art`, `.cl-lines`, `.cl-l`).",
+   "detail": "CSS files have no units, so this note sits on `pgDoc`, which draws the Portfolio guide's `.pd-*` pages. The check covered class names built from pieces too, such as `'g' + b.items.length`, `'mt mt-' + p[0]` and rsClass's `'rl-sp-'`/`'rl-ty-'`. `guides.js` now draws callouts as one SVG inside `.pd-call`.\n\nEvidence: guide.css:117-118, 120-124 (.xyz-f, .xyz-try); 125-127 (.dd); 179 (.pd-hero); 182, 247 (.pd-crumb); 190, 223-227 (.pd-frames); 195-196 (.pd-about, .pd-face); 199 (.pin.blk); 266-274, 280, 300-301, 305, 312, 326-327, 330-336 (.pd-prog family); 276 (.pd-cols); 398-406 (.cl-*). A whole-word grep over careers-industry and careers-industry-core (*.js, *.php, *.json, *.html, excluding .min) finds none of these names. guides.js:657 draws the callout SVG.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "guide-editor-add-type-master-delete-no-op",
    "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType",
    "hash": "2b14746e2c",
@@ -84586,6 +84701,16 @@
    "summary": "The guide's History reads the page's OLDEST 200 revisions, so on a page with more than 200 it never shows the newest versions.",
    "detail": "`wp_get_post_revisions` is asked for `order => ASC`, `posts_per_page => 200`; `get_posts` honors `posts_per_page`, so this returns the first 200 revisions by date. The list is then reversed and cut to 40, so the 40 newest of the oldest 200 are shown. WordPress keeps unlimited revisions unless `WP_POST_REVISIONS` is set. Asking for `DESC` with the limit, then reversing before the dedupe pass, would keep the newest.\n\nEvidence: careers-industry/inc/guide-layout.php:442-452 (order ASC, posts_per_page 200) and :488 (array_slice( array_reverse( $out ), 0, 40 )).",
    "found": "batch 5 (theme PHP)"
+  },
+  {
+   "id": "guide-layout-md-frame-ids-per-format",
+   "unit": "careers-industry/inc/guide-layout.php#ci_gl_front",
+   "hash": "d0d230ff8c",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "`guide-layout.md`'s frame table says a frame `id` is '`<page>-<n>`, unique in the file', but in the shipped layout files the same frame ids (such as `cover-1`) appear in both `web` and `pdf`: they are unique only within one format.",
+   "detail": "Attached to `ci_gl_front`, like the other `guide-layout.md` note (`guide-layout-md-names-site-js`).\n\nEvidence: careers-industry/inc/guide-layout.md:46; tools/guide-capture.js:66 (id = sec.dataset.sec + '-' + (frames.length + 1), numbered per page per format run); in careers-industry/assets/data/pg-layout-gd.json 37 frame ids occur in both web and pdf.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "guide-layout-md-names-site-js",
@@ -85058,6 +85183,16 @@
    "found": "batch 5 (theme PHP)"
   },
   {
+   "id": "lockup-shape-rules-cannot-reach-use",
+   "unit": "careers-industry/inc/chrome.php#ci_lockup",
+   "hash": "f40957b8dc",
+   "kind": "question",
+   "status": "open",
+   "summary": "`site.css`'s rules that name the logo's inner shapes (`.lockup .lk-disc`, `.lockup .lk-amp`, `.lockup.on-navy .lk-amp`, `.logo .lk-disc`/`.lk-q` and the `.logo:hover` motion) likely never apply, because every logo shows a shared `<symbol>` through `<use>`.",
+   "detail": "`ci_lockup` prints the shapes once inside `<symbol id=\"ci-lockup\">` (in a hidden svg that has no lockup class) and each logo as `<svg class=\"lockup\"><use href=\"#ci-lockup\"/></svg>`. Selectors like `.lockup .lk-disc` do not match into a `<use>` copy, and the disc and ampersand also carry inline `style=\"fill:var(--lk-disc)\"`/`var(--lk-amp)` (which would beat the fill rules anyway). Only the custom properties `--lk-disc`, `--lk-amp` and `color` reach the shapes. So the hover motion (disc slides, quarter circle turns) very likely never plays. Not checked in a browser.\n\nEvidence: careers-industry/inc/chrome.php:68-73; careers-industry/assets/css/site.css:56-64.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "log-actions-without-labels",
    "unit": "careers-industry-core/inc/accounts/core.php#cic_log_label",
    "hash": "eb121f4dec",
@@ -85248,6 +85383,16 @@
    "found": "batch 5 (theme PHP)"
   },
   {
+   "id": "part-files-copy-part-functions-unchecked",
+   "unit": "careers-industry/inc/parts.php#ci_part_footer_markup",
+   "hash": "b926b6bae7",
+   "kind": "question",
+   "status": "open",
+   "summary": "`parts/footer.html` and `parts/header.html` are hand-kept copies of what `ci_part_footer_markup()` and `ci_part_header_markup()` return with no arguments, and no check compares them, so the two can drift apart.",
+   "detail": "The comment above these functions says \"parts/*.html is this, with the original wording\". Today they match exactly (checked by loading parts.php under php with stand-ins for the WordPress escaping functions and comparing the output with both files). But `ci_parts_migrate` saves a part from the functions, and the `ci/footer` render callback in blocks.php draws the band from `ci_part_footer_markup( [], [], true )` for a footer placed straight in an older template, while a fresh site reads the files. Nothing in `dev/`, `tests/` or `.github/` mentions the part files or `ci_part_footer_markup`, so a change to one alone would give those sites a different header or school band.\n\nEvidence: careers-industry/inc/parts.php:93-138; careers-industry/parts/footer.html:1-25; careers-industry/parts/header.html:1; careers-industry/inc/blocks.php:64.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "password-symbol-rule-counts-space",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_password_problem",
    "hash": "410323efee",
@@ -85266,6 +85411,16 @@
    "summary": "The staff preview bar always says \"Turn on “Show its page” to show it to everyone.\", but a Pathway or Industry that is Scheduled, a Draft, Pending or Private with \"Show its page\" already on also gets the preview, and turning the switch on would not show it.",
    "detail": "`preview` is `! cic_pp_has_page( $id )`, and `cic_pp_has_page` needs `post_status === 'publish'` as well as `ci_page` on and an address (`ci_slug_set`). `cic_pp_requested` resolves addresses of entries in `publish`, `future`, `draft`, `pending` and `private`, and `cic_pp_settle` (run at `save_post` for every status but trash and auto-draft) gives an entry an address once \"Show its page\" is on or an address is typed. So an editor who opens such an entry's page sees the bar telling them to turn on a switch that is already on; what is missing is publishing. Suggest wording that covers both (for example naming publishing too), or passing the reason in the view.\n\nEvidence: careers-industry/inc/pathway-page.php:28-31; careers-industry-core/inc/pathway-pages.php:48-51 (cic_pp_has_page requires 'publish'), :285 (statuses resolved), :302-305 (found/preview), :426 ('preview' => ! cic_pp_has_page( $id )); :93-98 and :113-118 (cic_pp_settle sets ci_slug_set whenever ci_page is on or a slug is typed, whatever the status).",
    "found": "batch 5 (theme PHP)"
+  },
+  {
+   "id": "pathway-page-radius-token-missing",
+   "unit": "careers-industry/inc/pathway-page.php#ci_pathway_page_html",
+   "hash": "ba6a51294f",
+   "kind": "bug",
+   "status": "open",
+   "summary": "The staff preview notice (`.pp-preview`) and the photo (`.pp-photo`) on a Pathway's or Industry's own page ask for `border-radius: var(--radius)`, but no `--radius` token exists, so both get square corners.",
+   "detail": "`site.css` has no units, so this note sits on the function that prints the elements. `tokens.css` defines only `--radius-none`, `--radius-sm`, `--radius-md`, `--radius-lg` and `--radius-pill`; no stylesheet, `theme.json` or script defines `--radius`. A `var()` that names an undefined property with no fallback is invalid at computed-value time, so `border-radius` falls back to its initial value, 0.\n\nEvidence: careers-industry/assets/css/site.css:241 and :246 (`border-radius: var(--radius)`); careers-industry/assets/css/tokens.css:45-49; `grep -rn -- '--radius:'` over the theme and plugin finds nothing; pathway-page.php:29 prints `<p class=\"wrap pp-preview\">`, :46 prints `<img class=\"pp-photo\">`.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "pathways-convert-retries-every-request",
@@ -85288,6 +85443,66 @@
    "found": "batch 6 (theme JavaScript)"
   },
   {
+   "id": "patterns-btn-if-false-branches",
+   "unit": "tools/patterns.py#btn",
+   "hash": "5045316494",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`btn` starts with `a={'url':url} if False else {}`, which always gives `{}`; the `PH` definition picks its separator with the same `if False else` trick, so one branch of each never runs.",
+   "detail": "The `url` never goes into the button's block settings (WordPress's Button block keeps its link only in the saved HTML, which `btn` writes), so the output is right; the conditional only hides an abandoned choice, and can mislead a reader into thinking the URL is stored as a block attribute. Same in the module-level `PH`: the `is-style-default` separator is never written.\n\nEvidence: tools/patterns.py:31 (`a={'url':url} if False else {}`), :106 (PH separator `... if False else ...`).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "patterns-buttons-link-to-missing-pages",
+   "unit": "tools/patterns.py#btn",
+   "hash": "5045316494",
+   "kind": "bug",
+   "status": "open",
+   "summary": "Four stand-in buttons in the theme's patterns link to addresses the theme never makes: `/partner-with-us/` (Navy band, and the Landing page), `/career-advising/` (Promo box; Heading, text and buttons) and `/expo/` twice (Photo hero).",
+   "detail": "The links come from the module-level pattern definitions in `tools/patterns.py`, which pass them to `btn`. `ci_page_defs` in `careers-industry/inc/pages.php` gives the real pages the slugs `partners` (/partners/), `advising` (/advising/) and `illinois-design-expo` under `events` (/events/illinois-design-expo/). Nothing in the theme or plugin redirects the old addresses, and `site.js` rewrites only `#` links. The other real links in the same patterns, `/contact/` and `/jobs/`, do match pages, so these look like old addresses rather than deliberate `#` stand-ins. A page made from these patterns keeps a button that leads to a not-found page until staff change its link.\n\nEvidence: tools/patterns.py:113 (TEXTBTN /career-advising/), :127 (BAND /partner-with-us/), :143 (PROMO /career-advising/), :167 (HERO /expo/ x2); careers-industry/patterns/navy-band.php:21, page-landing.php:138, promo.php:26, text-with-buttons.php:20, photo-hero.php:21,23; careers-industry/inc/pages.php:19 ('advising'), :21 ('partners'), :35 ('expo' => slug 'illinois-design-expo', parent 'events'); careers-industry/assets/js/site.js rewriteLinks (only a[href^=\"#\"]).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "patterns-cards-do-not-wrap",
+   "unit": "tools/patterns.py#grid",
+   "hash": "9627b6b717",
+   "kind": "text-mismatch",
+   "status": "open",
+   "summary": "The Cards pattern's description tells staff \"Add or remove cards; they wrap to fit\", but the cards are columns of a Columns block, which on wide screens stay in one row and only stack on phones.",
+   "detail": "`grid`'s own comment says \"Columns share the width evenly and stack on phones\". It builds a core/columns block. `blocks.css` has no rule letting `.wp-block-columns` wrap, and WordPress's own Columns styles set `flex-wrap: nowrap` from 782px up, so a fourth or fifth card squeezes the row rather than starting a new one.\n\nEvidence: careers-industry/patterns/cards.php:6 (Description), :16 (wp:columns); tools/patterns.py:59-64 (grid), :120 (CARDS description); careers-industry/assets/css/blocks.css (no flex-wrap rule for .wp-block-columns).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "patterns-expo-differs-from-convert",
+   "unit": "tools/patterns.py#feature",
+   "hash": "fe376c6ddb",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "The comment says the Illinois Design Expo pattern is the landing page \"as Appearance › Convert pages writes it\". Convert pages writes different blocks in several places.",
+   "detail": "The differences come from `ci_conv_expo_landing` in `careers-industry/inc/expo-pages.php`. Its recap, `ci_expo_recap`, has the figures 20–35, ID + GD and 1 day; the pattern's recap has 42, 87 and 600. Its FAQ has a fourth question, \"Can I get feedback on my portfolio?\", and opens the first answer; the pattern has three questions, all closed. Its menu group has className `ci-expo-menu-wrap`, and the pattern's has none. Its feature headings come from wording (`ci_expo_feature_split`), and the pattern types them in. The two are written separately (`patterns.py` and `expo-pages.php`), so nothing keeps them in step.\n\nEvidence: tools/patterns.py:175 comment; careers-industry/inc/expo-pages.php:80-150 (ci_conv_expo_landing), 63-74 (ci_expo_recap), 136-145 (FAQ), 32 (ci-expo-menu-wrap); tools/patterns.py:173 and careers-industry/patterns/page-expo.php:317-341 (RECAP), 357-369 (FAQ), 76 (menu group); careers-industry/inc/convert.php:114-119 (ci_b_details' third argument).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "patterns-grid-minw-unused",
+   "unit": "tools/patterns.py#grid",
+   "hash": "9627b6b717",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`grid()` takes a `minw` argument it never reads, so the callers' `minw='200px'` and `minw='240px'` do nothing.",
+   "detail": "It looks like a leftover from an earlier grid layout (the comment says \"Columns share the width evenly\"). Changing the value has no effect on `facts.php`, `tiers.php` or `page-landing.php`.\n\nEvidence: tools/patterns.py:59-64: def grid(inner, minw=None, align='wide', extra_class=None) never uses minw. Callers pass minw='200px' (FACTS, :134) and minw='240px' (TIERS, :148).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "patterns-tiers-level-names",
+   "unit": "tools/patterns.py#tier",
+   "hash": "0ea6836e2e",
+   "kind": "text-mismatch",
+   "status": "open",
+   "summary": "The Tiers pattern names its levels Friend, Studio partner and Program partner. The careers office's Partnership levels are Supporter, Studio Partner and Program Partner.",
+   "detail": "A page that keeps the stand-ins names a level that doesn't exist (\"Friend\") under the eyebrow \"Partnership levels\". CONTEXT.md also lists 'tier' under Avoid, while the pattern's Title and Keywords are 'Tiers' and 'tiers, pricing, levels, compare'.\n\nEvidence: tools/patterns.py:148 (tier('Friend',…), 'Studio partner', 'Program partner', 'Everything in Studio') -> careers-industry/patterns/tiers.php:22, 40, 43, 58, 61. CONTEXT.md 'Partnership level': Supporter, Studio Partner or Program Partner. careers-industry-core/inc/accounts/org-public.php:13 CIC_ORG_LEVELS. careers-industry/assets/js/sections/partners.js:10-12.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "pemail-capped-send-silent",
    "unit": "careers-industry-core/inc/accounts/convert.php#cic_pemail_request",
    "hash": "b6cb3d1052",
@@ -85306,6 +85521,56 @@
    "summary": "\"People with their own permissions\" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.",
    "detail": "Every account whose Permissions section was ever saved keeps the key, even with nothing set. Once more than 200 accounts have it, the query returns 200 of them (ordered by login) and the filter can drop the ones with real overrides from the list on Settings › Permissions. Deleting the key when `$o` is empty, or querying for a non-empty value, would avoid it.\n\nEvidence: careers-industry-core/inc/accounts/perms.php:197 `update_user_meta( $uid, 'cic_perm_over', $o )` runs on every per-person save, also when `$o` is empty; perms.php:234-241 `get_users( [ 'meta_key' => 'cic_perm_over', 'meta_compare' => 'EXISTS', 'number' => 200 ] )` then filters out empty ones.",
    "found": "batch 3 (Accounts)"
+  },
+  {
+   "id": "pg-examples-note-names-site-js",
+   "unit": "careers-industry/inc/guide-layout.php#ci_pg_words",
+   "hash": "f7d070756b",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "`pg-examples.json`'s own `note` says the Product Design example 'stays in site.js' and that the file is 'Read by site.js (through the page data)'. Both are in `guides.js` now, and `site.js` never mentions `pgWords`.",
+   "detail": "`ci_pg_words` is the function that reads the file and puts it in the page data.\n\nEvidence: careers-industry/assets/data/pg-examples.json:2 (the `note` value); careers-industry/assets/js/guides.js:514 (var PGP with the Product Design example), :577 (reads CI.pgWords); `grep -c pgWords careers-industry/assets/js/site.js` gives 0.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "pg-layouts-staleness-unchecked",
+   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL",
+   "hash": "313ff784f5",
+   "kind": "question",
+   "status": "intended",
+   "summary": "Nothing in CI notices a stale default layout: only `guide-capture.js --validate` runs, and it checks shape only. A wording change makes the matching pages quietly fall back to code drawing (the tx and kids checks), and a CSS-only change that moves blocks keeps the old positions.",
+   "detail": "`guide-layout.md` ('Changing the code') describes this as the design, so the note is marked intended.\n\nEvidence: careers-industry/assets/js/guides.js:816 (tx check), :817-819 (kids check); tools/guide-capture.js:21-36 (--validate checks id, h, frames, src and x/y/w/h only); .github/workflows/ci.yml:74-75 and release.yml:124-126 run only --validate; --check needs a running site and no workflow runs it.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "pg-split-cover-ignores-tools",
+   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.opSplit",
+   "hash": "6098e4bf9e",
+   "kind": "question",
+   "status": "open",
+   "summary": "For the three types with `openSplit: true` (gd, mkt, uiux), the example's `tools` list is never drawn: `opSplit` shows only `meta`, whose 'Tools' row gets `data-k=\"tools\"`. The block editor still offers the `tools` list for those types, so editing it changes nothing anyone sees.",
+   "detail": "A question for the owner: drop `tools` for those types, or draw it.\n\nEvidence: careers-industry/assets/js/guides.js:693 (opSplit draws P.meta only, Tools row tagged data-k=\"tools\"); :697 (P.tools read only in the non-split cover); careers-industry/assets/data/pg-examples.json (gd, mkt, uiux each have both `tools` and a 'Tools' meta row); careers-industry/assets/js/field-editor.js:11 (labels `tools` as 'Tools'; :25 HIDE lists openSplit but not tools).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "photo-hero-expo-venue-illini-union",
+   "unit": "tools/patterns.py#cover",
+   "hash": "ddbe90e156",
+   "kind": "text-mismatch",
+   "status": "open",
+   "summary": "The Photo hero pattern's stand-in date line puts the Expo at \"Illini Union\", but CONTEXT.md says the Expo is in Chicago and that the fair at the Illini Union is the spring fair, a different thing.",
+   "detail": "The stand-in is \"Saturday, April 18, 2026 · Illini Union\" under the eyebrow \"Illinois Design Expo\". The Expo page's lede in `inc/pages.php` is \"Our Chicago employer fair…\", and the Expo page pattern's own hero says \"One day in Chicago\". Staff type over the stand-in, but a hero added and published unchanged would give the wrong venue (and a past date). The text sits in the module-level `HERO` definition; `cover` is the helper that builds it.\n\nEvidence: careers-industry/patterns/photo-hero.php:14,18; tools/patterns.py:167 (HERO), :184 (EXPO_HERO 'Spring · Chicago', 'One day in Chicago'); careers-industry/inc/pages.php:35; CONTEXT.md:229 (Distinctions: the spring fair is at the Illini Union; the Expo is in Chicago).",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "photo-hero-h2-gets-site-heading",
+   "unit": "careers-industry/inc/blocks.php#ci_render_page_area",
+   "hash": "3777639fe7",
+   "kind": "question",
+   "status": "open",
+   "summary": "The comment in `ci_render_page_area` (and docs/editing.md) gives \"a photo hero's\" heading as an example of an H1 that replaces the site's page heading, but the theme's own Photo hero pattern uses an H2, so a page started from it gets the site's heading drawn above the hero.",
+   "detail": "`$own_head` is true only for a Breadcrumbs block, a Title block, an H1 Heading block (`ci_has_h1_block`) or the front page. `careers-industry/patterns/photo-hero.php`'s heading has no `level` attribute (H2), and the pattern has `Block Types: core/post-content`, so WordPress offers it as a way to start a page. tests/e2e/specs/12-blocks.spec.js shows a photo-hero cover with an H2 gets `wrap phead`. Either the pattern's heading should be level 1, or the example means a hero staff set to H1 themselves.\n\nEvidence: careers-industry/inc/blocks.php:171-175 (comment and $own_head); careers-industry/inc/blocks.php:125-135 (ci_has_h1_block checks level 1); careers-industry/patterns/photo-hero.php:9 (Block Types: core/post-content), :15-16 (wp:heading without level, <h2>); tools/patterns.py:167 (h(...,2,'display')); docs/editing.md:20; tests/e2e/specs/12-blocks.spec.js:92-110.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "photo-metadata-imagick",
@@ -86108,6 +86373,16 @@
    "found": "batch 4 (rest of the plugin)"
   },
   {
+   "id": "search-results-headed-archives",
+   "unit": "careers-industry/inc/blocks.php#ci_render_page_area",
+   "hash": "3777639fe7",
+   "kind": "question",
+   "status": "open",
+   "summary": "A search results page (e.g. `/?s=resume`, drawn with `templates/index.html`) is headed \"Archives\": the list branch titles every non-home list with `get_the_archive_title()`, which has no case for search, so it returns WordPress's default \"Archives\".",
+   "detail": "The list branch builds its heading as `is_home() ? 'News' : wp_strip_all_tags( get_the_archive_title() )`. WordPress's `get_the_archive_title()` checks category, tag, author, date, post-format, post type archive and taxonomy, and otherwise returns its default \"Archives\"; it never checks `is_search()`. Nothing in the theme or plugin handles search (no `search.html`), so WordPress's built-in search at `?s=` reaches this branch.\n\nEvidence: careers-industry/inc/blocks.php:191; `grep -rn 'is_search\\|search_template\\|get_the_archive_title\\|archive_title' careers-industry careers-industry-core` finds only this line.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "section-mount-numbering-query-loop",
    "unit": "careers-industry/inc/sections.php#ci_section_mount",
    "hash": "1e2ee0ec81",
@@ -86318,6 +86593,36 @@
    "found": "batch 5 (theme PHP)"
   },
   {
+   "id": "site-css-inner-weight-rules-overridden",
+   "unit": "careers-industry/inc/blocks.php#ci_render_view",
+   "hash": "1abca1d1d2",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "The late `font-weight: inherit !important` rules for `.ln.b`/`.ln.i` and for i, b, em and strong inside titles always override earlier weight declarations, so those declarations never take effect.",
+   "detail": "Overridden: `.ln.b { font-weight: 800 }` (311), `.ln.i { … font-weight: 500 }` (312), `.band h2 b { font-weight: 800 }` (385), `.ci-hero h1 strong { font-weight: 800 }` (470), and the italic weights `.xh-t i` (182), `.school h2 i` (201), `.path-aside h2 i` (357), `.dates-head h2 i` (402), `.start h2 i` (415), `.split > aside h2 i` (459), `.ci-hero h1 em` (471), `.ci-dates-head h2 :is(i, em)` (476) and `.done h2 i` (655). This may be meant (the 'one weight throughout' comment), but the dead declarations mislead. Attached to the function that prints `#view` because `site.css` has no units.\n\nEvidence: careers-industry/assets/css/site.css:752 `.ln.b, .ln.i { font-weight: inherit !important; }` and :753 `:is(h1, h2, h3, .xh-t, .nu-t, .wt, .pd-title) :is(i, b, em, strong) { font-weight: inherit !important; }`.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "site-css-title-weights-not-light",
+   "unit": "careers-industry/inc/blocks.php#ci_render_view",
+   "hash": "1abca1d1d2",
+   "kind": "bug",
+   "status": "open",
+   "summary": "The title weight rules contradict their comment: every h1, h2 and h3 inside `main#view`, the large titles included (`.hero h1`, `.phead h1`, `.band h2`, `.start h2`, `.pw-h h2`, `.done h2`…), ends up weight 500, not light (300).",
+   "detail": "`site.css` has no units, so this note sits on the function that prints `main#view`. Both rules use `!important`, so specificity decides. `#view :is(h1, h2, h3):not(.rd-page *)` is (1,1,1); `:is(.hero h1, .phead h1, …, .meter .pnum, .filters .big-count, …)` takes its most specific argument, (0,2,0). So the 500 rule wins for every heading drawn in `#view` (`ci_render_view`, `ci_render_page_area`, `event-page.php` and `pathway-page.php` all print `<main id=\"view\">`). Only the non-heading items in the second list (`.nu-d`, `.meter .pnum`, `.tile .num`, `.ev .day`, `.xh-t`, `.xn`, `.marquee span`…) get 300. The comment at site.css:746 says large titles are light.\n\nEvidence: careers-industry/assets/css/site.css:746-751; `<main id=\"view\"` in inc/blocks.php:119,121,146,188,191, inc/event-page.php:83,86,89, inc/pathway-page.php:77.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
+   "id": "site-css-unused-selectors",
+   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderJobs",
+   "hash": "226a8492c7",
+   "kind": "dead-code",
+   "status": "open",
+   "summary": "`site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.",
+   "detail": "Attached to `renderJobs` because `site.css` has no units and `renderJobs` is the function that would add `closed` (it doesn't: roles past their apply-by date are filtered out when the feed is loaded, site.js:127). The school band's buttons are block buttons (`is-style-hot`/`is-style-light`, styled in `blocks.css`), so `.school .btn.light:hover` has nothing to match. `guide.css` also has an unused `.xyz-f` rule. Checked class attributes, `classList` calls and `className` strings in .js, .php and .html across the theme and plugin.\n\nEvidence: careers-industry/assets/css/site.css:203, 491, 507, 522, 605-629, 635-639, 658-664, 749; parts/footer.html:13-20; inc/parts.php:117-121,132-133.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
+  },
+  {
    "id": "site-fire-immediate-unused",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.fire",
    "hash": "f5697797ee",
@@ -86446,6 +86751,16 @@
    "summary": "`cic_site_settings_page` is never called: the Settings › Email tab calls `cic_email_settings_page` directly.",
    "detail": "The comment above it (admin.php:33) says the screen moved to inc/emails.php in 1.20.0. The wrapper was left behind.\n\nEvidence: careers-industry-core/inc/admin.php:34-36 defines it; a grep of careers-industry, careers-industry-core, dev, tests and tools finds no caller. careers-industry-core/inc/admin-menu.php:293 maps the 'email' tab to 'cic_email_settings_page'.",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "site-sp-card-animation-rgin-missing",
+   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderSP",
+   "hash": "a1429b4406",
+   "kind": "bug",
+   "status": "open",
+   "summary": "The past student portfolio cards (`.sp-card`) name the animation `rgIn`, but `@keyframes rgIn` is defined nowhere, so the cards appear without their entrance animation.",
+   "detail": "`site.css` has no units, so this note sits on the function that draws the cards. `guide.css` has `@keyframes rdIn`, a different name. The reduced-motion rule `.sp-card { animation: none; }` at site.css:223 therefore cancels nothing.\n\nEvidence: careers-industry/assets/css/site.css:212 `.sp-card { … animation: rgIn .5s var(--ease) both; }`; `grep -rn rgIn careers-industry careers-industry-core` finds only that line; renderSP (site.js:639, :648) prints `class=\"sp-card\"`.",
+   "found": "batch 7 (theme styles, data, templates and patterns)"
   },
   {
    "id": "site-text-history-never-read",

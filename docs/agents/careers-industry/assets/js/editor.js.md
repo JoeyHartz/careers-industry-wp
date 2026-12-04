@@ -453,6 +453,14 @@ Draws one section's row in the Layout tab: a grip to drag it, its name, up and d
 - Assumes:
   - Its row listens for mouseenter, mouseleave, focus, dragstart, dragover, dragleave, drop and dragend, and its buttons and checkboxes for click and change.
 
+Known quirks:
+
+- **dead-code, open** (`editor-panel-css-unused-rl-classes`, found batch 7 (theme styles, data, templates and patterns)): `editor-panel.css` styles `.ci-rl-pin`, `.ci-rl-num`, `.ci-rl-ask` and `.ci-rl-co`, but no script draws these classes. `editor.js` and `guide-editor.js` use the other `ci-rl-*` classes.
+
+  CSS files have no units, so this note sits on `ResumeLayoutPanel.row`, which draws the panel's only built `ci-rl` class.
+
+  Evidence: editor-panel.css:40-43 (.ci-rl-pin, .ci-rl-num), 55-56 (.ci-rl-ask), 59-60 (.ci-rl-co). A whole-word grep over careers-industry and careers-industry-core *.js/*.php finds 0 hits for each. The only built ci-rl class is 'ci-rl-row' + ' off'/' over'/' sel' (editor.js:331).
+
 ## `glSummary`
 
 - Id: `careers-industry/assets/js/editor.js#glSummary`

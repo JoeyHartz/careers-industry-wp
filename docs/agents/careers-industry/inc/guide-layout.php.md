@@ -168,6 +168,14 @@ Reads the example wording for the design types other than Product Design, from `
 - Assumes:
   - Keeps only entries with `k`, `key` and `ex` and a code of 1–12 of `[a-z0-9]`; an unreadable file gives `[]`.
 
+Known quirks:
+
+- **comment-mismatch, open** (`pg-examples-note-names-site-js`, found batch 7 (theme styles, data, templates and patterns)): `pg-examples.json`'s own `note` says the Product Design example 'stays in site.js' and that the file is 'Read by site.js (through the page data)'. Both are in `guides.js` now, and `site.js` never mentions `pgWords`.
+
+  `ci_pg_words` is the function that reads the file and puts it in the page data.
+
+  Evidence: careers-industry/assets/data/pg-examples.json:2 (the `note` value); careers-industry/assets/js/guides.js:514 (var PGP with the Product Design example), :577 (reads CI.pgWords); `grep -c pgWords careers-industry/assets/js/site.js` gives 0.
+
 ## `ci_pg_added_key`
 
 - Id: `careers-industry/inc/guide-layout.php#ci_pg_added_key`
@@ -236,6 +244,11 @@ Known quirks:
 - **question, open** (`portfolio-guide-layout-only-on-portfolio`, found batch 5 (theme PHP)): A Portfolio guide section on any page but the Portfolio page gets pgWords but never pgLayout, so its examples are always drawn by code, ignoring the layout data and staff's saved changes. Intended?
 
   Evidence: careers-industry/inc/guide-layout.php:421-428 (pgLayout only when view is portfolio; pgWords also when content holds portfolio.guide); careers-industry/assets/js/guides.js:711-712 (PGL_ON false without CI.pgLayout).
+- **comment-mismatch, open** (`guide-layout-md-frame-ids-per-format`, found batch 7 (theme styles, data, templates and patterns)): `guide-layout.md`'s frame table says a frame `id` is '`<page>-<n>`, unique in the file', but in the shipped layout files the same frame ids (such as `cover-1`) appear in both `web` and `pdf`: they are unique only within one format.
+
+  Attached to `ci_gl_front`, like the other `guide-layout.md` note (`guide-layout-md-names-site-js`).
+
+  Evidence: careers-industry/inc/guide-layout.md:46; tools/guide-capture.js:66 (id = sec.dataset.sec + '-' + (frames.length + 1), numbered per page per format run); in careers-industry/assets/data/pg-layout-gd.json 37 frame ids occur in both web and pdf.
 
 ## `ci_gl_history`
 

@@ -2302,6 +2302,14 @@ Draws the job board: the status line, the count, this page of roles that pass th
   - dom `#job-count-l`
   - global `S.page`: kept inside the pages there are
 
+Known quirks:
+
+- **dead-code, open** (`site-css-unused-selectors`, found batch 7 (theme styles, data, templates and patterns)): `site.css` keeps rules for classes that no theme or plugin file prints: `.badge`, `.job.closed`, `.note-box`, `.ptabs`, `.guide` (`.gl`, `ol`, `li`), `.checklist`/`.check`/`.bx`, `.ring`, `.adv-cards`/`.adv`, the outcomes `.prog` block (`.pl`, `.roles`), `.xyz-f`, and `.school .btn.light:hover`.
+
+  Attached to `renderJobs` because `site.css` has no units and `renderJobs` is the function that would add `closed` (it doesn't: roles past their apply-by date are filtered out when the feed is loaded, site.js:127). The school band's buttons are block buttons (`is-style-hot`/`is-style-light`, styled in `blocks.css`), so `.school .btn.light:hover` has nothing to match. `guide.css` also has an unused `.xyz-f` rule. Checked class attributes, `classList` calls and `className` strings in .js, .php and .html across the theme and plugin.
+
+  Evidence: careers-industry/assets/css/site.css:203, 491, 507, 522, 605-629, 635-639, 658-664, 749; parts/footer.html:13-20; inc/parts.php:117-121,132-133.
+
 ## `window.CI_SITE.updateHomeJobs`
 
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
@@ -2457,6 +2465,14 @@ Draws the Portfolio page's Student portfolios section (`portfolio.students`) for
   - dom `#sp-grid`
   - dom `#sp-count`
   - dom `[data-action="sp-f"]`: `aria-pressed`
+
+Known quirks:
+
+- **bug, open** (`site-sp-card-animation-rgin-missing`, found batch 7 (theme styles, data, templates and patterns)): The past student portfolio cards (`.sp-card`) name the animation `rgIn`, but `@keyframes rgIn` is defined nowhere, so the cards appear without their entrance animation.
+
+  `site.css` has no units, so this note sits on the function that draws the cards. `guide.css` has `@keyframes rdIn`, a different name. The reduced-motion rule `.sp-card { animation: none; }` at site.css:223 therefore cancels nothing.
+
+  Evidence: careers-industry/assets/css/site.css:212 `.sp-card { … animation: rgIn .5s var(--ease) both; }`; `grep -rn rgIn careers-industry careers-industry-core` finds only that line; renderSP (site.js:639, :648) prints `class="sp-card"`.
 
 ## `window.CI_SITE.SECTION`
 

@@ -33,6 +33,11 @@ Known quirks:
 - **comment-mismatch, open** (`inter-font-comment-says-see-readme`, found batch 5 (theme PHP)): The comment above `ci_local_inter_css` says Inter Tight is "self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts", but the theme ships the files in assets/fonts/ and the theme README says nothing about fonts (docs/developing.md covers them).
 
   Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing.md:215-222 ("Both fonts are self-hosted ... Nothing loads from Google Fonts").
+- **bug, open** (`editor-canvas-missing-inter-font-face`, found batch 7 (theme styles, data, templates and patterns)): The block editor's canvas never gets Inter Tight's `@font-face` rules, so its text is drawn in Helvetica Neue or Arial rather than the site's text font.
+
+  With both InterTight .woff2 files committed, `--font-sans` ("Inter Tight", "Helvetica Neue", Arial, sans-serif) falls back in the canvas unless the editor's computer has Inter Tight installed. A likely fix: `wp_add_inline_style( 'ci-fonts', ci_local_inter_css() )` in the `enqueue_block_assets` callback when `ci_has_local_inter()`, as `setup.php` does for the site.
+
+  Evidence: setup.php:78 adds ci_local_inter_css() to `ci-fonts` only inside the wp_enqueue_scripts callback, which runs on the site. The canvas gets its styles from add_editor_style (setup.php:14: tokens.css, fonts.css, editor.css) and from the enqueue_block_assets callback in inc/sections.php:565-578. That callback adds fonts.css and ci_tokens_css() but not ci_local_inter_css(), and it loads Google Fonts only when !ci_has_local_inter(). The only other use of ci_local_inter_css is sections.php:548 (CI_ED.fontCss), which editor.js:462 and guide-editor.js:170 write only into their separate preview documents. fonts.css has only Fraunces' rules. A grep for `font-face` in careers-industry/ finds only fonts.css and setup.php.
 
 ## `ci_tokens_css`
 
@@ -96,6 +101,19 @@ Gives a theme file's address and a version for it. It picks the smaller, minifie
   - `$rel` is a path inside the theme, like `assets/js/site.js`. Only a name ending in `.js` or `.css` can have a minified copy.
   - It answers `[ address, version ]`, the version being the theme's version, a dot, and the file's last-modified time (`0` when it can't be read), so a changed file gets a new address and browsers fetch it again.
   - The `.min` copies are made by `tools/build-assets.sh` for a release and are not in the repository (`.gitignore`), so a checkout of the repository uses the originals.
+
+Known quirks:
+
+- **question, open** (`editor-card-styled-twice`, found batch 7 (theme styles, data, templates and patterns)): `editor.css` and `editor-canvas.css` style `.ci-ed-card` two different ways, and both reach the editor canvas. `editor.css` gives a 2px solid navy border, 16px radius, Inter Tight font, an orange `.k` label and a Fraunces h3. `editor-canvas.css` gives a 1px dashed `--mist` border, 10px radius and a smaller slate `.k` label in `var(--sans)`. Which wins depends on how WordPress rewrites `add_editor_style` selectors and on load order.
+
+  CSS files have no units, and the two files are loaded by anonymous callbacks, so this note sits on `ci_asset`, which gives `editor-canvas.css` its address. The owner should decide which look is meant and remove the other.
+
+  Evidence: editor.css:3-6 (loaded with add_editor_style in setup.php:14); editor-canvas.css:29-31 (enqueued at enqueue_block_assets in sections.php:576). editor.js:992 and 1007 draw .ci-ed-card.
+- **comment-mismatch, open** (`editor-canvas-css-comment-too-narrow`, found batch 7 (theme styles, data, templates and patterns)): `editor-canvas.css`'s opening comment says it 'only turns off entrance animations and shows what can be edited'. The file also lays out the guides for editing, hides the editor's own title box on section pages, and draws the 'Show to' tag on groups.
+
+  CSS files have no units, and the file is loaded by an anonymous callback in `sections.php`, so this note sits on `ci_asset`, which gives it its address.
+
+  Evidence: editor-canvas.css:1-2 (the comment); 21-31 and 34-36 (guide layout, .ci-step-proc, .ci-ed-card, .ci-rg-bar); 33 (hides .editor-visual-editor__post-title-wrapper); 38-39 (.ci-show-to and ::before).
 
 ## `ci_front_data`
 

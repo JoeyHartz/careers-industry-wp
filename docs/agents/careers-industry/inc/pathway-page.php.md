@@ -35,6 +35,11 @@ Known quirks:
   `preview` is `! cic_pp_has_page( $id )`, and `cic_pp_has_page` needs `post_status === 'publish'` as well as `ci_page` on and an address (`ci_slug_set`). `cic_pp_requested` resolves addresses of entries in `publish`, `future`, `draft`, `pending` and `private`, and `cic_pp_settle` (run at `save_post` for every status but trash and auto-draft) gives an entry an address once "Show its page" is on or an address is typed. So an editor who opens such an entry's page sees the bar telling them to turn on a switch that is already on; what is missing is publishing. Suggest wording that covers both (for example naming publishing too), or passing the reason in the view.
 
   Evidence: careers-industry/inc/pathway-page.php:28-31; careers-industry-core/inc/pathway-pages.php:48-51 (cic_pp_has_page requires 'publish'), :285 (statuses resolved), :302-305 (found/preview), :426 ('preview' => ! cic_pp_has_page( $id )); :93-98 and :113-118 (cic_pp_settle sets ci_slug_set whenever ci_page is on or a slug is typed, whatever the status).
+- **bug, open** (`pathway-page-radius-token-missing`, found batch 7 (theme styles, data, templates and patterns)): The staff preview notice (`.pp-preview`) and the photo (`.pp-photo`) on a Pathway's or Industry's own page ask for `border-radius: var(--radius)`, but no `--radius` token exists, so both get square corners.
+
+  `site.css` has no units, so this note sits on the function that prints the elements. `tokens.css` defines only `--radius-none`, `--radius-sm`, `--radius-md`, `--radius-lg` and `--radius-pill`; no stylesheet, `theme.json` or script defines `--radius`. A `var()` that names an undefined property with no fallback is invalid at computed-value time, so `border-radius` falls back to its initial value, 0.
+
+  Evidence: careers-industry/assets/css/site.css:241 and :246 (`border-radius: var(--radius)`); careers-industry/assets/css/tokens.css:45-49; `grep -rn -- '--radius:'` over the theme and plugin finds nothing; pathway-page.php:29 prints `<p class="wrap pp-preview">`, :46 prints `<img class="pp-photo">`.
 
 ## `ci_render_pathway_page`
 

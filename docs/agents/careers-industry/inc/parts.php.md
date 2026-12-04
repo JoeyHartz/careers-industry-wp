@@ -116,6 +116,11 @@ Known quirks:
   Outside a part, the `ci/footer` render callback calls `ci_part_footer_markup( [], [], true )` with an empty `$school` (blocks.php:64), so every band field gets `CI_SCHOOL_TEXT`'s original (parts.php:107-109). The footer's own wording in the same case comes from `ci_part_text`, which does read the old saved wording (parts.php:83-86). The test 'a page template customized before the parts still shows the whole footer' only checks that `section.school` appears (tests/e2e/specs/14-site-parts.spec.js:123-141). The test before it saves the band heading 'Moved <i>heading</i>', and that heading is not shown there. Is this intended, or should the band read `School band › …` through `ci_t` too?
 
   Evidence: careers-industry/inc/blocks.php:64; careers-industry/inc/parts.php:83-86, 105-109; tests/e2e/specs/14-site-parts.spec.js:95-141.
+- **question, open** (`part-files-copy-part-functions-unchecked`, found batch 7 (theme styles, data, templates and patterns)): `parts/footer.html` and `parts/header.html` are hand-kept copies of what `ci_part_footer_markup()` and `ci_part_header_markup()` return with no arguments, and no check compares them, so the two can drift apart.
+
+  The comment above these functions says "parts/*.html is this, with the original wording". Today they match exactly (checked by loading parts.php under php with stand-ins for the WordPress escaping functions and comparing the output with both files). But `ci_parts_migrate` saves a part from the functions, and the `ci/footer` render callback in blocks.php draws the band from `ci_part_footer_markup( [], [], true )` for a footer placed straight in an older template, while a fresh site reads the files. Nothing in `dev/`, `tests/` or `.github/` mentions the part files or `ci_part_footer_markup`, so a change to one alone would give those sites a different header or school band.
+
+  Evidence: careers-industry/inc/parts.php:93-138; careers-industry/parts/footer.html:1-25; careers-industry/parts/header.html:1; careers-industry/inc/blocks.php:64.
 
 ## `ci_parts_migrate`
 

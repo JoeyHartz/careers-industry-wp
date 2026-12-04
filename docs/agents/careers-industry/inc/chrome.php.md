@@ -52,6 +52,11 @@ Known quirks:
   Minor.
 
   Evidence: careers-industry/inc/chrome.php:58-59; `assets/lockup-inner.svg` is 16,740 bytes (16,835 after the color attributes are added), and a page draws two lockups (header and footer, the only `ci_lockup(` calls), so one copy is saved.
+- **question, open** (`lockup-shape-rules-cannot-reach-use`, found batch 7 (theme styles, data, templates and patterns)): `site.css`'s rules that name the logo's inner shapes (`.lockup .lk-disc`, `.lockup .lk-amp`, `.lockup.on-navy .lk-amp`, `.logo .lk-disc`/`.lk-q` and the `.logo:hover` motion) likely never apply, because every logo shows a shared `<symbol>` through `<use>`.
+
+  `ci_lockup` prints the shapes once inside `<symbol id="ci-lockup">` (in a hidden svg that has no lockup class) and each logo as `<svg class="lockup"><use href="#ci-lockup"/></svg>`. Selectors like `.lockup .lk-disc` do not match into a `<use>` copy, and the disc and ampersand also carry inline `style="fill:var(--lk-disc)"`/`var(--lk-amp)` (which would beat the fill rules anyway). Only the custom properties `--lk-disc`, `--lk-amp` and `color` reach the shapes. So the hover motion (disc slides, quarter circle turns) very likely never plays. Not checked in a browser.
+
+  Evidence: careers-industry/inc/chrome.php:68-73; careers-industry/assets/css/site.css:56-64.
 
 ## `ci_render_header`
 

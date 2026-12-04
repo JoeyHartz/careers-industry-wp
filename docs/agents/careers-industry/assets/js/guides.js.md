@@ -219,6 +219,11 @@ Known quirks:
 - **dead-code, open** (`guides-pg-doc-l-repeated-check`, found batch 6 (theme JavaScript)): pgDocL repeats a check whose return can never run.
 
   Evidence: careers-industry/assets/js/guides.js:805 `if (!L.pages[id]) { ...; return; }` is followed by :806 `var pg = L.pages[id]; if (!pg) return;`, which can never return.
+- **question, intended** (`pg-layouts-staleness-unchecked`, found batch 7 (theme styles, data, templates and patterns)): Nothing in CI notices a stale default layout: only `guide-capture.js --validate` runs, and it checks shape only. A wording change makes the matching pages quietly fall back to code drawing (the tx and kids checks), and a CSS-only change that moves blocks keeps the old positions.
+
+  `guide-layout.md` ('Changing the code') describes this as the design, so the note is marked intended.
+
+  Evidence: careers-industry/assets/js/guides.js:816 (tx check), :817-819 (kids check); tools/guide-capture.js:21-36 (--validate checks id, h, frames, src and x/y/w/h only); .github/workflows/ci.yml:74-75 and release.yml:124-126 run only --validate; --check needs a running site and no workflow runs it.
 
 ## `window.CI_GUIDES.pgDocL.at`
 
@@ -583,6 +588,19 @@ Draws an example portfolio as HTML, page by page, as a website or a PDF.
 - Sends:
   - output `the example portfolio's HTML`
 
+Known quirks:
+
+- **dead-code, open** (`guide-css-unused-classes`, found batch 7 (theme styles, data, templates and patterns)): `guide.css` styles classes that no JS, PHP, JSON or HTML in the theme or plugin writes: `.xyz-f`, `.xyz-try`, `.dd`, `.pd-hero`, `.pd-crumb`, `.pd-frames` (`.n1`/`.n2`/`.n3`), `.pd-about`, `.pd-face`, `.pin.blk`, the older sketch progression (`.pd-prog`, `.pd-pc`, `.pd-rough`, `.pd-mid`, `.pd-fin`), `.pd-cols` and the older callouts (`.cl-art`, `.cl-lines`, `.cl-l`).
+
+  CSS files have no units, so this note sits on `pgDoc`, which draws the Portfolio guide's `.pd-*` pages. The check covered class names built from pieces too, such as `'g' + b.items.length`, `'mt mt-' + p[0]` and rsClass's `'rl-sp-'`/`'rl-ty-'`. `guides.js` now draws callouts as one SVG inside `.pd-call`.
+
+  Evidence: guide.css:117-118, 120-124 (.xyz-f, .xyz-try); 125-127 (.dd); 179 (.pd-hero); 182, 247 (.pd-crumb); 190, 223-227 (.pd-frames); 195-196 (.pd-about, .pd-face); 199 (.pin.blk); 266-274, 280, 300-301, 305, 312, 326-327, 330-336 (.pd-prog family); 276 (.pd-cols); 398-406 (.cl-*). A whole-word grep over careers-industry and careers-industry-core (*.js, *.php, *.json, *.html, excluding .min) finds none of these names. guides.js:657 draws the callout SVG.
+- **question, open** (`guide-css-rules-overridden-later`, found batch 7 (theme styles, data, templates and patterns)): `guide.css` overrides its own rules later in the file. `.pd-ov` gets background `rgba(255,255,255,.94)`, then `#fff`. `.pd-ov.pd-open` gets `rgba(14,23,40,.9)`, then `.92`. `.pd-prog`'s `grid-template-columns` is set three times, twice with `!important`, and `.pd-prog` is itself unused. Only the last value of each takes effect.
+
+  CSS files have no units, so this note sits on `pgDoc`, which draws `.pd-ov` and `.pd-open`.
+
+  Evidence: guide.css:241 then 446 (.pd-ov background); 380 then 447 (.pd-ov.pd-open background); 266, 280 (!important) and 326 (!important) (.pd-prog grid-template-columns); guides.js:638, 697, 699 draw .pd-ov.
+
 ## `window.CI_GUIDES.pgDoc.sec`
 
 - Id: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc.sec`
@@ -679,6 +697,14 @@ The project's opener as a split: the number, title, category, summary and a tabl
   - `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt`
 - Called by:
   - `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`
+
+Known quirks:
+
+- **question, open** (`pg-split-cover-ignores-tools`, found batch 7 (theme styles, data, templates and patterns)): For the three types with `openSplit: true` (gd, mkt, uiux), the example's `tools` list is never drawn: `opSplit` shows only `meta`, whose 'Tools' row gets `data-k="tools"`. The block editor still offers the `tools` list for those types, so editing it changes nothing anyone sees.
+
+  A question for the owner: drop `tools` for those types, or draw it.
+
+  Evidence: careers-industry/assets/js/guides.js:693 (opSplit draws P.meta only, Tools row tagged data-k="tools"); :697 (P.tools read only in the non-split cover); careers-industry/assets/data/pg-examples.json (gd, mkt, uiux each have both `tools` and a 'Tools' meta row); careers-industry/assets/js/field-editor.js:11 (labels `tools` as 'Tools'; :25 HIDE lists openSplit but not tools).
 
 ## `window.CI_GUIDES.plainName`
 
