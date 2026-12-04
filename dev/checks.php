@@ -3454,7 +3454,7 @@ check( 'guide master: the name is cut to 80 letters, never through a letter', 80
 $ghG = fn_body( "$theme/guide-layout.php", 'ci_gl_history' );
 check( 'guide history: reads the newest 200 revisions (DESC), oldest first after that', false !== strpos( $ghG, "'order'          => 'DESC'," ) && false === strpos( $ghG, "'order'          => 'ASC'," ) && before( $ghG, 'array_reverse(', 'wp_get_post_revisions(' ) );
 if ( ! function_exists( 'ci_menu_tree' ) ) {
-	function ci_menu_tree( $loc ) { return $GLOBALS['__menu_tree'] ?? []; }
+	eval( 'function ci_menu_tree( $loc ) { return $GLOBALS["__menu_tree"] ?? []; }' ); // a stand-in (eval: not a unit of this file)
 }
 lift( "$theme/menus.php", 'ci_header_groups' );
 $GLOBALS['__menu_tree'] = array_map( fn( $l ) => [ 'label' => $l, 'sub' => '', 'kids' => [] ], [ 'Students', 'Students!', 'Students?', 'Partners' ] );
