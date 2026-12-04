@@ -99,10 +99,8 @@ function ci_shared_borrowed( $post ) {
 function ci_shared_borrowed_check( $post ) {
 	$view = function_exists( 'ci_view_for_page' ) ? ci_view_for_page( $post->ID ) : '';
 	$secs = [];
-	foreach ( ci_parsed_blocks( $post ) as $b ) {
-		if ( ( $b['blockName'] ?? '' ) === 'ci/section' ) {
-			$secs[] = (string) ( $b['attrs']['s'] ?? '' );
-		}
+	foreach ( ci_section_blocks( ci_parsed_blocks( $post ) ) as $b ) { // inside groups and columns too, as they're drawn
+		$secs[] = (string) ( $b['attrs']['s'] ?? '' );
 	}
 	$out = [];
 	foreach ( CI_SHARED_TEXT as $k => $owner ) {
