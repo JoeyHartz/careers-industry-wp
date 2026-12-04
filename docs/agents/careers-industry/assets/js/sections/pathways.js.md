@@ -99,6 +99,7 @@ Writes the line above the programs that tells a student what they have ticked, l
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.T`
   - `careers-industry/assets/js/interests.js#over`
+  - `careers-industry/assets/js/site.js#window.CI_SITE.esc`
 - Called by:
   - `careers-industry/assets/js/sections/pathways.js#pickSync`
 - Reads:
@@ -106,14 +107,7 @@ Writes the line above the programs that tells a student what they have ticked, l
   - global `window.CI_INTERESTS.NOTE`: through `I`; added when more are ticked than is useful
 - Assumes:
   - `LIST` and `I` are set: only called for a student with ticks.
-
-Known quirks:
-
-- **bug, open** (`pathways-pick-line-escaped-twice`, found batch 6 (theme JavaScript)): `pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.
-
-  Low stakes: only staff wording with angle brackets is affected, and the default has none. To fix it, don't escape the T branch a second time, or use a plain-text accessor.
-
-  Evidence: pathways.js:52 returns `T('Pathways|Interests › Nothing ticked yet', …)`. site.js:87 `T` applies `plain()` (site.js:80: `v.replace(/</g, '&lt;').replace(/>/g, '&gt;')`) to staff's version, because the default has no tags. pathways.js:86 then writes `esc(pickLine())`, which escapes the `&` again and gives `&amp;lt;`. pathways.js:57 sets `el.textContent = pickLine()`.
+  - It hands back HTML: the callers don't escape it, because `T` already made staff's wording safe.
 
 ## `pickSync`
 
@@ -133,4 +127,4 @@ Makes every tick box on the page, and the line above the programs, match `LIST`.
   - dom `.pw-tick`: every tick box on the page, by its `data-kind` and `data-id`
 - Writes:
   - dom `.pw-tick`: each box's `checked`
-  - dom `#pw-pick`: its text, when it is on the page
+  - dom `#pw-pick`: its HTML, when it is on the page

@@ -76,7 +76,7 @@ Two things: where the file lives, and the guards at its top.
 
 The repository's `.gitattributes` has no rule for `tests/`, but none is needed: nothing builds a release with `git archive`, the command such a rule would affect.
 
-**The guards.** If someone copied the file into a real site's `mu-plugins` folder by hand, it would still stop at once unless that site also defined `CI_E2E`, called itself `local` or `development`, and had its home address at `localhost` or `127.0.0.1`. [The guards](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-guards) explains each check.
+**The guards.** If someone copied the file into a real site's `mu-plugins` folder by hand, it would still stop at once unless that site also defined `CI_E2E`, called itself `local` or `development`, and had its home address at `localhost` or `127.0.0.1`; and each web request must arrive for one of those from this computer or a private network. [The guards](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-guards) explains each check.
 
 Nothing checks for the file, though: no test or workflow fails if a copy turns up where it shouldn't.
 

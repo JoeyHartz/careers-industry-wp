@@ -58,6 +58,11 @@
     "kind": "hook",
     "name": "save_post_ci_org",
     "note": "the organization screen's Email domains box, split at commas"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on a typed list with spaces after the commas, a path, `www.`, `@`, capitals and a personal domain"
    }
   ],
   "calls": [
@@ -65,7 +70,7 @@
   ],
   "assumes": [
    "PURE apart from the `cic_free_domains` filter that `cic_is_free_email` applies.",
-   "A domain is trimmed and lowercased only after the `https://`, `www.` and `@` at its start are looked for, so after a comma and a space, or in capitals, they are not removed: ` https://beta.com` and `HTTPS://beta.com` become `https:` and are dropped, ` @beta.com` is dropped, and ` www.beta.com` or `WWW.beta.com` is kept as `www.beta.com`."
+   "Each item is trimmed and lowercased before the `https://`, `www.` and `@` at its start are removed, so ` https://beta.com`, ` @beta.com` and `HTTPS://WWW.beta.com` all become `beta.com`."
   ]
  },
  "cic_org_create": {
@@ -230,6 +235,7 @@
    }
   ],
   "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
    "careers-industry-core/inc/accounts/core.php#cic_log",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle"
   ],
@@ -240,14 +246,25 @@
     "note": "the organization's ID, replacing any earlier one"
    },
    {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "the old organization's, when it was theirs and they were moved, through `cic_org_list_req_drop`"
+   },
+   {
     "kind": "table",
     "name": "wp_cic_log",
     "note": "an `org_linked` line about the person, with the organization's title"
    }
   ],
   "assumes": [
-   "The caller has checked `$oid` is a `ci_org`.",
-   "A move from one organization to another leaves the person's waiting request to list the old one in place."
+   "The caller has checked `$oid` is a `ci_org`."
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the organization before"
+   }
   ]
  },
  "cic_org_remove_member": {
@@ -527,7 +544,7 @@
    {
     "kind": "transient",
     "name": "cic_flash_<user id>",
-    "note": "through `cic_flash`: \"Website not saved: …\", or \"Not Listed: …\" when the request can't be approved"
+    "note": "through `cic_flash`: \"Website not saved: …\", or \"Not Listed: …\" when the request can't be approved (not published, or `cic_org_list_decide` failed)"
    },
    {
     "kind": "transient",
@@ -554,8 +571,8 @@
   ],
   "assumes": [
    "The caller has checked the nonce and that the person is staff.",
-   "What `cic_org_list_decide` hands back is not looked at: if it fails (for example, busy), the box stays unticked after saving and staff are not told why.",
-   "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails without a word."
+   "When `cic_org_list_decide` hands back an error (busy, or the request has gone), staff see \"Not Listed: \" and its message, and the box stays unticked.",
+   "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with \"Lots of requests right now…\"."
   ]
  },
  "cic_emp_req": {
@@ -627,7 +644,16 @@
   ]
  },
  "cic_emp_decide": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body for the order: lock, read, create, save, let go, email"
+   }
+  ],
   "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
    "cic_emp_req",
    "cic_org_create",
    "careers-industry-core/inc/accounts/external.php#cic_email_domain",
@@ -696,11 +722,16 @@
     "kind": "email",
     "name": "partner_emp_declined",
     "note": "sent at once to the alum's account email"
+   },
+   {
+    "kind": "response",
+    "name": "WP_Error",
+    "note": "\"Lots of requests right now. Please try again in a moment.\" when the lock is busy"
    }
   ],
   "assumes": [
    "The caller has checked the nonce and that the person is an Administrator.",
-   "No lock: the status is read and written without one.",
+   "One decision at a time per alum: the lock `emp_req_<id>` is held from reading the request to saving it, and the log and email come after it is let go.",
    "The alum's role is not changed: they stay an Alumni account, and `cic_is_alum_employer` now says yes."
   ]
  }

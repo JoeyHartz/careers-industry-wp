@@ -114,7 +114,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 **Related.** Uses [`cic_policy_version`](#fn-cic_policy_version) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) and the two addresses in `rest.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_pages_install" hash="126f3eaf9d">
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_pages_install" hash="5c3bb280d1">
 <Summary>Makes the Privacy Notice and Terms of Use pages if they don't exist yet, remembers their IDs, and points WordPress's own privacy setting at the notice. It never changes a page that is already there.</Summary>
 
 **When it runs.** Once, on the first request after the plugin is installed or updated, through the anonymous function on `init` described above. And each time someone switches the plugin on, from `cic_activate` in `careers-industry-core.php`.
@@ -126,12 +126,12 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="2">It reads the IDs it saved before, from the option `cic_policy_pages`. `(array)` makes sure it is an <Term k="array">array</Term> even when the option is empty.</Step>
   <Step lines="3-6">A <Term k="loop">loop</Term> over the two pages. For each it has a key (`privacy` or `terms`), a title, the page's <Term k="slug">slug</Term> (the last part of its address) and the name of the function that writes its first wording.</Step>
   <Step lines="7-9">If an ID is saved, the page still exists, and it isn't in the Trash, `continue` skips to the next page. This is what keeps staff's edits safe.</Step>
-  <Step lines="10-13">Otherwise it looks for a page at that address with WordPress's `get_page_by_path`. If one is there, perhaps made by hand, it keeps that page's ID and moves on.</Step>
-  <Step lines="14-23">Only then does it make the page with WordPress's `wp_insert_post`: a published page with the title and address, the first wording from `$fn()`, and a short summary, "Effective November 11, 2026.". `$fn()` calls the function whose name `$fn` holds: [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) or [`cic_policy_terms_html`](#fn-cic_policy_terms_html).</Step>
-  <Step lines="24-26">If that worked, it keeps the new ID. If it failed, the key stays empty.</Step>
-  <Step lines="27-28">After the loop, it saves the IDs in the option `cic_policy_pages`.</Step>
-  <Step lines="29-31">If no version is saved yet, it saves the first one, `2026-11-11`. A version staff chose is kept.</Step>
-  <Step lines="32-36">WordPress has a setting of its own for the privacy policy page, the option `wp_page_for_privacy_policy`. It points that at the privacy notice, so WordPress's own links agree with the site's.</Step>
+  <Step lines="10-14">Otherwise it looks for a page at that address with WordPress's `get_page_by_path`. If one is there, perhaps made by hand, it keeps that page's ID, marks the page with the post meta `_cic_policy_adopted`, and moves on. The mark tells the data wipe ([`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe)) that the page is the site's own, so it is kept.</Step>
+  <Step lines="15-24">Only then does it make the page with WordPress's `wp_insert_post`: a published page with the title and address, the first wording from `$fn()`, and a short summary, "Effective November 11, 2026.". `$fn()` calls the function whose name `$fn` holds: [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) or [`cic_policy_terms_html`](#fn-cic_policy_terms_html).</Step>
+  <Step lines="25-27">If that worked, it keeps the new ID. If it failed, the key stays empty.</Step>
+  <Step lines="28-29">After the loop, it saves the IDs in the option `cic_policy_pages`.</Step>
+  <Step lines="30-32">If no version is saved yet, it saves the first one, `2026-11-11`. A version staff chose is kept.</Step>
+  <Step lines="33-37">WordPress has a setting of its own for the privacy policy page, the option `wp_page_for_privacy_policy`. It points that at the privacy notice, so WordPress's own links agree with the site's.</Step>
 </Walkthrough>
 
 **If you changed this.** Changes reach only a site where the pages don't exist yet: an existing page is never rewritten, and the anonymous function on `init` doesn't run this again once `cic_policy_pages_v` is `1`. So if you want this to run again on every site, you would also change that check. If a page is deleted later, it comes back only when someone switches the plugin off and on.

@@ -216,13 +216,7 @@ Gives a Workshop's free places to its waitlist, first come first, skipping anyon
   - The caller holds the Expo's lock and emails the people returned, after it.
   - It never checks the Expo's status or date: only that the item is `published` with a capacity above 0.
   - Someone waiting whose other place clashes is skipped and keeps their turn.
-  - The result of `$wpdb->update` is not checked: a failed write still counts as a promotion.
-
-Known quirks:
-
-- **bug, open** (`expo-promote-update-unchecked`, found batch 2 (Expo)): The waitlist row's update to 'place' is not checked: a failed write still counts the place as taken and returns the person, who is then emailed `expo_place_promoted`.
-
-  Evidence: careers-industry-core/inc/expo/myexpo.php:287-290 ($wpdb->update result ignored, then cic_expo_front_bust, $out[] = $who, ++$taken); cic_expo_places_from_choices does the same at myexpo.php:317-322.
+  - A failed `$wpdb->update` stops the loop: that person is not counted or returned, and keeps their turn.
 
 ## `cic_expo_places_from_choices`
 
@@ -253,6 +247,7 @@ An open Workshop was given a capacity: its plain choices become Workshop Places 
 - Assumes:
   - The caller holds the Expo's lock and has saved the new capacity; it emails the people returned after the lock.
   - Only a Workshop with a capacity above 0 is changed; it does not check that the item is published.
+  - A row whose `$wpdb->update` fails stays `chosen` and is left out of the result.
 
 ## `cic_expo_choose_error`
 
@@ -330,6 +325,9 @@ Takes a Program Item off this person's My Expo. A Workshop Place they held goes 
   - `careers-industry-core/inc/expo/program.php#cic_expo_item`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose_error`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`
+  - `careers-industry-core/inc/expo/registrations.php#cic_expo_open_for_changes`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+  - `careers-industry-core/inc/expo/rules.php#cic_expo_attend_message`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choices_of`
   - `careers-industry-core/inc/expo/schema.php#cic_expo_tables`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
@@ -337,6 +335,7 @@ Takes a Program Item off this person's My Expo. A Workshop Place they held goes 
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
+  - table `wp_cic_expo_expos`: the Expo's `status` and `end_ts`, again under the lock
   - table `wp_cic_expo_items`: the item, and each item whose waitlist moved
   - table `wp_cic_expo_choices`: the person's choices
 - Writes:
@@ -345,18 +344,10 @@ Takes a Program Item off this person's My Expo. A Workshop Place they held goes 
   - transient `cic_expo_front`: deleted, through `cic_expo_front_bust`
 - Sends:
   - email `expo_place_promoted`: queued to each person promoted, after the lock
-  - response `{ removed }, or a WP_Error`: 404 `cic_expo_none`; 503 `cic_expo_busy`
+  - response `{ removed }, or a WP_Error`: 404 `cic_expo_none`; 409 `cic_expo_over` when the Expo is not published or its day has ended; 503 `cic_expo_busy`
 - Assumes:
-  - It does not check the Expo's status or date, nor that the item is still published.
+  - It checks the Expo's status and date under the lock, but not that the item is still published.
   - Only a removed Workshop Place moves waitlists: then the item's own, and every waitlist the person is on.
-
-Known quirks:
-
-- **bug, open** (`expo-unchoose-no-over-check`, found batch 2 (Expo)): Removing a Program Item from My Expo never checks the Expo's status or date. After the Expo is over or cancelled, a late DELETE to `ci/v1/expo/choose` still removes the choice, which changes the report's counts, and removing a Workshop Place still promotes the next in line and emails them `expo_place_promoted` ("a place opened up").
-
-  `cic_expo_choose` refuses with `cic_expo_over` unless the Expo is published and not over, and so does `cic_expo_attend_cancel`, but `cic_expo_unchoose` has no matching guard. After the day, or once it is cancelled from published, the current Expo is still that one, and `cic_expo_cancel` doesn't cancel its Program Items. `cic_expo_promote_locked` checks only that the item is published and has a capacity, and `cic_expo_place_mail` doesn't check the Expo's state. Only expo-live.js stops it in the browser: `itemButton` returns '' and the My Expo remove link is hidden when `isPast(expo())`.
-
-  Evidence: careers-industry-core/inc/expo/myexpo.php:443-485 (no status or end check before cic_expo_locked), 344-347 (cic_expo_choose's check), 261-293 (cic_expo_promote_locked checks only the item), 544-545 (cic_expo_release_stale guards against exactly this); rest.php:454-476 (DELETE /ci/v1/expo/choose uses cic_expo_current()); rules.php:21-50 (cic_expo_pick_current can return a past or cancelled Expo); day.php:148-178 (cancelling an Expo leaves its Program Items published); day.php cic_expo_report counts 'chosen' and 'place' choices per item.
 
 ## `cic_expo_release_places`
 
@@ -384,6 +375,8 @@ Does the work of `cic_expo_release_places` without the alert: deletes the person
   - test `dev/checks.php`: its source is read by the P1 checks
 - Calls:
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_attendee`
+  - `careers-industry-core/inc/expo/registrations.php#cic_expo_open_for_changes`
+  - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choices_of`
   - `careers-industry-core/inc/expo/schema.php#cic_expo_tables`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
@@ -397,6 +390,7 @@ Does the work of `cic_expo_release_places` without the alert: deletes the person
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_stale`
   - `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
 - Reads:
+  - table `wp_cic_expo_expos`: the Expo's `status` and `end_ts`, under the lock: only an open Expo promotes anyone
   - table `wp_cic_expo_attendees`: under the lock: attending again means nothing is released, unless `$force`
   - table `wp_cic_expo_choices`: the person's choices at this Expo
 - Writes:
@@ -408,13 +402,7 @@ Does the work of `cic_expo_release_places` without the alert: deletes the person
   - email `expo_place_promoted`: queued to each person promoted, after the lock
 - Assumes:
   - The caller does not hold the Expo's lock.
-  - It does not check the Expo's status or date before promoting people.
-
-Known quirks:
-
-- **bug, open** (`expo-erase-releases-past-expos`, found batch 2 (Expo)): Erasing a person (with `$force`) releases their choices at every Expo they have choices at, past and cancelled ones included, and promotes and emails the waitlist there with no check of the Expo's status.
-
-  Evidence: careers-industry-core/inc/expo/program.php:450-466 (cic_expo_erase_person calls cic_expo_release_try( $expo_id, $uid, true ) for each Expo with choices); careers-industry-core/inc/expo/myexpo.php:500-534 (no status or date check; promotes via cic_expo_promote_locked and sends expo_place_promoted).
+  - It promotes people only while the Expo is published and its day hasn't ended; otherwise the choices are deleted and nobody is promoted.
 
 ## `cic_expo_release_stale`
 

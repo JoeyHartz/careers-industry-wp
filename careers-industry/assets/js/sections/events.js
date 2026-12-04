@@ -23,7 +23,7 @@
   function evSubscribe() {
     var u = String((A.CI && A.CI.calendar) || '');
     if (!/^https?:\/\//i.test(u)) return '';
-    return '<p class="ev-sub"><a class="btn solid" href="' + esc(u.replace(/^https?:\/\//, 'webcal://')) + '">' + T('Fairs & events|The season › Subscribe', 'Subscribe') + '</a> <a class="ev-sub-copy" href="' + esc(u) + '">' + T('Fairs & events|The season › Copy the address', 'Copy the address') + '</a> <span class="ev-sub-said small" role="status"></span></p>';
+    return '<p class="ev-sub"><a class="btn solid" href="' + esc(u.replace(/^https?:\/\//i, 'webcal://')) + '">' + T('Fairs & events|The season › Subscribe', 'Subscribe') + '</a> <a class="ev-sub-copy" href="' + esc(u) + '">' + T('Fairs & events|The season › Copy the address', 'Copy the address') + '</a> <span class="ev-sub-said small" role="status"></span></p>';
   }
   /* The browser has no clipboard here, or refuses it: the link does what it always did (opens the address). */
   document.addEventListener('click', function (e) {

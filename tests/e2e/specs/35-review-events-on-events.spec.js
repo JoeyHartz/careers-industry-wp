@@ -339,7 +339,7 @@ async function publicly(request, student, e) {
 test.describe('Cancel, guards and delete', () => {
   test.beforeEach(async ({ request }) => { await request.delete(E2E + 'limits'); });
 
-  test('cancelling says who it emails, cancels the Review Event first, and emails the student and the Reviewer once each through the reviews code', async ({ page, request }) => {
+  test('cancelling says who it emails, cancels the Review Event before the Event, and emails the student and the Reviewer once each through the reviews code', async ({ page, request }) => {
     const t = 'Cancelled reviews ' + uniq();
     const e = await event(request, reviews(t, { booking: '1' }));
     const seed = await (await request.post(E2E + 'event-rev-seed', { data: { id: e.id, login: 'student' } })).json();

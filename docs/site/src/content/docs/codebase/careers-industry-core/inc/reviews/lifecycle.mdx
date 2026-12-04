@@ -179,38 +179,38 @@ Only the usual first lines: the file stops if <Term k="wordpress">WordPress</Ter
 **Related.** Uses `cic_rev_next_id` and `cic_rev_event` in `reviews/events.php`. Called by [`cic_rev_admin_alert`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_alert) and [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_shift" hash="7f1ac7a509">
+<Function file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_shift" hash="36fb7e7d9f">
 <Summary>Staff's Shift: moves a moved Review Event to its new time, with every Reviewer's offered times and every booked Review Session, through the Session Change `event_moved`.</Summary>
 
 **When it runs.** When staff press "Shift every time" on a moved Review Event, through [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions). Staff need it for the Expo's Review Event when the Expo moved and the move couldn't be applied at once. An Event's Review Event follows its Event when the Event is saved, through [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow), so the screen asks staff to save the Event instead.
 
-**What goes in / what comes out.** The Review Event's ID. It hands back `true` when it moved, and `false` when it didn't: the Review Event doesn't exist, was busy, or the move was refused.
+**What goes in / what comes out.** The Review Event's ID. It hands back `true` when it moved. When it didn't, it hands back a `WP_Error` (WordPress's way of saying "something went wrong", with a code and a message) that says why: the Review Event doesn't exist, was busy, or the move was refused.
 
 <Walkthrough file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_shift">
-  <Step lines="1">The name, the ID, and `: bool`.</Step>
-  <Step lines="2-3">It reads the row with `cic_rev_event`. If there is one, it asks [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `change.php` for the Session Change `event_moved`. That moves the times, the offered [Availability](/domain-words/#availability) and the booked sessions under the Review Event's lock, and sends updated invites for the sessions still to come. With no row, `$ok` is `null`.</Step>
-  <Step lines="4-6">No row, or a `WP_Error` (WordPress's way of saying "something went wrong", with a code and a message): it hands back `false`.</Step>
-  <Step lines="7-9">`cic_log` writes a line in the <Term k="plugin">plugin</Term>'s record of what happened: the title, "shifted", and how far in words from `cic_rev_delta_text`, like "30 minutes later". The row was read before the change, so `new_start` minus `start_ts` is still the distance moved. Then it hands back `true`.</Step>
+  <Step lines="1">The name and the ID. It has no return type, because it hands back either `true` or an error.</Step>
+  <Step lines="2-5">It reads the row with `cic_rev_event`. With no row: the error `cic_rev_none`, "No such review event.", with the status 404.</Step>
+  <Step lines="6-9">It asks [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `change.php` for the Session Change `event_moved`. That moves the times, the offered [Availability](/domain-words/#availability) and the booked sessions under the Review Event's lock, and sends updated invites for the sessions still to come. An error from it is handed back as it is.</Step>
+  <Step lines="10-12">`cic_log` writes a line in the <Term k="plugin">plugin</Term>'s record of what happened: the title, "shifted", and how far in words from `cic_rev_delta_text`, like "30 minutes later". The row was read before the change, so `new_start` minus `start_ts` is still the distance moved. Then it hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff's Shift button would do something else. When this hands back `false`, the screen always says the Review Event is busy, even when the Session Change refused the move for another reason. The screen's message after a Shift ("Shifted every time 30 minutes later. 2 booked reviews were emailed an updated invite.") is built in [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), not here. The Session Change it starts is tested in `dev/checks.php` under "change: a moved Review Event takes its new time".
+**If you changed this.** Staff's Shift button would do something else. When this hands back an error, the screen shows that error's own message, so staff see why: busy, or the move refused. The screen's message after a Shift ("Shifted every time 30 minutes later. 2 booked reviews were emailed an updated invite.") is built in [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions), not here. The Session Change it starts is tested in `dev/checks.php` under "change: a moved Review Event takes its new time".
 
 **Related.** Uses [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `change.php` and [`cic_rev_delta_text`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_delta_text). [`cic_rev_shift_blocked`](#fn-cic_rev_shift_blocked) is asked first. Called by [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_cancel_event" hash="2f6fef5486">
+<Function file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_cancel_event" hash="2506e03c5c">
 <Summary>Staff cancel a whole Review Event, through the Session Change `event_cancelled`: every session still to come is cancelled and everyone it touched is emailed once.</Summary>
 
 **When it runs.** When staff press Cancel on a Review Event in Portfolio reviews ([`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions)), and when the Expo is saved as cancelled (`cic_expo_review_follow` in `inc/expo/review.php`). An Event's Review Event is cancelled with its Event by [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel), which asks `cic_rev_change` itself so it can keep the change's answer.
 
-**What goes in / what comes out.** The Review Event's ID. It hands back `true` when the change went through, and `false` when it came back as a `WP_Error`, for example because the Review Event stayed busy. Then nothing changed.
+**What goes in / what comes out.** The Review Event's ID. It hands back `true` when the change went through, or the `WP_Error` it came back with, for example because the Review Event stayed busy. Then nothing changed.
 
 <Walkthrough file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_cancel_event">
-  <Step lines="1">The name, the ID, and `: bool`.</Step>
-  <Step lines="2-3">Asks `cic_rev_change` in `change.php` for `event_cancelled`, and hands back the opposite of "it was an error": `!` turns `true` into `false`.</Step>
+  <Step lines="1">The name and the ID. It has no return type, because it hands back either `true` or an error.</Step>
+  <Step lines="2-4">Asks `cic_rev_change` in `change.php` for `event_cancelled`. An error is handed back as it is; anything else becomes `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff's Cancel button and the Expo's cancel would change together. A Review Event that is already cancelled is not an error here: the Session Change does nothing and this hands back `true`. The Session Change it starts is tested in `dev/checks.php` ("change: cancelling a Review Event…") and by the end-to-end test "staff cancel a Review Event" in [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/).
+**If you changed this.** Staff's Cancel button and the Expo's cancel would change together. Staff's screen shows an error's own message. `cic_expo_review_follow` asks whether the answer is exactly `true`, because an error object would count as true in a plain `if`. A Review Event that is already cancelled is not an error here: the Session Change does nothing and this hands back `true`. The Session Change it starts is tested in `dev/checks.php` ("change: cancelling a Review Event…") and by the end-to-end test "staff cancel a Review Event" in [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/).
 
 **Related.** Uses [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change) in `change.php`. Called by [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) and `cic_expo_review_follow` in `inc/expo/review.php`.
 </Function>

@@ -680,6 +680,16 @@
    {
     "kind": "global",
     "name": "RS.loading"
+   },
+   {
+    "kind": "global",
+    "name": "RS.seq",
+    "note": "numbers each load; only the latest one's answers are used"
+   },
+   {
+    "kind": "dom",
+    "name": "#rev-box",
+    "note": "`aria-busy=\"true\"` while the answers load"
    }
   ],
   "sends": [

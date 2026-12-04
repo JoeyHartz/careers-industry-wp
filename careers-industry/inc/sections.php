@@ -570,6 +570,9 @@ add_action(
 			wp_enqueue_style( 'ci-inter', 'https://fonts.googleapis.com/css2?family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap', [], null );
 		}
 		wp_enqueue_style( 'ci-fonts', ci_asset( 'assets/css/fonts.css' )[0], [], ci_asset( 'assets/css/fonts.css' )[1] );
+		if ( ci_has_local_inter() ) {
+			wp_add_inline_style( 'ci-fonts', ci_local_inter_css() ); // Inter Tight's own files, as on the site
+		}
 		wp_add_inline_style( 'ci-fonts', ci_tokens_css() );
 		wp_enqueue_style( 'ci-site', ci_asset( 'assets/css/site.css' )[0], [ 'ci-fonts' ], ci_asset( 'assets/css/site.css' )[1] );
 		wp_enqueue_style( 'ci-guide', ci_asset( 'assets/css/guide.css' )[0], [ 'ci-site' ], ci_asset( 'assets/css/guide.css' )[1] );

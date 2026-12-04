@@ -314,7 +314,7 @@ It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#
 **Related.** Uses [`svQ`](#fn-svQ), [`ratingsHtml`](#fn-ratingsHtml), [`loadSurvey`](#fn-loadSurvey) and [`surveyForm`](#fn-surveyForm). Called by [`surveyBox`](#fn-surveyBox) and [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="sendSurvey" hash="46d5a832c3">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="sendSurvey" hash="ba66eac044">
 <Summary>Sends the survey's answers and ratings, then shows thanks, or what the server said, and moves <Term k="focus">focus</Term> to it.</Summary>
 
 **When it runs.** On `submit` of `#expo-sv-form`, from the listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
@@ -334,7 +334,7 @@ It is read only this once. Once the link has been loaded, [`dropAfterFromUrl`](#
   <Step lines="13">`cic_expo_survey_bad`: the bad link line.</Step>
   <Step lines="14-15">Anything else: the field errors and the message.</Step>
   <Step lines="16-17">Either way, it draws everything again.</Step>
-  <Step lines="18">Where focus goes: the first refused field, or else the thanks or the line that took the form's place. When the form is still there with no refused field, as after a network error, this finds the greeting instead, since it is an `expo-line` too.</Step>
+  <Step lines="18">Where focus goes: the first refused field; else, when there is a message (a network error or a 429, with the form still there), the error line `.expo-err`; else the thanks or the line that took the form's place.</Step>
   <Step lines="19-21">A line can't take focus by itself, so it gets `tabindex="-1"` first.</Step>
 </Walkthrough>
 

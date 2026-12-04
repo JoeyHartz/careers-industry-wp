@@ -75,6 +75,7 @@ Draws one account's page: who they are and what they chose, the decision or reac
   - `careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public`
   - `careers-industry-core/inc/accounts/alumni.php#cic_public_prefs`
   - `careers-industry-core/inc/accounts/alumni.php#cic_alum_missing`
+  - `careers-industry-core/inc/accounts/core.php#cic_log_acct_sql`
   - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
@@ -83,22 +84,16 @@ Draws one account's page: who they are and what they chose, the decision or reac
   - user-meta `cic_email_ok, cic_title, cic_req_role, cic_alum_program, cic_alum_year, cic_last_signin, cic_agreed_at, cic_invite_org, cic_org_name, cic_personal_email, cic_decision_note, cic_major, cic_major_other, cic_grad_year, cic_share`
   - table `wp_cic_consent`: the newest 20 rows for the account
   - table `wp_cic_signups`: the newest 50 by `event_ts`
-  - table `wp_cic_log`: the newest 50 with `subject_id` = the account
+  - table `wp_cic_log`: the newest 50 with `subject_id` = the account, leaving out the organization actions (`cic_log_acct_sql`)
 - Sends:
   - output `one account's page`: forms: reset_2fa, reactivate, approve/decline, edit, suspend/org_remove, the alumni conversion (`cic_conv_do`), and delete
 - Assumes:
   - For an Administrator it stops after the facts table.
   - The Activity heading says "last 90 days" but the query stops at 50 rows.
-  - Log rows whose `subject_id` is an organization's ID show on the account with the same number.
   - Status labels use the classes `cic-st` and `cic-st--<status>`, which no stylesheet styles.
 
 Known quirks:
 
-- **bug, open** (`account-activity-mixes-org-log-rows`, found batch 3 (Accounts)): An account's Activity section picks log rows by subject_id, but several actions log a Partner Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.
-
-  User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or "Deleted account", in the Account column.
-
-  Evidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).
 - **text-mismatch, open** (`account-activity-capped-at-50`, found batch 3 (Accounts)): The heading 'Activity (last 90 days)' sits over a query that stops at the newest 50 lines. A busy account's older lines within the 90 days are not shown, and the page doesn't say so.
 
   The same pattern was fixed for All accounts (the comment there says it "stopped at 500 before, without saying so").
@@ -108,7 +103,7 @@ Known quirks:
 
   The pages describe the labels without colors because of this. Either add the rules to admin.css or drop the classes.
 
-  Evidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1073 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.
+  Evidence: careers-industry-core/inc/accounts/admin.php:387 ('Personal email'), :651 (All accounts status), :668 (status beside the name), :1074 (checked-in tick); `grep -rn cic-st` finds the classes only in admin.php; careers-industry-core/assets/admin.css has no rule for them.
 
 ## `cic_log_table`
 
@@ -118,6 +113,7 @@ Known quirks:
 Draws a table of activity log lines: when, what, which account, the details, and who did it.
 
 - Calls:
+  - `careers-industry-core/inc/accounts/core.php#cic_log_subject`
   - `careers-industry-core/inc/accounts/admin.php#cic_fmt_mysql`
   - `careers-industry-core/inc/accounts/core.php#cic_log_label`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
@@ -125,11 +121,11 @@ Draws a table of activity log lines: when, what, which account, the details, and
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
 - Reads:
-  - other `the accounts in `subject_id` and `actor_id``: `get_userdata`
+  - other `the accounts in `subject_id` and `actor_id``: `get_userdata`; `subject_id` only through `cic_log_subject`, so not for the organization actions
 - Sends:
   - output `the activity table`: or "Nothing yet."
 - Assumes:
-  - Treats `subject_id` as an account ID, though some actions log an organization's ID there.
+  - A row whose action is in `CIC_LOG_ORG_ACTIONS` holds an organization's ID in `subject_id`: its Account cell is "—".
 
 ## `cic_accounts_activity`
 
@@ -251,27 +247,17 @@ Receives a form sent from the Accounts screens, does the action it names, and ha
   - email `the account, Employer Partner, listing, job or proposal decision, and the invitation`: sent by the functions it calls, not here
 - Assumes:
   - Only `manage_options` gets past the first line; a bad nonce stops at `check_admin_referer`.
-  - Every refusal except `list_approve` and `list_decline` is handed back as plain text, the same as a success.
+  - A refused decision (approve, decline, Employer Partner, Listed, submission, suspend, invite, delete without the tick) is handed back as a `WP_Error`; any other message as text.
   - `edit` changes the role without any email and without `cic_approved_at`; it does nothing for an Administrator or a missing account and then returns `''`.
   - An unknown action, `sub_close` on a non-job and `reset_2fa` on a NetID account return `''`.
 
 Known quirks:
 
-- **bug, open** (`accounts-refusals-shown-as-success`, found batch 3 (Accounts)): Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.
-
-  Example: approving a partner with no organization chosen makes `cic_acct_decide` return `WP_Error( 'Choose the organization they belong to.' )`. `cic_accounts_actions` turns it into a string, and admin-menu.php flashes it as a success. The function's own docblock says it returns a WP_Error when a decision was refused, which is true only for `list_approve` and `list_decline`, so it is also a comment mismatch.
-
-  Evidence: careers-industry-core/inc/accounts/admin.php:144 (docblock: 'a WP_Error when a decision was refused'), :158, :273, :294, :303, :317 (the error is turned into its message string) vs :285 (the WP_Error is kept); careers-industry-core/inc/admin-menu.php:270-278 (is_wp_error -> cic_flash(false); any other non-empty value -> cic_flash(true)).
 - **question, open** (`edit-role-skips-approval-facts`, found batch 3 (Accounts)): Edit details can move an account from Pending (waiting, declined, suspended or removed) to an approved role, with status 'approved', without setting cic_approved_at and without an organization for Employer or Community Partner, unlike cic_acct_decide.
 
   An account approved this way is missing from the Reports measures and from the dashboard's "new accounts" count, and a partner can hold `ci_employer` with no organization. A suspended or removed account moved back this way also keeps its `cic_prev_role`, which Reactivate (`cic_acct_suspend`) deletes and `cic_expo_kind` still reads. The screen says the change sends no email, so the silence is intended. The missing facts may not be.
 
-  Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:718-730 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
-- **bug, open** (`move-member-keeps-list-request`, found batch 3 (Accounts)): When staff move a Member straight to a different organization, the Member's waiting request to list the old organization is kept, so approving it later emails someone who no longer belongs to it.
-
-  Only the "no organization" branch and `cic_org_remove_member` drop the request ("nobody to tell any more"). `cic_org_link` only writes `cic_org` and the log. `cic_org_list_req_drop`'s docblock says a request for an organization they left is removed "so nobody should be emailed about it on their behalf", and `cic_org_list_decide` emails the request's `by`. Calling `cic_org_list_req_drop( (int) $uid, $was )` in the move branch too (when `$was`) would match the stated rule. The e2e test "a Member who leaves takes their waiting request with them" unlinks rather than moves, so it doesn't catch this.
-
-  Evidence: careers-industry-core/inc/accounts/admin.php:230-238 (`if ( $org && $org !== $was … ) { cic_org_link( $uid, $org ); } elseif ( ! $org && $was ) { …; cic_org_list_req_drop( (int) $uid, $was ); … }`); orgs.php:126-129 (cic_org_link), orgs.php:138-139 (cic_org_remove_member drops it); org-public.php:461-464 (cic_org_list_req_drop docblock), org-public.php:671-684 (cic_org_list_decide emails `by`).
+  Evidence: careers-industry-core/inc/accounts/admin.php:212-219; careers-industry-core/inc/accounts/core.php:742-754 (cic_acct_decide requires an organization for partner roles and sets cic_approved_at); careers-industry-core/inc/accounts/reports.php:422 and careers-industry-core/inc/accounts/dashboard.php:211 (count by cic_approved_at).
 
 ## `cic_pending_users`
 

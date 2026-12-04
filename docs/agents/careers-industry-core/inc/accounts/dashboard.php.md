@@ -62,14 +62,6 @@ Lists everything waiting for staff to decide, oldest first: new accounts, alumni
 - Assumes:
   - Each list is read in full every time; nothing is cached. Entries are sorted by `since` only, so ties keep the order the five lists were read in.
 
-Known quirks:
-
-- **bug, open** (`dash-queue-trim-splits-middle-dot`, found batch 3 (Accounts)): `trim( … , ' ·' )` treats its character list as bytes, so it trims the middle dot's two UTF-8 bytes one by one. A company name that begins with a character whose first byte is 0xC2 (such as ©, ®, °, «, or a non-breaking space) loses that byte, and the detail becomes invalid UTF-8.
-
-  PHP's `trim` reads its character list byte by byte, and `·` is 0xC2 0xB7. With an empty company it works as intended ("alum"). The case is rare, but the broken string can make `wp_json_encode` fail in the `me/admin` answer, or show as a replacement character on the WordPress Dashboard.
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:40 (`'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' )`).
-
 ## `cic_dash_advising`
 
 - Id: `careers-industry-core/inc/accounts/dashboard.php#cic_dash_advising`
@@ -129,22 +121,18 @@ Lists up to 12 upcoming Events that people signed up for on the site, with how m
 - Called by:
   - `careers-industry-core/inc/admin-menu.php#cic_dashboard_page`
 - Reads:
-  - table `wp_cic_signups`: grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, first 12 by start: confirmed and waitlist counts
+  - table `wp_cic_signups`: grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts
   - option `cic_acct`: through `cic_acct_opts`: `test` and `test_off`, to keep or drop the test Event
   - post `ci_event`: the limit, through `cic_signup_cap`
   - option `cic_acct`: `test_cap`, the test Event’s limit, through `cic_signup_cap`
 - Assumes:
-  - `LIMIT 12` is applied before the test Event's row is dropped, so the list can hold fewer than 12.
   - An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting.
 
 Known quirks:
 
-- **bug, open** (`dash-events-limit-before-test-filter`, found batch 3 (Accounts)): The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.
-
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:173 (`… ORDER BY event_ts ASC LIMIT 12`), 175-177 (the test Event is dropped afterwards). The WordPress Dashboard card's "N upcoming events" (careers-industry-core/inc/admin-menu.php:314, 321, `cic_dashboard_page`) counts the same list.
 - **comment-mismatch, open** (`dash-events-lists-all-cancelled`, found batch 3 (Accounts)): The docblock says "Upcoming events that have sign-ups", but an Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting, and it counts toward the WordPress Dashboard's "N upcoming events".
 
-  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 173 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:399-405 (cancelling updates the row to `cancelled` instead of deleting it).
+  Evidence: careers-industry-core/inc/accounts/dashboard.php:169 (docblock), 177 (no `status` filter in `WHERE`; only the `SUM`s look at status). careers-industry-core/inc/accounts/signups.php:400-406 (cancelling updates the row to `cancelled` instead of deleting it).
 
 ## `cic_dash_accounts`
 
@@ -171,12 +159,13 @@ Reads the ten newest lines of the activity log, leaving out sign-ins and views, 
   - rest `GET /ci/v1/me/admin`: from the route callback, for Administrators only (`manage_options`)
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
+  - `careers-industry-core/inc/accounts/core.php#cic_log_subject`
   - `careers-industry-core/inc/accounts/core.php#cic_log_label`
   - `careers-industry-core/inc/accounts/admin.php#cic_acct_url`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - table `wp_cic_log`: the 10 newest rows except `signed_in`, `file_viewed` and `profile_viewed`; `at` is read as UTC
-  - other `users`: the subject’s and actor’s `display_name`, through `get_userdata`
+  - other `users`: the subject’s (through `cic_log_subject`, none for an organization action) and actor’s `display_name`, through `get_userdata`
 
 ## `cic_dash_measures`
 

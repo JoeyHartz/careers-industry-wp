@@ -32,22 +32,13 @@ Works out which Reviewers must move to Zoom or into the room after a Review Even
 
 - Calls:
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_reviewers_of`
-  - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room`
 - Called by:
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - Reads:
   - table `wp_cic_rev_reviewers`
 - Assumes:
   - Hybrid changes no one; otherwise each pending or approved Reviewer in the other mode moves to `zoom` (virtual) or `room` (in person).
-  - It only works out the changes; it writes nothing. A Reviewer moving to Zoom keeps their room number, or gets `cic_rev_next_room`, read before any change is saved.
-
-Known quirks:
-
-- **bug, open** (`rev-sync-modes-same-next-room`, found batch 1 (Reviews)): When a format change moves several Reviewers who have no room to Zoom, they can all be given the same Reviewer Room number.
-
-  `cic_rev_next_room` reads the database once for each Reviewer, but nothing is saved until `cic_rev_do_settings` runs the `reviewer_room_changed` Session Changes after the loop. So every Reviewer without a room gets the same 'next free' number. The Session Change does not work the room out again, because it only does that when `set['room']` is missing, and here it is always set.
-
-  Evidence: careers-industry-core/inc/reviews/admin.php:205-213, admin.php:266-274; careers-industry-core/inc/reviews/reviewers.php:157-166; careers-industry-core/inc/reviews/change.php:576-577.
+  - It only works out the changes; it writes nothing. A move to Zoom names no room, so the Session Change `reviewer_room_changed` picks the next free one under the event's lock; a move to the room sets room 0.
 
 ## `cic_rev_do_settings`
 
@@ -86,18 +77,11 @@ Saves a Review Event's settings form and its Event Zoom Link. It refuses a chang
   - transient `cic_ev_site`: deleted, with `cic_ev_cal` and `cic_ev_old_miss`, through `cic_ev_site_bust`
 - Sends:
   - email `updated invites`: for the Reviewers whose place changed, and the new Event Zoom Link, sent by the Session Changes
+  - response `[ ok, message ]`: "Saved.", a refusal, or "The settings were saved, but …" when a Reviewer's mode or the Event Zoom Link wasn't changed
 - Assumes:
   - The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).
   - The length and the gap cannot change while any session is booked (past ones included).
-  - The format changes and the Zoom link are separate Session Changes after the lock is let go; their results are not checked, so the answer is "Saved." even if one failed.
-
-Known quirks:
-
-- **bug, open** (`rev-settings-save-always-saved`, found batch 1 (Reviews)): The settings save always answers "Saved.", even when the Event Zoom Link or a Reviewer's new mode or room was not saved.
-
-  `cic_rev_zoom_set` returns nothing, and it does not pass on what `cic_rev_change( 'zoom_changed' )` returns. The `reviewer_room_changed` results in the loop are ignored too. If the event is busy, or a change is refused, the link or the mode is not saved, but staff are told it was.
-
-  Evidence: careers-industry-core/inc/reviews/admin.php:266-277; careers-industry-core/inc/reviews/notify.php:828-842.
+  - The format changes and the Zoom link are separate Session Changes after the lock is let go. If any fails, the settings stay saved and the answer is `false` with "The settings were saved, but … wasn’t changed." and the last error's message.
 
 ## `cic_rev_do_reviewer`
 
@@ -110,14 +94,12 @@ Saves one Reviewer's row of the Reviewers table: in the room or on Zoom, their R
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_event`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_format`
-  - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room`
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_reviewers_of`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_line`
 - Called by:
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
 - Reads:
-  - table `wp_cic_rev_reviewers`: the sign-up, the event's other sign-ups' rooms, and `cic_rev_next_room`
+  - table `wp_cic_rev_reviewers`: the sign-up
   - table `wp_cic_rev_events`: the Review Event, for its format
   - request `mode, room, tbl, public`: the Reviewer's row of the form
 - Writes:
@@ -127,18 +109,13 @@ Saves one Reviewer's row of the Reviewers table: in the room or on Zoom, their R
 - Assumes:
   - The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).
   - A virtual event forces `zoom` and an in-person one `room`; only a hybrid one takes the form's `mode`.
-  - The check that the room is not another pending or approved Reviewer's runs before the lock, not inside it.
+  - On Zoom with no room typed and none saved, the room is left out, so the Session Change picks the next free one under the lock. A room it is given is checked there, under the lock, against the other pending or approved Reviewers on Zoom.
 
 Known quirks:
 
-- **bug, open** (`rev-reviewer-room-check-outside-lock`, found batch 1 (Reviews)): The check that a Reviewer Room is not already taken runs outside the event's lock, and the Session Change does not check it again.
-
-  The room, or `cic_rev_next_room` when none is given, is picked before `cic_rev_change` takes the lock. It is then passed in as `set['room']`, which the Session Change uses as it is. So two saves at the same moment can give two Reviewers one room.
-
-  Evidence: careers-industry-core/inc/reviews/admin.php:294-305, admin.php:306-317; careers-industry-core/inc/reviews/change.php:576-577.
 - **dead-code, open** (`rev-do-reviewer-unused-wpdb`, found batch 1 (Reviews)): It declares `global $wpdb` but never uses it.
 
-  Evidence: careers-industry-core/inc/reviews/admin.php:282.
+  Evidence: careers-industry-core/inc/reviews/admin.php:298.
 
 ## `cic_rev_do_status`
 
@@ -315,15 +292,7 @@ Receives every staff form of Portfolio reviews. It checks who sent it and its no
   - redirect `the screen it came from`: the Review Event's screen (after a Shift, under its new ID), or Settings › Session Survey or Settings › Expertise Areas
 - Assumes:
   - Only `manage_options` may post (`wp_die` 403 otherwise); a bad nonce stops at `check_admin_referer`.
-  - A Shift or Cancel event that comes back false is always reported as busy.
-
-Known quirks:
-
-- **bug, open** (`rev-admin-actions-any-failure-says-busy`, found batch 1 (Reviews)): When a Shift or a Cancel this Review Event fails for any reason, staff are told the Review Event is busy.
-
-  `cic_rev_shift` and `cic_rev_cancel_event` return `false` for any `WP_Error` from the Session Change, including `cic_rev_none` and a rule refusal. Both cases show "This Review Event is busy right now…".
-
-  Evidence: careers-industry-core/inc/reviews/admin.php:467-468, admin.php:476-477; careers-industry-core/inc/reviews/lifecycle.php:100-117.
+  - A Shift or Cancel event that fails shows the Session Change's own error message, then "Nothing was changed."
 
 ## `cic_rev_settings_clean`
 
@@ -502,7 +471,6 @@ Reads every Reviewer of a Review Event, whatever their status, with the ones wai
 - Called by:
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_reviewers`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_survey`
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_stats`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes`
@@ -749,15 +717,7 @@ Draws the alert of a Review Event marked as moved. An Event's says to save the E
 - Sends:
   - output ``#rev-alert``: only for a row marked `moved`: for an Event's, a note to save the Event; for the Expo's, Shift (when not blocked) and Cancel forms
 - Assumes:
-  - The new time is shown with `cic_rev_time` on `new_start` and `new_end` alone, without `allday`, so an all-day Review Event's new time shows as times, not "All day".
-
-Known quirks:
-
-- **bug, open** (`rev-admin-alert-allday-new-time-as-clock`, found batch 1 (Reviews)): For an all-day Review Event marked moved, the alert shows the new time as clock times, not "All day".
-
-  The new time is built with `cic_rev_time` from an array that has only `start_ts` and `end_ts`. Without `allday`, `cic_rev_time` always formats times. The 'was' time beside it uses the full row and says "All day".
-
-  Evidence: careers-industry-core/inc/reviews/admin.php:646-652; careers-industry-core/inc/reviews/events.php:252-253.
+  - The new time is shown with `cic_rev_time` on `new_start` and `new_end` with the row's own `allday`, so an all-day Review Event's new time shows as "All day".
 
 ## `cic_rev_admin_settings`
 

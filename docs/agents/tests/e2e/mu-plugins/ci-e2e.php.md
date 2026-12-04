@@ -101,14 +101,6 @@ Reads the test mailbox: every email the site has "sent", oldest first, or only t
   - Each value is a serialized array of `i`, `to`, `subject`, `message`, `headers`, `attachments` and `at`, as the `pre_wp_mail` callback stores it; anything that unserializes to something else is dropped.
   - With `$after`, only messages whose number is greater than `$after` come back (it asks for `>= after + 1`).
 
-Known quirks:
-
-- **security, open** (`ci-e2e-routes-open-behind-home-guard`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): Every /ci-e2e/v1 route's permission is __return_true. The only protection is the guard at the top of the file, and its third check reads the site's home option, not the host a request arrived on.
-
-  A local or development site whose home is localhost but which can be reached from outside (a tunnel, a reverse proxy, or a port bound beyond 127.0.0.1) would open all 102 routes to anyone. They could read every email, including reset and confirmation links (GET /mail), and read the debug log. They could change any account's role and set or return a password (ci-person, expo-kind, pending-account), delete accounts by email (privacy/run) and clear rate limits (/limits). They could also save unfiltered HTML (/event), get signed links (event-rev-seed, expo-surveys, expo-invite) and wipe the Expo tables (expo-seed). Mitigations today: tests/e2e/docker-compose.yml binds the port to 127.0.0.1 only and defines CI_E2E and WP_ENVIRONMENT_TYPE local, and release.yml (its Build zips step) and docs/site/scripts/build-zips.sh zip only careers-industry/ and careers-industry-core/. Nothing checks that the file stays out of a release, and the guard checks neither REMOTE_ADDR nor the request's Host.
-
-  Evidence: tests/e2e/mu-plugins/ci-e2e.php: the guard reads get_option('home') and wp_get_environment_type(); `$open = '__return_true'` at the start of the rest_api_init closure; /debug-log; /limits; /privacy/run (what=delete runs wp_delete_user on any email); /event calls kses_remove_filters(); event-rev-seed returns cic_rev_manage_link; expo-surveys returns cic_sign('expo-survey|…'); /ci-person (as=alumni calls wp_set_password and returns the password); /expo-kind; expo-invite returns cic_sign(cic_expo_invite_data(…)); /pending-account; /expo-seed deletes from every cic_expo_tables() table.
-
 ## `ci_e2e_mail_clear`
 
 - Id: `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_clear`
@@ -124,11 +116,3 @@ Empties the test mailbox. The counter that numbers emails is kept, so a number i
   - option `ci_e2e_m_<i>`: every one deleted, with one SQL `DELETE` (not `delete_option`, so WordPress's option cache is not told)
 - Assumes:
   - The counter `ci_e2e_mail_next` is left alone, so a message's number is never used twice.
-
-Known quirks:
-
-- **bug, open** (`ci-e2e-mail-capture-ignores-lock`, found batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)): The pre_wp_mail capture ignores the results of GET_LOCK and add_option, so a lock timeout can lose an email while wp_mail still reports success.
-
-  If the 10-second wait times out, the request goes on without the lock, and two requests can read the same ci_e2e_mail_next. WordPress's add_option then either returns false, because the option already exists, or overwrites it through its ON DUPLICATE KEY UPDATE when both pass the existence check. Either way one email is never stored, and a test waiting for it times out rather than failing with a clear cause. The risk is low: the capture holds the lock only for a few quick queries, and playwright.config.js runs one worker. The note is anchored here because the pre_wp_mail closure has no named unit.
-
-  Evidence: tests/e2e/mu-plugins/ci-e2e.php, the pre_wp_mail closure: `$wpdb->get_var( "SELECT GET_LOCK( 'ci_e2e_mail', 10 )" )`, result unused; `add_option( 'ci_e2e_m_' . $i, … )`, return unchecked; then RELEASE_LOCK and `return true`.

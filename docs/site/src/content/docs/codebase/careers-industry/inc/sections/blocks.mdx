@@ -160,7 +160,7 @@ Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at
 <Function file="careers-industry/inc/sections.php" name="ci_section_blocks" hash="38d44dc8e0">
 <Summary>Finds every section block among a page's blocks, at the top level and inside groups and columns, in the order the page draws them.</Summary>
 
-**When it runs.** In [`ci_page_blocks_build`](#fn-ci_page_blocks_build), and in the page converter in [`convert.php`](/codebase/careers-industry/inc/convert/). It also calls itself for blocks inside blocks.
+**When it runs.** In [`ci_page_blocks_build`](#fn-ci_page_blocks_build), in the page converter in [`convert.php`](/codebase/careers-industry/inc/convert/), and in `ci_shared_borrowed_check` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_borrowed_check). It also calls itself for blocks inside blocks.
 
 **What goes in / what comes out.** A list of blocks as WordPress's `parse_blocks` reads them from a page's content. It hands back the section blocks.
 
@@ -173,7 +173,7 @@ Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at
 
 **If you changed this.** The list `site.js` draws from would change, and [`ci_section_mount`](#fn-ci_section_mount)'s numbers would stop matching it, so sections would show their original wording instead of staff's.
 
-**Related.** Called by [`ci_page_blocks_build`](#fn-ci_page_blocks_build) and the converter in [`convert.php`](/codebase/careers-industry/inc/convert/).
+**Related.** Called by [`ci_page_blocks_build`](#fn-ci_page_blocks_build), the converter in [`convert.php`](/codebase/careers-industry/inc/convert/) and `ci_shared_borrowed_check` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_borrowed_check).
 </Function>
 
 <Function file="careers-industry/inc/sections.php" name="ci_is_section_page" hash="03e78a5370">

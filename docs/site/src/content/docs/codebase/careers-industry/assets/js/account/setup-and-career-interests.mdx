@@ -97,8 +97,8 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 **Related.** Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="ciBoxes" hash="93d83b0bbf">
-<Summary>Makes one tick box per Pathway or Industry, named so the form can read them back.</Summary>
+<Function file="careers-industry/assets/js/account.js" name="ciBoxes" hash="5b1f98a1a8">
+<Summary>Makes one tick box per Pathway or Industry, named so the form can read them back, ticked when the student's list holds it already.</Summary>
 
 **When it runs.** From [`ciGroups`](#fn-ciGroups), for each group of boxes in the Career Interests question.
 
@@ -106,13 +106,14 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="ciBoxes">
   <Step lines="1">The function's name, the kind and the list.</Step>
-  <Step lines="2">One `label.ac-check` per entry: a tick box and the entry's name, escaped.</Step>
-  <Step lines="3">The end of the function.</Step>
+  <Step lines="2">The ids of that kind the student has ticked already, from [`ciList`](#fn-ciList).</Step>
+  <Step lines="3">One `label.ac-check` per entry: a tick box, ticked when its id is in that list, and the entry's name, escaped.</Step>
+  <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** [`ciAskPicked`](#fn-ciAskPicked) reads ticked boxes by their name, so the name must stay the kind.
+**If you changed this.** [`ciAskPicked`](#fn-ciAskPicked) reads ticked boxes by their name, so the name must stay the kind. Save sends the whole list, which replaces the stored one, so the boxes start ticked to keep ticks made on the Pathways page before the question was answered.
 
-**Related.** Called by [`ciGroups`](#fn-ciGroups).
+**Related.** Uses [`ciList`](#fn-ciList) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`ciGroups`](#fn-ciGroups).
 </Function>
 
 <Function file="careers-industry/assets/js/account.js" name="ciGroups" hash="1ec5e536e8">
@@ -154,7 +155,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
   <Step lines="15-16">The end of the form and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** No box starts ticked, whatever the student's list holds already. Save sends the whole list, which replaces the stored one, so ticks made on the Pathways page before the question was answered are lost (the Known quirk below). The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", count the boxes shown.
+**If you changed this.** Each box starts ticked when the student's list holds it already ([`ciBoxes`](#fn-ciBoxes)). Save sends the whole list, which replaces the stored one. The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", count the boxes shown.
 
 **Related.** Uses [`renderInterestsAsk.has`](#fn-renderInterestsAsk-has), [`ciGroups`](#fn-ciGroups), [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>

@@ -120,16 +120,8 @@ Cleans a master: the footer line shown on every page of one format (website or P
 - Called by:
   - `careers-industry/inc/guide-layout.php#ci_gl_clean_saved`
 - Assumes:
-  - PURE. Keeps `on`, `nm`, `pj`, `pn` as 0/1, `name` as plain text cut to 80 bytes, and `pos` (`bl`, `bc`, `br`, `tl`, `tc`, `tr`).
+  - PURE. Keeps `on`, `nm`, `pj`, `pn` as 0/1, `name` as plain text cut to 80 letters (`mb_substr`), and `pos` (`bl`, `bc`, `br`, `tl`, `tc`, `tr`).
   - The caller passes an array.
-
-Known quirks:
-
-- **bug, open** (`gl-master-name-substr-bytes`, found batch 5 (theme PHP)): A master's name is cut to 80 bytes with substr, which can split a multi-byte letter (é, ü…) and leave broken UTF-8 in the saved value.
-
-  `mb_substr( …, 0, 80 )` would count letters instead of bytes.
-
-  Evidence: careers-industry/inc/guide-layout.php:279 ($o['name'] = substr( sanitize_text_field( $m['name'] ), 0, 80 );).
 
 ## `ci_gl_clean_saved`
 
@@ -266,7 +258,7 @@ Answers the layout editor's History: the page's revisions, newest first, one for
 - Reads:
   - request `id`
   - post `page`
-  - post `revision`: the page's oldest 200 revisions (`ASC`, `posts_per_page` 200), autosaves left out; each one's `post_content` (for its sections), date and author
+  - post `revision`: the page's newest 200 revisions (`DESC`, `posts_per_page` 200), then turned round to oldest first, autosaves left out; each one's `post_content` (for its sections), date and author
   - post-meta `_ci_guide_layout`: each revision's own copy
   - other `display_name`: each revision author's, through `get_the_author_meta`
 - Sends:
@@ -274,15 +266,7 @@ Answers the layout editor's History: the page's revisions, newest first, one for
   - response `404 ci_not_found`: "No such page." when the id isn't a page
 - Assumes:
   - The route's permission check has run.
-  - Takes the oldest 200 revisions, so on a page with more the newest are left out.
-
-Known quirks:
-
-- **bug, open** (`guide-history-oldest-200-revisions`, found batch 5 (theme PHP)): The guide's History reads the page's OLDEST 200 revisions, so on a page with more than 200 it never shows the newest versions.
-
-  `wp_get_post_revisions` is asked for `order => ASC`, `posts_per_page => 200`; `get_posts` honors `posts_per_page`, so this returns the first 200 revisions by date. The list is then reversed and cut to 40, so the 40 newest of the oldest 200 are shown. WordPress keeps unlimited revisions unless `WP_POST_REVISIONS` is set. Asking for `DESC` with the limit, then reversing before the dedupe pass, would keep the newest.
-
-  Evidence: careers-industry/inc/guide-layout.php:442-452 (order ASC, posts_per_page 200) and :488 (array_slice( array_reverse( $out ), 0, 40 )).
+  - Takes the newest 200 revisions, so on a page with more the oldest are left out.
 
 ## `ci_guide_settings_form`
 

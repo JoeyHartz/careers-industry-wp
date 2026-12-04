@@ -47,14 +47,15 @@
     var box = '<input type="checkbox" class="pw-tick" data-kind="' + kind + '" data-id="' + x.id + '" aria-label="' + A.attr(name) + '"' + (LIST[kind].indexOf(x.id) > -1 ? ' checked' : '') + '>';
     return x.url ? '<span class="pw-lab"><label class="pw-box">' + box + '</label>' + pickName(kind, name, major) + '</span>' : '<label class="pw-lab">' + box + '<span>' + esc(name) + '</span></label>';
   }
+  /* HTML: the T wording is drawn as T gives it (already safe), the count is built here. */
   function pickLine() {
     var p = LIST.pathways.length, n = LIST.industries.length;
     if (!p && !n) return T('Pathways|Interests › Nothing ticked yet', 'Tick the Pathways and Industries you’re interested in.');
-    return p + (p === 1 ? ' Pathway' : ' Pathways') + ' and ' + n + (n === 1 ? ' Industry' : ' Industries') + ' ticked.' + (I.over(LIST) ? ' ' + I.NOTE : '');
+    return p + (p === 1 ? ' Pathway' : ' Pathways') + ' and ' + n + (n === 1 ? ' Industry' : ' Industries') + ' ticked.' + (I.over(LIST) ? ' ' + esc(I.NOTE) : '');
   }
   function pickSync() {
     Array.prototype.forEach.call(document.querySelectorAll('.pw-tick'), function (b) { b.checked = LIST[b.dataset.kind].indexOf(+b.dataset.id) > -1; });
-    var el = document.getElementById('pw-pick'); if (el) el.textContent = pickLine();
+    var el = document.getElementById('pw-pick'); if (el) el.innerHTML = pickLine();
   }
   document.addEventListener('change', function (e) {
     var b = e.target;
@@ -83,7 +84,7 @@
     }).join('');
     // above the programs: a student's count of ticks (or the prompt to start); a signed-out visitor's way in, once accounts
     // are live (in preview, nothing on the public pages invites a sign-in); nothing for anyone else
-    var pick = m ? '<p class="pw-pick" id="pw-pick" aria-live="polite">' + esc(pickLine()) + '</p>' + (list.length > 1 && list[0][5] === m.major ? '<p class="pw-also"><a class="link" href="#pw-h1" data-pw-jump="pw-h1">' + T('Pathways|Interests › Link to the other program', 'Also see') + ' ' + esc(list[1][0]) + '</a></p>' : '')
+    var pick = m ? '<p class="pw-pick" id="pw-pick" aria-live="polite">' + pickLine() + '</p>' + (list.length > 1 && list[0][5] === m.major ? '<p class="pw-also"><a class="link" href="#pw-h1" data-pw-jump="pw-h1">' + T('Pathways|Interests › Link to the other program', 'Also see') + ' ' + esc(list[1][0]) + '</a></p>' : '')
       : (!A.ME && !A.CI.editor && A.ACCT.visible ? '<p class="pw-pick"><a class="link" href="' + A.attr(A.signinHref()) + '">' + T('Pathways|Interests › Signed out', 'Sign in to save your interests') + '</a></p>' : '');
     return '<div class="wrap" style="padding-block:8px 24px">' +
       pick +

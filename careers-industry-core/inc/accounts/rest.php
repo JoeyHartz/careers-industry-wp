@@ -454,20 +454,21 @@ add_action(
 					if ( ! in_array( $kind, [ 'student', 'admin', 'alumni', 'faculty', 'employer', 'community' ], true ) ) {
 						return cic_bad( 'Your account needs approval first.' );
 					}
+					$meta = []; // account fields, saved only once every field has passed, so a 400 changes nothing
 					if ( in_array( $kind, [ 'faculty', 'employer', 'community', 'alumni' ], true ) && $q->has_param( 'title' ) ) {
-						update_user_meta( $uid, 'cic_title', mb_substr( sanitize_text_field( (string) $q->get_param( 'title' ) ), 0, 150 ) );
+						$meta['cic_title'] = mb_substr( sanitize_text_field( (string) $q->get_param( 'title' ) ), 0, 150 );
 					}
 					if ( $kind === 'alumni' ) {
 						if ( $q->has_param( 'company' ) && ! cic_user_org( $uid ) ) { // a Member's company is the organization's (R14)
-							update_user_meta( $uid, 'cic_alum_company', mb_substr( sanitize_text_field( (string) $q->get_param( 'company' ) ), 0, 150 ) );
+							$meta['cic_alum_company'] = mb_substr( sanitize_text_field( (string) $q->get_param( 'company' ) ), 0, 150 );
 						}
 						if ( $q->has_param( 'program' ) && isset( CIC_ACCT_MAJORS[ (string) $q->get_param( 'program' ) ] ) ) {
-							update_user_meta( $uid, 'cic_alum_program', (string) $q->get_param( 'program' ) );
+							$meta['cic_alum_program'] = (string) $q->get_param( 'program' );
 						}
 						if ( $q->has_param( 'year' ) ) {
 							$y = (int) $q->get_param( 'year' );
 							if ( $y >= 1950 && $y <= (int) wp_date( 'Y' ) ) {
-								update_user_meta( $uid, 'cic_alum_year', $y );
+								$meta['cic_alum_year'] = $y;
 							}
 						}
 					}
@@ -475,6 +476,9 @@ add_action(
 						$p = cic_profile( $uid );
 						if ( $q->has_param( 'phone' ) ) {
 							$p['phone'] = mb_substr( preg_replace( '/[^0-9+()\-.\s x]/i', '', (string) $q->get_param( 'phone' ) ), 0, 30 );
+						}
+						foreach ( $meta as $k => $v ) {
+							update_user_meta( $uid, $k, $v );
 						}
 						update_user_meta( $uid, 'cic_profile', $p );
 						return cic_ok( $uid );
@@ -510,7 +514,11 @@ add_action(
 						} else {
 							$was                 = strtolower( (string) $p['personal_email'] );
 							$p['personal_email'] = sanitize_email( $e );
-							$pemail_new          = strtolower( $p['personal_email'] ) !== $was ? $p['personal_email'] : null; }
+							$pemail_new          = strtolower( $p['personal_email'] ) !== $was ? $p['personal_email'] : null;
+							if ( null === $pemail_new && '' !== $p['personal_email'] && ! cic_pemail_confirmed( $uid ) && ! cic_umeta_arr( $uid, 'cic_link_pemail' ) ) {
+								$pemail_new = $p['personal_email']; // unconfirmed with no link waiting (the cap stopped it): saving again asks again
+							}
+						}
 					}
 					if ( $kind === 'student' ) {
 						if ( $q->has_param( 'major' ) ) {
@@ -521,8 +529,8 @@ add_action(
 							} elseif ( $major === 'other' && $other === '' ) {
 								$errs['majorOther'] = 'Type your major.';
 							} else {
-								update_user_meta( $uid, 'cic_major', $major );
-								update_user_meta( $uid, 'cic_major_other', $major === 'other' ? $other : '' ); }
+								$meta['cic_major']       = $major;
+								$meta['cic_major_other'] = $major === 'other' ? $other : ''; }
 						}
 						if ( $q->has_param( 'gradYear' ) ) {
 							$y   = (int) $q->get_param( 'gradYear' );
@@ -530,16 +538,23 @@ add_action(
 							if ( $y < $now - 1 || $y > $now + 7 ) {
 								$errs['gradYear'] = 'Choose your expected graduation year.';
 							} else {
-								update_user_meta( $uid, 'cic_grad_year', $y );
+								$meta['cic_grad_year'] = $y;
 							}
 						}
 					}
 					if ( $errs ) {
 						return cic_bad( 'Check the highlighted fields.', $errs );
 					}
+					foreach ( $meta as $k => $v ) {
+						update_user_meta( $uid, $k, $v );
+					}
 					update_user_meta( $uid, 'cic_profile', $p );
 					if ( ! empty( $pemail_new ) ) {
-						cic_pemail_request( $uid, $pemail_new ); // a new personal email counts once its owner confirms it
+						if ( ! cic_pemail_request( $uid, $pemail_new ) ) { // a new personal email counts once its owner confirms it
+							$res                 = cic_me_data( $uid );
+							$res['pemailUnsent'] = true; // the day's cap stopped the link: the page says so rather than that it was emailed
+							return new WP_REST_Response( $res, 200 );
+						}
 					} elseif ( isset( $pemail_new ) && $p['personal_email'] === '' ) {
 						update_user_meta( $uid, 'cic_pemail_ok', '' );
 					}

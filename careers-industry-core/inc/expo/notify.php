@@ -422,7 +422,7 @@ function cic_expo_attend_moved_mail( int $expo_id ): void {
 
 /**
  * The Expo page: the one the theme's page list (the ci_pages option, as ci_page_url( 'expo' ) reads it) names when it
- * is published, else the page at its usual address. Null when there's none.
+ * is published, else the page at its usual address when it is published. Null when there's none.
  */
 function cic_expo_page(): ?WP_Post {
 	$ids = (array) get_option( 'ci_pages', [] );
@@ -434,7 +434,7 @@ function cic_expo_page(): ?WP_Post {
 		}
 	}
 	$p = get_page_by_path( 'events/illinois-design-expo' );
-	return $p instanceof WP_Post ? $p : null;
+	return $p instanceof WP_Post && 'publish' === $p->post_status ? $p : null;
 }
 
 /** The Expo page's permalink ('' when the page isn't there). */
@@ -551,7 +551,7 @@ cic_email_def(
 			],
 			'sample' => [
 				'when' => 'Thursday, April 22, 1:00 – 2:00 pm, Room 101',
-				'was'  => 'It was Thursday, April 22, 11:00 – 12:00 pm, Room 101.',
+				'was'  => 'It was Thursday, April 22, 11:00 am – 12:00 pm, Room 101.',
 			],
 		]
 	)

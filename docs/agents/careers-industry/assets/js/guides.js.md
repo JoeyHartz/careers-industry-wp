@@ -545,12 +545,6 @@ Draws a journey map with its own stage names written under the line.
 - Called by:
   - `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfHtml`
 
-Known quirks:
-
-- **bug, open** (`guides-pg-journey-cuts-escaped-text`, found batch 6 (theme JavaScript)): pgJourney cuts escaped text to 40 characters, which can split an HTML entity.
-
-  Evidence: careers-industry/assets/js/guides.js:612 `esc(plainName(items[k] || '')).slice(0, 40)`: a stage name whose 40th character falls inside `&amp;`, `&lt;` or `&quot;` leaves a broken entity, shown as literal text like `&am` in the journey map.
-
 ## `window.CI_GUIDES.pgQr`
 
 - Id: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgQr`

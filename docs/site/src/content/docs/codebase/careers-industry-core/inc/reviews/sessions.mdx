@@ -550,7 +550,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 **Related.** Uses [`cic_rev_event`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_event), [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_session_end`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_session_end), [`cic_rev_url`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_url), [`cic_rev_notes_for`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_notes_for) and the helpers above. Called by `rest.php`, `inc/accounts/rest.php` and [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_reviewer_sessions" hash="84195e45d0">
+<Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_reviewer_sessions" hash="1a7a24d62a">
 <Summary>The booked sessions of one Reviewer's sign-up, as the Reviewer sees them: each student's name, what they share, and a link to their portfolio when it is the Reviewer's to open.</Summary>
 
 **When it runs.** On the Reviewer's own view of a sign-up, [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view), and on their account's list of sign-ups, [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing).
@@ -563,7 +563,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
   <Step lines="8">Every `booked` session of this sign-up, soonest first.</Step>
   <Step lines="9-13">The list for the answer. `$uid` is the Reviewer's account, or 0. Only for a Reviewer with an account, `$ev` is the Review Event (for its Zoom link) and `$terms` whether they agreed to the terms. And the time now.</Step>
   <Step lines="14-17">For each session: the student's account, whether the session shares the PDF ([`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open)), and an empty link to start.</Step>
-  <Step lines="18-22">A Reviewer with an account who agreed to the terms gets the usual 10-minute file link. One without an account gets the address `reviews/session/<id>/portfolio` with their token, when [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok) says yes.</Step>
+  <Step lines="18-22">A Reviewer with an account gets the usual 10-minute file link when they agreed to the terms, the sign-up is `approved`, and [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok) says the account may review. These are the checks the file route makes, through [`cic_rev_can_view_portfolio`](#fn-cic_rev_can_view_portfolio), so the link is never one the route refuses. One without an account gets the address `reviews/session/<id>/portfolio` with their token, when [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok) says yes.</Step>
   <Step lines="23-27">The session's ID, the student's name ("A student" if the account is gone), and the Slot's start as a timestamp and as a line.</Step>
   <Step lines="28-31">What the student shares, and the portfolio link.</Step>
   <Step lines="32">`needTerms`: a Reviewer with an account who must agree to the terms before the portfolio opens.</Step>
@@ -572,9 +572,9 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
   <Step lines="35-38">The end of the entry and the loop, and it hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** Reviewers would see their students differently, and this is where student information reaches them, so a change could show a student's details to someone who hasn't agreed to the terms. `dev/checks.php` checks the email side of the same rule.
+**If you changed this.** Reviewers would see their students differently, and this is where student information reaches them, so a change could show a student's details to someone who hasn't agreed to the terms. `dev/checks.php` checks the email side of the same rule, and that the link here asks what the file route asks.
 
-**Related.** Uses [`cic_rev_terms_ok`](#fn-cic_rev_terms_ok), [`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open), [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok), [`cic_rev_slot_label`](#fn-cic_rev_slot_label) and [`cic_rev_zoom_for`](#fn-cic_rev_zoom_for). Called by [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) and [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing).
+**Related.** Uses [`cic_rev_terms_ok`](#fn-cic_rev_terms_ok), [`cic_rev_portfolio_open`](#fn-cic_rev_portfolio_open), [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok), [`cic_rev_token_portfolio_ok`](#fn-cic_rev_token_portfolio_ok), [`cic_rev_slot_label`](#fn-cic_rev_slot_label) and [`cic_rev_zoom_for`](#fn-cic_rev_zoom_for). Called by [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view) and [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing).
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_move" hash="09d03be532">

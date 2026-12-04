@@ -193,7 +193,7 @@ function cic_expo_reg_clean( array $in, array $pkgs, array $taken, ?array $was )
 		if ( '' === $name && '' === $email ) {
 			continue;
 		}
-		if ( mb_strlen( $name ) < 1 || mb_strlen( $name ) > 190 || ! is_email( $email ) ) {
+		if ( mb_strlen( $name ) < 1 || mb_strlen( $name ) > 190 || mb_strlen( $email ) > 190 || ! is_email( $email ) ) {
 			$errors['reps'] = 'Each Representative needs a name and a valid email.';
 			continue;
 		}

@@ -263,6 +263,7 @@ Lists a person's live sign-ups for their account page, soonest first, with their
 
 - Runs when:
   - rest `POST /ci/v1/signups`: the route callback in rest.php answers with it after a sign-up or cancel
+  - test `dev/checks.php`: reads the query: the waitlist ordered by `created`, then `id`
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
 - Called by:
@@ -270,7 +271,7 @@ Lists a person's live sign-ups for their account page, soonest first, with their
 - Reads:
   - table `wp_cic_signups`: the user's live rows, earliest start first, plus one count per waitlisted row for its place in line
 - Assumes:
-  - A waitlist place is 1 + waitlisted rows of the same key and start with a smaller `id`; `past` is a start more than six hours ago.
+  - A waitlist place is 1 + waitlisted rows of the same key and start that joined earlier (an earlier `created`, or the same and a smaller `id`); `past` is a start more than six hours ago.
 
 ## `cic_signup_when`
 
@@ -391,14 +392,6 @@ Takes a sign-up under the lock: checks the account and the Event, decides confir
   - Returns `WP_Error`s with code `cic_signup`: 403 when not approved or without the `events` permission, 500 when the write failed.
   - An existing live row is left as it is and returned with position 0 and no email.
 
-Known quirks:
-
-- **bug, open** (`signup-rejoin-keeps-old-place-in-line`, found batch 3 (Accounts)): Signing up again reuses the person's cancelled row with its old `id`, and the waitlist is ordered by `id`, so someone who cancelled and signs up again goes ahead of everyone who joined the waitlist after their first sign-up, while their email gives a place at the back.
-
-  The unique key `one_per_user` forces reuse of the row, but the code resets `created` and keeps `id`. Example: A signs up (id 5) and cancels; B and C join the waitlist (ids 9, 10); A signs up again while full. A is told "number 3", but the account page says 1 and `cic_signup_promote` moves A up first. Ordering by `created` (or giving the row a new id) would match the email.
-
-  Evidence: careers-industry-core/inc/accounts/signups.php:348-356 (update of the existing row by its id), 364 (position = waitlist count + 1), 451 (promote: ORDER BY id ASC), 232 (account page place: waitlisted rows with smaller id), 720 (staff list: ORDER BY status, id); core.php:74 (one_per_user).
-
 ## `cic_signup_cancel`
 
 - Id: `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
@@ -478,6 +471,8 @@ Moves people up from an Event's waitlist when a place was freed outside a sign-u
 
 Moves people from the waitlist to confirmed, first in line first, while there is room.
 
+- Runs when:
+  - test `dev/checks.php`: reads the query: the waitlist ordered by `created`, then `id`
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`
@@ -488,7 +483,7 @@ Moves people from the waitlist to confirmed, first in line first, while there is
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel_locked`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
 - Reads:
-  - table `wp_cic_signups`: the counts, then the waitlisted row with the smallest `id`, one at a time
+  - table `wp_cic_signups`: the counts, then the waitlisted row that joined first (earliest `created`, then smallest `id`), one at a time
 - Writes:
   - table `wp_cic_signups`: status `confirmed` and `updated` on each row moved up
   - table `wp_cic_log`: `waitlist_promoted`, through `cic_log`
@@ -504,12 +499,12 @@ Known quirks:
 
   Staff can reword it under Settings › Email, but the default wording is wrong when a place opens because the limit was raised.
 
-  Evidence: careers-industry-core/inc/accounts/signups.php:538 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:563-569; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 ("raising the limit moves the next person off the waitlist and sends them the usual email").
+  Evidence: careers-industry-core/inc/accounts/signups.php:539 (body); careers-industry-core/inc/events/lifecycle.php:157-158 (promote after a save, e.g. a higher limit); careers-industry-core/inc/accounts/core.php:585-591; careers-industry-core/inc/privacy.php:346-351; tests/e2e/specs/34-event-sign-ups.spec.js:616 ("raising the limit moves the next person off the waitlist and sends them the usual email").
 - **dead-code, open** (`signup-promote-send-now-path-unused`, found batch 3 (Accounts)): The send-at-once path (no `$mails` list) is never used: both callers pass `$mails`, so promotion emails always go after the lock.
 
   The docblock still offers it. Sending under the lock is what P5 avoids, so a future caller using it would bring the problem back.
 
-  Evidence: careers-industry-core/inc/accounts/signups.php:412 (cic_signup_cancel_locked passes $mails), 429 (cic_signup_promote_now passes $mails), 467-468 (the unused branch); grep for cic_signup_promote( finds no other caller in careers-industry-core, careers-industry, dev or tests.
+  Evidence: careers-industry-core/inc/accounts/signups.php:413 (cic_signup_cancel_locked passes $mails), 430 (cic_signup_promote_now passes $mails), 468-472 (the unused branch); grep for cic_signup_promote( finds no other caller in careers-industry-core, careers-industry, dev or tests.
 
 ## `cic_signup_mail_args`
 
@@ -622,13 +617,14 @@ Lists everyone signed up for one Event at one start: confirmed first, then the w
 
 - Runs when:
   - admin `admin_post_cic_signups_csv`: the sign-ups CSV download, through a closure in admin.php
+  - test `dev/checks.php`: reads the query: the waitlist ordered by `created`, then `id`
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_tables`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
   - `careers-industry-core/inc/events/lifecycle.php#cic_event_after_save`
 - Reads:
-  - table `wp_cic_signups`: `confirmed` then `waitlist` rows of the key and start, by `id`
+  - table `wp_cic_signups`: `confirmed` then `waitlist` rows of the key and start, by `created`, then `id`
 
 ## `cic_signup_checkin`
 

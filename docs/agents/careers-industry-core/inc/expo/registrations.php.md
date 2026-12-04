@@ -149,6 +149,8 @@ Says whether this person may register a table for their organization now. `''` m
 Says whether partners may still change or withdraw their registrations for this Expo: it is published and its day hasn't ended.
 
 - Called by:
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_front`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
@@ -575,22 +577,14 @@ Sets a Table Registration's payment to not invoiced, invoiced or paid, and email
   - table `wp_cic_expo_regs`: before the lock and again under it
 - Writes:
   - other `expo_<id>`: the Expo's lock, through `cic_expo_locked`
-  - table `wp_cic_expo_regs`: `pay` and `updated`, when it changes
+  - table `wp_cic_expo_regs`: `pay` and `updated`, when it changes; a failed write is `cic_expo_db`
   - table `wp_cic_log`: an `expo_reg_pay_<pay>` line
 - Sends:
   - email `expo_reg_invoiced, expo_reg_paid`: queued to the organization's approved members when `pay` becomes `invoiced` or `paid`
+  - response `true, false, or WP_Error cic_expo_busy or cic_expo_db 500`
 - Assumes:
   - The caller has checked the person is staff and that the registration is confirmed (or awaiting a withdrawal).
-  - The result of `$wpdb->update` is not checked: a failed write still logs, emails and answers true.
-  - False means an unknown `$pay`, no registration, or any WP_Error from the lock (busy, or the row gone under it).
-
-Known quirks:
-
-- **bug, open** (`expo-reg-set-pay-update-unchecked`, found batch 2 (Expo)): The payment update's result is not checked: a failed write still logs, emails `expo_reg_invoiced` or `expo_reg_paid`, and returns true.
-
-  Also, every failure returns false, and admin.php:543-545 then shows "Someone else is changing this Expo right now" even when the registration row is gone.
-
-  Evidence: careers-industry-core/inc/expo/registrations.php:471-479 ($wpdb->update result ignored, then cic_log, cic_expo_mail and return true); dev/checks.php:2636 (the Q24 check covers cic_expo_reg_update and cic_expo_reg_act but not this function).
+  - False means an unknown `$pay`, or no registration (before the lock or under it). A busy Expo or a failed write is a WP_Error, and then nothing is logged or emailed.
 
 ## `cic_expo_reg_set_table`
 

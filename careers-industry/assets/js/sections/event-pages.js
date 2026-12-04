@@ -37,7 +37,7 @@
     return list.map(function (r, i) {
       var d = new Date(r.date + 'T12:00:00');
       return '<article class="ev" style="--i:' + i + '"><span class="day">' + d.getDate() + '</span><div><span class="eyebrow">' + esc(d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase()) + ' · ' + esc(d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()) + ' · ' + esc(r.time.toUpperCase()) + '</span><h3>' + esc(r.t) + '</h3><span>' + esc(r.loc) + '</span><p class="muted" style="margin:6px 0 0">' + esc(r.desc) + '</p></div>' +
-        '<a class="link" href="' + esc(r.rev) + '" aria-label="' + esc(r.t) + ' ' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + ': ' + A.revLabel().replace(/<[^>]*>/g, '') + '">' + A.revLabel() + ' ' + A.ARR + '</a></article>';
+        '<a class="link" href="' + esc(r.rev) + '" aria-label="' + esc(r.t) + ' ' + esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })) + ': ' + esc(A.revLabel().replace(/<[^>]*>/g, '')) + '">' + A.revLabel() + ' ' + A.ARR + '</a></article>';
     }).join('');
   }
 

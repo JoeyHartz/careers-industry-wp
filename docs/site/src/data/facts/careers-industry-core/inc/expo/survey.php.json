@@ -919,13 +919,8 @@
   "reads": [
    {
     "kind": "table",
-    "name": "wp_users",
-    "note": "the account's own `user_email`, through `get_userdata`"
-   },
-   {
-    "kind": "table",
     "name": "wp_cic_expo_surveys",
-    "note": "the Expos and rows of the person, by account and by lowercased email"
+    "note": "the Expos and rows of the person, by account and by the lowercased email given"
    },
    {
     "kind": "table",

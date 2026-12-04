@@ -23,7 +23,7 @@
 <h3 class="wp-block-heading">Thursday, 5 pm</h3>
 <!-- /wp:heading --><!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button -->
-<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/career-advising/">Book a time</a></div>
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/advising/">Book a time</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons --></div>
 <!-- /wp:group --></div>

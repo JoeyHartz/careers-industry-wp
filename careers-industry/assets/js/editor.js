@@ -187,7 +187,7 @@
         var redraw = function () { box.innerHTML = ''; props.bump(); };
         var labs = window.CIFields.labels(f.m);
         if (/^Portfolio guide\|.* example$/.test(f.k)) labs = Object.assign({}, labs || {}, { hide: ((labs && labs.hide) || []).concat(PG_PAGE_KEYS), stages: { _: ['Code (don’t change)', 'Step name', 'Heading', 'Tips', '-', 'Highlights', '-'] } });
-        card.appendChild(window.CIFields.editor(v, labs, f.html, function (nv) { props.set(f.k, nv); }, redraw, null, f.k));
+        card.appendChild(window.CIFields.editor(v, labs, f.html, function (nv) { props.set(f.k, clone(nv)); }, redraw, null, f.k)); // a copy: the fields go on changing nv in place
         card.setAttribute('data-q', fieldText(f, v));
         box.appendChild(card);
       });
@@ -862,8 +862,12 @@
     useLive(ref, out.html, out.log, { step: step, only: '@step' }, onEdit, [k3]);
     useEffect(function () {
       var box = pbox; if (resume || !box || box.contains(box.ownerDocument.activeElement)) return;
-      box.innerHTML = ''; var v = clone(step);
-      box.appendChild(window.CIFields.editor(v, STEP_LABELS._, true, function (nv) { p.setAttributes({ step: clone(nv) }); }, function () { p.setAttributes({ step: clone(v) }); }, null, 'step'));
+      // a list button keeps the focus in the box, so its redraw builds the fields again here, from the list as it now is
+      var build = function (src) {
+        box.innerHTML = ''; var v = clone(src);
+        box.appendChild(window.CIFields.editor(v, STEP_LABELS._, true, function (nv) { p.setAttributes({ step: clone(nv) }); }, function () { p.setAttributes({ step: clone(v) }); build(v); }, null, 'step'));
+      };
+      build(step);
     }, [JSON.stringify(step), pbox]);
     if (resume) return el('div', BE.useBlockProps({ className: 'rg-step ci-step' }),
       el(BE.InspectorControls, null, el(C.PanelBody, { title: 'Step', initialOpen: true }, el('p', { className: 'ci-pf-d' }, 'Resume guide steps are edited in the resume guide window, beside the example they point at.'),

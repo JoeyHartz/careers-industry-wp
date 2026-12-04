@@ -519,8 +519,10 @@ function cic_rev_ics( array $event, array $session, array $reviewer, string $met
 		'LOCATION:' . cic_ics_escape( $where ),
 		'DESCRIPTION:' . cic_ics_escape( $desc ),
 		'ORGANIZER;CN=' . cic_ics_param( 'Industry Relations' ) . ':mailto:' . $org,
-		'ATTENDEE;CN=' . cic_ics_param( $reviewer['name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $reviewer['email'],
 	];
+	if ( '' !== (string) $reviewer['email'] ) { // a Reviewer with no working email (cic_rev_mail_ctx()) has no address to name
+		$lines[] = 'ATTENDEE;CN=' . cic_ics_param( $reviewer['name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $reviewer['email'];
+	}
 	if ( ! $hide ) {
 		$lines[] = 'ATTENDEE;CN=' . cic_ics_param( $session['student_name'] ) . ';ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' . $session['student_email'];
 	}
@@ -823,15 +825,18 @@ function cic_rev_schedule_html( array $list, bool $hide = false ): string {
  * Save a Review Event's Event Zoom Link (staff add it by hand: there is no Zoom API). It is a Session Change: when it changes
  * to a new link and the event has upcoming Zoom reviews, everyone with one is emailed the new link with an updated invite
  * (REQUEST, the session's own UID): each student, and each Reviewer once (one invite for each of their sessions). Clearing
- * the link tells no one.
+ * the link tells no one. Returns what the Session Change returns (a WP_Error when nothing was saved: the event was busy, or
+ * the change failed), or a cic_rev_zoom WP_Error for a link that isn't https.
+ *
+ * @return array|WP_Error
  */
-function cic_rev_zoom_set( string $event_id, string $url ): void {
+function cic_rev_zoom_set( string $event_id, string $url ) {
 	$url = trim( $url );
 	$new = '' === $url ? '' : esc_url_raw( $url, [ 'https' ] );
 	if ( '' !== $url && '' === $new ) {
-		return;
+		return new WP_Error( 'cic_rev_zoom', 'The Event Zoom Link must be a web address that starts with https://', [ 'status' => 400 ] );
 	}
-	cic_rev_change(
+	return cic_rev_change(
 		'zoom_changed',
 		[
 			'event' => $event_id,

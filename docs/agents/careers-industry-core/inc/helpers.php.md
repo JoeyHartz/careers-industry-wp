@@ -104,7 +104,8 @@ Checks that a signature from a link is the one this site would make for the same
 
 Tells the browser, and any server in between, never to keep a copy of this page, because it carries a personal link.
 
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/advising.php#cic_adv_page`
 - Sends:
   - header `WordPress no-cache headers`: `nocache_headers`
   - header `Cache-Control: no-cache, must-revalidate, max-age=0, no-store, private`: only when headers are not sent yet
@@ -323,11 +324,13 @@ Takes a named lock in the database, so only one request at a time can do a piece
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_lock_name`
 - Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
   - `careers-industry-core/inc/accounts/external.php#cic_email_code_check`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_ask`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_unlist`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
@@ -364,11 +367,13 @@ Lets go of a lock `cic_lock` took, so the next request can take it.
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_lock_name`
 - Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
   - `careers-industry-core/inc/accounts/external.php#cic_email_code_check`
   - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_ask`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_unlist`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
@@ -511,15 +516,10 @@ Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff li
   - request `$_GET[paged]`: through `cic_list_q`
 - Assumes:
   - One page or fewer shows only the count.
-  - The label caps the page at the last page, but Previous links to `paged - 1` even past the end.
+  - From a page past the end, the label shows the last page and Previous links to it.
 
 Known quirks:
 
-- **bug, open** (`list-pager-previous-past-end`, found batch 4 (rest of the plugin)): On a page number past the end, the pager says "page 5 of 5" but its Previous link goes to paged - 1, which is still past the end.
-
-  With paged=9 of 5, the label reads page 5 of 5 and Previous leads to page 8, which shows an empty list with the same label. It takes four presses to reach real rows.
-
-  Evidence: careers-industry-core/inc/helpers.php:328 shows min( $paged, $pages ); helpers.php:329-330 builds Previous from $paged - 1.
 - **comment-mismatch, open** (`list-pager-docblock-says-nothing-printed`, found batch 4 (rest of the plugin)): The doc comment says the pager prints "nothing when everything fits on one page", but it then prints a line with the item count ("N items").
 
   The code prints `<p class="cic-pager description">` with "1 item" or "N items" when there is one page or none.

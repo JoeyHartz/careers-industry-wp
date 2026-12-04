@@ -36,7 +36,13 @@ function cic_expo_rep_by_token( int $rep_id, string $token ): ?array {
 /** A Representative's own link: the Expo page with their id and token ('' when the page isn't there). */
 function cic_expo_rep_link( array $rep ): string {
 	$url = cic_expo_page_url();
-	return '' === $url ? '' : $url . '?rep=' . (int) $rep['id'] . '&t=' . $rep['token'];
+	return '' === $url ? '' : add_query_arg(
+		[
+			'rep' => (int) $rep['id'],
+			't'   => $rep['token'],
+		],
+		$url
+	);
 }
 
 /**

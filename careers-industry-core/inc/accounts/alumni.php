@@ -194,17 +194,19 @@ function cic_photo_remove( $uid ) {
 		cic_bust_site_data();
 	}
 }
-/* Anything that changes a public profile refreshes the Alumni page's cached data. */
-add_action(
-	'updated_user_meta',
-	function ( $mid, $uid, $key ) {
-		if ( in_array( $key, [ 'cic_public', 'cic_profile', 'cic_title', 'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ], true ) && function_exists( 'cic_bust_site_data' ) && cic_user_kind( $uid ) === 'alumni' ) {
-			cic_bust_site_data();
-		}
-	},
-	10,
-	3
-);
+/* Anything that changes a public profile refreshes the Alumni page's cached data: a first save adds the row, a later one updates it. */
+foreach ( [ 'updated_user_meta', 'added_user_meta' ] as $cic_hook ) {
+	add_action(
+		$cic_hook,
+		function ( $mid, $uid, $key ) {
+			if ( in_array( $key, [ 'cic_public', 'cic_profile', 'cic_title', 'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ], true ) && function_exists( 'cic_bust_site_data' ) && cic_user_kind( $uid ) === 'alumni' ) {
+				cic_bust_site_data();
+			}
+		},
+		10,
+		3
+	);
+}
 /* A Member's company on the Alumni page is the organization's name: joining or leaving one refreshes it. */
 foreach ( [ 'updated_user_meta', 'added_user_meta' ] as $cic_hook ) {
 	add_action(

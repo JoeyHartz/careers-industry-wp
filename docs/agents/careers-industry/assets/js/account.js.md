@@ -13,6 +13,8 @@ Documented: 124. With facts: 124.
 
 Decides which tabs a person sees, in order, as `[hash, label]` pairs.
 
+- Runs when:
+  - js-event `hashchange`: to check the tab in the address is one of the person's
 - Calls:
   - `careers-industry/assets/js/account.js#tabsFor2`
 - Called by:
@@ -219,14 +221,6 @@ Draws the open tab into `#ac-body`, choosing the function that draws it from `TA
   - dom `#ac-body`
   - global `FOCUS_APP`: cleared
   - dom `#app-<id>`: `ac-flash`, scrolled to, its stage menu focused
-
-Known quirks:
-
-- **bug, open** (`account-hash-opens-tab-person-lacks`, found batch 6 (theme JavaScript)): The hashchange listener sets TAB from the address and draws it without checking the person's tabs, so typing a hash opens a tab they don't have. #proposals for someone without any proposal kind throws a TypeError in propsTab.
-
-  The throw happens before `body.innerHTML` is set, so the page goes on showing the tab that was open before. Other tabs, such as #security, #jobs, or #students for an account the server leaves without it, draw for people the server's tab list doesn't give them. The server still refuses the actions. The Reviewer's "Students" link in reviewsTab.booked relies on this listener.
-
-  Evidence: careers-industry/assets/js/account.js:209-213 (hashchange: `TAB = tabFromHash(); renderTab();`), compared with renderAccount at 130-132, which does check. propsTab at 1243 (`PROP_KIND = kinds[0][0]` when `kinds` is empty).
 
 ## `unsaved`
 
@@ -1313,7 +1307,7 @@ Draws the Security tab for password accounts: how they get their code now, a for
 - Id: `careers-industry/assets/js/account.js#saveApps`
 - Page: `/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveApps` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/saving-and-student-actions.mdx`)
 
-Saves the whole application tracker: it changes it on the page first, then sends it, and keeps what the server sends back.
+Saves the whole application tracker: it changes it on the page first, then sends it, and keeps what the server sends back, or puts the old list back when the save fails.
 
 - Runs when:
   - js-event `click on [data-ac]`
@@ -1327,17 +1321,11 @@ Saves the whole application tracker: it changes it on the page first, then sends
 - Called by:
   - `careers-industry/assets/js/account.js#saveNotes`
 - Writes:
-  - global `D.apps`: before the answer, then the server's list
+  - global `D.apps`: before the answer, then the server's list, or the old list back on a failure
 - Sends:
   - http `POST /ci/v1/me/apps`
 - Assumes:
-  - The promise always resolves; a failure is shown as a toast and not undone.
-
-Known quirks:
-
-- **bug, open** (`account-save-apps-not-undone-on-failure`, found batch 6 (theme JavaScript)): saveApps and saveSaved change D (and saveSaved also local storage) before the server answers, and never undo a failure. Their promise still resolves, so callers draw the tab as saved, and the save/unsave toast has already said "Saved."
-
-  Evidence: careers-industry/assets/js/account.js:668-676 (`D.apps = apps` / `D.saved = saved` first, then `.catch(function (e) { toast(...) })`), 686-698 (save, unsave, track and app-del draw the tab or say "Saved." either way), 765 (the stage menu changes the objects in D.apps in place).
+  - The promise always resolves, to `true` when saved and `false` on a failure. Callers hand in a new list, never the objects in `D.apps` changed in place, so the old list can be put back.
 
 ## `saveSaved`
 
@@ -1355,12 +1343,12 @@ Saves the list of saved jobs: on the page, in the browser's own copy, and on the
   - `careers-industry/assets/js/account.js#refreshTabs`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - global `D.saved`
-  - storage `ci-saved-roles-v2`
+  - global `D.saved`: the old list back on a failure
+  - storage `ci-saved-roles-v2`: the old list back on a failure
 - Sends:
   - http `POST /ci/v1/me/saved`
 - Assumes:
-  - The promise always resolves; a failure is shown as a toast and not undone.
+  - The promise always resolves, to `true` when saved and `false` on a failure.
 
 ## `saveNotes`
 
@@ -1461,6 +1449,7 @@ Copies the student's Career Interests as two plain lists of ids, so they can be 
 - Runs when:
   - js-event `click on [data-ac]`
 - Called by:
+  - `careers-industry/assets/js/account.js#ciBoxes`
   - `careers-industry/assets/js/account.js#ciMine`
 - Reads:
   - global `D.careerInterests`
@@ -1485,14 +1474,15 @@ Says whether to ask a student about their Career Interests now: once, straight a
 - Id: `careers-industry/assets/js/account.js#ciBoxes`
 - Page: `/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciBoxes` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/account/setup-and-career-interests.mdx`)
 
-Makes one tick box per Pathway or Industry, named so the form can read them back.
+Makes one tick box per Pathway or Industry, named so the form can read them back, ticked when the student's list holds it already.
 
 - Calls:
   - `careers-industry/assets/js/account.js#esc`
+  - `careers-industry/assets/js/account.js#ciList`
 - Called by:
   - `careers-industry/assets/js/account.js#ciGroups`
 - Sends:
-  - output `returned HTML`: a label.ac-check with a tick box per option, none ticked
+  - output `returned HTML`: a label.ac-check with a tick box per option, ticked when the student's list holds it
 
 ## `ciGroups`
 
@@ -1530,12 +1520,6 @@ Draws the one-time question "What are you interested in?": the student's own maj
   - global `MAJORS`
 - Writes:
   - dom `#view`
-
-Known quirks:
-
-- **bug, open** (`account-career-interests-ask-drops-earlier-ticks`, found batch 6 (theme JavaScript)): Every box in the one-time Career Interests question starts unticked, and Save sends whole lists that the server stores as a replacement. A pending student who ticked Pathways or Industries on the Pathways page after setting up, but before answering, loses those ticks.
-
-  Evidence: careers-industry/assets/js/account.js:243-245 (ciBoxes never ticks, though D.careerInterests holds the list), 824-829 (ac-ci-ask sends `pathways`, `industries`, `asked: true`). careers-industry-core/inc/accounts/career-interests.php: cic_ci_can_edit lets an onboarded pending student change ticks, and the /me/career-interests whole-list branch writes `$new` over cic_career_interests (it keeps only ticks on Pathways or Industries that aren't published).
 
 ## `renderInterestsAsk.has`
 
@@ -2071,13 +2055,7 @@ Clears every error shown in a form before it is checked again.
   - `careers-industry/assets/js/account.js#$$`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:
-  - dom `.field.bad and .ac-err in the form`: marks and messages cleared
-
-Known quirks:
-
-- **bug, open** (`clearbad-leaves-review-pdf-error`, found batch 9 (Learn lessons: parts 1–4 and 6)): `clearBad` clears the `.err` lines of `.field.bad` boxes and every `.ac-err` place, but not the Review Session edit form's `data-err="pdf"` place, which has the classes `err rev-err`. A PDF message `showBad` wrote there stays when the next save fails for another reason.
-
-  Evidence: careers-industry/assets/js/account.js:50 (`clearBad` selects only `.field.bad` and `.ac-err`); :541 (`<p class="err rev-err" data-err="pdf">` in `rev-edit-f`); :56 (`showBad` writes into any `[data-err]`); the `rev-edit-f` submit listener (:797-804) maps `fields.portfolio` to `pdf` and calls `clearBad(f)` before each try. The `input` listener (:788-795) clears only `.field.bad`. On success `renderTab` redraws the form, so only a second failure (another field's error, or a toast with no fields) shows the stale message.
+  - dom `.field.bad, .ac-err and [data-err] in the form`: marks and messages cleared
 
 ## `showBad`
 
@@ -2099,20 +2077,7 @@ Shows each error beside its field and moves focus to the first field with one.
 - Writes:
   - dom `the matching fields`: `bad` class and message; focus on the first
 - Assumes:
-  - An empty or missing `fields` shows nothing.
-
-Known quirks:
-
-- **bug, open** (`account-server-errors-hidden-on-setup-profile-delete`, found batch 6 (theme JavaScript)): Server errors on the setup, profile and delete forms never appear. cic_bad always sends a `fields` object, which is `{}` when there are no field errors, and these listeners show the message only when `fields` is missing.
-
-  The button turns back on, but nothing says why the save failed. The rev-edit-f listener and siErr check `Object.keys(fields).length` instead, so they do show the message.
-
-  Evidence: careers-industry/assets/js/account.js:820 and 844 (`showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(...)`), and 877 (ac-del: showBad only, no toast in any case). careers-industry-core/inc/accounts/rest.php:330-338 (cic_bad sends `'fields' => (object) $fields`), rest.php:369 ("Your account is already set up."), rest.php:455 ("Your account needs approval first."), and the /me/delete route's Administrator refusal and its 500 WP_Error.
-- **bug, open** (`showbad-focuses-wrong-input-for-form-level-errors`, found batch 9 (Learn lessons: parts 1–4 and 6)): For a message written to a `data-err` place, `showBad` focuses the first `input` inside that place's parent. For the Review Session edit form's `pdf` place, the parent is the form itself, so when the PDF error is the first one the focus goes to the portfolio link box, not the Use my portfolio PDF tick box.
-
-  The same rule sends a `turnstile` error's focus to the form's first `input` (the email box on Sign In, Forgot password and Join), because the `data-err="turnstile"` span that `tsBox` draws sits directly in the form and the widget has no `input` of its own. The `agree` places are wrapped in their own `<div>` with the tick box, so they get the right focus.
-
-  Evidence: careers-industry/assets/js/account.js:56 (`first = first || $('input', e.parentNode)`); :537-541 (the `data-err="pdf"` paragraph is a direct child of `form#rev-edit-f`, whose first `input` is the `url` field drawn by `field('url', …)`, before the `pdf` checkbox; `note` is a textarea); :900 (`tsBox` puts the turnstile span beside `.ax-ts`, inside the form); :307 and :1032 (agree span inside its own `<div>` with `#f-agree`); careers-industry-core/inc/accounts/external.php:73 (`fields: { turnstile: 'Complete the check.' }`).
+  - An empty or missing `fields` shows nothing; callers show the server's message themselves when `fields` has no keys.
 
 ## `busy`
 

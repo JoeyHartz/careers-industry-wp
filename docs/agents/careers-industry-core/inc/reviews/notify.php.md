@@ -357,16 +357,8 @@ Writes the calendar invite for one Review Session: a booking or an update that p
   - other `iCalendar text`: the returned VCALENDAR with one VEVENT: `UID:rev-<session id>@<site host>`, `SEQUENCE` the session's `seq` (never below 0), `METHOD` and `STATUS` (CONFIRMED, or CANCELLED for `CANCEL`), CRLF line ends, every line folded
 - Assumes:
   - `$session` has `id`, `slot_ts`, `note`, `student_name` and `student_email` (as `cic_rev_mail_ctx` builds it); `$reviewer` has `name` and `email`.
-  - With `$hide`, the student is `A student` with no email and no note, and there is no student ATTENDEE line; the Reviewer's ATTENDEE line is always there, even when their email is empty.
+  - With `$hide`, the student is `A student` with no email and no note, and there is no student ATTENDEE line. The Reviewer's ATTENDEE line is left out when their email is empty.
   - The length is `settings.len` minutes (20 when missing, at least 1).
-
-Known quirks:
-
-- **bug, open** (`rev-ics-empty-reviewer-attendee`, found batch 1 (Reviews)): The Reviewer's ATTENDEE line is always written, even when the Reviewer has no working email, which gives `...:mailto:` with no address in the invite.
-
-  `cic_rev_mail_ctx` sets `rv.email` to `''` when neither the sign-up's email nor the account's is an email, and `cic_rev_ics` adds the Reviewer's ATTENDEE line without checking it. The student's invite still carries it. An empty address after `mailto:` is not a valid iCalendar address.
-
-  Evidence: careers-industry-core/inc/reviews/notify.php:522,572-579,593.
 
 ## `cic_rev_zoom_set`
 
@@ -386,14 +378,7 @@ Saves a Review Event's Event Zoom Link. When it is a new link, everyone with a Z
   - table `wp_cic_rev_sessions`: each upcoming booked Zoom session's `seq` goes up by one, through the Session Change, when there is a new link
 - Sends:
   - email `Zoom link changed (to students and Reviewers)`: `rev_link_changed`, through the Session Change, to everyone with an upcoming booked Zoom review, with an updated invite; not when the link is cleared
+  - response `the Session Change's answer`: an array, or a WP_Error; `cic_rev_do_settings` tells staff when the link wasn't saved
 - Assumes:
-  - A link that is not `https` (after `esc_url_raw`) is dropped without saving or telling anyone; an empty one clears the link. `cic_rev_do_settings` refuses such a link with an error before calling, so only the test route reaches the silent drop.
-  - The caller has checked permission. What `cic_rev_change` returns (a busy event, an error) is not passed back.
-
-Known quirks:
-
-- **bug, open** (`rev-zoom-set-drops-change-result`, found batch 1 (Reviews)): `cic_rev_zoom_set` drops what `cic_rev_change` returns, so when the Review Event is busy (or the change fails) the new Event Zoom Link is not saved and nobody is emailed, but `cic_rev_do_settings` still tells staff "Saved."
-
-  `cic_rev_change` returns a `WP_Error` (`cic_rev_busy` 503, `cic_rev_save` 500 and others) and changes nothing. `cic_rev_zoom_set` returns `void`. `cic_rev_do_settings` calls it after saving the other settings and always returns `[ true, 'Saved.' ]`. (A link that is not `https` is also dropped without a word inside `cic_rev_zoom_set`, but `cic_rev_do_settings` refuses such a link with an error before it gets there, so only the test route reaches that case.)
-
-  Evidence: careers-industry-core/inc/reviews/notify.php:828-841; careers-industry-core/inc/reviews/admin.php:225-231,275-277; careers-industry-core/inc/reviews/change.php:39-51.
+  - A link that is not `https` (after `esc_url_raw`) is refused with the `cic_rev_zoom` WP_Error (400), saving nothing; an empty one clears the link. `cic_rev_do_settings` refuses such a link with an error before calling, so only the test route reaches it.
+  - The caller has checked permission. What `cic_rev_change` returns (the changed sessions, or a WP_Error such as a busy event) is handed back.

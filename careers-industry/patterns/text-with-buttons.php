@@ -17,7 +17,7 @@
 <p class="is-style-lede has-text-align-center">A short line about what happens next.</p>
 <!-- /wp:paragraph --><!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->
 <div class="wp-block-buttons"><!-- wp:button {"className":"is-style-hot"} -->
-<div class="wp-block-button is-style-hot"><a class="wp-block-button__link wp-element-button" href="/career-advising/">Book career advising</a></div>
+<div class="wp-block-button is-style-hot"><a class="wp-block-button__link wp-element-button" href="/advising/">Book career advising</a></div>
 <!-- /wp:button --><!-- wp:button -->
 <div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="/jobs/">Browse jobs</a></div>
 <!-- /wp:button --></div>

@@ -148,7 +148,7 @@ An Expo's status is one of four words, stored as text: `draft`, `published`, `ca
 **Related.** Called by [`cic_expo_taken`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_taken) and `cic_expo_reg_act` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_clean" hash="f2c8bda80e">
+<Function file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_clean" hash="1dcc770f21">
 <Summary>Checks and cleans a Table Registration form: the package, what the organization is looking for, its disciplines, its website and its [Representatives](/domain-words/#representative).</Summary>
 
 **When it runs.** Under the Expo's lock, when a partner registers (`cic_expo_reg_create`) and when they change their registration (`cic_expo_reg_update`), both in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
@@ -168,13 +168,13 @@ An Expo's status is one of four words, stored as text: `draft`, `published`, `ca
   <Step lines="39-44">WordPress's `esc_url_raw` cleans it. Anything that isn't `http` or `https`, or whose host has no dot in it, becomes empty: a website is not required, so a bad one is dropped, not refused.</Step>
   <Step lines="45-50">The Representatives. It goes through each row sent, skipping anything that isn't a row.</Step>
   <Step lines="51-56">Each name loses its tags, each email its spaces. A row with neither is an empty line of the form, and is skipped.</Step>
-  <Step lines="57-60">A name of 1 to 190 characters and an address WordPress's `is_email` accepts are both needed, or the form gets "Each Representative needs a name and a valid email."</Step>
+  <Step lines="57-60">A name of 1 to 190 characters and an address of up to 190 characters that WordPress's `is_email` accepts are both needed, or the form gets "Each Representative needs a name and a valid email." 190 is what the Representatives' email column holds.</Step>
   <Step lines="61-69">The same address twice, in any letter case, is kept once. Each kept Representative is a name and an email.</Step>
   <Step lines="70-76">At least one Representative, and no more than 6.</Step>
   <Step lines="77-78">Hands back the cleaned values and the errors.</Step>
 </Walkthrough>
 
-**If you changed this.** Partners would see new errors on the registration form, or none. Because places are checked here under the Expo's lock, a change to the sold-out check decides whether two organizations can both take the last place. The checks do not limit a Representative's email to 190 characters, which is all its column holds; see the Known quirk. `dev/checks.php` tests this function at length: a full package is sold out but never for the registration already in it, an inactive package is refused, a `javascript:` website is dropped, tags are removed from "looking", and a duplicate Representative is kept once.
+**If you changed this.** Partners would see new errors on the registration form, or none. Because places are checked here under the Expo's lock, a change to the sold-out check decides whether two organizations can both take the last place. A Representative's email is limited to 190 characters, which is all its column holds: a longer one would not be saved, and that Representative would be left out with no error. `dev/checks.php` tests this function at length: a full package is sold out but never for the registration already in it, an inactive package is refused, a `javascript:` website is dropped, tags are removed from "looking", a duplicate Representative is kept once, and a Representative's email over 190 characters is refused.
 
 **Related.** Called by `cic_expo_reg_create` and `cic_expo_reg_update` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/). Their places come from [`cic_expo_taken`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_taken) and their packages from [`cic_expo_packages`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_packages).
 </Function>

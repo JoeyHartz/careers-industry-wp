@@ -367,10 +367,11 @@ Known quirks:
 - Id: `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`
 - Page: `/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/day.mdx`)
 
-Sends the day-before email, once per Expo: it claims the job under the Expo's lock, then queues one "see you tomorrow" email for each person who gets one, with the calendar file of their day.
+Sends the day-before email, once per Expo: under the Expo's lock it queues one "see you tomorrow" email for each person who gets one, with the calendar file of their day, and claims the job in the same step. If one email can't be queued, nothing is kept and the next hourly run tries again.
 
 - Runs when:
   - test `tests/e2e/specs/30-expo-after.spec.js`: the day before: nothing at 8:59; two runs at 9:05 send one email each; a later tick sends nothing
+  - test `dev/checks.php`: `Q5: the day-before emails are queued inside the claim, and one not queued claims nothing`
 - Calls:
   - `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_day_before_due`
@@ -389,20 +390,12 @@ Sends the day-before email, once per Expo: it claims the job under the Expo's lo
   - option `ci_pages`: the Expo page for `{expo_url}`, through `cic_expo_page_url`, and the links `cic_expo_day_before_for` reads
 - Writes:
   - other `expo_<id>`: the Expo's lock, taken by `cic_expo_milestone_claim`
-  - table `wp_cic_expo_expos`: `settings.day_before_sent` set to `$now`, in a transaction, by `cic_expo_milestone_claim`, before any email
+  - table `wp_cic_expo_expos`: `settings.day_before_sent` set to `$now`, in a transaction, by `cic_expo_milestone_claim`, after every email is queued
   - transient `cic_expo_front`: deleted by the claim's `cic_expo_save` and `cic_expo_front_bust`
-  - table `wp_cic_mailq`: one `expo_day_before` per person who gets one
-  - table `wp_cic_log`: `expo_day_before` and the count
+  - table `wp_cic_mailq`: one `expo_day_before` per person who gets one, inside the claim's transaction: rolled back if one fails
+  - table `wp_cic_log`: `expo_day_before` and the count, or `expo_day_before_failed` when an email couldn't be queued
 - Sends:
   - email `The day before the Expo (to everyone taking part)`: `expo_day_before`, queued, with that person's calendar file (`ical_method` PUBLISH)
 - Assumes:
-  - Returns 0 when the claim fails (another run claimed it, it is no longer due, or the Expo is not published or past).
-  - Once claimed, nothing is retried: a run that stops halfway, or a queue insert that fails, leaves those people without the email. The return value of `cic_email_queue` is not looked at, so `$n` counts them anyway.
-
-Known quirks:
-
-- **bug, open** (`expo-day-before-claimed-before-queue`, found batch 2 (Expo)): The milestone is claimed before any email is queued and the return value of `cic_email_queue` is ignored, so a failed queue insert, or a run that stops partway, leaves people without the email for good while the log counts them as sent.
-
-  `settings.day_before_sent` is committed before the loop, so the hourly job never retries anyone. The day-before send doesn't use the `$inside` path the survey uses, so the Q5 promise in the claim's comment doesn't hold for this milestone.
-
-  Evidence: careers-industry-core/inc/expo/day.php:500-505 claims day_before_sent through cic_expo_milestone_claim with no $inside; day.php:525-526 calls cic_email_queue and increments $n without checking it. reps.php:123 checks the same call for false. cic_expo_milestone_claim's doc comment (survey.php:262-266) says the claim and the emails it queues are one transaction 'so a milestone is never claimed with its emails unqueued (Q5)', and cic_expo_survey_send passes its emails as $inside (survey.php:446).
+  - Returns 0 when the claim fails (another run claimed it, it is no longer due, the Expo is not published or past, or an email couldn't be queued).
+  - The mail queue's table takes part in the claim's transaction, so a rollback takes back the emails queued.

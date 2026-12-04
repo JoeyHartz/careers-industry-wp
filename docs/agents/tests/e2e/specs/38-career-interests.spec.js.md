@@ -158,14 +158,6 @@ Finds a tick box on the page by the name it is labeled with.
 - Reads:
   - dom `checkbox named exactly `name``: by its accessible name
 
-Known quirks:
-
-- **bug, open** (`spec38-ci-live-not-reset-in-finally`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks" turns accounts live with `ci-live?on=1`. It turns them off again only in its last line, which is not in a `finally`, so a failure in between leaves accounts live on that site for every test that follows.
-
-  The test itself has no name, so the note is filed under `tick`, the nearest named function: it sits in the "Ticking on the Pathways page" group that `tick` serves. Effects: (1) In a full local run (workers: 1, files in name order), spec 39 runs next, and its check at 39-pathway-pages.spec.js:351 that a signed-out visitor gets no `[data-ci-tick]` fails. (2) In CI (retries: 1), Playwright runs a serial file again from the start, and the beforeAll's `ci-reset` does not turn accounts back off, so the retry fails at :312 too. Moving the `?on=0` into a `finally`, as spec 39's snapshot and page-move tests do, or into the afterAll would keep the change inside this test.
-
-  Evidence: tests/e2e/specs/38-career-interests.spec.js:313 posts `ci-live?on=1`; :326 posts `ci-live?on=0` as the test's last line; the afterAll at :32-36 does not reset it; tests/e2e/mu-plugins/ci-e2e.php:2786-2800 (`ci-live`) writes `cic_acct['live']`, and `ci-reset` (:2804-2830) does not touch it. The only other spec that posts `ci-live` is spec 39 (:352 and :355, inside one test). setup.sh and global-setup.js never set `live`. While accounts are live, a signed-out page gets the sign-in link inside `[data-ci-tick]` (careers-industry/assets/js/site.js:493-494).
-
 ## `item`
 
 - Id: `tests/e2e/specs/38-career-interests.spec.js#item`

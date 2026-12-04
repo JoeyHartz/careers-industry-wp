@@ -54,7 +54,7 @@ Two words the plan uses a lot:
 
 ## Functions
 
-<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_plan" hash="c7d9074b91">
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_plan" hash="ef7e966f27">
 <Summary>Decides what one Session Change does, from the facts and the time: refuse it with a reason, or list what to write to the Review Event, its Reviewers and its Review Sessions, and who to email.</Summary>
 
 **When it runs.** Only inside [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change), under the Review Event's lock, once per Session Change. `dev/checks.php` also runs it many times with made-up facts.
@@ -126,25 +126,27 @@ Two words the plan uses a lot:
   <Step lines="334-344">The Event's place changed. The very same text changes nothing. Otherwise the new place is written. If only spaces changed, or the Review Event is cancelled ([`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled)), nobody is told.</Step>
   <Step lines="345-356">For each in-person booked session still to come: one more seq, and the student and the Reviewer each get an updated booking email saying `CIC_REV_PLACE_TOLD`. Zoom sessions are skipped. The plan goes back.</Step>
   <Step lines="357-365">A Reviewer's room, mode or other columns change (`set`). No such Reviewer: "No such sign-up.", with 404. Nothing to set: nothing to do.</Step>
-  <Step lines="366-369">A Reviewer moving to Zoom without a room named: they keep their own [Reviewer Room](/domain-words/#reviewer-room) if they are already on Zoom with one, or get `next_room`, read under the lock. A room left on an in-person Reviewer's row doesn't count as theirs. The columns go in the plan.</Step>
-  <Step lines="370-372">`cic_rev_where` in `notify.php` writes the Where line an invite shows. If it reads the same before and after, nobody is told.</Step>
-  <Step lines="373-383">For each of this Reviewer's booked sessions still to come: one more seq, and both people get an updated booking email saying `CIC_REV_PLACE_TOLD`. The plan goes back.</Step>
-  <Step lines="384-394">A Reviewer withdraws, or their data is erased, which counts as a withdrawal they didn't ask for. No such Reviewer: 404. Already withdrawn: nothing to do.</Step>
-  <Step lines="395-401">`$active`: the sign-up is approved or pending, and the Review Event isn't over. A withdrawal (not an erase) is refused for any other sign-up ("This sign-up isn't active.") or after the Review Event ("This event has already happened."). An erase is never refused.</Step>
-  <Step lines="402-408">The Reviewer becomes `withdrawn` first, so nobody books them meanwhile. Each of their booked sessions still to come is cancelled as by the Reviewer, and its student gets `rev_cancelled_reviewer`.</Step>
-  <Step lines="409-412">If the sign-up was active, staff get an alert: "Rae Reviewer withdrew from this event." then how many booked reviews were cancelled, or "No reviews were booked with them."</Step>
-  <Step lines="413-416">If any session was cancelled, the waitlist may hear. A log line notes `(data erased)` for an erase. The plan goes back.</Step>
-  <Step lines="417-427">A student's data is erased: each of their booked sessions still to come is cancelled as if they cancelled it themselves, whatever the time, and its Reviewer gets `rev_cancelled_student`. If any was cancelled, the waitlist may hear.</Step>
-  <Step lines="428-436">Staff cancel the whole Review Event. One that is already cancelled has nothing left to do. Otherwise it becomes `cancelled`, and any waiting new times are cleared.</Step>
-  <Step lines="437-446">Each booked session still to come is cancelled as by staff, and noted under its student and its Reviewer. A session that already started happened, so it stays.</Step>
-  <Step lines="447-450">Each student gets one `rev_event_cancelled` email, with a calendar cancellation for each of their sessions.</Step>
-  <Step lines="451-455">Each Reviewer who is approved or pending, or who had a session cancelled, gets one too. It carries cancellations only when they had sessions; otherwise no invite at all.</Step>
-  <Step lines="456-460">Each person on the waitlist who wasn't already emailed as a student gets it as a `user`, with no invite.</Step>
-  <Step lines="461-463">A log line, and the plan goes back. That is the end of the `switch`.</Step>
-  <Step lines="464-465">A cause with no section: "Unknown change: …", with the code `cic_rev_cause` and status 500.</Step>
+  <Step lines="366-367">A Reviewer moving to Zoom without a room named: they keep their own [Reviewer Room](/domain-words/#reviewer-room) if they are already on Zoom with one, or get `next_room`, read under the lock. A room left on an in-person Reviewer's row doesn't count as theirs.</Step>
+  <Step lines="368-374">A room the caller named (staff's), for a Reviewer who will be on Zoom: if another Reviewer already has it in `rooms`, read under the lock, the change is refused with "Reviewer Room 2 is already Rae Reviewer’s. Pick another number." (the rule `room_taken`).</Step>
+  <Step lines="375">The columns go in the plan.</Step>
+  <Step lines="376-378">`cic_rev_where` in `notify.php` writes the Where line an invite shows. If it reads the same before and after, nobody is told.</Step>
+  <Step lines="379-389">For each of this Reviewer's booked sessions still to come: one more seq, and both people get an updated booking email saying `CIC_REV_PLACE_TOLD`. The plan goes back.</Step>
+  <Step lines="390-400">A Reviewer withdraws, or their data is erased, which counts as a withdrawal they didn't ask for. No such Reviewer: 404. Already withdrawn: nothing to do.</Step>
+  <Step lines="401-407">`$active`: the sign-up is approved or pending, and the Review Event isn't over. A withdrawal (not an erase) is refused for any other sign-up ("This sign-up isn't active.") or after the Review Event ("This event has already happened."). An erase is never refused.</Step>
+  <Step lines="408-414">The Reviewer becomes `withdrawn` first, so nobody books them meanwhile. Each of their booked sessions still to come is cancelled as by the Reviewer, and its student gets `rev_cancelled_reviewer`.</Step>
+  <Step lines="415-418">If the sign-up was active, staff get an alert: "Rae Reviewer withdrew from this event." then how many booked reviews were cancelled, or "No reviews were booked with them."</Step>
+  <Step lines="419-422">If any session was cancelled, the waitlist may hear. A log line notes `(data erased)` for an erase. The plan goes back.</Step>
+  <Step lines="423-433">A student's data is erased: each of their booked sessions still to come is cancelled as if they cancelled it themselves, whatever the time, and its Reviewer gets `rev_cancelled_student`. If any was cancelled, the waitlist may hear.</Step>
+  <Step lines="434-442">Staff cancel the whole Review Event. One that is already cancelled has nothing left to do. Otherwise it becomes `cancelled`, and any waiting new times are cleared.</Step>
+  <Step lines="443-452">Each booked session still to come is cancelled as by staff, and noted under its student and its Reviewer. A session that already started happened, so it stays.</Step>
+  <Step lines="453-456">Each student gets one `rev_event_cancelled` email, with a calendar cancellation for each of their sessions.</Step>
+  <Step lines="457-461">Each Reviewer who is approved or pending, or who had a session cancelled, gets one too. It carries cancellations only when they had sessions; otherwise no invite at all.</Step>
+  <Step lines="462-466">Each person on the waitlist who wasn't already emailed as a student gets it as a `user`, with no invite.</Step>
+  <Step lines="467-469">A log line, and the plan goes back. That is the end of the `switch`.</Step>
+  <Step lines="470-471">A cause with no section: "Unknown change: …", with the code `cic_rev_cause` and status 500.</Step>
 </Walkthrough>
 
-**If you changed this.** This is where every rule of Portfolio reviews lives, so a change here changes what students, Reviewers and staff can do and what they are told. Nothing here is stored or <Term k="cache">cached</Term>: the next change follows the new rule. `dev/checks.php` runs this function with made-up facts for every cause: its checks start "change:" and "Q6:". For example, a student cancelling two days before is cancelled by the student with seq 3 (it was 2), and the only email is `rev_cancelled_student` to Reviewer 3 with `CANCEL`. Run them after any change here.
+**If you changed this.** This is where every rule of Portfolio reviews lives, so a change here changes what students, Reviewers and staff can do and what they are told. Nothing here is stored or <Term k="cache">cached</Term>: the next change follows the new rule. `dev/checks.php` runs this function with made-up facts for every cause: its checks start "change:", "Q6:" and "room:". For example, a student cancelling two days before is cancelled by the student with seq 3 (it was 2), and the only email is `rev_cancelled_student` to Reviewer 3 with `CANCEL`. Run them after any change here.
 
 **Related.** Uses [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_rev_takes_changes`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_takes_changes), [`cic_rev_same_day`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_same_day), [`cic_rev_is_cancelled`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_is_cancelled), [`cic_rev_offered`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_offered), and from other <Term k="file">files</Term> `cic_rev_book_check`, `cic_rev_book_message`, `cic_rev_slot_label`, `cic_rev_slots` (all in `sessions.php`), `cic_rev_next_id` (in `reviews/events.php`) and `cic_rev_where` (in `notify.php`). Called by [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change).
 </Function>

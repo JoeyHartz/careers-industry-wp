@@ -268,22 +268,21 @@ function cic_expo_pitch_update( int $pid, int $uid, array $in ) {
 			if ( null === cic_expo_pitch_next( $was['status'], 'resubmit', false ) ) {
 				return new WP_Error( 'cic_expo_bad_move', 'This pitch can only be changed when staff have asked for changes.', [ 'status' => 409 ] );
 			}
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-				cic_expo_tables()['pitches'],
-				[
-					'format'       => $clean['format'],
-					'title'        => $clean['title'],
-					'descr'        => $clean['descr'],
-					'audience'     => $clean['audience'],
-					'length'       => $clean['length'],
-					'copresenters' => wp_json_encode( $clean['copresenters'] ),
-					'needs'        => $clean['needs'],
-					'status'       => 'submitted',
-					'note'         => '',
-					'updated'      => current_time( 'mysql', true ),
-				],
-				[ 'id' => $pid ]
-			);
+			$set = [
+				'format'       => $clean['format'],
+				'title'        => $clean['title'],
+				'descr'        => $clean['descr'],
+				'audience'     => $clean['audience'],
+				'length'       => $clean['length'],
+				'copresenters' => wp_json_encode( $clean['copresenters'] ),
+				'needs'        => $clean['needs'],
+				'status'       => 'submitted',
+				'note'         => '',
+				'updated'      => current_time( 'mysql', true ),
+			];
+			if ( false === $wpdb->update( cic_expo_tables()['pitches'], $set, [ 'id' => $pid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'Your pitch couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
 			return cic_expo_pitch_get( $pid );
 		}
 	);
@@ -385,7 +384,9 @@ function cic_expo_pitch_act( int $pid, string $action, bool $staff, string $note
 			if ( $item ) {
 				$set['item_id'] = $item;
 			}
-			$wpdb->update( cic_expo_tables()['pitches'], $set, [ 'id' => $pid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			if ( false === $wpdb->update( cic_expo_tables()['pitches'], $set, [ 'id' => $pid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'The pitch couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
 			return cic_expo_pitch_get( $pid );
 		}
 	);

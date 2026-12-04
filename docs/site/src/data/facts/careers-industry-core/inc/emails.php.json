@@ -387,6 +387,22 @@
    "Any kind name is accepted; one with no valid address falls back to the advising Notify address (itself the site admin email when empty)."
   ]
  },
+ "cic_email_clean": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the Settings › Email edit form: its subject and wording"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php"
+   }
+  ],
+  "assumes": [
+   "`\\x01` never belongs in an email's wording: it is removed before standing in for `%`."
+  ]
+ },
  "cic_email_check": {
   "triggers": [
    {
@@ -413,6 +429,7 @@
   "calls": [
    "cic_email_saved",
    "cic_email_defs",
+   "cic_email_clean",
    "careers-industry-core/inc/accounts/core.php#cic_log"
   ],
   "reads": [
@@ -436,7 +453,7 @@
   ],
   "assumes": [
    "The id is registered (the caller checks).",
-   "Cleans again with `sanitize_text_field` and `sanitize_textarea_field`, which strip tags and remove `%` followed by two hex digits."
+   "Cleans again with `cic_email_clean`, which strips tags and keeps every `%`."
   ]
  },
  "cic_email_sample_vars": {
@@ -567,8 +584,7 @@
   ],
   "assumes": [
    "The id is registered and the caller checked `manage_options`.",
-   "Shows \"These changes aren’t saved yet\" for `msg` `draft` or `sent` without an error even when the draft has expired.",
-   "The placeholder buttons' script treats a cursor at position 0 as no cursor and inserts at the end."
+   "The placeholder buttons' script inserts at the end for a text box never focused, whose cursor browsers report at 0."
   ]
  }
 }

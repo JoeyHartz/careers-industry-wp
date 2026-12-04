@@ -54,7 +54,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
 **Related.** Called by [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions). The grid in [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid) shows the check-in time. The [Expo](/domain-words/#expo)'s check-in, in [`careers-industry-core/inc/expo/day.php`](/codebase/careers-industry-core/inc/expo/day/), follows the same pattern.
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sync_modes" hash="a71fba4076">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_sync_modes" hash="0a69a26dcf">
 <Summary>Works out which Reviewers must move to Zoom or into the room after a Review Event's [Event Format](/domain-words/#event-format) changes, and the [Reviewer Room](/domain-words/#reviewer-room) each one gets.</Summary>
 
 **When it runs.** Only inside [`cic_rev_do_settings`](#fn-cic_rev_do_settings), while it holds the Review Event's lock, when the save changed how the Review Event is held.
@@ -65,21 +65,21 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
   <Step lines="1-4">At a hybrid Review Event, each Reviewer chooses, so nobody has to change.</Step>
   <Step lines="5-6">A virtual one is all Zoom, and an in-person one is all in the room. `$changes` will hold the answer.</Step>
   <Step lines="7-10">A <Term k="loop">loop</Term> over every Reviewer. One already in the right mode is skipped, and so is one who was declined or withdrew.</Step>
-  <Step lines="11-14">The change. A Reviewer moving to Zoom keeps their room number if they had one (`?:` falls through when it is 0), or gets the next free one from `cic_rev_next_room`, in `reviews/reviewers.php`. A Reviewer moving into the room gets room 0, which means none.</Step>
+  <Step lines="11-14">The change. A Reviewer moving to Zoom gets only the mode, with no room number: the Session Change that saves it picks the next free room while it holds the Review Event's lock. A Reviewer moving into the room gets room 0, which means none.</Step>
   <Step lines="15-17">It hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** Reviewers could be left on Zoom at an in-person Review Event, or the other way round, and their students' invites would point to the wrong place. Notice that `cic_rev_next_room` reads the rooms already saved, and nothing is saved until after this function. So when several Reviewers without a room move to Zoom in one save, each is given the same next free number.
+**If you changed this.** Reviewers could be left on Zoom at an in-person Review Event, or the other way round, and their students' invites would point to the wrong place. Nothing is saved until after this function, so a room number worked out here would be the same for every Reviewer in one save. Leaving the room out lets each Session Change read the rooms again, one Reviewer after another, so no two get the same number. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that a move to Zoom here names no room.
 
 **Related.** Uses [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of). Called by [`cic_rev_do_settings`](#fn-cic_rev_do_settings), which saves each change as a Session Change.
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_settings" hash="49c6e4d3ab">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_settings" hash="b35a5f9b3a">
 <Summary>Saves a Review Event's settings form and its Event Zoom Link. It refuses a change of [Slot](/domain-words/#slot) length or gap while Review Sessions are booked, and moves Reviewers to Zoom or into the room when the Event Format changes.</Summary>
 
 **When it runs.** When staff press Save settings on a Review Event's screen. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `settings` action.
 
-**What goes in / what comes out.** The Review Event's ID and the whole form as sent. It hands back a pair: `true` and "Saved.", or `false` and why not.
+**What goes in / what comes out.** The Review Event's ID and the whole form as sent. It hands back a pair: `true` and "Saved.", or `false` and why not. When the settings were saved but a Reviewer's mode or the Event Zoom Link wasn't, it hands back `false` and a message that says so.
 
 <Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_settings">
   <Step lines="1-6">It reads the Review Event with `cic_rev_event`, in `reviews/events.php`. One that doesn't exist, or was [Cancelled](/domain-words/#cancelled), can't be changed.</Step>
@@ -93,17 +93,21 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
   <Step lines="36-42">When the Slots moved, each Reviewer keeps only the offered times that are still Slots: `array_intersect` keeps what two lists share.</Step>
   <Step lines="43-45">If the format changed, [`cic_rev_sync_modes`](#fn-cic_rev_sync_modes) works out who must move. That list is what the locked function hands back, and the lock is let go.</Step>
   <Step lines="46-48">A refusal from inside the lock, or a busy Review Event, becomes the message.</Step>
-  <Step lines="49-57">Each Reviewer who must move is changed with a Session Change, `reviewer_room_changed`. When where they meet changes, the Reviewer and each of their students get an updated invite for every Review Session still to come.</Step>
-  <Step lines="58">`cic_rev_zoom_set`, in `reviews/notify.php`, saves the Event Zoom Link. When it is a new link, everyone with a Zoom Review Session still to come is emailed it.</Step>
-  <Step lines="59-61">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists of [Events](/domain-words/#event) and the [Site calendar](/domain-words/#site-calendar), so the public pages show the change. Then "Saved."</Step>
+  <Step lines="49-50">`$left` will list what wasn't saved, and `$fail` keeps the last error, for the message.</Step>
+  <Step lines="51-62">Each Reviewer who must move is changed with a Session Change, `reviewer_room_changed`. When where they meet changes, the Reviewer and each of their students get an updated invite for every Review Session still to come. A change that comes back as an error, for example because the Review Event was busy, is kept in `$fail`.</Step>
+  <Step lines="63-65">If any of those failed, "some Reviewers’ Reviewer Mode" goes on the list.</Step>
+  <Step lines="66-70">`cic_rev_zoom_set`, in `reviews/notify.php`, saves the Event Zoom Link. When it is a new link, everyone with a Zoom Review Session still to come is emailed it. If it comes back as an error, the link goes on the list too.</Step>
+  <Step lines="71">[`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) throws away the saved lists of [Events](/domain-words/#event) and the [Site calendar](/domain-words/#site-calendar), so the public pages show the change.</Step>
+  <Step lines="72-74">When something is on the list, the answer is `false`: the settings were saved, but those weren't changed, followed by the last error's own message.</Step>
+  <Step lines="75-76">Otherwise, "Saved."</Step>
 </Walkthrough>
 
-**If you changed this.** Staff could break booked Review Sessions by changing the Slot length, or Reviewers could be left in the wrong place after a format change. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the Review Event is read again and checked under the lock before its settings are used. The end-to-end test `22-portfolio-reviews`, "the Event settings are checked and saved", has a Slot length of 1 refused and a change of length refused while a Review Session is booked. "staff set the Zoom link and everyone virtual is told, with an updated invite" checks the Event Zoom Link.
+**If you changed this.** Staff could break booked Review Sessions by changing the Slot length, or Reviewers could be left in the wrong place after a format change. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the Review Event is read again and checked under the lock before its settings are used, and that the answer says when a Reviewer's mode or the Event Zoom Link wasn't changed. The end-to-end test `22-portfolio-reviews`, "the Event settings are checked and saved", has a Slot length of 1 refused and a change of length refused while a Review Session is booked. "staff set the Zoom link and everyone virtual is told, with an updated invite" checks the Event Zoom Link.
 
 **Related.** Uses [`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean), [`cic_rev_booked_count`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_booked_count), [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of) and [`cic_rev_sync_modes`](#fn-cic_rev_sync_modes). The form is drawn by [`cic_rev_admin_settings`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_settings).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_reviewer" hash="41f01782ce">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_reviewer" hash="02d7948ebb">
 <Summary>Saves one Reviewer's row of the Reviewers table: in the room or on Zoom, their Reviewer Room, their table and whether they are listed.</Summary>
 
 **When it runs.** When staff press Save on a Reviewer's row. [`cic_rev_admin_actions`](#fn-cic_rev_admin_actions) calls it for the `reviewer` action.
@@ -113,16 +117,17 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
 <Walkthrough file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_reviewer">
   <Step lines="1-7">It reads the Reviewer with `cic_rev_reviewer`, in `reviews/reviewers.php`, and their Review Event. Without both, "No such sign-up." (`global $wpdb` here is never used.)</Step>
   <Step lines="8-12">The Reviewer Mode. A virtual Review Event is always Zoom and an in-person one always the room, whatever was sent. Only at a hybrid one does the form's choice count. A value that is neither `room` nor `zoom` keeps the mode they had.</Step>
-  <Step lines="13-16">The room starts at 0, which means none. On Zoom, the room is the number typed, or their room now, or the next free one. `absint` makes the number whole and not below 0, and each `?:` moves on when the one before is 0.</Step>
-  <Step lines="17-19">Rooms go up to 99.</Step>
-  <Step lines="20-25">No two Reviewers still taking part (waiting or approved) can be on Zoom in the same room. The message names the Reviewer who has it.</Step>
-  <Step lines="26-37">The save is a Session Change, `reviewer_room_changed`, with the new mode, room, table and Listed. `cic_rev_line` cleans the table to one line of at most 40 characters. An unticked Listed box isn't sent, so `empty()` makes it 0.</Step>
-  <Step lines="38-39">The change's error, or "Saved."</Step>
+  <Step lines="13-15">The room starts at 0, which means none. On Zoom, the room is the number typed, or their room now. `absint` makes the number whole and not below 0, and each `?:` moves on when the one before is 0.</Step>
+  <Step lines="16-19">Rooms go up to 99.</Step>
+  <Step lines="20-25">What to save: the new mode, room, table and Listed. `cic_rev_line` cleans the table to one line of at most 40 characters. An unticked Listed box isn't sent, so `empty()` makes it 0.</Step>
+  <Step lines="26-28">On Zoom with no room yet, the room is left out (`unset`), so the Session Change picks the next free one while it holds the Review Event's lock.</Step>
+  <Step lines="29-35">The save is a Session Change, `reviewer_room_changed`. Inside the lock, it also refuses a room that another Reviewer still taking part (waiting or approved) has on Zoom, with a message that names that Reviewer.</Step>
+  <Step lines="36-37">The change's error, or "Saved."</Step>
 </Walkthrough>
 
-**If you changed this.** Staff could put two Reviewers in one Reviewer Room, or give a Reviewer a mode the Event Format doesn't allow. An unlisted Reviewer is left out of the Reviewers that `cic_rev_viewer_data`, in `reviews/reviewers.php`, shows a signed-in person on the Review Event's page, unless that person is an approved student or an Administrator, who see every approved Reviewer. The end-to-end test `22-portfolio-reviews`, "a Reviewer's mode, room and table are set on the screen", saves a table and has a forged form refused.
+**If you changed this.** Staff could put two Reviewers in one Reviewer Room, or give a Reviewer a mode the Event Format doesn't allow. The room is picked and checked inside the Session Change, under the lock, so two saves at the same moment can't share one; a check here, before the lock, could. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that this function picks and checks no room itself. An unlisted Reviewer is left out of the Reviewers that `cic_rev_viewer_data`, in `reviews/reviewers.php`, shows a signed-in person on the Review Event's page, unless that person is an approved student or an Administrator, who see every approved Reviewer. The end-to-end test `22-portfolio-reviews`, "a Reviewer's mode, room and table are set on the screen", saves a table and has a forged form refused.
 
-**Related.** Uses [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of). The row is drawn by [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers).
+**Related.** Saves through the Session Change `reviewer_room_changed` (`cic_rev_change`, in `reviews/change.php`). The row is drawn by [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers).
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_do_status" hash="f332c502de">
@@ -235,7 +240,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
 **Related.** The page is [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page). `cic_rev_areas` and `cic_rev_areas_default` are in `reviews/reviewers.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_actions" hash="250005e4b5">
+<Function file="careers-industry-core/inc/reviews/admin.php" name="cic_rev_admin_actions" hash="3159175379">
 <Summary>Receives every staff form of Portfolio reviews. It checks who sent it and its <Term k="nonce">nonce</Term>, runs the action, keeps the message for the next screen, and sends staff back.</Summary>
 
 **When it runs.** At the <Term k="action">action</Term> `admin_init`, early on every <Term k="dashboard">dashboard</Term> page. The line after the function, `add_action( 'admin_init', 'cic_rev_admin_actions' )`, adds it. It does nothing unless the <Term k="request">request</Term> carries `cic_rev_do`.
@@ -253,15 +258,15 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/) for t
   <Step lines="38-41">Check-in. Undo sends `undo`, so `$on` is true only without it. [`cic_rev_checkin`](#fn-cic_rev_checkin) says whether anything changed, which picks the message.</Step>
   <Step lines="42-44">A walk-in: the Slot as a whole number and the email cleaned by `sanitize_email`.</Step>
   <Step lines="45-51">Shift, for the Expo's Review Event after the Expo moved. `cic_rev_shift_blocked`, in `reviews/lifecycle.php`, says why it can't, as when another Review Event is on the new date.</Step>
-  <Step lines="52-57">How far it moves, and how many Review Sessions still to come will get an updated invite, counted before the shift. `cic_rev_shift` makes the move a Session Change; `false` means nothing changed, because the Review Event was busy or the Session Change refused the move. Either way the message says it was busy.</Step>
-  <Step lines="58-60">The Expo's Review Event gets a new ID with its new date, so `$to` follows it there, through `cic_rev_next_id`. The message says how far, with [`cic_rev_delta_text`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_delta_text), and how many were emailed.</Step>
-  <Step lines="61-68">Cancel this Review Event. It counts first, then `cic_rev_cancel_event`, in `reviews/lifecycle.php`, cancels every Review Session still to come and emails everyone.</Step>
-  <Step lines="69-76">The survey and the areas come from the Settings pages, so `$to` goes back there. The survey's save, `cic_rev_do_survey`, is in `reviews/survey.php`.</Step>
-  <Step lines="77-79">Any other action does nothing.</Step>
-  <Step lines="80-83">`cic_flash` keeps the message for the next screen, `wp_safe_redirect` sends the <Term k="browser">browser</Term> back, and `exit` stops here. Because the browser then asks for the screen afresh, refreshing it can't send the form a second time.</Step>
+  <Step lines="52-58">How far it moves, and how many Review Sessions still to come will get an updated invite, counted before the shift. `cic_rev_shift` makes the move a Session Change. An error means nothing changed: the message is the error's own, such as a busy Review Event or a refused move, then "Nothing was changed."</Step>
+  <Step lines="59-61">The Expo's Review Event gets a new ID with its new date, so `$to` follows it there, through `cic_rev_next_id`. The message says how far, with [`cic_rev_delta_text`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_delta_text), and how many were emailed.</Step>
+  <Step lines="62-70">Cancel this Review Event. It counts first, then `cic_rev_cancel_event`, in `reviews/lifecycle.php`, cancels every Review Session still to come and emails everyone. An error is shown with its own message, as for Shift.</Step>
+  <Step lines="71-78">The survey and the areas come from the Settings pages, so `$to` goes back there. The survey's save, `cic_rev_do_survey`, is in `reviews/survey.php`.</Step>
+  <Step lines="79-81">Any other action does nothing.</Step>
+  <Step lines="82-85">`cic_flash` keeps the message for the next screen, `wp_safe_redirect` sends the <Term k="browser">browser</Term> back, and `exit` stops here. Because the browser then asks for the screen afresh, refreshing it can't send the form a second time.</Step>
 </Walkthrough>
 
-**If you changed this.** Every staff action passes through here. A check moved below the `switch` would let an action run unchecked. The end-to-end tests in `22-portfolio-reviews`, under "Staff", press each button and have a form without a nonce refused. `35-review-events-on-events` sends Cancel and Shift for an Event's Review Event, with a real nonce, and checks nothing changed.
+**If you changed this.** Every staff action passes through here. A check moved below the `switch` would let an action run unchecked. The end-to-end tests in `22-portfolio-reviews`, under "Staff", press each button and have a form without a nonce refused. `35-review-events-on-events` sends Cancel and Shift for an Event's Review Event, with a real nonce, and checks nothing changed. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that a failed Shift or cancel shows the Session Change's own message.
 
 **Related.** Calls every `cic_rev_do_` function on this page and [`cic_rev_checkin`](#fn-cic_rev_checkin). Its forms are started by [`cic_rev_form`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_form), and the Settings pages' by [`cic_rev_areas_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_areas_page) and [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
 </Function>

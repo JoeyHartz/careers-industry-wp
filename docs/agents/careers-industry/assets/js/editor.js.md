@@ -4,7 +4,7 @@ The second part of editor.js. How the hidden marks around each piece of wording 
 
 Page: `/codebase/careers-industry/assets/js/editor/editable-text/` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/editor/editable-text.mdx`)
 
-Documented: 112. With facts: 112.
+Documented: 113. With facts: 113.
 
 ## `strip`
 
@@ -257,36 +257,30 @@ Draws one Guide step block: a placeholder for the design type's process steps, a
 - Calls:
   - `careers-industry/assets/js/editor.js#lib`
   - `careers-industry/assets/js/editor.js#strip`
-  - `careers-industry/assets/js/editor.js#clone`
   - `careers-industry/assets/js/editor.js#useKey`
   - `careers-industry/assets/js/editor.js#useLive`
   - `careers-industry/assets/js/editor.js#StepEdit.onEdit`
   - `careers-industry/assets/js/editor.js#StepEdit.pref`
   - `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
   - `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.processSteps`
-  - `careers-industry/assets/js/field-editor.js#editor`
+  - `careers-industry/assets/js/editor.js#StepEdit.build`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - other `core/block-editor store`: the blocks beside this one, to number it
 - Writes:
-  - other `block attribute `step``: from the side panel's fields
+  - other `block attribute `step``: from the side panel's fields, through `build`
   - dom `the step's box and its side-panel box`
 - Sends:
   - event `ci-rg-open`: a CustomEvent on window from **Edit this step**, with the section block and the step's number
 - Assumes:
-  - Process-steps blocks count as the theme default Product Design process steps for every design type. The side panel is not rebuilt while the focus is in it (see the code notes).
+  - Process-steps blocks count as the theme default Product Design process steps for every design type. The effect does not rebuild the side panel while the focus is in it; after a list button, `build` rebuilds it itself.
   - It returns early for a process-steps block before calling the rest of its React hooks, which is safe only while a block's `process` flag never changes.
 
 Known quirks:
 
-- **bug, open** (`editor-step-edit-list-fields-go-stale`, found batch 6 (theme JavaScript)): A portfolio step's side-panel fields are not rebuilt after a list button is pressed, so the list on screen goes stale and later buttons act on the wrong item.
-
-  field-editor.js calls `set` then `redraw` after Move up, Move down, Remove and + Add (field-editor.js:82-84, 94). The clicked button keeps the focus, so the effect skips the rebuild; `v` has been reordered in place while the rows on screen and their listeners still hold their old indexes.
-
-  Evidence: careers-industry/assets/js/editor.js:864-866 - the effect returns early when `box.contains(box.ownerDocument.activeElement)`; the redraw callback passed to CIFields.editor is `function () { p.setAttributes({ step: clone(v) }); }`, which does not empty the box. Compare FieldsCards.redraw at editor.js:187, which empties the box first (`box.innerHTML = ''`).
 - **question, open** (`editor-step-edit-counts-default-process-steps`, found batch 6 (theme JavaScript)): Step numbering counts a process-steps block as the theme default Product Design number of process steps, for every design type and whatever the block's own wording says.
 
-  Evidence: careers-industry/assets/js/editor.js:845-846 `var proc = (META.processSteps('id') || []).length;` used for every step with `process`; META is drawn with no block wording (editor.js:24), and processSteps reads `G.PGP[prog] || G.PGP.id` (site.js:1728).
+  Evidence: careers-industry/assets/js/editor.js:845-846 `var proc = (META.processSteps('id') || []).length;` used for every step with `process`; META is drawn with no block wording (editor.js:24), and processSteps reads `G.PGP[prog] || G.PGP.id` (site.js:1736).
 
 ## `StepEdit.onEdit`
 
@@ -302,6 +296,22 @@ Stores what staff typed in a portfolio step's wording into the block.
 - Writes:
   - other `block attribute `step``
   - other `refs `stepNow` and `self``
+
+## `StepEdit.build`
+
+- Id: `careers-industry/assets/js/editor.js#StepEdit.build`
+- Page: `/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit-build` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/editor/guide-steps.mdx`)
+
+Empties the side panel's box and builds a portfolio step's fields in it, from a copy of the step.
+
+- Calls:
+  - `careers-industry/assets/js/editor.js#clone`
+  - `careers-industry/assets/js/field-editor.js#editor`
+- Called by:
+  - `careers-industry/assets/js/editor.js#StepEdit`
+- Writes:
+  - other `block attribute `step``: a fresh copy on each change, and again after a list button
+  - dom `the step's side-panel box`: emptied and built again
 
 ## `StepEdit.pref`
 
@@ -1780,7 +1790,7 @@ Makes a full copy of a value, so changing the copy can't change the original. `n
   - `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`
   - `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
   - `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
-  - `careers-industry/assets/js/editor.js#StepEdit`
+  - `careers-industry/assets/js/editor.js#StepEdit.build`
   - `careers-industry/assets/js/editor.js#setIn`
 - Assumes:
   - PURE. The value can be written as JSON; `null` and `undefined` come back as they are.
@@ -1969,15 +1979,10 @@ Builds one card per wording field: its label, an Original button when the block 
 - Writes:
   - dom `the Wording panel's cards`: rebuilt unless the focus is in the box
 - Assumes:
-  - The value handed to `CIFields.editor` is a copy, but each change is stored as that same object, which the fields go on changing in place (see the code notes).
+  - The value handed to `CIFields.editor` is a copy, and each change is stored as a fresh copy, because the fields go on changing their value in place.
 
 Known quirks:
 
-- **bug, open** (`editor-fields-cards-shares-live-object`, found batch 6 (theme JavaScript)): The Wording panel stores the same object the fields keep changing in place, so for list and object wording the block attribute and earlier undo states share one live object.
-
-  Undo of a list or object change made in the Wording panel may not revert it, since the earlier attribute value is the same object that was later changed in place. Text-only fields are not affected (strings are new values).
-
-  Evidence: careers-industry/assets/js/editor.js:186 `var v = clone(has ? t[f.k] : f.d);` and :190 `function (nv) { props.set(f.k, nv); }`; SectionEdit.set at :232 does `nt[k] = v` without copying. field-editor.js changes `v` in place and hands back that same object. StepEdit, by contrast, stores `clone(nv)` (editor.js:866).
 - **dead-code, open** (`editor-pg-page-keys-tiles-twice`, found batch 6 (theme JavaScript)): PG_PAGE_KEYS, which FieldsCards reads, lists 'tiles' twice.
 
   Evidence: careers-industry/assets/js/editor.js:144 - 'tiles' is the first and the last entry.

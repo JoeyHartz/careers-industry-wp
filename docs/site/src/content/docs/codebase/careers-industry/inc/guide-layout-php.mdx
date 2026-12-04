@@ -201,7 +201,7 @@ Four pieces of code wait at hooks. They are <Term k="anonymous-function">anonymo
 **Related.** Uses [`ci_gl_clean_content`](#fn-ci_gl_clean_content). Called by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved).
 </Function>
 
-<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_master" hash="9656ecaf76">
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_master" hash="fbd5835138">
 <Summary>Cleans a master: the footer line shown on every page of one format (website or PDF), with its switches, a name and where it sits.</Summary>
 
 **When it runs.** In [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved), for the `web` and `pdf` masters.
@@ -210,11 +210,11 @@ Four pieces of code wait at hooks. They are <Term k="anonymous-function">anonymo
 
 <Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_master">
   <Step lines="1-7">Four switches, each `0` or `1` when present: `on` (the line is shown), `nm` (the student's name), `pj` (the project) and `pn` (the page number).</Step>
-  <Step lines="8-10">The name, as plain text, cut with `substr` to its first 80 bytes: the small numbers its letters are stored as, in their <Term k="encoding">encoding</Term>.</Step>
+  <Step lines="8-10">The name, as plain text, cut with `mb_substr` to its first 80 letters. `mb_substr` counts letters, not the bytes they are stored as in their <Term k="encoding">encoding</Term>, so a letter like `é` (two bytes) is never cut in half.</Step>
   <Step lines="11-15">The position, one of six: bottom or top, then left, center or right (`bl`, `bc`, `br`, `tl`, `tc`, `tr`). Then the result goes back.</Step>
 </Walkthrough>
 
-**If you changed this.** The footer line on every page of every design type's example would follow. `substr` counts bytes, and a letter like `é` takes two, so a long name with such letters can be cut in the middle of one.
+**If you changed this.** The footer line on every page of every design type's example would follow. Cutting with `substr` instead would count bytes, and could cut a letter like `é` in the middle. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that a name of 100 `é` comes back as 80 whole letters.
 
 **Related.** Called by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved).
 </Function>
@@ -313,7 +313,7 @@ Four pieces of code wait at hooks. They are <Term k="anonymous-function">anonymo
 **Related.** Uses [`ci_gl_mode`](#fn-ci_gl_mode), [`ci_gl_default`](#fn-ci_gl_default) and [`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached). Its two callers are anonymous functions, in this file and in `sections.php`.
 </Function>
 
-<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_history" hash="ed353b462c">
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_history" hash="fc5ba88622">
 <Summary>Answers the layout editor's History: the page's revisions, newest first, one for each time the guide changed, with what it looked like then.</Summary>
 
 **When it runs.** When the layout editor asks `GET /wp-json/ci/v1/guide-history/<page id>`. The address is registered when the file loads, and only an Administrator who may edit that page gets this far.
@@ -322,16 +322,16 @@ Four pieces of code wait at hooks. They are <Term k="anonymous-function">anonymo
 
 <Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_history">
   <Step lines="1-6">Finds the page. Not there, or not a page: the 404 error.</Step>
-  <Step lines="7-17">Asks WordPress for the page's revisions, oldest first (`ASC`), at most 200, and leaves out autosaves.</Step>
-  <Step lines="18-19">`$out` will hold the answer, and `$prev` the previous version's signature.</Step>
-  <Step lines="20-30">For each revision: its saved layouts, cleaned by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) (each revision keeps its own copy of the post meta). Then its sections, from [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build) on the revision's own content, and from the first `portfolio.guide` section, its wording `t` and its `steps`.</Step>
-  <Step lines="31-34">A signature of those three things. If it is the same as the previous revision's, the guide didn't change in that save, and the revision is skipped.</Step>
-  <Step lines="35-42">Counts the pages with saved changes, across every design type and both formats.</Step>
-  <Step lines="43-52">Adds the version: its id, its date in UTC, its author's display name (or "Someone"), the count, the layouts (`{}` when none), the wording and the steps.</Step>
-  <Step lines="53-54">Turns the list round, newest first, and keeps the first 40.</Step>
+  <Step lines="7-20">Asks WordPress for the page's newest 200 revisions (`DESC`), turns them round with `array_reverse` so they go oldest first, and leaves out autosaves. Oldest first, so each one is compared with the one saved before it.</Step>
+  <Step lines="21-22">`$out` will hold the answer, and `$prev` the previous version's signature.</Step>
+  <Step lines="23-33">For each revision: its saved layouts, cleaned by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) (each revision keeps its own copy of the post meta). Then its sections, from [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build) on the revision's own content, and from the first `portfolio.guide` section, its wording `t` and its `steps`.</Step>
+  <Step lines="34-37">A signature of those three things. If it is the same as the previous revision's, the guide didn't change in that save, and the revision is skipped.</Step>
+  <Step lines="38-45">Counts the pages with saved changes, across every design type and both formats.</Step>
+  <Step lines="46-55">Adds the version: its id, its date in UTC, its author's display name (or "Someone"), the count, the layouts (`{}` when none), the wording and the steps.</Step>
+  <Step lines="56-57">Turns the list round, newest first, and keeps the first 40.</Step>
 </Walkthrough>
 
-**If you changed this.** The History list in the layout editor would show other versions, and restoring one puts what this sends into the editor's draft. Because it asks for the oldest 200 revisions, a page with more than 200 would show versions from among its oldest, not its newest. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the function builds each revision's sections from the revision's own content, with `ci_page_blocks_build`, because `ci_page_blocks` answers nothing for a revision.
+**If you changed this.** The History list in the layout editor would show other versions, and restoring one puts what this sends into the editor's draft. It looks at the newest 200 revisions, so on a page with more, the oldest versions are not offered. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that it asks for them newest first (`DESC`) and turns them round. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the function builds each revision's sections from the revision's own content, with `ci_page_blocks_build`, because `ci_page_blocks` answers nothing for a revision.
 
 **Related.** Uses [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) and [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build) in `sections.php`.
 </Function>

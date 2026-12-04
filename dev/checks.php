@@ -589,6 +589,16 @@ check( 'Q6: a Reviewer already on Zoom keeps their room, and no one is told', ! 
 $x = $z; $x['reviewers'][6]['room'] = 2; // a room left on an in-person row: Reviewer 3 has Reviewer Room 2
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom' ] ], [ 'next_room' => 4 ] + $x, $before );
 check( 'Q6: a Reviewer moving to Zoom from the room never keeps a room left on their row, so it cannot collide', ! $p['error'] && 4 === $p['reviewers'][6]['room'] );
+// a room staff name is checked against the rooms taken, read under the lock (facts rooms), so two saves can't share one
+$zr = [ 'next_room' => 4, 'rooms' => [ [ 'id' => 3, 'room' => 2, 'name' => 'Rae Reviewer' ] ] ] + $z;
+$p  = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom', 'room' => 2 ] ], $zr, $before );
+check( 'room: staff naming a Reviewer Room another Reviewer has is refused, and nothing is written', 'room_taken' === ( $p['error']['rule'] ?? '' ) && 'Reviewer Room 2 is already Rae Reviewer’s. Pick another number.' === $p['error']['message'] && ! $p['reviewers'] );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'mode' => 'zoom', 'room' => 2 ] ], $zr, $before );
+check( 'room: a Reviewer keeping their own Reviewer Room is not refused', ! $p['error'] && 2 === $p['reviewers'][3]['room'] );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom', 'room' => 5 ] ], $zr, $before );
+check( 'room: a free Reviewer Room staff name is taken as it is', ! $p['error'] && 5 === $p['reviewers'][6]['room'] );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'room', 'room' => 2 ] ], $zr, $before );
+check( 'room: a room on an in-person row is not checked', ! $p['error'] );
 
 /* The Review Event lifecycle: what a Review Event's status allows */
 $row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
@@ -746,6 +756,8 @@ check( 'clean keeps own place', ! isset( $e['package_id'] ) );
 check( 'clean inactive package', isset( $e['package_id'] ) );
 [ , $e ] = cic_expo_reg_clean( [ 'looking' => str_repeat( 'a', 401 ), 'reps' => [] ] + $ok, $pk, [], null );
 check( 'clean looking and reps', isset( $e['looking'], $e['reps'] ) );
+[ , $e ] = cic_expo_reg_clean( [ 'reps' => [ [ 'name' => 'Long', 'email' => str_repeat( 'a', 190 ) . '@x.com' ] ] ] + $ok, $pk, [], null );
+check( 'clean: a Representative\'s email over 190 characters is refused', isset( $e['reps'] ) );
 check( 'can: signin', cic_expo_can_register( '', '', false, 0, 0, 9 ) === 'signin' );
 check( 'can: alum employer', cic_expo_can_register( 'alumni', 'approved', true, 5, 0, 9 ) === '' );
 check( 'can: alum not employer', cic_expo_can_register( 'alumni', 'approved', false, 5, 0, 9 ) === 'not_partner' );
@@ -1474,6 +1486,14 @@ check( 'sign-up copy: the title, the when a sign-up stores, and the place', $cp 
 
 // the email: defined next to the other four, every placeholder described and sampled
 foreach ( [ 'cic_email_def', 'cic_email_defs', 'cic_email_block' ] as $fn ) lift( "$core/emails.php", $fn );
+// Edited wording keeps a percent-encoded character in a link (WordPress's cleaners remove "%" and two hex digits)
+lift( "$core/emails.php", 'cic_email_clean' );
+check( 'email edit: a link\'s %20 and %40 survive the cleaning, tags do not, and a stray \x01 is not turned into %', 'See [it](https://x.test/a%20b?to=a%40b.test) now' === cic_email_clean( "See [it](https://x.test/a%20b?to=a%40b.test) <b>now" ) && "a%2F\nb" === cic_email_clean( "a%2F\nb", true ) && 'ab' === cic_email_clean( "a\x01b" ) );
+$em7 = (string) file_get_contents( "$core/emails.php" );
+check( 'email edit: the form and cic_email_save clean with cic_email_clean, not WordPress\'s cleaners directly', 2 === substr_count( $em7, 'cic_email_clean( wp_unslash( $_POST[' ) && false !== strpos( fn_body( "$core/emails.php", 'cic_email_save' ), 'cic_email_clean( $body, true )' ) && 2 === substr_count( $em7, 'sanitize_text_field( $s )' ) + substr_count( $em7, 'sanitize_textarea_field( $s )' ) && false === strpos( $em7, "sanitize_textarea_field( wp_unslash( \$_POST['cic_email_body']" ) );
+$ep7b = fn_body( "$core/emails.php", 'cic_email_edit_page' );
+check( 'email edit: "not saved yet" shows only when the form holds this email\'s draft; a draft that is gone says so', false !== strpos( $ep7b, "if ( \$drafted && in_array( \$msg, [ 'draft', 'sent' ], true ) && ! \$err ) {" ) && before( $ep7b, '[ , $sub, $body, $err ] = $draft;', '$drafted                = true;' ) && false !== strpos( $ep7b, "} elseif ( ! \$drafted && 'draft' === \$msg ) {" ) );
+check( 'email edit: a placeholder goes where the cursor is, the very start included (only a box never used falls back to the end)', false !== strpos( $ep7b, 's=used?ta.selectionStart:ta.value.length' ) && false === strpos( $ep7b, 'ta.selectionStart||' ) );
 foreach ( fn_calls( "$core/accounts/signups.php", 'cic_email_def' ) as [ , $call ] ) eval( 'cic_email_def' . $call . ';' );
 $ed = cic_email_defs()['event_changed'] ?? [];
 $ev_vars = [ 'first', 'event', 'event_title', 'event_when', 'event_loc', 'old_when', 'old_loc', 'signups_url' ];
@@ -1775,6 +1795,7 @@ check( 'follow: event_moved is asked only for a move with the same all day (all 
 check( 'follow: a place the people booked are told of is not copied straight to the row but asked with the change (I2)', strpos( $fw, "unset( \$copy['loc'] )" ) !== false && before( $fw, "unset( \$copy['loc'] )", 'array_diff_assoc(' ) && strpos( $fw, "[ 'loc' => \$loc ]" ) !== false && before( $fw, 'cic_event_rev_place_told(', "unset( \$copy['loc'] )" ) && strpos( $fw, "'place' => \$told" ) !== false );
 check( 'follow: a move mark left on a row that already has the Event\'s times is cleared, under the Review Event\'s lock (M2)', strpos( $fw, "if ( 'none' === \$kind && 'moved' === (string) \$row['status'] )" ) !== false && before( $fw, "if ( 'none' === \$kind && 'moved'", "SET status = 'active', new_start = 0, new_end = 0" ) && 2 === substr_count( $fw, 'cic_rev_with_event(' ) && strpos( $fw, "'moved' === (string) \$now['status']" ) !== false );
 check( 'after save: someone attached since the check turns a change of all day into -3', strpos( $as3, "if ( 'cic_event_allday' === \$followed->get_error_code() ) {\n\t\t\t\treturn -3;" ) !== false );
+check( 'follow: a busy Review Event on the quiet set path says the time was not taken, so the save puts it back', before( $fw, "if ( 'set' === \$kind )", "'cic_rev_busy' === \$done->get_error_code()" ) && strpos( $fw, "new WP_Error( 'cic_rev_busy', \$done->get_error_message(), [ 'time' => true ] )" ) !== false );
 foreach ( [ "$core/reviews/change.php", "$core/reviews/lifecycle.php", "$core/reviews/admin.php" ] as $f ) {
 	check( 'next id: ' . basename( dirname( $f ) ) . '/' . basename( $f ) . ' asks cic_rev_next_id after a move', ! preg_match( "/cic_rev_id\\( \\\$(row|facts)\\[/", (string) file_get_contents( $f ) ) && strpos( (string) file_get_contents( $f ), 'cic_rev_next_id(' ) !== false );
 }
@@ -1851,7 +1872,7 @@ preg_match( '/^function cic_event_leave_refusal\(.*?^}/ms', $lc5, $lr );
 check( 'leave refusal: the sentence is chosen by whether the Event has a Review Event', strpos( $lr[0] ?? '', 'null !== cic_event_rev( $id )' ) !== false );
 preg_match( '/^function cic_event_cancel\(.*?^}/ms', $lc5, $cx5 );
 $cx5 = $cx5[0] ?? '';
-check( 'cancel (B6): the Review Event is cancelled first, and when it is busy nothing is', ( $q1 = strpos( $cx5, "cic_rev_change( 'event_cancelled'" ) ) !== false && before( $cx5, "cic_rev_change( 'event_cancelled'", "status = 'closed'" ) && before( $cx5, "cic_rev_change( 'event_cancelled'", "update_post_meta( \$id, 'cic_ev_cancelled'" ) && before( $cx5, "cic_rev_change( 'event_cancelled'", 'CIC_EVENT_CANCEL_REV_BUSY' ) );
+check( 'cancel (B6): the Review Event is cancelled after the sign-ups are closed and before the Event is marked, and when it is busy nothing is (the sign-ups are opened again)', ( $q1 = strpos( $cx5, "cic_rev_change( 'event_cancelled'" ) ) !== false && before( $cx5, "status = 'closed'", "cic_rev_change( 'event_cancelled'" ) && before( $cx5, 'CIC_EVENT_CANCEL_REV_BUSY', "update_post_meta( \$id, 'cic_ev_cancelled'" ) && before( $cx5, "'status' => 'closed',", 'CIC_EVENT_CANCEL_REV_BUSY' ) && before( $cx5, "cic_rev_change( 'event_cancelled'", "'status' => 'closed'," ) && before( $cx5, "cic_rev_change( 'event_cancelled'", "update_post_meta( \$id, 'cic_ev_cancelled'" ) && before( $cx5, "cic_rev_change( 'event_cancelled'", 'CIC_EVENT_CANCEL_REV_BUSY' ) );
 check( 'cancel (B6): the count stored is the sign-ups plus B4\'s people, and only sign-ups get phase 2\'s email', strpos( $cx5, "cic_event_rev_counts( (string) \$row['id'] )['people']" ) !== false && strpos( $cx5, 'count( $rows ) + $rev_people' ) !== false && 1 === substr_count( $cx5, 'cic_signup_mail_args(' ) );
 try { lift( $lc, 'cic_event_rev_told' ); } catch ( Throwable $e ) { check( 'cic_event_rev_told exists', false ); }
 if ( function_exists( 'cic_event_rev_told' ) ) {
@@ -2268,7 +2289,7 @@ $ha8 = ci_event_html( $va8, '' );
 check( 'event page: Add to calendar after the outside link, its address escaped (as esc_url() does: & as &#038;, the quote dropped)', false !== strpos( $ha8, '<a class="btn ghost" href="https://x.test/events/clinic/?ics=1&#038;x=">Add to calendar</a>' ) && before( $ha8, 'example.org/r', 'Add to calendar' ) );
 check( 'event page: no Add to calendar without the address', false === strpos( ci_event_html( [ 'ics' => '' ] + $va8, '' ), 'Add to calendar' ) && false === strpos( ci_event_html( $v, '' ), 'Add to calendar' ) );
 $evj8 = (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/events.js" );
-check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
+check( 'Fairs & Events: Subscribe (webcal) and Copy the address end the list, in both forms of the section', 2 === substr_count( $evj8, "' + evSubscribe() + '" ) && false !== strpos( $evj8, "replace(/^https?:\\/\\//i, 'webcal://')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Subscribe', 'Subscribe')" ) && false !== strpos( $evj8, "T('Fairs & events|The season › Copy the address', 'Copy the address')" ) );
 check( 'Fairs & Events: the page data carries the Site calendar\'s address', false !== strpos( (string) file_get_contents( "$theme/setup.php" ), "\$data['calendar'] = function_exists( 'cic_event_cal_url' ) ? cic_event_cal_url() : '';" ) );
 
 /* A page or redirect carrying a personal link is never stored, on every supported WordPress: cic_no_store() sends WordPress's
@@ -2322,6 +2343,8 @@ check( 'rate key: per-person and per-connection buckets never share a key', cic_
 check( 'client address: REMOTE_ADDR, through the cic_client_ip filter', '192.0.2.2' === cic_client_ip() && false !== strpos( fn_body( "$core/helpers.php", 'cic_client_ip' ), "apply_filters( 'cic_client_ip'" ) );
 unset( $_SERVER['REMOTE_ADDR'] );
 check( 'rate limits and the wp-login count read the client address from cic_client_ip()', false !== strpos( fn_body( "$core/helpers.php", 'cic_rate_key' ), 'cic_client_ip()' ) && false !== strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'cic_client_ip()' ) && false === strpos( fn_body( "$core/security.php", 'cic_login_key' ), 'REMOTE_ADDR' ) );
+$ha7 = fn_body( "$core/security.php", 'cic_htaccess_apply' );
+check( 'htaccess: a write that fails records nothing (the Setup check doesn\'t claim compression is on)', false !== strpos( $ha7, "if ( ! insert_with_markers( \$f, 'Careers & Industry', \$on ? cic_htaccess_rules() : [] ) ) {\n\t\treturn false;" ) && before( $ha7, 'if ( ! insert_with_markers(', "'state' => \$on ? 'on' : 'off'," ) );
 // S14: an invitation with an address works only for that address
 if ( ! defined( 'CIC_INVITE_ROLE_LABELS' ) ) define( 'CIC_INVITE_ROLE_LABELS', [ 'employer' => 'Employer Partner', 'community' => 'Community Partner', 'alumni' => 'Alumni', 'student' => 'Student' ] );
 lift( "$core/accounts/external.php", 'cic_email_domain' );
@@ -2330,6 +2353,35 @@ $inv14 = (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => 'ada@example.c
 check( 'invite: another address is refused', '' !== cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) );
 check( 'invite: the invited address is allowed, in any letter case', '' === cic_invite_allows( $inv14, [ 'role' => 'alumni', 'email' => 'Ada@Example.com' ] ) );
 check( 'invite: one with no address still checks the role only', '' === cic_invite_allows( (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => '' ], [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ) && '' !== cic_invite_allows( $inv14, [ 'role' => 'employer', 'email' => 'ada@example.com' ] ) );
+// Bug fixes (accounts, A2)
+check( 'invite: its message is plain text (the Join page shows it with textContent), so an & is not &amp;', false !== strpos( cic_invite_allows( (object) [ 'role' => 'alumni', 'org_id' => 0, 'email' => 'a&b@example.com' ], [ 'role' => 'alumni', 'email' => 'eve@example.com' ] ), 'for a&b@example.com.' ) && false === strpos( fn_body( "$core/accounts/invites.php", 'cic_invite_allows' ), 'esc_html(' ) );
+$is_a2 = fn_body( "$core/accounts/invites.php", 'cic_invite_send' );
+check( 'invite: the same-day duplicate check counts student invitations (saved as student) too', false !== strpos( $is_a2, "status IN ('sent','student') AND created > %s" ) && false !== strpos( $is_a2, "'status'     => \$role === 'student' ? 'student' : 'sent'," ) );
+if ( ! defined( 'CIC_FREE_DOMAINS' ) && preg_match( '/^const CIC_FREE_DOMAINS = (\[.*?\]);$/m', $ext26, $fd_a2 ) ) define( 'CIC_FREE_DOMAINS', eval( 'return ' . $fd_a2[1] . ';' ) );
+lift( "$core/accounts/external.php", 'cic_is_free_email' );
+lift( "$core/accounts/orgs.php", 'cic_clean_domains' );
+check( 'org domains: an item after ", " or in capitals loses its https://, www. or @', [ 'acme.com', 'beta.com', 'gamma.com', 'delta.com', 'zeta.com' ] === cic_clean_domains( explode( ',', 'acme.com, https://beta.com/jobs, www.gamma.com, @delta.com, HTTPS://WWW.Zeta.com, gmail.com' ) ) );
+$sd_a2 = fn_body( "$core/accounts/submissions.php", 'cic_sub_decide' );
+check( 'job decision: an edited note keeps its line breaks', false !== strpos( $sd_a2, "'note' === \$k ? sanitize_textarea_field( \$edits[ \$k ] ) : sanitize_text_field( \$edits[ \$k ] )" ) );
+check( 'job decision: only a pending job or proposal is decided (a decline no longer passes for any job)', false !== strpos( $sd_a2, "if ( ( get_post_meta( \$pid, 'cic_status', true ) ?: 'pending' ) !== 'pending' ) {" ) && before( $sd_a2, "!== 'pending' ) {", 'if ( $job && $edits ) {' ) && false === strpos( $sd_a2, "'closed'" ) );
+$sf_a2 = fn_body( "$core/accounts/submissions.php", 'cic_subs_for' );
+check( 'account page: a record sent for an organization the person has left is not listed', false !== strpos( $sf_a2, "\$o = (int) get_post_meta( \$pid, 'cic_org', true );" ) && false !== strpos( $sf_a2, "return ! \$o || get_post_type( \$o ) !== 'ci_org' || \$o === \$org;" ) );
+$sn_a2 = fn_body( "$core/accounts/seniors.php", 'cic_seniors_daily' );
+check( 'seniors: the month is marked only when the email was queued', false !== strpos( $sn_a2, '$queued = cic_email_queue(' ) && before( $sn_a2, 'if ( $queued ) {', "update_user_meta( \$u->ID, 'cic_senior_mailed', \$month );" ) );
+$rp_a2 = block( (string) file_get_contents( "$core/accounts/rest.php" ), "'/me/profile'", '[' );
+$rp_tail = substr( $rp_a2, (int) strpos( $rp_a2, 'if ( $errs ) {' ) );
+$rp_head = substr( $rp_a2, 0, (int) strpos( $rp_a2, 'if ( $errs ) {' ) );
+check( 'profile: nothing is saved before every field has passed (a 400 changes nothing); faculty and partners, who have no checks, save in their own branch', '' !== $rp_a2 && false !== strpos( $rp_a2, '$meta = [];' ) && 2 === substr_count( $rp_head, 'update_user_meta(' ) && before( $rp_head, 'update_user_meta( $uid, $k, $v );', '$errs = [];' ) && before( $rp_tail, 'return cic_bad(', 'update_user_meta( $uid, $k, $v );' ) );
+$su_a2 = (string) file_get_contents( "$core/accounts/signups.php" );
+check( 'waitlist: ordered by when each joined (a sign-up again keeps its old row and id), in the promotion, the account page and the staff list', false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_promote' ), "status = 'waitlist' ORDER BY created ASC, id ASC LIMIT 1" ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_list' ), "AND ( created < %s OR ( created = %s AND id < %d ) )" ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_people' ), 'ORDER BY status ASC, created ASC, id ASC' ) && false !== strpos( fn_body( "$core/accounts/signups.php", 'cic_signup_add_locked' ), "'created'    => \$now," ) );
+$pm_a2 = (string) file_get_contents( "$core/accounts/perms.php" );
+check( 'permissions: a save with no overrides deletes the key, and the list reads only non-empty ones', false !== strpos( $pm_a2, "delete_user_meta( \$uid, 'cic_perm_over' );" ) && false !== strpos( $pm_a2, "'value'   => [ '', 'a:0:{}' ]," ) && false === strpos( $pm_a2, "'meta_compare' => 'EXISTS'" ) );
+$og_a2 = (string) file_get_contents( "$core/accounts/orgs.php" );
+check( 'organization: ticking Listed says why when the waiting request could not be approved', before( $og_a2, "\$res = cic_org_list_decide( \$id, true );", "cic_flash( 'warning', 'Not Listed: ' . \$res->get_error_message() );" ) );
+$em_a2 = substr( $og_a2, (int) strpos( $og_a2, "if ( empty( \$_GET['cic_empmail'] ) ) {" ), 3000 );
+check( 'work email link: opening it only asks; the button confirms and uses the link up', in_order( strpos( $em_a2, 'if ( ! cic_is_post() ) {' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t, false )" ), strpos( $em_a2, '<form method="post">' ), strpos( $em_a2, "cic_link_use( \$uid, 'empmail', \$t ) )" ), strpos( $em_a2, "\$r['status'] = 'pending';" ) ) );
+$ed_a2 = fn_body( "$core/accounts/orgs.php", 'cic_emp_decide' );
+check( 'Employer Partner decision: read and written under one lock, emailed after it', in_order( strpos( $ed_a2, 'cic_lock( $lock, 5 )' ), strpos( $ed_a2, '$r = cic_emp_req( $uid );' ), strpos( $ed_a2, 'cic_org_create(' ), strpos( $ed_a2, "update_user_meta( \$uid, 'cic_emp_req', \$r );" ), strpos( $ed_a2, 'cic_unlock( $lock );' ), strpos( $ed_a2, 'cic_email(' ) ) );
 // S26: a two-step key is never stored readable; one stored that way before still reads
 lift( "$core/accounts/external.php", 'cic_seal' );
 lift( "$core/accounts/external.php", 'cic_unseal' );
@@ -2368,6 +2420,20 @@ check( 'wp-login: the count isn\'t cleared on success', false === strpos( $sec1,
 // S12: forgot password keeps a live link, is capped per address and goes through the queue; the queue keeps the site's address
 $fg12 = block( $ext26, "'/auth/forgot',", '[' );
 check( 'forgot: capped, keeps a live link, queued', '' !== $fg12 && false !== strpos( $fg12, "cic_send_cap( \$u->user_email, 'forgot' )" ) && false !== strpos( $fg12, "cic_umeta_arr( \$u->ID, 'cic_link_pw' )" ) && false !== strpos( $fg12, "cic_email_queue(\n\t\t\t\t\t\t\t'signin_password_reset'" ) );
+// A1: the Join form's "you already have an account" email is capped per address, as resend and forgot are
+$jn1 = block( $ext26, "'/auth/join',", '[' );
+check( 'join: the already-have-an-account email is capped per address', '' !== $jn1 && before( $jn1, "cic_send_cap( \$d['email'], 'join' )", "cic_email( 'signin_already_have'" ) );
+// A1: a reset link is used up once: the delete that uses it up decides, so a parallel request with the same link is refused
+check( 'link use: using a link up answers whether this request deleted it', false !== strpos( fn_body( "$core/accounts/external.php", 'cic_link_use' ), "return (bool) delete_user_meta( \$uid, 'cic_link_' . \$purpose );" ) );
+$rs1 = block( $ext26, "'/auth/reset',", '[' );
+check( 'reset: the password is set only when this request used the link up', '' !== $rs1 && before( $rs1, 'if ( ! cic_link_use( $uid, $purpose, $t ) ) {', 'wp_set_password(' ) );
+// A1: the current password on signed-in forms counts toward the sign-in lockout, under the same lock; email codes there are rate-limited
+$cp1 = fn_body( "$core/accounts/external.php", 'cic_current_pw_check' );
+check( 'current password: locked accounts refused, a wrong one counted, under the address\'s lock', '' !== $cp1 && in_order( strpos( $cp1, 'cic_lock( $lock )' ), strpos( $cp1, 'cic_lock_active( $u->ID )' ), strpos( $cp1, 'wp_check_password(' ), strpos( $cp1, 'cic_lock_hit( $u->ID );' ), strpos( $cp1, 'cic_unlock( $lock );' ) ) && false !== strpos( $cp1, 'cic_fails_lock( $u->user_email )' ) );
+$mp1 = block( $ext26, "'/me/password',", '[' );
+$m2f = block( $ext26, "'/me/2fa',", '[' );
+check( 'signed-in password and 2FA forms check the current password through the lockout', false !== strpos( $mp1, 'cic_current_pw_check( $u,' ) && false === strpos( $mp1, 'wp_check_password(' ) && false !== strpos( $m2f, 'cic_current_pw_check( $u,' ) && false === strpos( $m2f, 'wp_check_password(' ) );
+check( 'switching to email codes is rate-limited per account before a code is sent', before( $m2f, "cic_rate_ok( 'ecode', 5, HOUR_IN_SECONDS, \$u->ID )", "cic_email_code_send( \$u->ID, 'switch to email codes' )" ) );
 check( 'resend: the confirmation link is queued', false !== strpos( $ext26, 'cic_send_verify_email( $u->ID, true );' ) );
 check( 'mail queue: a system email is sent from the site\'s own address', false !== strpos( fn_body( "$core/accounts/core.php", 'cic_mailq_run' ), "! empty( \$a['system'] ) && function_exists( 'cic_mail_system' ) ? cic_mail_system(" ) );
 // S13: the invite route counts first and doesn't say who has an account
@@ -2460,10 +2526,50 @@ check( 'reports: date_query gets the site\'s time, not UTC', 3 === substr_count(
 // Q25: All accounts is paged and counts every account, not the first 500
 $aa25 = fn_body( "$core/accounts/admin.php", 'cic_accounts_all' );
 check( 'all accounts: paged with the total', false !== strpos( $aa25, "'paged'    => \$paged," ) && false !== strpos( $aa25, "'count_total' => true" ) && 2 === substr_count( $aa25, 'cic_list_pager( $total, $per )' ) && false === strpos( $aa25, "'number'   => 500" ) && false === strpos( $aa25, 'count( $users )' ) );
+check( 'list pager: Previous from a page past the end goes to the last page with rows', false !== strpos( fn_body( "$core/helpers.php", 'cic_list_pager' ), "add_query_arg( 'paged', min( \$paged - 1, \$pages ) )" ) && false === strpos( fn_body( "$core/helpers.php", 'cic_list_pager' ), "add_query_arg( 'paged', \$paged - 1 )" ) );
 // Q26: the dashboard's queue shows the organization typed at sign-up; "—" for Organization takes the account out of it
 check( 'dashboard queue: reads cic_org_name, which sign-up writes', false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' ), "get_user_meta( \$u->ID, 'cic_org_name', true )" ) && false === strpos( (string) file_get_contents( "$core/accounts/dashboard.php" ), "'cic_company'" ) );
 $ae26 = fn_body( "$core/accounts/admin.php", 'cic_accounts_actions' );
 check( 'edit details: "—" for Organization unlinks it', false !== strpos( $ae26, '} elseif ( ! $org && $was ) {' ) && false !== strpos( $ae26, "delete_user_meta( \$uid, 'cic_org' );" ) && before( $ae26, '} elseif ( ! $org && $was ) {', "delete_user_meta( \$uid, 'cic_org' );" ) );
+// A1: a refused decision on the Accounts screen comes back as a WP_Error, so it shows as an error, also on the hub screens
+check( 'accounts actions: a refused decision stays a WP_Error', false === strpos( $ae26, 'is_wp_error( $res ) ? $res->get_error_message() :' ) && 5 === substr_count( $ae26, 'is_wp_error( $res ) ? $res :' ) );
+check( 'settings hub: a refused form shows as an error', false !== strpos( fn_body( "$core/admin-menu.php", 'cic_hub' ), "if ( is_wp_error( \$msg ) ) {" ) );
+// A1: moving a Member to another organization drops their waiting request to list the one they left
+$ol1 = fn_body( "$core/accounts/orgs.php", 'cic_org_link' );
+check( 'org link: a move drops the request to list the organization left', before( $ol1, "\$was = (int) get_user_meta( \$uid, 'cic_org', true );", "update_user_meta( \$uid, 'cic_org'," ) && false !== strpos( $ol1, 'cic_org_list_req_drop( (int) $uid, $was );' ) && false !== strpos( $ol1, '$was !== (int) $oid' ) );
+// A1: activity the organization code logs under the organization's post ID is never read as an account's
+$core1 = (string) file_get_contents( "$core/accounts/core.php" );
+$org_log = preg_match( '/^const CIC_LOG_ORG_ACTIONS = (\[.*?\]);/m', $core1, $cm1 ) ? eval( 'return ' . $cm1[1] . ';' ) : [];
+$org_subj = [];
+foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
+	preg_match_all( '/cic_log\(\s*(?:\$approve \? )?\'([a-z0-9_]+)\'(?: : \'([a-z0-9_]+)\')?,\s*(?:\(int\) )?\$(?:oid|id)\b/', (string) file_get_contents( $f ), $lm );
+	$org_subj = array_merge( $org_subj, $lm[1], array_filter( $lm[2] ) );
+}
+check( 'activity log: every action logged with an organization as subject is listed in CIC_LOG_ORG_ACTIONS', count( $org_subj ) >= 7 && ! array_diff( $org_subj, $org_log ) );
+check( 'activity log: an account\'s Activity, the log table, the dashboard and personal data leave organization rows out', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_one' ), "WHERE subject_id = %d AND \" . cic_log_acct_sql()" ) && false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'cic_log_subject( $r )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), 'cic_log_subject( $r )' ) && 2 === substr_count( (string) file_get_contents( "$core/privacy.php" ), '( subject_id = %d AND " . cic_log_acct_sql()' ) );
+// A1: the daily clean-up asks only for accounts declined over 90 days ago, so 200 recent ones can't hold older ones back
+$rt1 = fn_body( "$core/accounts/core.php", 'cic_acct_retention' );
+check( 'retention: declined accounts are picked by cic_declined_at in the query', false !== strpos( $rt1, "'key'     => 'cic_declined_at'," ) && false !== strpos( $rt1, "'value'   => time() - 90 * DAY_IN_SECONDS," ) && false !== strpos( $rt1, "'type'    => 'NUMERIC'," ) && false === strpos( $rt1, "'meta_value' => 'declined'," ) );
+// A1: "outside the web root" also compares with the server's document root (WordPress in a subfolder)
+lift( "$core/accounts/files.php", 'cic_path_within' );
+check( 'private folder: the folder beside WordPress in a subfolder of the web root is inside the document root', cic_path_within( '/home/u/public_html/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/public_html/cic-private', '/home/u/public_html/wp' ) );
+check( 'private folder: the root itself is within; one above it, or a sibling whose name starts the same, is not', cic_path_within( '/home/u/public_html/', '/home/u/public_html' ) && ! cic_path_within( '/home/u/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/public_html-old/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/x', '' ) );
+$pw1 = fn_body( "$core/accounts/files.php", 'cic_private_dir_outside_web' );
+check( 'private folder: "outside the web root" asks about both WordPress\'s folder and the document root', false !== strpos( $pw1, '$roots = [ ABSPATH ];' ) && false !== strpos( $pw1, "\$_SERVER['DOCUMENT_ROOT']" ) && false !== strpos( $pw1, 'cic_path_within( $d,' ) );
+// A1: a first save of an alum's public detail adds the row, so the Alumni page's cache is cleared on added_user_meta too
+$al1 = (string) file_get_contents( "$core/accounts/alumni.php" );
+check( 'alumni: a public detail added or updated clears the cached site data', 2 === substr_count( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {" ) && before( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {", "'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ]" ) && false === strpos( $al1, "add_action(\n\t'updated_user_meta'," ) );
+// A1: the dashboard's Employer Partner request detail isn't trimmed by bytes; the test Event is left out before the 12 are taken
+$dq1 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' );
+check( 'dashboard queue: the request detail is built, not trimmed byte by byte', false === strpos( $dq1, "' ·' )" ) && false !== strpos( $dq1, "'detail' => ( '' !== (string) ( \$r['company'] ?? '' ) ? \$r['company'] . ' · ' : '' ) . 'alum'," ) );
+$co1 = '©Acme'; $de1 = ( '' !== (string) $co1 ? $co1 . ' · ' : '' ) . 'alum';
+check( 'dashboard queue: a company starting with © stays valid UTF-8 (trim would have cut a byte)', '©Acme · alum' === $de1 && 1 === preg_match( '//u', $de1 ) && 1 !== preg_match( '//u', trim( $co1 . ' · alum', ' ·' ) ) );
+$de2 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_events' );
+check( 'dashboard events: the test Event is left out in the query, before LIMIT 12', false !== strpos( $de2, "AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12" ) && false === strpos( $de2, 'array_filter(' ) );
+// A1: when the day's cap stops the personal email link, the save says so, and saving again asks again
+check( 'personal email: the request answers whether it sent the link', false !== strpos( $pr15, "return false;\n\t}" ) && false !== strpos( $pr15, "cic_log( 'pemail_sent', \$uid, \$email, \$uid );\n\treturn true;" ) );
+$rp1 = (string) file_get_contents( "$core/accounts/rest.php" );
+check( 'profile save: a capped link is reported, and an unconfirmed address with no link asks again', false !== strpos( $rp1, "if ( ! cic_pemail_request( \$uid, \$pemail_new ) ) {" ) && false !== strpos( $rp1, "\$res['pemailUnsent'] = true;" ) && false !== strpos( $rp1, "! cic_pemail_confirmed( \$uid ) && ! cic_umeta_arr( \$uid, 'cic_link_pemail' )" ) && false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" ), 'd.pemailUnsent' ) );
 // P21: the account's event list reads limits and counts only for the 30 it shows
 $oe21 = fn_body( "$core/accounts/manage.php", 'cic_me_open_events' );
 check( 'open events: stops at 30 before reading a limit or count', false !== strpos( $oe21, 'if ( count( $out ) >= 30 ) {' ) && false !== strpos( $oe21, 'cic_signup_counts(' ) && before( $oe21, 'if ( count( $out ) >= 30 ) {', 'cic_signup_counts(' ) && false === strpos( $oe21, 'array_slice(' ) );
@@ -2562,6 +2668,34 @@ $sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
 check( 'Q6: the profile save sends mode and room through reviewer_room_changed and writes neither itself', false !== strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false === strpos( $sp6, "'mode'    =>" ) && false === strpos( $sp6, "'room'    =>" ) && false === strpos( $sp6, 'cic_rev_next_room(' ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['next_room'] = cic_rev_next_room( \$event_id );" ) );
 check( 'Q6 (final review 8): a mode change that fails after the details are saved says the details were saved', false !== strpos( block( $sp6, 'if ( is_wp_error( $ok ) ) {' ), "return new WP_Error( \$ok->get_error_code(), 'Your details were saved, but whether you’ll be in the room or on Zoom wasn’t changed. ' . \$ok->get_error_message()" ) && false === strpos( $sp6, "if ( is_wp_error( \$ok ) ) {\n\t\t\treturn \$ok;" ) );
 check( 'Q6: the profile is written before the Session Change, so its invites carry the new name', ( $o1 = strpos( $sp6, "'name'    => \$clean['name']," ) ) !== false && before( $sp6, "'name'    => \$clean['name'],", "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) );
+// The room a format change or staff's save gives a Reviewer is picked, and checked, inside the Session Change, under the lock
+$sm8 = fn_body( "$core/reviews/admin.php", 'cic_rev_sync_modes' );
+$dr8 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_reviewer' );
+check( 'room: a format change moving Reviewers to Zoom names no room, so each gets the next free one under the lock', false !== strpos( $sm8, "'zoom' === \$mode ? [ 'mode' => 'zoom' ] :" ) && false === strpos( $sm8, 'cic_rev_next_room(' ) );
+check( 'room: staff\'s save picks and checks no room outside the lock', false === strpos( $dr8, 'cic_rev_next_room(' ) && false === strpos( $dr8, 'cic_rev_reviewers_of(' ) && false !== strpos( $dr8, "unset( \$set['room'] );" ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['rooms']" ) );
+// The settings save says what wasn't saved: a Reviewer's mode, or the Event Zoom Link
+$ds8 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_settings' );
+check( 'settings: the save checks each mode change and the Event Zoom Link, and says which wasn\'t changed', false !== strpos( $ds8, "\$ok = cic_rev_zoom_set( \$event_id, \$zoom );" ) && false !== strpos( $ds8, "\$ok = cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false !== strpos( $ds8, "'The settings were saved, but '" ) );
+check( 'settings: cic_rev_zoom_set returns the Session Change\'s answer', false !== strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_zoom_set' ), "return cic_rev_change(\n\t\t'zoom_changed'," ) && false === strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_zoom_set' ), '): void' ) );
+// Shift and Cancel this Review Event say why they failed, not always "busy"
+$aa8 = fn_body( "$core/reviews/admin.php", 'cic_rev_admin_actions' );
+check( 'admin: a failed Shift or cancel shows the Session Change\'s own message', 2 === substr_count( $aa8, "\$res = [ false, \$ok->get_error_message() . ' Nothing was changed.' ];" ) && false === strpos( $aa8, 'This Review Event is busy right now' ) && false !== strpos( fn_body( "$core/reviews/lifecycle.php", 'cic_rev_cancel_event' ), 'return is_wp_error( $ok ) ? $ok : true;' ) );
+check( 'admin: the alert of a moved all-day Review Event shows its new time as all day', false !== strpos( fn_body( "$core/reviews/admin.php", 'cic_rev_admin_alert' ), "'allday'   => \$row['allday'] ?? 0," ) );
+// A sign-up found only by an unverified email shows nothing (S17)
+check( 'S17: the viewer\'s own sign-up and the Portfolio reviews tab match by email only once it is verified', false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_mine' ), 'cic_email_verified( $u ) ? (string) $u->user_email : \'\'' ) && false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_reviewing' ), 'cic_email_verified( $u ) ? (string) $u->user_email : \'\'' ) );
+check( 'profile: areas not sent keep the saved ones, even ones no longer on the list', false !== strpos( $sp6, "if ( ! array_key_exists( 'areas', \$in ) ) {" ) && false !== strpos( $sp6, 'cic_rev_reviewer_clean( array_intersect_key( $in, $now ) + $now, $areas,' ) );
+check( 'profile: a PATCH that saved times and then failed on the details says the times were saved', false !== strpos( (string) file_get_contents( "$core/reviews/rest.php" ), "'Your times were saved, but your details weren’t. '" ) );
+check( 'portfolio: a Reviewer with an account is given the link only when the file route would open it', false !== strpos( fn_body( "$core/reviews/sessions.php", 'cic_rev_reviewer_sessions' ), "if ( \$open && \$uid > 0 && \$terms && 'approved' === \$r['status'] && cic_rev_account_ok( \$uid ) )" ) );
+// The survey: a busy lock is not read as already answered, and a short answer is cut by characters
+check( 'survey: a busy save answers 503, and the page takes only cic_rev_survey_done as already answered', false !== strpos( fn_body( "$core/reviews/survey.php", 'cic_rev_survey_save' ), "'cic_rev_busy', 'Please try again.', [ 'status' => 503 ]" ) && false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/review-event.js" ), "if (er.data && er.data.code === 'cic_rev_survey_done') {" ) );
+try { lift( "$core/reviews/survey.php", 'cic_rev_survey_value' ); } catch ( Throwable $e ) { check( 'cic_rev_survey_value exists', false ); }
+if ( function_exists( 'cic_rev_survey_value' ) ) {
+	$sv8 = cic_rev_survey_value( [ 'type' => 'short' ], str_repeat( 'a', 299 ) . 'é' . 'b' );
+	check( 'survey: a short answer is cut at 300 characters, never inside one', 'UTF-8' === mb_detect_encoding( $sv8, 'UTF-8', true ) && 300 === mb_strlen( $sv8 ) && str_ends_with( $sv8, 'é' ) );
+}
+// The invite names no Reviewer with no working email
+$ics8 = cic_rev_ics( $rev_ev, $rev_s, [ 'email' => '' ] + $rev_r, 'REQUEST' );
+check( 'rev ics: a Reviewer with no email gets no ATTENDEE line; the student keeps theirs', 1 === substr_count( $ics8, "\nATTENDEE" ) && false === strpos( $ics8, "mailto:\r" ) && false !== strpos( $ics8, 'mailto:ada@illinois.edu' ) );
 
 // Q16, P14: what is read again under the lock is checked before use; the waitlist is told after the lock
 $ss16 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_slots' );
@@ -2846,6 +2980,24 @@ check( 'Q24: an answer to a Panel invitation that couldn\'t be written is an err
 check( 'Q24: saving a Space checks its update', false !== strpos( fn_body( "$core/expo/schedule.php", 'cic_expo_space_save' ), "if ( false === \$wpdb->update( \$t, \$row, [ 'id' => \$id ] ) ) {" ) );
 $es24 = fn_body( "$core/expo/schedule.php", 'cic_expo_entry_save' );
 check( 'Q24: saving a Schedule Entry checks its update before it promotes anyone', ( $u24 = strpos( $es24, "if ( false === \$wpdb->update( cic_expo_tables()['entries'], \$set, [ 'id' => \$id ] ) ) {" ) ) !== false && before( $es24, "if ( false === \$wpdb->update( cic_expo_tables()['entries'], \$set, [ 'id' => \$id ] ) ) {", 'cic_expo_promote_locked( $row[\'item_id\'] )' ) );
+// Group C fixes (Expo): a failed write stops what follows it, and an Expo that's over changes nothing
+$ic = fn_body( "$core/expo/program.php", 'cic_expo_item_cancel' );
+check( 'Q24: cancelling a Program Item checks its update before its entry and choices are deleted', before( $ic, "if ( false === \$wpdb->update( \$t['items'], \$set, [ 'id' => \$id ] ) ) {", "\$wpdb->delete( \$t['entries'], [ 'item_id' => \$id ] );" ) );
+check( 'Q24: cancelling a Program Item that is already cancelled is refused, not "Cancelled"', before( $dic = fn_body( "$core/expo/admin.php", 'cic_expo_do_item_cancel' ), "if ( 'cancelled' === \$it['status'] ) {", 'cic_expo_item_cancel( $item_id );' ) );
+check( 'Q24: publishing a Program Item whose Schedule Entry couldn\'t be added is an error', false !== strpos( $is24, "\$put = cic_expo_entry_put(" ) && false !== strpos( $is24, "if ( ! \$put ) {" ) );
+check( 'Q24: a Panel reminder that couldn\'t be queued isn\'t counted sent', false !== strpos( fn_body( "$core/expo/program.php", 'cic_expo_invite_send' ), "return (bool) cic_email_queue( 'expo_panel_reminder', \$to, \$vars );" ) );
+check( 'an answer to a Panel invitation reads the Panel again under the lock', in_order( strpos( $ia24, 'cic_expo_locked(' ), strpos( $ia24, "if ( 'cancelled' === ( cic_expo_item( \$p['item_id'] )['status'] ?? 'cancelled' ) ) {" ), strpos( $ia24, '$wpdb->update(' ) ) );
+check( 'an entry\'s start has its own am or pm when it differs from the end\'s', false !== strpos( $ew = fn_body( "$core/expo/program.php", 'cic_expo_entry_when' ), "wp_date( 'a', (int) \$en['start_ts'], \$tz ) === wp_date( 'a', (int) \$en['end_ts'], \$tz ) ? 'g:i' : 'g:i a'" ) && false !== strpos( $ew, "wp_date( \$half, (int) \$en['start_ts'], \$tz )" ) );
+check( 'a Representative\'s link adds its query with add_query_arg', false !== strpos( fn_body( "$core/expo/reps.php", 'cic_expo_rep_link' ), 'add_query_arg(' ) );
+check( 'the Expo page found at its usual address must be published', false !== strpos( fn_body( "$core/expo/notify.php", 'cic_expo_page' ), "return \$p instanceof WP_Post && 'publish' === \$p->post_status ? \$p : null;" ) );
+$db5 = fn_body( "$core/expo/day.php", 'cic_expo_day_before_send' );
+check( 'Q5: the day-before emails are queued inside the claim, and one not queued claims nothing', in_order( strpos( $db5, 'cic_expo_milestone_claim(' ), strpos( $db5, "if ( ! cic_email_queue( 'expo_day_before', \$p['email'], \$vars, \$args ) ) {" ), strpos( $db5, "return new WP_Error( 'cic_expo_day_before_failed'" ), strpos( $db5, "cic_log( 'expo_day_before_failed'" ) ) );
+check( 'Q24: a pitch resubmitted or moved checks its update before it is logged or emailed', false !== strpos( fn_body( "$core/expo/pitches.php", 'cic_expo_pitch_update' ), "if ( false === \$wpdb->update( cic_expo_tables()['pitches'], \$set, [ 'id' => \$pid ] ) ) {" ) && false !== strpos( fn_body( "$core/expo/pitches.php", 'cic_expo_pitch_act' ), "if ( false === \$wpdb->update( cic_expo_tables()['pitches'], \$set, [ 'id' => \$pid ] ) ) {" ) );
+check( 'Q24: a registration\'s payment checks its update, and staff see why it failed', false !== strpos( fn_body( "$core/expo/registrations.php", 'cic_expo_reg_set_pay' ), "if ( false === \$wpdb->update( cic_expo_tables()['regs'], \$set, [ 'id' => \$rid ] ) ) {" ) && false !== strpos( fn_body( "$core/expo/admin.php", 'cic_expo_do_pay' ), 'return [ false, $set->get_error_message() ];' ) );
+check( 'Q24: a waitlist promotion or a choice made a place checks its update before it counts', before( $pl = fn_body( "$core/expo/myexpo.php", 'cic_expo_promote_locked' ), "if ( false === \$wpdb->update( cic_expo_tables()['choices'], [ 'status' => 'place' ], [ 'id' => \$next ] ) ) {", '$out[] = $who;' ) && before( $pc = fn_body( "$core/expo/myexpo.php", 'cic_expo_places_from_choices' ), "if ( false === \$wpdb->update( \$t, [ 'status' => \$status ], [ 'id' => (int) \$r['id'] ] ) ) {", '$out[] = [ $who, $status, (int) $r[\'id\'] ];' ) );
+check( 'taking an item off My Expo is refused once the Expo is over or cancelled, under the lock', in_order( strpos( $uc = fn_body( "$core/expo/myexpo.php", 'cic_expo_unchoose' ), 'cic_expo_locked(' ), strpos( $uc, "if ( ! cic_expo_open_for_changes( cic_expo_get( \$item['expo_id'] ) ) ) {" ), strpos( $uc, '$wpdb->delete(' ) ) );
+check( 'releasing places at an Expo that is over or cancelled promotes nobody', false !== strpos( $rt = fn_body( "$core/expo/myexpo.php", 'cic_expo_release_try' ), '$open = cic_expo_open_for_changes( cic_expo_get( $expo_id ) );' ) && false !== strpos( $rt, "if ( \$open && 'place' === \$c['status'] ) {" ) );
+check( 'Q24: moving the Expo Schedule counts only the entries whose update was written', before( $sf = fn_body( "$core/expo/schedule.php", 'cic_expo_schedule_follow' ), "if ( false === \$wpdb->update( cic_expo_tables()['entries'], \$set, [ 'id' => \$en['id'] ] ) ) {", '++$n;' ) && false !== strpos( $sf, "couldn’t move to the new date: save the details again.' );" ) );
 // P1 (places): the public Program counts every capped Workshop's places in one GROUP BY, not a COUNT per Workshop
 $pf1 = fn_body( "$core/expo/program.php", 'cic_expo_program_front' );
 check( 'P1: the public Program counts Workshop Places in one query, before its loop over items', ( $g1 = strpos( $pf1, "SELECT item_id, COUNT(*) AS n FROM {\$t['choices']} WHERE item_id IN ( \$capped ) AND status = 'place' GROUP BY item_id" ) ) !== false && before( $pf1, "SELECT item_id, COUNT(*) AS n FROM {\$t['choices']} WHERE item_id IN ( \$capped ) AND status = 'place' GROUP BY item_id", 'foreach ( $items as $it ) {' ) && false === strpos( $pf1, 'cic_expo_places_taken(' ) && false !== strpos( $pf1, "max( 0, \$it['capacity'] - ( \$taken[ \$it['id'] ] ?? 0 ) )" ) );
@@ -2868,6 +3020,12 @@ check( 'Q1: no save hook ties an inquiry or advising request to whoever saves it
 check( 'Q1: the inquiry form and the booking form tie the record to the signed-in account', false !== strpos( $ct7, "'meta_input'   => is_user_logged_in() ? [ 'ci_user' => get_current_user_id() ] : []," ) && false !== strpos( fn_body( "$core/advising.php", 'cic_adv_create_locked' ), "if ( is_user_logged_in() ) {\n\t\t\$meta['user'] = get_current_user_id();" ) );
 $pv7 = (string) file_get_contents( "$core/privacy.php" );
 check( 'Q1: deleting an Administrator skips the advising and inquiry groups', ( $s7 = strpos( $pv7, "if ( \$admin && in_array( \$id, [ 'cic-advising', 'cic-inquiries' ], true ) ) {" ) ) !== false && false !== strpos( $pv7, "\$admin  = user_can( \$u, 'manage_options' );" ) && before( $pv7, "if ( \$admin && in_array( \$id, [ 'cic-advising', 'cic-inquiries' ], true ) ) {", "\$groups[ \$id ][2]( \$owns ? \$u->user_email : '', \$u, true );" ) );
+// Deleting an account that never proved its address: the Expo's erasers match only the address they are given, and the accounts step gives it only when proved
+$ep7 = fn_body( "$core/expo/program.php", 'cic_expo_erase_person' );
+$ea7 = fn_body( "$core/expo/survey.php", 'cic_expo_erase_after' );
+$du7 = fn_body( "$core/accounts/core.php", 'cic_acct_delete_user_data' );
+check( 'privacy: the Expo erasers never add the account\'s own address to the one given', '' !== $ep7 && '' !== $ea7 && false === strpos( $ep7, 'user_email' ) && false === strpos( $ea7, 'user_email' ) && false === strpos( $ep7, 'get_userdata(' ) && false === strpos( $ea7, 'get_userdata(' ) );
+check( 'privacy: deleting an account passes its address to the Expo erasers only when it proved it owns it', false !== strpos( $du7, "cic_email_verified( \$u ) && ! in_array( (string) get_user_meta( \$u->ID, 'cic_status', true ), [ 'unverified', 'declined' ], true ) ? (string) \$u->user_email : '';" ) && false !== strpos( $du7, 'cic_expo_erase_person( $mail, (int) $uid, true );' ) && false !== strpos( $du7, 'cic_expo_erase_after( $mail, (int) $uid, true );' ) );
 // Q13: erasing a person cancels their advising requests still to come (emails and a calendar cancellation) before deleting them
 check( 'Q13: an upcoming advising request is cancelled before it is deleted', ( $c13 = strpos( $pv7, "\$res = cic_adv_set_status( \$p->ID, 'cancelled' );" ) ) !== false && before( $pv7, "\$res = cic_adv_set_status( \$p->ID, 'cancelled' );", '$n += wp_delete_post( $p->ID, true ) ? 1 : 0;' ) );
 // Q2: a blocked date must be a real date (2026-13-01 matches the pattern, and parsing it throws)
@@ -2918,6 +3076,12 @@ $w7 = cic_ics_rrule_starts( cic_ics_parse( $ics7( 'FREQ=WEEKLY;INTERVAL=2;BYDAY=
 check( 'Q26 ics: every 2 weeks on Tue and Thu (WKST=SU) falls on Nov 3, 5, 17 and 19', array_map( fn( $t ) => wp_date( 'Y-m-d H:i', $t, new DateTimeZone( 'America/Chicago' ) ), $w7 ) === [ '2026-11-03 10:00', '2026-11-05 10:00', '2026-11-17 10:00', '2026-11-19 10:00' ] );
 $d7 = cic_ics_rrule_starts( cic_ics_parse( $ics7( 'FREQ=DAILY', 'BUSY', '20101103T100000' ) )[0], ( new DateTime( '2026-11-01', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp(), ( new DateTime( '2026-11-08', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp() );
 check( 'Q26 ics: a daily event that began 16 years ago still has this week\'s occurrences', 7 === count( $d7 ) );
+// ics (group B fixes): a yearly list is reported; a leap-day yearly entry stays on 29 February; a quoted colon in a parameter
+foreach ( [ 'FREQ=YEARLY;BYMONTH=11,12', 'FREQ=YEARLY;BYMONTHDAY=3,10', 'FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=3,4' ] as $r ) check( "ics: $r is reported (a list the reader would place only on the start's date)", 1 === count( $un7( $r ) ) );
+$lp7 = cic_ics_rrule_starts( cic_ics_parse( "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:l\r\nSUMMARY:Leap\r\nDTSTART;VALUE=DATE:20240229\r\nDTEND;VALUE=DATE:20240301\r\nRRULE:FREQ=YEARLY\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n" )[0], ( new DateTime( '2024-01-01', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp(), ( new DateTime( '2029-01-01', new DateTimeZone( 'America/Chicago' ) ) )->getTimestamp() );
+check( 'ics: a yearly entry from 29 February falls on 29 February in leap years only, never on 1 March', array_map( fn( $t ) => wp_date( 'Y-m-d', $t, new DateTimeZone( 'America/Chicago' ) ), $lp7 ) === [ '2024-02-29', '2028-02-29' ] );
+$qc7 = cic_ics_parse( "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:q\r\nSUMMARY:Quoted\r\nDTSTART;TZID=\"(UTC-06:00) Central Time (US & Canada)\":20261103T100000\r\nDTEND;TZID=\"(UTC-06:00) Central Time (US & Canada)\":20261103T110000\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:p\r\nSUMMARY:Plain\r\nDTSTART;TZID=Central Standard Time:20261104T100000\r\nDTEND;TZID=Central Standard Time:20261104T110000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n" );
+check( 'ics: a quoted parameter holding a colon is read, and its zone named', 2 === count( $qc7 ) && '2026-11-03 10:00 America/Chicago' === $qc7[0]['start']->format( 'Y-m-d H:i e' ) );
 // P6: the booking lock holds no email, no feed fetch and no expiry pass; one open request per email is checked under it
 $cr7 = fn_body( "$core/advising.php", 'cic_adv_create' );
 check( 'P6: a booking\'s emails go after the lock is released', ( $u7 = strpos( $cr7, "cic_unlock( 'adv_book' );" ) ) !== false && ( $m7 = strpos( $cr7, 'cic_adv_mail_new( $id );' ) ) !== false && before( $cr7, "cic_unlock( 'adv_book' );", 'cic_adv_mail_new( $id );' ) );
@@ -2927,6 +3091,12 @@ check( 'P6: one open request per email is checked under the lock, before the req
 check( 'Q3: a booking is refused while the calendar counts as failed (busy times are unknown)', ( $f7 = strpos( $cl7, "if ( ! \$sl['feed_ok'] ) {" ) ) !== false && before( $cl7, "if ( ! \$sl['feed_ok'] ) {", "foreach ( \$sl['days'] as \$d ) {" ) );
 check( 'P6: working out the slots releases nothing (and so sends no expiry email)', '' !== ( $sl7 = fn_body( "$core/advising.php", 'cic_adv_slots' ) ) && false === strpos( $sl7, 'cic_adv_expire_pending' ) );
 check( 'P6: a pending request past its release holds no slot', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_holds' ), "'pending' === \$status && cic_adv_past_release(" ) );
+// P6 (group B fixes): a pending request past its release is not confirmed (its time may be someone else's): it expires
+$sl6b = fn_body( "$core/advising.php", 'cic_adv_set_status_locked' );
+check( 'P6: confirming a request past its release expires it and refuses, before anything is written', false !== strpos( $sl6b, "if ( 'confirmed' === \$status && cic_adv_past_release( \$r['created'], \$r['start'], cic_adv_opts(), time() ) ) {" ) && before( $sl6b, "cic_adv_past_release(", "update_post_meta( \$id, 'ci_status', \$status );" ) && before( $sl6b, "cic_adv_set_status_locked( \$id, 'expired' );", "'This request is already expired.'" ) );
+check( 'advising: the email-link pages are never stored (cic_no_store, not only nocache_headers)', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_page' ), 'cic_no_store();' ) && false === strpos( fn_body( "$core/advising.php", 'cic_adv_page' ), 'nocache_headers()' ) );
+check( 'advising: the note given when confirming is sent in the confirmed email ({reply})', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_mail_confirmed' ), "'reply'      => cic_email_note( \$r['reply'], true )," ) && 2 === substr_count( $adv7, "Accept the attached invite to add it to your calendar.\\n\\n{reply}\\n\\n{details}" ) );
+check( 'advising: the email previews\' sample time is 9 am in the advising zone, not UTC', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_sample_details' ), "new DateTime( 'next tuesday 9:00', cic_adv_tz() )" ) && false !== strpos( fn_body( "$core/advising.php", 'cic_mtg_sample_details' ), "new DateTime( 'next tuesday 9:00', cic_adv_tz() )" ) );
 $fe7 = fn_body( "$core/advising.php", 'cic_adv_fetch' );
 check( 'P6: outside wp-admin the calendar is never fetched while a visitor waits: the background task reads it', ( $a7 = strpos( $fe7, 'if ( null !== $stale || ! is_admin() ) {' ) ) !== false && ( $h7 = strpos( $fe7, 'cic_http_get(' ) ) !== false && before( $fe7, 'if ( null !== $stale || ! is_admin() ) {', 'cic_http_get(' ) && false !== strpos( $fe7, "return \$stale ?? new WP_Error( 'cic_adv_feed'" ) );
 // Q3: both feeds keep their last good copy with its address and time, and use it only within the limit
@@ -3127,6 +3297,7 @@ check( 'P3: nothing stores snapshot HTML in post meta any more, and the REST rou
 check( 'P3: deleting a page deletes its snapshot, and the data wipe removes ci_snap posts', (bool) preg_match( "/'before_delete_post',\s*function \( \\\$post_id \) \{\s*if \( 'page' === get_post_type\( \\\$post_id \) \) \{\s*ci_snapshot_delete\( \\\$post_id \);/", $sn8 ) && in_array( 'ci_snap', $list( 'CIC_WIPE_POST_TYPES' ), true ) );
 check( 'P3: the snapshot post type is private and never queried', (bool) preg_match( "/register_post_type\(\s*CI_SNAP_TYPE,\s*\[[^\]]*'public'\s*=> false,[^\]]*'query_var'\s*=> false,/s", $sn8 ) );
 check( 'P3, Q32 (fix 1): the data wipe removes the snapshot record and the old snapshot and content-before meta from pages', ! array_diff( [ '_ci_snapshot_info', '_ci_snapshot', '_ci_conv_before' ], $list( 'CIC_WIPE_PAGE_META' ) ) && false !== strpos( $wipe, "\$wpdb->query( \"DELETE FROM {\$wpdb->postmeta} WHERE meta_key IN ('\" . implode( \"','\", array_map( 'esc_sql', CIC_WIPE_PAGE_META ) ) . \"')\" );" ) && before( $wipe, "if ( ! \$dry ) {\n\t\t// revisions and attachments", 'CIC_WIPE_PAGE_META ) )' ) );
+check( 'uninstall wipe: a policy page the site already had (adopted, not created) is not deleted', false !== strpos( fn_body( "$core/accounts/policies.php", 'cic_policy_pages_install' ), "update_post_meta( \$existing->ID, '_cic_policy_adopted', 1 );" ) && false !== strpos( $wipe, "! get_post_meta( \$id, '_cic_policy_adopted', true )" ) && before( $wipe, "'_cic_policy_adopted', true )", 'CIC_WIPE_PAGE_META ) )' ) && in_array( '_cic_policy_adopted', $list( 'CIC_WIPE_PAGE_META' ), true ) );
 // fix round 1: no screen offers times while the calendar counts as failed, and a move is refused before anything is cancelled
 check( 'Q3: the public times are empty while the calendar counts as failed', false !== strpos( fn_body( "$core/advising.php", 'cic_adv_public' ), "foreach ( \$sl['feed_ok'] ? \$sl['days'] : [] as \$d ) {" ) );
 $mv7 = (string) file_get_contents( "$core/accounts/manage.php" );
@@ -3387,6 +3558,7 @@ check( 'career interests report: nobody at all is no rows', [] === cic_ci_tally(
 lift( "$core/pathway-pages.php", 'cic_pp_slug' );
 check( 'page address: from what was typed, cleaned', 'brand-identity' === cic_pp_slug( ' Brand & Identity ', 'x', [], [] ) && 'cafe-design' === cic_pp_slug( 'Cafe  Design!', '', [], [] ) );
 check( 'page address: from the name when nothing usable was typed, and never empty', 'type-lettering' === cic_pp_slug( '', 'Type & lettering', [], [] ) && 'type-lettering' === cic_pp_slug( '!!!', 'Type & lettering', [], [] ) && 'page' === cic_pp_slug( '', '&&', [], [] ) );
+check( 'page address: cut to 80 characters, never ending in a hyphen (nor --2 when taken)', str_repeat( 'a', 79 ) === cic_pp_slug( str_repeat( 'a', 79 ) . ' bcd', '', [], [] ) && str_repeat( 'a', 79 ) . '-2' === cic_pp_slug( str_repeat( 'a', 79 ) . ' bcd', '', [ str_repeat( 'a', 79 ) ], [] ) );
 check( 'page address: one that is taken gets a number', 'brand-2' === cic_pp_slug( 'brand', '', [ 'brand' ], [] ) && 'brand-3' === cic_pp_slug( 'brand', '', [ 'brand', 'brand-2' ], [] ) );
 check( 'page address: a Pathway can never be "industries"', 'industries-2' === cic_pp_slug( 'Industries', '', [], [ 'industries' ] ) && 'industries-3' === cic_pp_slug( 'industries', '', [ 'industries-2' ], [ 'industries' ] ) );
 lift( "$core/pathway-pages.php", 'cic_pp_resolve' );
@@ -3418,6 +3590,53 @@ $ih = ci_pathway_page_html( $iv );
 check( 'industry page: its parts, in order', in_order( strpos( $ih, '<h1>Toys</h1>' ), strpos( $ih, 'Play, made.' ), strpos( $ih, 'data-ci-tick data-kind="industries" data-id="30"' ), strpos( $ih, '<h2>About this industry</h2>' ), strpos( $ih, '<h2>Pathways into it</h2>' ), strpos( $ih, '<h2>Who works in it</h2>' ) ) && str_contains( $ih, '<a href="http://x/employers/">Acme &amp; Co</a>' ) );
 check( 'industry page: with no organizations, that part is left out', ! str_contains( ci_pathway_page_html( [ 'orgs' => [] ] + $iv ), 'Who works in it' ) );
 check( 'a one-time notice is taken by one screen only: shown by the request whose delete removed it', (bool) preg_match( "/if \\( is_array\\( \\\$f \\) && delete_transient\\( 'cic_flash_' \\. get_current_user_id\\(\\) \\) \\) \\{\\s+echo '<div class=\"notice/", (string) file_get_contents( "$core/helpers.php" ) ) );
+
+// Group G fixes (theme): wording, menus, the guide, converting
+lift( "$theme/site-text.php", 'ci_text_clean' );
+check( 'site text: a list cleaned against a default with names reads no [0] (no warning), and keeps its items', [ 1, 2 ] === ci_text_clean( [ 1, 2 ], false, [ 'a' => 1 ] ) );
+if ( ! defined( 'CI_THEME_DIR' ) ) {
+	define( 'CI_THEME_DIR', "$ROOT/careers-industry/" );
+}
+if ( ! defined( 'CI_TEXT_OPT' ) ) {
+	define( 'CI_TEXT_OPT', 'ci_site_text' );
+	define( 'CI_TEXT_HIST', 'ci_site_text_hist' );
+}
+lift( "$theme/sections.php", 'ci_sections_json' );
+foreach ( [ 'ci_text_fields', 'ci_text_is_html', 'ci_text_plain', 'ci_text_saved', 'ci_text_save' ] as $fnG ) {
+	lift( "$theme/site-text.php", $fnG );
+}
+$kG = '';
+foreach ( ci_text_fields() as $k => $f ) {
+	if ( 0 === strpos( $k, 'Messages|' ) && is_string( $f['d'] ) && ! $f['html'] && ! preg_match( '#^(https?://|mailto:)#', $f['d'] ) ) {
+		$kG = $k;
+		break;
+	}
+}
+$GLOBALS['__opt']['ci_site_text'] = [ 'Header & footer|Header › Menu button' => 'Browse', 'Gone|Old key' => 'x' ];
+$nG = ci_text_save( [ $kG => 'A new message' ] );
+check( 'site text: a save keeps the old Header & footer wording (pre-1.24 templates read it) and drops other unknown keys', '' !== $kG && 1 === $nG && [ $kG => 'A new message', 'Header & footer|Header › Menu button' => 'Browse' ] === $GLOBALS['__opt']['ci_site_text'] );
+ci_text_save( [ $kG => null ] );
+check( 'site text: going back to the original still keeps the Header & footer wording', [ 'Header & footer|Header › Menu button' => 'Browse' ] === $GLOBALS['__opt']['ci_site_text'] );
+unset( $GLOBALS['__opt']['ci_site_text'], $GLOBALS['__opt']['ci_site_text_hist'] );
+$fpG = fn_body( "$theme/site-text.php", 'ci_footer_page' );
+check( 'site messages: a Save button comes first in the form, so Enter saves rather than pressing "Back to the original"', before( $fpG, '<form method="post">', 'class="ci-sw-default"' ) && before( $fpG, 'class="ci-sw-default"', 'name="ci_reset"' ) );
+lift( "$theme/guide-layout.php", 'ci_gl_clean_master' );
+$mG = ci_gl_clean_master( [ 'name' => str_repeat( 'é', 100 ) ] );
+check( 'guide master: the name is cut to 80 letters, never through a letter', 80 === mb_strlen( $mG['name'] ) && mb_check_encoding( $mG['name'], 'UTF-8' ) );
+$ghG = fn_body( "$theme/guide-layout.php", 'ci_gl_history' );
+check( 'guide history: reads the newest 200 revisions (DESC), oldest first after that', false !== strpos( $ghG, "'order'          => 'DESC'," ) && false === strpos( $ghG, "'order'          => 'ASC'," ) && before( $ghG, 'array_reverse(', 'wp_get_post_revisions(' ) );
+if ( ! function_exists( 'ci_menu_tree' ) ) {
+	eval( 'function ci_menu_tree( $loc ) { return $GLOBALS["__menu_tree"] ?? []; }' ); // a stand-in (eval: not a unit of this file)
+}
+lift( "$theme/menus.php", 'ci_header_groups' );
+$GLOBALS['__menu_tree'] = array_map( fn( $l ) => [ 'label' => $l, 'sub' => '', 'kids' => [] ], [ 'Students', 'Students!', 'Students?', 'Partners' ] );
+check( 'header groups: two labels with the same slug get keys of their own', [ 'students', 'students-2', 'students-3', 'partners' ] === array_column( ci_header_groups(), 0 ) );
+unset( $GLOBALS['__menu_tree'] );
+check( 'shared text: a borrowing section inside a group or columns is seen', false !== strpos( fn_body( "$theme/shared-text.php", 'ci_shared_borrowed_check' ), 'ci_section_blocks( ci_parsed_blocks( $post ) )' ) );
+$cpG = fn_body( "$theme/convert.php", 'ci_conv_page' );
+check( 'converting: a section kept with a number keeps it, and the ones after it count on from it', false !== strpos( $cpG, "\$had = (string) ( \$b['attrs']['num'] ?? '' );" ) && false !== strpos( $cpG, '$sec_n = max( $sec_n, (int) $m[1] );' ) && false !== strpos( $cpG, '$home_n = max( $home_n, (int) $had );' ) );
+$ebG = (string) file_get_contents( "$theme/sections.php" );
+check( 'editor canvas: gets Inter Tight\'s own @font-face rules when its files are there', (bool) preg_match( "/'enqueue_block_assets',.*?if \( ci_has_local_inter\(\) \) \{\s*wp_add_inline_style\( 'ci-fonts', ci_local_inter_css\(\) \);/s", $ebG ) );
 
 $summary = true;
 echo $fails ? "\n$fails of $n checks failed\n" : "All $n checks passed\n";

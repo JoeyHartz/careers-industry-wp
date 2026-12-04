@@ -275,12 +275,12 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses the functions named in the walkthrough. [`cic_expo_pitch_update`](#fn-cic_expo_pitch_update) sends a pitch again.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="c82e2e10fb">
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update" hash="25f1d98779">
 <Summary>Sends a pitch again after staff asked for changes: only its owner, only in status `changes`, and only until the Expo is over, even after the Pitches close date.</Summary>
 
 **When it runs.** When the browser sends `PATCH /ci/v1/expo/pitches/(?P<id>\d+)`, from the route in `rest.php`, after the route's rate limit and its check that the pitch is the caller's.
 
-**What goes in / what comes out.** The pitch's ID, the owner's account ID and the changed fields; fields not sent keep what is stored. It hands back the pitch, or a `WP_Error`: `cic_expo_none` (404), a refusal, `cic_expo_invalid` (400), `cic_expo_over` (409, "This Expo is over."), `cic_expo_bad_move` (409, "This pitch can only be changed when staff have asked for changes.") or `cic_expo_busy`.
+**What goes in / what comes out.** The pitch's ID, the owner's account ID and the changed fields; fields not sent keep what is stored. It hands back the pitch, or a `WP_Error`: `cic_expo_none` (404), a refusal, `cic_expo_invalid` (400), `cic_expo_over` (409, "This Expo is over."), `cic_expo_bad_move` (409, "This pitch can only be changed when staff have asked for changes."), `cic_expo_db` (500, "Your pitch couldn’t be saved. Please try again.") or `cic_expo_busy`.
 
 <Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_update">
   <Step lines="1-5">The name and arguments. A pitch that isn't there, or isn't theirs, is "No such pitch."</Step>
@@ -290,12 +290,13 @@ Everything else is a function, run when other code calls it.
   <Step lines="15-23">Under the lock it reads the pitch and its Expo again.</Step>
   <Step lines="24-26">Past the Expo's end: "This Expo is over."</Step>
   <Step lines="27-29">The status table must allow `resubmit` ([`cic_expo_pitch_next`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_next)), which it does only from `changes`.</Step>
-  <Step lines="30-46">It writes the cleaned form, status `submitted`, an empty note and the time, and hands back the pitch as read again. The write's result isn't checked.</Step>
-  <Step lines="47-52">After the lock, if all went well, it logs `expo_pitch_resubmit` and queues staff's alert again. The pitcher gets no email.</Step>
-  <Step lines="53-54">Hands back the pitch or the error.</Step>
+  <Step lines="30-41">The change: the cleaned form, status `submitted`, an empty note and the time.</Step>
+  <Step lines="42-47">It writes the change. If the write fails, `cic_expo_db` goes back; otherwise the pitch, read again.</Step>
+  <Step lines="48-51">After the lock, if all went well, it logs `expo_pitch_resubmit` and queues staff's alert again. The pitcher gets no email.</Step>
+  <Step lines="52-53">Hands back the pitch or the error.</Step>
 </Walkthrough>
 
-**If you changed this.** Two things to know. A failed write isn't noticed: the pitch comes back unchanged as if saved, and staff are alerted. And `closed` covers more than the deadline: it also passes an Expo that isn't Published, such as a cancelled one, so a pitcher can send again to a cancelled Expo that staff can no longer act on. The end-to-end test "staff ask for changes, the pitcher resubmits, staff approve" covers the usual path.
+**If you changed this.** A failed write is an error: nothing is logged and staff aren't alerted. And `closed` covers more than the deadline: it also passes an Expo that isn't Published, such as a cancelled one, so a pitcher can send again to a cancelled Expo that staff can no longer act on. The end-to-end test "staff ask for changes, the pitcher resubmits, staff approve" covers the usual path.
 
 **Related.** Uses the functions named in the walkthrough, and [`cic_expo_pitch_alert`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_alert).
 </Function>
@@ -339,12 +340,12 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add) and [`cic_expo_pitch_item_discard`](#fn-cic_expo_pitch_item_discard).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_act" hash="6f36acc8fc">
+<Function file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_act" hash="d5d3230ecf">
 <Summary>Moves a pitch to its next status: staff approve, decline or ask for changes, with a note, or the owner withdraws it. An approval makes the draft Program Item first. The pitcher is emailed, except on a withdrawal.</Summary>
 
 **When it runs.** When staff act on the Pitches screen ([`cic_expo_do_pitch`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_pitch)), and when the browser sends `POST /ci/v1/expo/pitches/(?P<id>\d+)/withdraw`, from the route in `rest.php`, which checks the pitch is the caller's.
 
-**What goes in / what comes out.** The pitch's ID, the action (`approve`, `decline`, `changes` or `withdraw`), whether staff act, and the note. It hands back the pitch as it is now, or a `WP_Error`: `cic_expo_none` (404), `cic_expo_bad_move` (409, "That can’t be done to this pitch now."), the item's error, or `cic_expo_busy`.
+**What goes in / what comes out.** The pitch's ID, the action (`approve`, `decline`, `changes` or `withdraw`), whether staff act, and the note. It hands back the pitch as it is now, or a `WP_Error`: `cic_expo_none` (404), `cic_expo_bad_move` (409, "That can’t be done to this pitch now."), the item's error, `cic_expo_db` (500, "The pitch couldn’t be saved. Please try again."), or `cic_expo_busy`.
 
 <Walkthrough file="careers-industry-core/inc/expo/pitches.php" name="cic_expo_pitch_act">
   <Step lines="1-5">The name and arguments. No such pitch: `cic_expo_none`.</Step>
@@ -353,14 +354,14 @@ Everything else is a function, run when other code calls it.
   <Step lines="11-17">An approval makes the draft item first ([`cic_expo_pitch_make_item`](#fn-cic_expo_pitch_make_item)), because saving an item takes the lock itself. If that failed, the error goes back.</Step>
   <Step lines="18-26">Under the lock it reads the pitch again and asks the table again. If the move is no longer allowed, or an approval finds the pitch already has an item, it hands back `null`.</Step>
   <Step lines="27-36">The change: the new status and the time; for a decline or changes, staff's note; for a withdrawal, `(withdrawn)`; for an approval, the item's ID.</Step>
-  <Step lines="37-38">It writes the change, without checking the result, and hands back the pitch read again.</Step>
-  <Step lines="39-52">After the lock: on an error, or on `null`, the draft item, if one was made, is deleted ([`cic_expo_pitch_item_discard`](#fn-cic_expo_pitch_item_discard)), and the error, or "That can’t be done to this pitch now.", goes back.</Step>
-  <Step lines="53-54">It logs `expo_pitch_` and the action, by whoever is signed in. The reason for the email is the note, or "No reason was given."</Step>
-  <Step lines="55-65">The pitcher's email ([`cic_expo_pitch_mail`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_mail)): `expo_pitch_approved`, `expo_pitch_declined` with the reason, or `expo_pitch_changes` with it. A withdrawal sends nothing.</Step>
-  <Step lines="66-67">Hands back the pitch.</Step>
+  <Step lines="37-40">It writes the change. If the write fails, `cic_expo_db` goes back; otherwise the pitch, read again.</Step>
+  <Step lines="41-54">After the lock: on an error, or on `null`, the draft item, if one was made, is deleted ([`cic_expo_pitch_item_discard`](#fn-cic_expo_pitch_item_discard)), and the error, or "That can’t be done to this pitch now.", goes back.</Step>
+  <Step lines="55-56">It logs `expo_pitch_` and the action, by whoever is signed in. The reason for the email is the note, or "No reason was given."</Step>
+  <Step lines="57-67">The pitcher's email ([`cic_expo_pitch_mail`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_mail)): `expo_pitch_approved`, `expo_pitch_declined` with the reason, or `expo_pitch_changes` with it. A withdrawal sends nothing.</Step>
+  <Step lines="68-69">Hands back the pitch.</Step>
 </Walkthrough>
 
-**If you changed this.** Every decision on a pitch goes through here. It never looks at the Expo itself: staff's screen refuses to act once the Expo is over or cancelled, but the withdraw route doesn't, so an owner can still withdraw a waiting pitch then, while that Expo is the current one. A failed write isn't noticed: the log line and the email would still go out, and an approval's draft item would stay, not linked to the pitch. The end-to-end tests cover asking for changes and approving, a decline with and without a note, and a withdrawal.
+**If you changed this.** Every decision on a pitch goes through here. It never looks at the Expo itself: staff's screen refuses to act once the Expo is over or cancelled, but the withdraw route doesn't, so an owner can still withdraw a waiting pitch then, while that Expo is the current one. A failed write is an error: no log line or email goes out, and an approval's draft item is deleted again. The end-to-end tests cover asking for changes and approving, a decline with and without a note, and a withdrawal.
 
 **Related.** Uses the functions named in the walkthrough. The staff buttons ask the same status table ([`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches)).
 </Function>

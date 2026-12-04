@@ -552,6 +552,7 @@ The booked sessions of one Reviewer's sign-up, as the Reviewer sees them: each s
   - `careers-industry-core/inc/reviews/events.php#cic_rev_event`
   - `careers-industry-core/inc/accounts/directory.php#cic_student_terms_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_portfolio_open`
+  - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/accounts/files.php#cic_file_url`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_token_portfolio_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label`
@@ -566,16 +567,11 @@ The booked sessions of one Reviewer's sign-up, as the Reviewer sees them: each s
   - user-meta `cic_student_terms`: a Reviewer with an account's, through `cic_student_terms_ok`
 - Assumes:
   - A no-account Reviewer who has not agreed to the terms gets `[]`.
-  - For a Reviewer with an account the portfolio link is the plain file link, given when the session shares and their account has agreed to the terms; the sign-up's status and `cic_rev_account_ok` are not checked here.
+  - For a Reviewer with an account the portfolio link is the plain file link, given when the session shares, their account has agreed to the terms, the sign-up is `approved` and `cic_rev_account_ok` passes: what `cic_rev_can_view_portfolio` asks on the file route.
   - `zoom` is given only while the sign-up is `approved`.
 
 Known quirks:
 
-- **bug, open** (`rev-reviewer-sessions-portfolio-link-skips-route-checks`, found batch 1 (Reviews)): A Reviewer with an account is shown a portfolio link without the checks the file route makes (sign-up `approved`, `cic_rev_account_ok`), so the link can be refused.
-
-  Here the link only needs the session to share its PDF (`cic_rev_portfolio_open`) and the account's terms to be agreed. The `cic_file_can_view` filter uses `cic_rev_can_view_portfolio`, which also needs `r.status = 'approved'` and `cic_rev_account_ok( $viewer )`.
-
-  Evidence: careers-industry-core/inc/reviews/sessions.php:580-583, sessions.php:430-438, sessions.php:447-454.
 - **comment-mismatch, open** (`rev-reviewer-sessions-phpcs-ignore-misplaced`, found batch 1 (Reviews)): The `phpcs:ignore` for the direct database query is four lines above the query, on the `if` that comes before it.
 
   Evidence: careers-industry-core/inc/reviews/sessions.php:568-572.

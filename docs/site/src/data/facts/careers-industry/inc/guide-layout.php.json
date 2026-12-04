@@ -67,7 +67,7 @@
  },
  "ci_gl_clean_master": {
   "assumes": [
-   "PURE. Keeps `on`, `nm`, `pj`, `pn` as 0/1, `name` as plain text cut to 80 bytes, and `pos` (`bl`, `bc`, `br`, `tl`, `tc`, `tr`).",
+   "PURE. Keeps `on`, `nm`, `pj`, `pn` as 0/1, `name` as plain text cut to 80 letters (`mb_substr`), and `pos` (`bl`, `bc`, `br`, `tl`, `tc`, `tr`).",
    "The caller passes an array."
   ]
  },
@@ -211,7 +211,7 @@
    {
     "kind": "post",
     "name": "revision",
-    "note": "the page's oldest 200 revisions (`ASC`, `posts_per_page` 200), autosaves left out; each one's `post_content` (for its sections), date and author"
+    "note": "the page's newest 200 revisions (`DESC`, `posts_per_page` 200), then turned round to oldest first, autosaves left out; each one's `post_content` (for its sections), date and author"
    },
    {
     "kind": "post-meta",
@@ -238,7 +238,7 @@
   ],
   "assumes": [
    "The route's permission check has run.",
-   "Takes the oldest 200 revisions, so on a page with more the newest are left out."
+   "Takes the newest 200 revisions, so on a page with more the oldest are left out."
   ]
  },
  "ci_guide_settings_form": {

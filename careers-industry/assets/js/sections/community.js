@@ -23,7 +23,7 @@
     return (A.COMMUNITY.length ? split(T('Community|Partners › Eyebrow', 'Partners'), T('Community|Partners › Heading', 'Who we <i>work with</i>'), partnerCards(A.COMMUNITY, 'community')) : '');
   });
   SECTION('community.example', 'Recent work', function () {
-    var ex = A.PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || A.PROJECTS[0];
+    var ex = A.PROJECTS.filter(function (p) { return /Community/.test(p[0] + p[1]); })[0] || A.PROJECTS[0] || ['', '', 0]; // none left: an empty example, as convert-drawn.php does
     return split(T('Community|Recent work › Eyebrow', 'Example'), T('Community|Recent work › Heading', 'Recent <i>work</i>'), '<figure class="proj feature" style="margin:0">' + art(ex[2]) + '<figcaption><b class="serif">' + esc(ex[0]) + '</b><span class="muted">' + esc(ex[1]) + '</span></figcaption></figure>');
   });
 });

@@ -384,6 +384,7 @@ Removes the waiting requests to be Listed one person made: all of them, or only 
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+  - `careers-industry-core/inc/accounts/orgs.php#cic_org_link`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_remove_member`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Writes:

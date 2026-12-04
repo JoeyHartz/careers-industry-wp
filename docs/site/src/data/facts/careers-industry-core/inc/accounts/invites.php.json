@@ -71,7 +71,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "lifted and run: another address refused, the invited one allowed in any case, and no address checks the role only"
+    "note": "lifted and run: another address refused, the invited one allowed in any case, no address checks the role only, and an `&` in the address comes back unescaped"
    }
   ],
   "calls": [
@@ -87,7 +87,7 @@
   ],
   "assumes": [
    "`$d['role']` and `$d['email']` are already cleaned by the join route.",
-   "The messages are HTML-escaped (`esc_html`), though the Join page puts them in as plain text (`textContent`)."
+   "The messages are plain text, not HTML: the Join page puts them in with `textContent`."
   ]
  },
  "cic_invite_claim": {
@@ -221,7 +221,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "reads its body: counted before any other check, and no \"already has an account\""
+    "note": "reads its body: counted before any other check, no \"already has an account\", and the duplicate check counts `student` rows"
    }
   ],
   "calls": [
@@ -265,7 +265,7 @@
    {
     "kind": "table",
     "name": "wp_cic_invites",
-    "note": "a `sent` invitation to the same email in the last day, by anyone"
+    "note": "a `sent` or `student` invitation to the same email in the last day, by anyone"
    },
    {
     "kind": "other",
@@ -309,7 +309,7 @@
   ],
   "assumes": [
    "`$from_uid` is a real account (its display name and email are read without a check).",
-   "The same-day duplicate check looks only at status `sent`, so student invitations (status `student`) are never treated as duplicates."
+   "A student invitation is saved with the status `student`, so the same-day duplicate check counts both `sent` and `student`."
   ]
  },
  "cic_invites_by": {

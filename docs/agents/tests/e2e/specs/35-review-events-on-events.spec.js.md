@@ -34,11 +34,11 @@ Cancels an Event the way the confirmation screen's button does, and hands back w
 
 Known quirks:
 
-- **question, open** (`spec35-cancel-order-unobserved`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "cancelling … cancels the Review Event first …" only checks the end state (Review Event, session and Event all Cancelled), so it cannot tell whether the Review Event was cancelled before the sign-ups were closed.
+- **question, open** (`spec35-cancel-order-unobserved`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "cancelling … cancels the Review Event before the Event …" only checks the end state (Review Event, session and Event all Cancelled), so it cannot tell in what order those happened.
 
-  `cic_event_cancel` does ask for the `event_cancelled` Session Change before closing sign-ups, and refuses the whole cancel when that fails (the busy-cancel test proves the refusal). The ordering claim in the title is not observed by any check; the page describes what the test proves.
+  `cic_event_cancel` closes the sign-ups first, then asks for the `event_cancelled` Session Change, and only then marks the Event Cancelled; when the Review Event is busy it reopens the sign-ups and refuses the whole cancel (the busy-cancel test proves the refusal). The ordering in the title is not observed by any check; the page describes what the test proves.
 
-  Evidence: tests/e2e/specs/35-review-events-on-events.spec.js:342 (title), :352-356 (end-state checks only); careers-industry-core/inc/events/lifecycle.php cic_event_cancel: `cic_rev_change( 'event_cancelled', … )` before the `UPDATE … SET status = 'closed'`.
+  Evidence: tests/e2e/specs/35-review-events-on-events.spec.js:342 (title), :352-356 (end-state checks only); careers-industry-core/inc/events/lifecycle.php cic_event_cancel.
 
 ## `restoreEvent`
 

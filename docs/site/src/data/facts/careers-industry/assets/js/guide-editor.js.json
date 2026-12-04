@@ -351,7 +351,7 @@
    {
     "kind": "other",
     "name": "the `type`, `pid`, `editing` and `cpFrom` states, and the selection",
-    "note": "`editing` is cleared without `stopEdit`, so text being typed is dropped"
+    "note": "`editing` is cleared without `stopEdit`, so text being typed is dropped; the Example list and **Edit its example** call `stopEdit` first"
    }
   ]
  },
@@ -717,9 +717,6 @@
    "GuideLayoutEditor.zMax",
    "GuideLayoutEditor.setPage"
   ],
-  "assumes": [
-   "`sel` from the draw that made it is still the selection."
-  ],
   "writes": [
    {
     "kind": "other",
@@ -730,6 +727,13 @@
     "kind": "other",
     "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
     "note": "through `setPage`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`",
+    "note": "the selection on screen"
    }
   ]
  },
@@ -742,7 +746,8 @@
   ],
   "calls": [
    "GuideLayoutEditor.getPage",
-   "GuideLayoutEditor.copyOf"
+   "GuideLayoutEditor.copyOf",
+   "GuideLayoutEditor.bump"
   ],
   "writes": [
    {
@@ -751,8 +756,12 @@
     "note": "the window's own clipboard"
    }
   ],
-  "assumes": [
-   "`sel` from the draw that made it is still the selection."
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`",
+    "note": "the selection on screen"
+   }
   ]
  },
  "GuideLayoutEditor.paste": {
@@ -800,9 +809,6 @@
    "GuideLayoutEditor.getPage",
    "GuideLayoutEditor.setPage"
   ],
-  "assumes": [
-   "`sel` from the draw that made it is still the selection."
-  ],
   "writes": [
    {
     "kind": "other",
@@ -813,6 +819,13 @@
     "kind": "other",
     "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
     "note": "through `setPage`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`",
+    "note": "the selection on screen"
    }
   ]
  },
@@ -1326,6 +1339,7 @@
  },
  "GuideLayoutEditor.goStep": {
   "calls": [
+   "GuideLayoutEditor.stopEdit",
    "GuideLayoutEditor.stepList",
    "GuideLayoutEditor.shownIn",
    "GuideLayoutEditor.pairsOf"
@@ -1333,7 +1347,12 @@
   "writes": [
    {
     "kind": "other",
-    "name": "the `stp`, `picking`, `editing`, `rmAsk` and `pid` states, and the selection"
+    "name": "the `stp`, `picking`, `rmAsk` and `pid` states, and the selection"
+   },
+   {
+    "kind": "other",
+    "name": "the `editing` state and the draft `D`",
+    "note": "through `stopEdit`, which keeps the words typed"
    }
   ]
  },

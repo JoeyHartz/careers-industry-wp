@@ -205,7 +205,8 @@ const CI_CONV_HN = [ 'home.path', 'home.partners', 'home.dates' ];
 /* ---------- Converting a page ---------- */
 /**
  * A page's content written as blocks: [ 'content' => markup, 'converted' => [ids], 'kept' => [ids] ].
- * Sections without a generator are kept as section blocks, with their number fixed (attribute num).
+ * Sections without a generator are kept as section blocks, with their number fixed (attribute num). A section that
+ * already has a num (kept by an earlier conversion) keeps it, and the sections after it are numbered on from there.
  */
 function ci_conv_page( $post ) {
 	$post   = get_post( $post );
@@ -234,10 +235,21 @@ function ci_conv_page( $post ) {
 		}
 		$s   = (string) ( $b['attrs']['s'] ?? 'any.text' );
 		$num = '';
+		$had = (string) ( $b['attrs']['num'] ?? '' ); // a section kept by an earlier conversion keeps its number
 		if ( in_array( $s, CI_CONV_SN, true ) && $page_n !== '' ) {
-			$num = (int) $page_n . '.' . ( ++$sec_n );
+			if ( preg_match( '/^\d+\.(\d+)$/', $had, $m ) ) {
+				$num   = $had;
+				$sec_n = max( $sec_n, (int) $m[1] );
+			} else {
+				$num = (int) $page_n . '.' . ( ++$sec_n );
+			}
 		} elseif ( in_array( $s, CI_CONV_HN, true ) ) {
-			$num = str_pad( (string) ( ++$home_n ), 2, '0', STR_PAD_LEFT );
+			if ( preg_match( '/^\d+$/', $had ) ) {
+				$num    = $had;
+				$home_n = max( $home_n, (int) $had );
+			} else {
+				$num = str_pad( (string) ( ++$home_n ), 2, '0', STR_PAD_LEFT );
+			}
 		}
 		$t      = ci_clean_t( $b['attrs']['t'] ?? [] );
 		$wb     = function ( $k, $as = '' ) use ( $w, $t ) {

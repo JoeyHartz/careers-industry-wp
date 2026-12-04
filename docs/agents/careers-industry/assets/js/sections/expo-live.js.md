@@ -712,17 +712,9 @@ Sends the survey's answers and ratings, then shows thanks, or what the server sa
   - global `SV.data`
   - global `SV.thanks`
   - global `SV.bad`
-  - dom `focus`: the first refused field, or the line that took the form's place; `tabindex="-1"` on a line
+  - dom `focus`: the first refused field, else the error message when there is one, else the line that took the form's place; `tabindex="-1"` on a line
 - Sends:
   - http `POST ci/v1/expo/survey?survey=…&sig=…`: `{ answers, ratings }`
-
-Known quirks:
-
-- **bug, open** (`expo-live-survey-error-focus-greeting`, found batch 2 (Expo)): When sending fails without a refused field (a network error or a 429), focus moves to the survey's greeting, not to the error message.
-
-  The error has `role="alert"`, so a screen reader still reads it out. Focus, though, lands on the greeting above the questions.
-
-  Evidence: careers-industry/assets/js/sections/expo-live.js:997 (falls back to '.expo-sv-box [role=status], .expo-sv-box .expo-line'), 943 (the greeting is p.expo-line.expo-sv-hi, first in the box), 946 (the error is p.err after the questions).
 
 ## `surveyBox`
 
@@ -1083,14 +1075,6 @@ Draws the invitation from its link: who it is for, the Panel, the Expo's day and
   - global `PN`
 - Sends:
   - output `div.expo-invite`: returned HTML
-
-Known quirks:
-
-- **bug, open** (`expo-live-panel-link-error-loses-invite`, found batch 2 (Expo)): Answering a Panel invitation from its link can fail for a reason other than an answer already given. Then the invitation and its button disappear, and the link has already left the address.
-
-  A network failure or a 429 shows only the message. Nothing clears `PN.err`. The address no longer holds `panel`, `do` and `sig`, so reloading shows nothing from the link. A signed-in invitee who takes part may still see the invitation among their open ones (`panelMine`). Anyone else has to open the email link again.
-
-  Evidence: careers-industry/assets/js/sections/expo-live.js:1138 (the click handler sets PN.err), 822 (panelLink then shows only PN.err), 809 (loadPanel never reloads once PN.err is set), 813 (dropPanelFromUrl already ran).
 
 ## `panelMine`
 
@@ -2081,7 +2065,7 @@ Asks `GET /expo/me` once for the whole page and hands everyone the same answer.
 - Id: `careers-industry/assets/js/sections/expo-live.js#loadMe`
 - Page: `/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-loadMe` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/sections/expo-live/shared.mdx`)
 
-Loads the `/expo/me` answer into `X.me`, once, then draws every feature again.
+Loads the `/expo/me` answer into `X.me`, once, then draws every feature again. After a failure it doesn't ask again until a change resets `X.failed`.
 
 - Runs when:
   - page-load `the expo.packages section`: each time `site.js` draws it, in its full and its `core` (feature) version
@@ -2106,6 +2090,7 @@ Loads the `/expo/me` answer into `X.me`, once, then draws every feature again.
 - Reads:
   - global `X.me`: this file's copy of the `GET /expo/me` answer
   - global `X.loading`
+  - global `X.failed`: a failed answer stops it asking again until a change clears it
   - global `X.again`
   - global `CI_SITE.ME`: the signed-in person from `site.js`, or empty when signed out
   - global `CI.editor`: true in the block editor
@@ -2117,15 +2102,7 @@ Loads the `/expo/me` answer into `X.me`, once, then draws every feature again.
 - Sends:
   - http `GET ci/v1/expo/me`: a new request when `X.again` is set, else the shared one from `A.expoMe`
 - Assumes:
-  - It does not look at `X.failed`: after a failed answer, the next `drawAll` calls it again (see the code note).
-
-Known quirks:
-
-- **bug, open** (`expo-live-loadme-drawall-loop`, found batch 2 (Expo)): When `GET /expo/me` fails, `loadMe` and `drawAll` keep calling each other, and the tab can freeze.
-
-  The guard at line 79 doesn't check `X.failed`. After a failed answer, the `.then` at line 82 calls `drawAll`. That calls the drawing function of every Program, My Expo, Program Pitch and Panel invitations box on the page: `progInner` (613), `myInner` (670, 681), `pitchInner` (770) and `panelInner` (859, 864). Each of them calls `loadMe` again. With `X.again` false, `A.expoMe` hands back the same rejected `ME_ONCE` promise (75), so the cycle repeats as microtasks and never yields to the browser. With `X.again` true (after any change), each pass sends a new request instead. It needs one of those four boxes on the page. `regInner`, `statusInner` and the other boxes don't call `loadMe` from inside `drawAll`.
-
-  Evidence: careers-industry/assets/js/sections/expo-live.js:75, 78-83, 108-121, 613, 670, 681, 770, 859, 864.
+  - After a failed answer it does not ask again until [`refresh`](#fn-refresh) or the sign-up's click clears `X.failed`, so it and `drawAll` can't call each other without end.
 
 ## `refresh`
 
@@ -2145,6 +2122,7 @@ After a registration changes, asks for the Expo's public details again (for the 
 - Writes:
   - global `CI.expo`: through `A.CI.expo`, with the fresh `GET /expo` answer
   - global `X.me`: this file's copy of the `GET /expo/me` answer
+  - global `X.failed`
   - global `X.again`
 - Sends:
   - http `GET ci/v1/expo`
@@ -2161,7 +2139,7 @@ Notes which field or button inside a feature has focus, and where the text curso
 - Reads:
   - dom `document.activeElement`: only when it is inside the box
 - Assumes:
-  - It records the field's `id`, `name`, value (for a choice), `data-action`, `data-id` and caret; other `data-` attributes are not recorded.
+  - It records the field's `id`, `name`, value (for a choice), `data-action`, the attributes in `FOCUS_KEYS` (`data-id`, `data-pkg`, `data-i`, `data-v`, `data-item`, `data-do`) and caret.
 
 ## `focusBack`
 
@@ -2176,14 +2154,6 @@ Puts focus back on the same field or button after a feature is drawn again, with
   - dom `input, textarea, select, button, a`: inside the box
 - Writes:
   - dom `focus and caret`: on the first match
-
-Known quirks:
-
-- **bug, open** (`expo-live-focus-back-wrong-button`, found batch 2 (Expo)): After a redraw, focus can land on the wrong button. `focusOf` sees no difference between buttons told apart by `data-pkg`, `data-i`, `data-v`, `data-item` or `data-do`.
-
-  For example, pressing the Talks filter chip moves focus back to All, the first `expo-pfilter` button, because none of the chips has a `data-id`. Pressing Decline on a signed-in invitee's invitation moves focus to Accept, which has the same `data-action` and `data-id`.
-
-  Evidence: careers-industry/assets/js/sections/expo-live.js:93, 100 (focusOf records only data-action and data-id); buttons without data-id at 164, 233, 315-316, 588, 591, 621-622, 654, 735; Accept and Decline share data-action and data-id at 848-849.
 
 ## `drawAll`
 

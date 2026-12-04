@@ -1,71 +1,196 @@
 {
  "cic_pp_slug": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
   ],
   "assumes": [
-   "PURE, apart from WordPress's `remove_accents` when it is loaded.",
-   "It cuts the cleaned text to 80 characters after trimming its hyphens, so a cut can leave a hyphen at the end."
+   "PURE, apart from WordPress's `remove_accents` when it is loaded."
   ]
  },
  "cic_pp_has_page": {
   "triggers": [
-   { "kind": "hook", "name": "template_redirect", "note": "this file's anonymous function (priority 1): an old address redirects only to a page that is shown" },
-   { "kind": "filter", "name": "get_canonical_url", "note": "this file's anonymous function" },
-   { "kind": "page-load", "name": "wp-sitemap-pathways-1.xml", "note": "the sitemap provider this file registers lists only entries this says yes to" }
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "this file's anonymous function (priority 1): an old address redirects only to a page that is shown"
+   },
+   {
+    "kind": "filter",
+    "name": "get_canonical_url",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "page-load",
+    "name": "wp-sitemap-pathways-1.xml",
+    "note": "the sitemap provider this file registers lists only entries this says yes to"
+   }
   ],
   "reads": [
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "its post type and status: only `publish` has a page" },
-   { "kind": "post-meta", "name": "ci_page", "note": "the \"Show its page\" switch" },
-   { "kind": "post-meta", "name": "ci_slug_set", "note": "the settled address: it must not be empty" }
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "its post type and status: only `publish` has a page"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_page",
+    "note": "the \"Show its page\" switch"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_slug_set",
+    "note": "the settled address: it must not be empty"
+   }
   ]
  },
  "cic_pp_base": {
   "triggers": [
-   { "kind": "hook", "name": "init", "note": "this file's anonymous function (priority 22), for the address rules" },
-   { "kind": "filter", "name": "request", "note": "this file's anonymous function" },
-   { "kind": "hook", "name": "template_redirect", "note": "this file's anonymous function, for the `/industries/` redirect" }
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "this file's anonymous function (priority 22), for the address rules"
+   },
+   {
+    "kind": "filter",
+    "name": "request",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "this file's anonymous function, for the `/industries/` redirect"
+   }
   ],
   "reads": [
-   { "kind": "option", "name": "ci_pages", "note": "the ID under `pathways`" },
-   { "kind": "post", "name": "page", "note": "that page's status (`publish` only) and its path from `get_page_uri`" }
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the ID under `pathways`"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "that page's status (`publish` only) and its path from `get_page_uri`"
+   }
   ]
  },
  "cic_pp_address": {
-  "calls": ["cic_pp_base"],
+  "calls": [
+   "cic_pp_base"
+  ],
   "reads": [
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "its post type" },
-   { "kind": "post-meta", "name": "ci_slug_set" }
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "its post type"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_slug_set"
+   }
   ]
  },
  "cic_pp_url": {
   "triggers": [
-   { "kind": "hook", "name": "template_redirect", "note": "this file's anonymous function: where an old address redirects" },
-   { "kind": "filter", "name": "get_canonical_url", "note": "this file's anonymous function" },
-   { "kind": "page-load", "name": "wp-sitemap-pathways-1.xml", "note": "each `loc` in the sitemap" },
-   { "kind": "hook", "name": "manage_ci_pathway_posts_custom_column", "note": "`collections.php`'s anonymous function, for the Page column" },
-   { "kind": "hook", "name": "manage_ci_industry_posts_custom_column", "note": "`collections.php`'s anonymous function, for the Page column" },
-   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test-only `pp-state` route" }
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "this file's anonymous function: where an old address redirects"
+   },
+   {
+    "kind": "filter",
+    "name": "get_canonical_url",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "page-load",
+    "name": "wp-sitemap-pathways-1.xml",
+    "note": "each `loc` in the sitemap"
+   },
+   {
+    "kind": "hook",
+    "name": "manage_ci_pathway_posts_custom_column",
+    "note": "`collections.php`'s anonymous function, for the Page column"
+   },
+   {
+    "kind": "hook",
+    "name": "manage_ci_industry_posts_custom_column",
+    "note": "`collections.php`'s anonymous function, for the Page column"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only `pp-state` route"
+   }
   ],
-  "calls": ["cic_pp_has_page", "cic_pp_address"]
+  "calls": [
+   "cic_pp_has_page",
+   "cic_pp_address"
+  ]
  },
  "cic_pp_settle": {
   "triggers": [
-   { "kind": "hook", "name": "save_post", "note": "this file's anonymous function (priority 20, after the Details fields are stored at 10), for a Pathway or Industry, not during an autosave" },
-   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test-only `pp-set` route" }
+   {
+    "kind": "hook",
+    "name": "save_post",
+    "note": "this file's anonymous function (priority 20, after the Details fields are stored at 10), for a Pathway or Industry, not during an autosave"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only `pp-set` route"
+   }
   ],
-  "calls": ["cic_pp_slug", "careers-industry-core/inc/pathways.php#cic_pathway_name"],
+  "calls": [
+   "cic_pp_slug",
+   "careers-industry-core/inc/pathways.php#cic_pathway_name"
+  ],
   "reads": [
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "this entry, and the IDs of every other entry of its type that is not in the trash" },
-   { "kind": "post-meta", "name": "ci_slug", "note": "what staff typed in \"Page address\"" },
-   { "kind": "post-meta", "name": "ci_slug_set", "note": "this entry's and the others'" },
-   { "kind": "post-meta", "name": "ci_page" },
-   { "kind": "post-meta", "name": "ci_old_slugs", "note": "this entry's and the others'" }
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "this entry, and the IDs of every other entry of its type that is not in the trash"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_slug",
+    "note": "what staff typed in \"Page address\""
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_slug_set",
+    "note": "this entry's and the others'"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_page"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_old_slugs",
+    "note": "this entry's and the others'"
+   }
   ],
   "writes": [
-   { "kind": "post-meta", "name": "ci_slug", "note": "the settled address, or the one it had while the page is off and nothing was typed" },
-   { "kind": "post-meta", "name": "ci_slug_set", "note": "only when the address changed" },
-   { "kind": "post-meta", "name": "ci_old_slugs", "note": "this entry's gains the address it had; another entry's loses the new address" }
+   {
+    "kind": "post-meta",
+    "name": "ci_slug",
+    "note": "the settled address, or the one it had while the page is off and nothing was typed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_slug_set",
+    "note": "only when the address changed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_old_slugs",
+    "note": "this entry's gains the address it had; another entry's loses the new address"
+   }
   ],
   "assumes": [
    "It reads and writes without a lock: two entries saved at the same moment could settle on the same address.",
@@ -74,46 +199,127 @@
  },
  "cic_pp_links_changed": {
   "triggers": [
-   { "kind": "hook", "name": "save_post", "note": "this file's anonymous function (priority 20), after `cic_pp_settle`" },
-   { "kind": "hook", "name": "transition_post_status", "note": "this file's anonymous function (priority 20), when a Pathway's or Industry's status really changes" },
-   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test-only `pp-set` route" }
+   {
+    "kind": "hook",
+    "name": "save_post",
+    "note": "this file's anonymous function (priority 20), after `cic_pp_settle`"
+   },
+   {
+    "kind": "hook",
+    "name": "transition_post_status",
+    "note": "this file's anonymous function (priority 20), when a Pathway's or Industry's status really changes"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only `pp-set` route"
+   }
   ],
-  "calls": ["cic_pp_url"],
+  "calls": [
+   "cic_pp_url"
+  ],
   "reads": [
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "its post type" },
-   { "kind": "post-meta", "name": "ci_url_shown", "note": "the address the links last had" }
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "its post type"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_url_shown",
+    "note": "the address the links last had"
+   }
   ],
   "writes": [
-   { "kind": "post-meta", "name": "ci_url_shown", "note": "only when the address changed" }
+   {
+    "kind": "post-meta",
+    "name": "ci_url_shown",
+    "note": "only when the address changed"
+   }
   ],
   "sends": [
-   { "kind": "event", "name": "cic_snapshots_stale", "note": "with `[ 'pathways' ]`, only when the address changed; the theme's `ci_snapshot_mark_stale` listens" }
+   {
+    "kind": "event",
+    "name": "cic_snapshots_stale",
+    "note": "with `[ 'pathways' ]`, only when the address changed; the theme's `ci_snapshot_mark_stale` listens"
+   }
   ]
  },
  "cic_pp_resolve": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
   ],
-  "assumes": ["PURE. An address in use wins over the same address in someone's old ones."]
+  "assumes": [
+   "PURE. An address in use wins over the same address in someone's old ones."
+  ]
  },
  "cic_pp_requested": {
   "triggers": [
-   { "kind": "hook", "name": "template_redirect", "note": "this file's anonymous function, priority 1" },
-   { "kind": "filter", "name": "get_canonical_url", "note": "this file's anonymous function" },
-   { "kind": "filter", "name": "document_title_parts", "note": "this file's anonymous function" },
-   { "kind": "hook", "name": "wp_enqueue_scripts", "note": "the theme's anonymous function in `careers-industry/inc/setup.php`, to load the Career Interests script on a Pathway's or Industry's page" }
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "this file's anonymous function, priority 1"
+   },
+   {
+    "kind": "filter",
+    "name": "get_canonical_url",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "filter",
+    "name": "document_title_parts",
+    "note": "this file's anonymous function"
+   },
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "the theme's anonymous function in `careers-industry/inc/setup.php`, to load the Career Interests script on a Pathway's or Industry's page"
+   }
   ],
-  "calls": ["cic_pp_resolve", "cic_pp_has_page"],
+  "calls": [
+   "cic_pp_resolve",
+   "cic_pp_has_page"
+  ],
   "reads": [
-   { "kind": "request", "name": "ci_pw", "note": "the query variable: a Pathway's address" },
-   { "kind": "request", "name": "ci_ind", "note": "the query variable: an Industry's address, or `-` for `/industries/` alone" },
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "every entry of the asked-for type that is not in the trash" },
-   { "kind": "post-meta", "name": "ci_slug_set" },
-   { "kind": "post-meta", "name": "ci_old_slugs" },
-   { "kind": "global", "name": "static $r", "note": "the answer kept for the rest of the request" }
+   {
+    "kind": "request",
+    "name": "ci_pw",
+    "note": "the query variable: a Pathway's address"
+   },
+   {
+    "kind": "request",
+    "name": "ci_ind",
+    "note": "the query variable: an Industry's address, or `-` for `/industries/` alone"
+   },
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "every entry of the asked-for type that is not in the trash"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_slug_set"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_old_slugs"
+   },
+   {
+    "kind": "global",
+    "name": "static $r",
+    "note": "the answer kept for the rest of the request"
+   }
   ],
   "writes": [
-   { "kind": "global", "name": "static $r", "note": "kept once the request has been read (after the action `wp`), or as soon as an address variable is set" }
+   {
+    "kind": "global",
+    "name": "static $r",
+    "note": "kept once the request has been read (after the action `wp`), or as soon as an address variable is set"
+   }
   ],
   "assumes": [
    "The `request` filter in this file has already dropped address variables that weren't set by its rules.",
@@ -122,21 +328,39 @@
  },
  "cic_pp_links": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
   ],
-  "assumes": ["PURE. Each ID comes once, in the order first met; zeros are dropped."]
+  "assumes": [
+   "PURE. Each ID comes once, in the order first met; zeros are dropped."
+  ]
  },
  "cic_pp_lines": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
   ],
-  "assumes": ["PURE."]
+  "assumes": [
+   "PURE."
+  ]
  },
  "cic_pp_paras": {
   "triggers": [
-   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run by the checks" }
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
   ],
-  "assumes": ["PURE."]
+  "assumes": [
+   "PURE."
+  ]
  },
  "cic_pp_view": {
   "calls": [
@@ -155,18 +379,66 @@
    "careers-industry-core/inc/accounts/org-public.php#cic_org_page_url"
   ],
   "reads": [
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "the entry itself, and the published ones of the other type for its links" },
-   { "kind": "post", "name": "ci_role", "note": "every published Role Title, through `cic_q`" },
-   { "kind": "post", "name": "ci_org", "note": "an Industry's page: every Partner Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept" },
-   { "kind": "post-meta", "name": "ci_summary, ci_work, ci_skills", "note": "a Pathway's text" },
-   { "kind": "post-meta", "name": "ci_blurb, ci_about", "note": "an Industry's text" },
-   { "kind": "post-meta", "name": "ci_pathway_<major key>", "note": "each Role Title's Pathway per major" },
-   { "kind": "post-meta", "name": "ci_level", "note": "each Role Title's level" },
-   { "kind": "post-meta", "name": "ci_industries", "note": "each Role Title's Industries" },
-   { "kind": "post-meta", "name": "_thumbnail_id", "note": "the entry's featured image, through `get_post_thumbnail_id`" },
-   { "kind": "post-meta", "name": "_wp_attachment_image_alt", "note": "the featured image's alt text" },
-   { "kind": "post", "name": "page", "note": "the Pathways page's title and address, for `home` and the crumbs" },
-   { "kind": "option", "name": "ci_pages", "note": "the Pathways page, through `cic_pp_base`" }
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "the entry itself, and the published ones of the other type for its links"
+   },
+   {
+    "kind": "post",
+    "name": "ci_role",
+    "note": "every published Role Title, through `cic_q`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "an Industry's page: every Partner Organization, through `cic_orgs_all`; only published, Listed ones in the Industry are kept"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_summary, ci_work, ci_skills",
+    "note": "a Pathway's text"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_blurb, ci_about",
+    "note": "an Industry's text"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_pathway_<major key>",
+    "note": "each Role Title's Pathway per major"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_level",
+    "note": "each Role Title's level"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_industries",
+    "note": "each Role Title's Industries"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "the entry's featured image, through `get_post_thumbnail_id`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_wp_attachment_image_alt",
+    "note": "the featured image's alt text"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the Pathways page's title and address, for `home` and the crumbs"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the Pathways page, through `cic_pp_base`"
+   }
   ],
   "assumes": [
    "`$id` is a Pathway or an Industry: it does not check, and its callers ask only once `cic_pp_requested` found one.",
@@ -175,12 +447,27 @@
  },
  "cic_pp_staff_link": {
   "triggers": [
-   { "kind": "hook", "name": "edit_form_after_title", "note": "this file's anonymous function, on a Pathway's or Industry's edit screen" },
-   { "kind": "filter", "name": "post_row_actions", "note": "this file's anonymous function, for each row of the Pathways and Industries lists" }
+   {
+    "kind": "hook",
+    "name": "edit_form_after_title",
+    "note": "this file's anonymous function, on a Pathway's or Industry's edit screen"
+   },
+   {
+    "kind": "filter",
+    "name": "post_row_actions",
+    "note": "this file's anonymous function, for each row of the Pathways and Industries lists"
+   }
   ],
-  "calls": ["cic_pp_address", "cic_pp_has_page"],
+  "calls": [
+   "cic_pp_address",
+   "cic_pp_has_page"
+  ],
   "reads": [
-   { "kind": "post", "name": "ci_pathway, ci_industry", "note": "its status: one in the trash gets no link" }
+   {
+    "kind": "post",
+    "name": "ci_pathway, ci_industry",
+    "note": "its status: one in the trash gets no link"
+   }
   ]
  }
 }

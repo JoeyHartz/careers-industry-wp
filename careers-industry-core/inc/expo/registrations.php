@@ -451,8 +451,13 @@ function cic_expo_reg_act( int $rid, string $action, bool $staff, string $note =
 	return $out;
 }
 
-/** Set a Table Registration's payment: none, invoiced or paid. Emails the organization on invoiced and on paid. */
-function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
+/**
+ * Set a Table Registration's payment: none, invoiced or paid. Emails the organization on invoiced and on paid.
+ *
+ * @return bool|WP_Error True when it's set (or already was), false when there's no such registration or payment,
+ *                       cic_expo_busy when the Expo stayed busy, cic_expo_db when the write failed.
+ */
+function cic_expo_reg_set_pay( int $rid, string $pay ) {
 	$reg = in_array( $pay, CIC_EXPO_PAY, true ) ? cic_expo_reg_get( $rid ) : null;
 	if ( ! $reg ) {
 		return false;
@@ -468,19 +473,18 @@ function cic_expo_reg_set_pay( int $rid, string $pay ): bool {
 			if ( $was['pay'] === $pay ) {
 				return false;
 			}
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-				cic_expo_tables()['regs'],
-				[
-					'pay'     => $pay,
-					'updated' => current_time( 'mysql', true ),
-				],
-				[ 'id' => $rid ]
-			);
+			$set = [
+				'pay'     => $pay,
+				'updated' => current_time( 'mysql', true ),
+			];
+			if ( false === $wpdb->update( cic_expo_tables()['regs'], $set, [ 'id' => $rid ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return new WP_Error( 'cic_expo_db', 'The payment couldn’t be saved. Please try again.', [ 'status' => 500 ] );
+			}
 			return true;
 		}
 	);
 	if ( is_wp_error( $changed ) ) {
-		return false;
+		return 'cic_expo_none' === $changed->get_error_code() ? false : $changed;
 	}
 	if ( $changed ) {
 		$reg['pay'] = $pay;

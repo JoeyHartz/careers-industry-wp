@@ -56,20 +56,20 @@ So the tests never depend on the internet, and they see the same postings every 
 
 ### Email: `pre_wp_mail`
 
-`wp_mail` is WordPress's function for sending email. Before it sends anything, it runs the filter `pre_wp_mail`. Anything other than `null` from that filter stops the sending, and `wp_mail` hands that value back to whoever called it. This file's function always hands back `true`, so every email counts as sent, and none leaves the site. Choose Next to follow one email.
+`wp_mail` is WordPress's function for sending email. Before it sends anything, it runs the filter `pre_wp_mail`. Anything other than `null` from that filter stops the sending, and `wp_mail` hands that value back to whoever called it. This file's function hands back `true` once it has kept the email, so it counts as sent, and none leaves the site. Choose Next to follow one email.
 
 <Flow title="An email on the test site">
   <Stage label="Send" who="plugin">The <Term k="plugin">plugin</Term> sends an email through `cic_mail` in [`careers-industry-core/inc/helpers.php`](/codebase/careers-industry-core/inc/helpers/), which calls `wp_mail`. To attach a calendar invite, `cic_mail` first adds a small function at the <Term k="action">action</Term> `phpmailer_init`, the moment WordPress normally hands the email to its mailer, PHPMailer.</Stage>
   <Stage label="Stop" who="wordpress">`wp_mail` runs the filter `pre_wp_mail`, with the email's parts: who it is to, the subject, the message, the headers and the attachments. This file's function takes it from here.</Stage>
   <Stage label="Invites" who="plugin">WordPress never reaches `phpmailer_init` now, so the invite would be lost. The function loads PHPMailer itself, makes an empty mailer, and runs `phpmailer_init` on it. `cic_mail`'s function adds the invite to that mailer, and this function reads each attachment back: its name, its type and its text.</Stage>
-  <Stage label="Number" who="database">It takes the database's <Term k="lock">lock</Term> named `ci_e2e_mail`, waiting up to 10 seconds, so that two requests sending at once can't take the same number. It reads the counter, the <Term k="option">option</Term> `ci_e2e_mail_next`, afresh (it first forgets any copy WordPress kept in memory), and saves the counter plus one.</Stage>
-  <Stage label="Keep" who="database">It saves the email as a new option of its own, `ci_e2e_m_` and the number: the number as `i`, the recipients joined with commas, the subject, the message, the headers that are text, the attachments, and the time as `at`. Then it lets go of the lock.</Stage>
+  <Stage label="Number" who="database">It takes the database's <Term k="lock">lock</Term> named `ci_e2e_mail`, waiting up to 10 seconds, so that two requests sending at once can't take the same number. If the wait runs out, the email is not kept: it writes a line starting `ci-e2e:` to the PHP debug log and hands back `false`, so `wp_mail` reports a failure. It reads the counter, the <Term k="option">option</Term> `ci_e2e_mail_next`, afresh (it first forgets any copy WordPress kept in memory), and saves the counter plus one.</Stage>
+  <Stage label="Keep" who="database">It saves the email as a new option of its own, `ci_e2e_m_` and the number: the number as `i`, the recipients joined with commas, the subject, the message, the headers that are text, the attachments, and the time as `at`. Then it lets go of the lock. If an option with that number was already there, the email is not kept either: the same debug-log line, and `false`.</Stage>
   <Stage label="Read" who="browser">A test asks `GET /wp-json/ci-e2e/v1/mail`, and [`ci_e2e_mail_list`](#fn-ci_e2e_mail_list) hands back the mailbox, oldest first.</Stage>
 </Flow>
 
 Each email is its own option, rather than one option holding a list, so saving a new email never rewrites the others. The counter is never reset, so an email's number is never used twice, even after the mailbox is emptied.
 
-The function waits for the lock but never checks that it got it. A code note under [`ci_e2e_mail_clear`](#fn-ci_e2e_mail_clear) explains what can happen when the wait runs out.
+An email lost that way fails the run rather than leaving a test waiting: the tests' teardown fails on any `ci-e2e` line in the debug log ([`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/)).
 
 ## Functions
 

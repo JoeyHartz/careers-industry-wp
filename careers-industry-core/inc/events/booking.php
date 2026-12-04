@@ -175,6 +175,9 @@ function cic_event_rev_follow( int $event_id, array $old_facts ) {
 			}
 		);
 		cic_ev_site_bust();
+		if ( is_wp_error( $done ) && 'cic_rev_busy' === $done->get_error_code() ) { // nothing was written: the caller puts the time back
+			return new WP_Error( 'cic_rev_busy', $done->get_error_message(), [ 'time' => true ] );
+		}
 		return $done;
 	}
 	if ( 'none' === $kind && 'moved' === (string) $row['status'] ) { // a mark a save left before it stopped, though the row already has the Event's times

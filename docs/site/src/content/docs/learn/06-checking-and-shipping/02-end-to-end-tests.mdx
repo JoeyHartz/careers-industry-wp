@@ -51,7 +51,7 @@ The test site runs one file no real site has: [`ci-e2e.php`](/codebase/checking-
 
 Those routes have no lock. Each one's permission check is `__return_true`, WordPress's ready-made "yes". On a site anyone could reach, they would hand out password reset links, change accounts and delete data: see [what each would open](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/#what-would-be-dangerous-on-a-real-site). That is why it must never ship.
 
-Two things keep it off real sites. The release zips only the theme's and plugin's folders, so `tests/` never leaves the repository. And the file's guards stop it unless the site defines `CI_E2E`, calls itself `local` or `development`, and has its home address at `localhost` or `127.0.0.1`. A [security note](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_list) records the gap: the guards check the address the site says it has, not where a request came from.
+Two things keep it off real sites. The release zips only the theme's and plugin's folders, so `tests/` never leaves the repository. And the file's guards stop it unless the site defines `CI_E2E`, calls itself `local` or `development`, and has its home address at `localhost` or `127.0.0.1`. Those guards check the address the site says it has. A fourth, added after a [security note](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_list) pointed out the gap, checks each web request too: it must be addressed to `localhost` or `127.0.0.1` and come from the same machine or a private network, as the test runner's requests do.
 
 ## Reading a real test
 
@@ -104,7 +104,7 @@ Run one after another, the specs take about half an hour, by the timings in [`sh
 </Quiz>
 
 <Quiz question="Someone copies ci-e2e.php into a real site's mu-plugins folder. The site's settings define CI_E2E and say it is local, but its home address is a real domain. What do the helper routes do?">
-  <Choice>They open, because CI_E2E is defined<span slot="why">CI_E2E is only the first guard. All three must pass, and the home address doesn't.</span></Choice>
+  <Choice>They open, because CI_E2E is defined<span slot="why">CI_E2E is only the first guard. Every guard must pass, and the home address doesn't.</span></Choice>
   <Choice correct>Nothing: the file stops before it adds them<span slot="why">Yes. The third guard reads the home address, finds a host that isn't localhost or 127.0.0.1, and stops the file. No route is ever added.</span></Choice>
   <Choice>They open, but only for Administrators<span slot="why">The routes never look at who is asking: their permission check is __return_true. What keeps them shut here is the guard, which stops the file before any route exists.</span></Choice>
 </Quiz>

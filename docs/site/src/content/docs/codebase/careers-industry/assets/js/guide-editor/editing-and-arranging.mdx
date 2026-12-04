@@ -36,7 +36,7 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
 
 ## Functions
 
-<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.startEdit" hash="f923cf1f54">
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.startEdit" hash="93ef11edc3">
 <Summary>Starts editing a block's words on the page: makes it typeable, hides its box, and puts a small toolbar with Bold, Italic and Done above it.</Summary>
 
 **When it runs.** When staff double-click a block (or press it twice within 450 milliseconds), press Enter with one block selected, or press **Edit text** or **Edit the caption** in the side panel. The redraw effect in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) also calls it again after every redraw while a block is being edited, with `again` set, because a redraw replaces the page's HTML.
@@ -49,8 +49,8 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
   <Step lines="3">A block with its own content can be edited only if it holds text (Text, List, Quote, Stat), copied HTML, or a drawing or image (whose caption is edited). A Color block or a smart block can't.</Step>
   <Step lines="4-6">The first time a block the code draws is edited, it first becomes its own copy: its drawn HTML is kept as its content ([`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot)), the page is saved, and `editing` is set. The save redraws the page, and the redraw calls this function again, with `focusNext` set so the text gets the cursor.</Step>
   <Step lines="7">Finds the block's element on the page.</Step>
-  <Step lines="8">Records which block is being edited, in the <Term k="state">state</Term> and in its ref.</Step>
-  <Step lines="9-10">The part to type in is the block itself, or, for a drawing or image, its caption (`figcaption`). Without a caption it stops here.</Step>
+  <Step lines="8-9">The part to type in is the block itself, or, for a drawing or image, its caption (`figcaption`). Without a caption it stops here, before anything is marked as being edited, so the block keeps its box.</Step>
+  <Step lines="10">Records which block is being edited, in the <Term k="state">state</Term> and in its ref.</Step>
   <Step lines="11-12">Makes that part typeable (`contentEditable`) and outlined in orange, and makes any pictures inside it not typeable.</Step>
   <Step lines="13">Hides the block's box, so clicks reach the text.</Step>
   <Step lines="14-18">The toolbar, placed above the block: **B** and **I** run the <Term k="browser">browser</Term>'s own bold and italic commands, and **Done** calls [`stopEdit`](#fn-GuideLayoutEditor-stopEdit). Pressing a button doesn't take the cursor away from the text.</Step>
@@ -208,7 +208,7 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
 **Related.** Uses [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot) and [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid). Called by [`duplicate`](#fn-GuideLayoutEditor-duplicate) and [`copy`](#fn-GuideLayoutEditor-copy).
 </Function>
 
-<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.duplicate" hash="3bba48e608">
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.duplicate" hash="4fbacf2341">
 <Summary>Makes a copy of each selected block, 12 pixels to the right and down, on top of the others, and selects the copies.</Summary>
 
 **When it runs.** When staff press **Duplicate** in the side panel, or Ctrl+D (Cmd+D on a Mac) on the canvas.
@@ -218,17 +218,17 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
 <Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.duplicate">
   <Step lines="1">The name.</Step>
   <Step lines="2">Gets the page and starts a list of copies.</Step>
-  <Step lines="3">For each selected block: a copy ([`copyOf`](#fn-GuideLayoutEditor-copyOf)), moved 12 pixels right and down (in percent), with a `z` one above the page's highest. Copies of blocks that can't be found are skipped.</Step>
+  <Step lines="3">For each block selected now (`selRef`): a copy ([`copyOf`](#fn-GuideLayoutEditor-copyOf)), moved 12 pixels right and down (in percent), with a `z` one above the page's highest. Copies of blocks that can't be found are skipped.</Step>
   <Step lines="4">Adds the copies to the end of the page's frames, saves the page, and selects the copies.</Step>
   <Step lines="5">The end.</Step>
 </Walkthrough>
 
-**If you changed this.** Every copy gets the same `z`, worked out before any of them is added, so copies of overlapping blocks keep their order by their place in the list.
+**If you changed this.** Every copy gets the same `z`, worked out before any of them is added, so copies of overlapping blocks keep their order by their place in the list. It reads the selection from `selRef`, not `sel`, because the canvas's key listener holds the `duplicate` from the draw when the listener was added, which can be older than the selection on screen.
 
 **Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`copyOf`](#fn-GuideLayoutEditor-copyOf), [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4), [`zMax`](#fn-GuideLayoutEditor-zMax) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Duplicate** button.
 </Function>
 
-<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copy" hash="72e47f2de4">
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copy" hash="44c00b192f">
 <Summary>Copies the selected blocks to the window's own clipboard, ready to paste on any page of any example.</Summary>
 
 **When it runs.** When staff press **Copy** in the side panel, or Ctrl+C (Cmd+C) on the canvas with blocks selected.
@@ -236,12 +236,12 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
 **What goes in / what comes out.** Nothing goes in or comes out. The copies go into `CLIP`, a ref.
 
 <Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copy">
-  <Step lines="1">Makes a copy of each selected block for another page ([`copyOf`](#fn-GuideLayoutEditor-copyOf) with `other` true), drops the ones that couldn't be made, and keeps the list in `CLIP`.</Step>
+  <Step lines="1">Makes a copy of each block selected now (`selRef`) for another page ([`copyOf`](#fn-GuideLayoutEditor-copyOf) with `other` true), drops the ones that couldn't be made, and keeps the list in `CLIP`. Then [`bump`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-bump) draws the window again, so the **Add** menu shows its Paste item.</Step>
 </Walkthrough>
 
-**If you changed this.** The clipboard is the window's own: it isn't the computer's clipboard, and it is gone when the window closes. Nothing in the draft changes, so copying isn't a step of undo.
+**If you changed this.** The clipboard is the window's own: it isn't the computer's clipboard, and it is gone when the window closes. Nothing in the draft changes, so copying isn't a step of undo. `CLIP` is a ref, and changing a ref doesn't draw the window again; without the `bump`, Paste would show only after some later change.
 
-**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage) and [`copyOf`](#fn-GuideLayoutEditor-copyOf). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Copy** button. [`paste`](#fn-GuideLayoutEditor-paste) reads what it keeps.
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`copyOf`](#fn-GuideLayoutEditor-copyOf) and [`bump`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-bump). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Copy** button. [`paste`](#fn-GuideLayoutEditor-paste) reads what it keeps.
 </Function>
 
 <Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.paste" hash="aa8eafec50">
@@ -264,7 +264,7 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
 **Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`adopt`](#fn-GuideLayoutEditor-adopt), [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`zMax`](#fn-GuideLayoutEditor-zMax) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by [`key`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-key) and the **Add** menu.
 </Function>
 
-<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.remove" hash="46584515be">
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.remove" hash="1a980feb2d">
 <Summary>Removes the selected blocks from the page. A block the code draws is marked as removed, so it can be brought back; a block of its own is deleted.</Summary>
 
 **When it runs.** When staff press **Remove** in the side panel, or Delete or Backspace on the canvas with blocks selected.
@@ -273,7 +273,7 @@ Two ideas come up often here. A frame's `x`, `y`, `w` and `h` are percent of the
 
 <Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.remove">
   <Step lines="1">The name.</Step>
-  <Step lines="2">Gets the page, and sorts the selected positions from last to first, so deleting one doesn't shift the ones still to come.</Step>
+  <Step lines="2">Gets the page, and sorts the positions selected now (`selRef`) from last to first, so deleting one doesn't shift the ones still to come.</Step>
   <Step lines="3">A block with a path (drawn by the code) gets `del` and loses any content of its own. Any other block is taken out of the list.</Step>
   <Step lines="4">Clears the selection and any editing, and saves the page.</Step>
   <Step lines="5">The end.</Step>

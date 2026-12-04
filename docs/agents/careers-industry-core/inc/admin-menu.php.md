@@ -82,7 +82,7 @@ Draws a screen with tabs: its title, an optional sentence under it, any notice, 
   - request `$_GET[settings-updated]`: shows "Saved." after WordPress's settings form
   - user-meta `wp_capabilities`: `manage_options`, through `current_user_can`
 - Sends:
-  - output `HTML`: the heading, intro, notices, tabs and the chosen tab's screen
+  - output `HTML`: the heading, intro, notices (a handler's `WP_Error` as an error notice, any other message as a success one), tabs and the chosen tab's screen
 - Assumes:
   - Prints nothing for anyone without `manage_options`.
   - An unknown `tab` shows the first tab.
@@ -90,11 +90,11 @@ Draws a screen with tabs: its title, an optional sentence under it, any notice, 
 
 Known quirks:
 
-- **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its success notice never shows; on a POST to a tabbed screen it only calls each handler a second time.
+- **dead-code, open** (`hub-account-handler-loop-unreachable`, found batch 4 (rest of the plugin)): The account-handler loop in `cic_hub` can never produce a message, so its notices (an error for a WP_Error, a success notice otherwise) never show; on a POST to a tabbed screen it only calls each handler a second time.
 
-  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notice at admin-menu.php:201-203 is therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
+  On a GET each handler returns '' at once (its POST field is empty). On a POST, admin_init has already run them before the page draws; if any had a message the request redirected, so the second calls from `cic_hub` again find nothing. The notices at admin-menu.php:201-205 are therefore unreachable from this path. (If any handler had a branch that did work and returned '', it would do that work twice; none of the current branches do.)
 
-  Evidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:264-282 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.
+  Evidence: careers-industry-core/inc/admin-menu.php:190-196 calls cic_accounts_actions, cic_perms_actions, cic_convert_actions and cic_admins_actions; the admin_init hook at admin-menu.php:266-283 runs the same four on every POST from a manage_options user and calls cic_flash_back (redirect + exit, helpers.php:285-288) whenever one returns a message or WP_Error.
 
 ## `cic_advising_hub`
 

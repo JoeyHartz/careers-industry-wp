@@ -226,7 +226,7 @@ Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter" hash="18ce9f01c0">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter" hash="493bbdbdd5">
 <Summary>Makes the home page's search box placeholder type and delete suggestions, pausing while the box is out of view or the tab is hidden.</Summary>
 
 **When it runs.** From [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) when the page has `#home-chips`.
@@ -238,19 +238,20 @@ Three page-wide <Term k="event-listener">listeners</Term> sit in this part:
   <Step lines="2">No search box: nothing.</Step>
   <Step lines="3">Any earlier run's timer is stopped.</Step>
   <Step lines="4">And its watcher.</Step>
-  <Step lines="5">Reduced motion: the fixed placeholder.</Step>
-  <Step lines="6">The five phrases.</Step>
-  <Step lines="7">Which phrase, how many letters, whether deleting, and whether the box is in view.</Step>
-  <Step lines="8-20">[`step`](#fn-window-CI_SITE-typewriter-step) types or deletes one letter.</Step>
-  <Step lines="21">[`typeGo`](#fn-window-CI_SITE-typewriter-typeGo) starts it again after a pause.</Step>
-  <Step lines="22">An `IntersectionObserver` notes whether the box is in view, and starts it again when it comes back.</Step>
-  <Step lines="23">The first letter.</Step>
-  <Step lines="24">The end of the function.</Step>
+  <Step lines="5">When staff changed the box's placeholder wording (`Home|Hero › Finder placeholder`, read with [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR)), the box keeps the wording [`homeFinder`](/codebase/careers-industry/assets/js/sections/home/#fn-homeFinder) drew, and nothing is typed.</Step>
+  <Step lines="6">Reduced motion: the fixed placeholder.</Step>
+  <Step lines="7">The five phrases.</Step>
+  <Step lines="8">Which phrase, how many letters, whether deleting, and whether the box is in view.</Step>
+  <Step lines="9-21">[`step`](#fn-window-CI_SITE-typewriter-step) types or deletes one letter.</Step>
+  <Step lines="22">[`typeGo`](#fn-window-CI_SITE-typewriter-typeGo) starts it again after a pause.</Step>
+  <Step lines="23">An `IntersectionObserver` notes whether the box is in view, and starts it again when it comes back.</Step>
+  <Step lines="24">The first letter.</Step>
+  <Step lines="25">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** It runs a timer as long as the box is shown. The pauses keep it from using the computer when nobody can see it.
+**If you changed this.** It runs a timer as long as the box is shown. The pauses keep it from using the computer when nobody can see it. Its phrases are not staff's wording: staff who change the placeholder turn the typing off on purpose, so their words are what visitors see.
 
-**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`step`](#fn-window-CI_SITE-typewriter-step).
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR) and [`step`](#fn-window-CI_SITE-typewriter-step).
 </Function>
 
 <Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.typewriter.step" hash="72a95b770a">

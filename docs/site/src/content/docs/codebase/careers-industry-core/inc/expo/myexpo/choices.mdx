@@ -153,7 +153,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 **Related.** Uses [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_promote_locked" hash="be0331120a">
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_promote_locked" hash="c5aa231146">
 <Summary>Gives a Workshop's free places to its waitlist, first come first, skipping anyone who already holds a place at the same time. The caller holds the Expo's lock and emails the people it hands back.</Summary>
 
 **When it runs.** Always under the lock:
@@ -172,16 +172,17 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
   <Step lines="13-18">While a place is free: `cic_expo_promote_next` in `rules.php` picks the first in line among those not yet asked. No one left: stop.</Step>
   <Step lines="19-23">That row is marked as asked, and a small loop finds whose row it is.</Step>
   <Step lines="24-26">If they already hold a place at the same time, they are passed over for now. Their row stays, so they keep their turn for when that changes.</Step>
-  <Step lines="27-31">Otherwise their row becomes a `place`. `cic_expo_front_bust`, in `expos.php`, clears the public data, which shows the places left. They are added to `$out`, and one more place is taken.</Step>
-  <Step lines="32-33">The people promoted go back.</Step>
+  <Step lines="27-29">Otherwise their row becomes a `place`. If that update fails, the loop stops: they aren't promoted or emailed, their row stays on the waitlist, and the next promotion tries again.</Step>
+  <Step lines="30-32">`cic_expo_front_bust`, in `expos.php`, clears the public data, which shows the places left. They are added to `$out`, and one more place is taken.</Step>
+  <Step lines="33-35">The people promoted go back.</Step>
 </Walkthrough>
 
-**If you changed this.** Who gets a free place, and in what order. It doesn't check the result of the database update, and it doesn't look at the Expo's status or date: a caller that runs it for an Expo that is over or cancelled still promotes, and then emails. `dev/checks.php` checks that it reads the waitlist and the places once, before its loop, and that it clears the public data. The end-to-end test `29-expo-day` checks that someone waiting with a clash is skipped, keeps their place in line, and is promoted once the clash is gone.
+**If you changed this.** Who gets a free place, and in what order. It doesn't look at the Expo's status or date: a caller that runs it for an Expo that is over or cancelled still promotes, and then emails, so [`cic_expo_unchoose`](#fn-cic_expo_unchoose) and [`cic_expo_release_try`](#fn-cic_expo_release_try) check that first. `dev/checks.php` checks that it reads the waitlist and the places once, before its loop, that the update is checked before the person counts as promoted, and that it clears the public data. The end-to-end test `29-expo-day` checks that someone waiting with a clash is skipped, keeps their place in line, and is promoted once the clash is gone.
 
 **Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_places_taken`](#fn-cic_expo_places_taken), [`cic_expo_waitlist`](#fn-cic_expo_waitlist), [`cic_expo_places_held`](#fn-cic_expo_places_held), `cic_expo_promote_next`, [`cic_expo_held_clash`](#fn-cic_expo_held_clash) and `cic_expo_front_bust`.
 </Function>
 
-<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_from_choices" hash="65eec10caf">
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_places_from_choices" hash="eec3166e74">
 <Summary>An open Workshop was given a capacity: its plain choices become Workshop Places in the order they were made, as many as are free, and the rest join its waitlist. The caller holds the lock and emails the people it hands back.</Summary>
 
 **When it runs.** Only in [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), under the lock, when staff save a Workshop whose capacity was 0 with a capacity above 0.
@@ -193,9 +194,10 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
   <Step lines="7-8">Its `chosen` rows, in the order they were made.</Step>
   <Step lines="9-11">Its entry, the free places (never below 0), and, if any are free and it has a time, the choosers' other places, read once.</Step>
   <Step lines="12-15">For each chooser: a `place` while one is free and it doesn't clash with another of theirs, else `waitlist`.</Step>
-  <Step lines="16-17">The row gets its new status, and the public data is cleared.</Step>
-  <Step lines="18-21">A place given means one fewer free. The change is added to `$out`.</Step>
-  <Step lines="22-24">The changes go back.</Step>
+  <Step lines="16-18">The row gets its new status. If that update fails, the row stays a plain choice, and it is left out of `$out`, so nobody is emailed about it.</Step>
+  <Step lines="19">The public data is cleared.</Step>
+  <Step lines="20-23">A place given means one fewer free. The change is added to `$out`.</Step>
+  <Step lines="24-26">The changes go back.</Step>
 </Walkthrough>
 
 **If you changed this.** The people who chose an open Workshop first would no longer get its places first. Someone with a clash joins the waitlist even while places are free, and the next person can take one. `dev/checks.php` checks that it reads the choosers' places once and clears the public data. The end-to-end test `29-expo-day` checks that making a Workshop open turns places and waiting into choices, and that a capacity again gives places first come first.
@@ -262,30 +264,31 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 **Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_choose_error`](#fn-cic_expo_choose_error), `cic_expo_get`, [`cic_expo_attend_message`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_attend_message), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), `cic_expo_place_decide`, [`cic_expo_places_taken`](#fn-cic_expo_places_taken), [`cic_expo_waitlist`](#fn-cic_expo_waitlist), [`cic_expo_place_clash`](#fn-cic_expo_place_clash), [`cic_expo_item_entry`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_entry), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_place_mail`](#fn-cic_expo_place_mail), `cic_expo_wait_position` and [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_unchoose" hash="2a2af843ca">
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_unchoose" hash="c719f0f874">
 <Summary>Takes a Program Item off this person's My Expo. A Workshop Place they held goes to the waitlist, and every waitlist they are on is tried again, since the place that clashed may have been this one.</Summary>
 
 **When it runs.** When a signed-in person removes an item: `DELETE /ci/v1/expo/choose` in `rest.php`, after the same checks as choosing.
 
-**What goes in / what comes out.** The account's ID and the item's ID. It hands back `removed`: `true`, or `false` when the item wasn't on their My Expo. Or a `WP_Error` for no such item, or a busy lock.
+**What goes in / what comes out.** The account's ID and the item's ID. It hands back `removed`: `true`, or `false` when the item wasn't on their My Expo. Or a `WP_Error` for no such item, an Expo that is over or cancelled, or a busy lock.
 
 <Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_unchoose">
   <Step lines="1-5">The item must exist. Its status doesn't matter: a cancelled item can still be removed.</Step>
   <Step lines="6-9">The rest runs under the Expo's lock.</Step>
-  <Step lines="10-13">Their row for this item. None: nothing removed, no one promoted.</Step>
-  <Step lines="14-15">The row is deleted, and the public data is cleared.</Step>
-  <Step lines="16-18">If it wasn't a `place`, nothing opens up.</Step>
-  <Step lines="19-22">A place opened: [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) gives it to the first in line who can take it. Each person promoted is noted with the item.</Step>
-  <Step lines="23-29">The place they let go may have been the clash that held them back elsewhere, so each waitlist they are still on is tried again.</Step>
-  <Step lines="30-32">The lock is let go, with the result and everyone promoted.</Step>
-  <Step lines="33-35">An error goes back as it is.</Step>
-  <Step lines="36-41">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
-  <Step lines="42-43">Whether anything was removed goes back.</Step>
+  <Step lines="10-12">The Expo, read again under the lock, must be Published with its day not yet over ([`cic_expo_open_for_changes`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_open_for_changes)). Otherwise the answer is 409 `cic_expo_over`, "This Expo is over.", and My Expo stays as it was.</Step>
+  <Step lines="13-16">Their row for this item. None: nothing removed, no one promoted.</Step>
+  <Step lines="17-18">The row is deleted, and the public data is cleared.</Step>
+  <Step lines="19-21">If it wasn't a `place`, nothing opens up.</Step>
+  <Step lines="22-25">A place opened: [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) gives it to the first in line who can take it. Each person promoted is noted with the item.</Step>
+  <Step lines="26-32">The place they let go may have been the clash that held them back elsewhere, so each waitlist they are still on is tried again.</Step>
+  <Step lines="33-35">The lock is let go, with the result and everyone promoted.</Step>
+  <Step lines="36-38">An error goes back as it is.</Step>
+  <Step lines="39-44">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
+  <Step lines="45-46">Whether anything was removed goes back.</Step>
 </Walkthrough>
 
-**If you changed this.** Who gets a place when someone leaves. It doesn't check the Expo's status or date. The route uses the current Expo, which can be one that is over or cancelled, so a place let go there still promotes the next in line and emails them that a place opened up. [`cic_expo_release_stale`](#fn-cic_expo_release_stale) checks the status for that reason. `dev/checks.php` checks that it clears the public data once. The end-to-end test `29-expo-day` checks that the holder removing their place promotes the one waiting, and that the holder gets no such email.
+**If you changed this.** Who gets a place when someone leaves. The route uses the current Expo, which can be one that is over or cancelled, so the status check under the lock is what stops a late removal there from changing the report's counts, or promoting the next in line and emailing them that a place opened up. [`cic_expo_choose`](#fn-cic_expo_choose) refuses with the same 409. `dev/checks.php` checks that it clears the public data once, and that the check comes under the lock, before the delete. The end-to-end test `29-expo-day` checks that the holder removing their place promotes the one waiting, and that the holder gets no such email.
 
-**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_choose_error`](#fn-cic_expo_choose_error), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_place_mail`](#fn-cic_expo_place_mail).
+**Related.** Uses [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item), [`cic_expo_choose_error`](#fn-cic_expo_choose_error), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), [`cic_expo_open_for_changes`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_open_for_changes), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), `cic_expo_attend_message`, [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked) and [`cic_expo_place_mail`](#fn-cic_expo_place_mail).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_places" hash="e2ac882f5a">
@@ -304,7 +307,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 **Related.** Uses [`cic_expo_release_try`](#fn-cic_expo_release_try) and [`cic_expo_places_busy_alert`](#fn-cic_expo_places_busy_alert).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_try" hash="de85bd96ee">
+<Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_try" hash="fb4ee1d4c1">
 <Summary>Does the work of [`cic_expo_release_places`](#fn-cic_expo_release_places) without the alert: deletes the person's choices under the lock, promotes into the places they held, and emails those promoted. `false` when the Expo stayed busy.</Summary>
 
 **When it runs.**
@@ -318,18 +321,19 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
 <Walkthrough file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_try">
   <Step lines="1-2">`$fn` is the work to do under the lock, kept in a variable so it can be tried twice.</Step>
   <Step lines="3-7">Unless `$force`, a person who is attending again by now keeps their choices: they signed up again meanwhile.</Step>
-  <Step lines="8-11">Each of their choices is deleted, and the public data is cleared.</Step>
-  <Step lines="12-16">A deleted `place` is given to the waitlist with [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked). Each person promoted is noted with the item.</Step>
-  <Step lines="17-19">The people promoted are handed back from under the lock.</Step>
-  <Step lines="20-23">The lock is tried, and if the Expo is busy, tried once more.</Step>
-  <Step lines="24-27">Still busy: `cic_log`, in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), writes a line to the site's log under `expo_places`, and `false` goes back.</Step>
-  <Step lines="28-33">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
-  <Step lines="34-35">`true`.</Step>
+  <Step lines="8-9">`$open` says whether the Expo, read again under the lock, is Published with its day not yet over ([`cic_expo_open_for_changes`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_open_for_changes)).</Step>
+  <Step lines="10-12">Each of their choices is deleted, and the public data is cleared.</Step>
+  <Step lines="13-17">While the Expo is open, a deleted `place` is given to the waitlist with [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked). Each person promoted is noted with the item.</Step>
+  <Step lines="18-20">The people promoted are handed back from under the lock.</Step>
+  <Step lines="21-24">The lock is tried, and if the Expo is busy, tried once more.</Step>
+  <Step lines="25-28">Still busy: `cic_log`, in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), writes a line to the site's log under `expo_places`, and `false` goes back.</Step>
+  <Step lines="29-34">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
+  <Step lines="35-36">`true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Places let go by people who cancel or are erased. With `$force` it doesn't check the Expo's status or date, and nothing on the erasure path does either: erasing someone who held a place at a past or cancelled Expo promotes the next in line there, and emails them that a place opened up. `dev/checks.php` checks that it clears the public data once.
+**If you changed this.** Places let go by people who cancel or are erased. At an Expo that is over or cancelled (an erasure reaches one, and so does the daily task once a Published Expo's day has ended), the person's choices are still deleted, but nobody is promoted or emailed. `dev/checks.php` checks that it clears the public data once, and that it promotes only while the Expo is open.
 
-**Related.** Uses [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), `cic_log`, [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) and [`cic_expo_place_mail`](#fn-cic_expo_place_mail).
+**Related.** Uses [`cic_expo_attendee`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee), [`cic_expo_open_for_changes`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_open_for_changes), [`cic_expo_get`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_get), [`cic_expo_choices_of`](#fn-cic_expo_choices_of), [`cic_expo_tables`](/codebase/careers-industry-core/inc/expo/schema/#fn-cic_expo_tables), `cic_expo_front_bust`, [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked), [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), `cic_log`, [`cic_expo_item`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item) and [`cic_expo_place_mail`](#fn-cic_expo_place_mail).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_release_stale" hash="a6e8b4fa6b">

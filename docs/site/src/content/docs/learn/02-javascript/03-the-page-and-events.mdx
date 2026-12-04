@@ -115,13 +115,13 @@ Each element in the tree is an object, and its <Term k="property">properties</Te
   <Step lines="3">`Object.keys` hands back an array of the object's property names, like `['name']`. `forEach` runs the <Term k="callback">callback</Term> once for each, with the name in `k`.</Step>
   <Step lines="4">Each field `account.js` draws sits in a box whose `id` is `ff-` and the field's name. `$` looks for it inside this form.</Step>
   <Step lines="5">If the box is there, `classList.add('bad')` marks it, and the CSS turns the line under it orange. The message goes into the box's `.err` line as `textContent`. `first || …` keeps the first input, menu or text area found.</Step>
-  <Step lines="6">A few fields, like the tick box for agreeing to the privacy notice, mark the place for their message with a `data-err` <Term k="attribute">attribute</Term> instead. The message goes there, and the first `input` around it is kept for the focus.</Step>
+  <Step lines="6">A few fields, like the tick box for agreeing to the privacy notice, mark the place for their message with a `data-err` <Term k="attribute">attribute</Term> instead. The message goes there, and the first `input` around it is kept for the focus. When the place sits straight in the form, only an `input` with the same name as the key is kept, so the focus doesn't jump to the form's first box.</Step>
   <Step lines="7">The end of the callback.</Step>
   <Step lines="8">The focus moves to the first place kept, so someone using the keyboard or a <Term k="screen-reader">screen reader</Term> lands on it.</Step>
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-Its partner, [`clearBad`](/codebase/careers-industry/assets/js/account/shared/#fn-clearBad), takes the `bad` marks and most messages away before each try. The entry for [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) lists where both run.
+Its partner, [`clearBad`](/codebase/careers-industry/assets/js/account/shared/#fn-clearBad), takes the `bad` marks and the messages away before each try. The entry for [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) lists where both run.
 
 ## Listening for something to happen
 
@@ -168,11 +168,11 @@ That is safe for HTML the code wrote itself. Text from elsewhere, like a name so
 
 Missing text (`null` or `undefined`) becomes empty. Then each `&`, `<`, `>`, `"` and `'` becomes its entity, so `<i>` comes out as `&lt;i&gt;`, as you saw in step 2. In step 3 the browser made a real `<i>` element. Here it was only italics, but a tag can as easily run JavaScript.
 
-So: escape exactly once, and only for `innerHTML`. Three known quirks show how this goes wrong:
+So: escape exactly once, and only for `innerHTML`. Three cases from this repository showed how this goes wrong. All three have since been fixed:
 
-- **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) escapes most of its text, but not the label in its link's `aria-label` attribute, so a `"` that staff put in that label would end the attribute early.
-- **Escaped twice.** [`pickLine`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine) hands back staff's wording already escaped, and its callers treat it as plain text, so a `<` in it would show as `&lt;`.
-- **Escaped, then put in as text.** [`cic_invite_allows`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_allows), in the <Term k="plugin">plugin</Term>, escapes its messages, but `showBad` puts them in with `textContent`, so an `&` in an organization's name would show as `&amp;`.
+- **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) escaped most of its text, but not the label in its link's `aria-label` attribute, so a `"` that staff put in that label would have ended the attribute early. Now it escapes the label too.
+- **Escaped twice.** [`pickLine`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine) handed back staff's wording already escaped, and its callers treated it as plain text, so a `<` in it showed as `&lt;`. Now its callers put it in as HTML, so it is escaped exactly once.
+- **Escaped, then put in as text.** [`cic_invite_allows`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_allows), in the <Term k="plugin">plugin</Term>, used to escape its messages, but `showBad` puts them in with `textContent`, so an `&` in an organization's name showed as `&amp;`. Now it hands back plain text, and `textContent` keeps it safe.
 
 ## Check your understanding
 

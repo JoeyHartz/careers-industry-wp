@@ -61,7 +61,7 @@ Each test user signs in through `wp-login.php` once, before the specs (`global-s
 | `student` | Student | `student-e2e-Pass1!` |
 | `reviewer` | Faculty (approved) | `reviewer-e2e-Pass1!` |
 
-`mu-plugins/ci-e2e.php` exists only in the test site and makes it self-contained. It does nothing unless the site defines `CI_E2E`, says it is a `local` or `development` one (`WP_ENVIRONMENT_TYPE`) and has its home address at `localhost` or `127.0.0.1`, so `E2E_URL` must point at one of those.
+`mu-plugins/ci-e2e.php` exists only in the test site and makes it self-contained. It does nothing unless the site defines `CI_E2E`, says it is a `local` or `development` one (`WP_ENVIRONMENT_TYPE`) and has its home address at `localhost` or `127.0.0.1`, so `E2E_URL` must point at one of those. A web request must also arrive for one of those hosts (its `Host`) and from this computer or a private network (`REMOTE_ADDR`; Docker passes requests on from its bridge's gateway), so a site reached through a tunnel or a public address stays shut. WP-CLI commands are not checked.
 
 - **Outside requests** (the job feed, Outlook) are answered from `fixtures/` and from busy times dated relative to today. Every other outside host is refused.
 - **Email** is captured instead of sent (so the suite must never run against a site that sends mail: the student and faculty test accounts use real-looking `@illinois.edu` addresses, which the product treats as NetID accounts, so they can't move to a reserved domain), each message as an option of its own (`ci_e2e_m_<i>`). `GET /ci-e2e/v1/mail` returns them oldest first, and `?after=<i>` only those after one, which is how `waitForMail()` polls.

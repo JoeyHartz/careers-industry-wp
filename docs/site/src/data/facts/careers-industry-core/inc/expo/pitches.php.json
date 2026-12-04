@@ -346,7 +346,7 @@
    {
     "kind": "table",
     "name": "wp_cic_expo_pitches",
-    "note": "the form, status `submitted`, note emptied; the result isn't checked"
+    "note": "the form, status `submitted`, note emptied; a failed write is `cic_expo_db`"
    },
    {
     "kind": "table",
@@ -367,12 +367,11 @@
    },
    {
     "kind": "response",
-    "name": "the pitch, or WP_Error cic_expo_none 404, a refusal, cic_expo_invalid 400, cic_expo_over 409, cic_expo_bad_move 409 or cic_expo_busy"
+    "name": "the pitch, or WP_Error cic_expo_none 404, a refusal, cic_expo_invalid 400, cic_expo_over 409, cic_expo_bad_move 409, cic_expo_db 500 or cic_expo_busy"
    }
   ],
   "assumes": [
-   "`closed` from `cic_expo_pitch_can` is allowed, so a pitch staff asked to change may be sent again after the Pitches close date, and also to an Expo that isn't Published; only the Expo's end stops it, under the lock.",
-   "A failed write isn't noticed: the unchanged pitch comes back as if saved, and staff are alerted."
+   "`closed` from `cic_expo_pitch_can` is allowed, so a pitch staff asked to change may be sent again after the Pitches close date, and also to an Expo that isn't Published; only the Expo's end stops it, under the lock."
   ]
  },
  "cic_expo_pitch_item_discard": {
@@ -480,12 +479,12 @@
    {
     "kind": "table",
     "name": "wp_cic_expo_pitches",
-    "note": "the status, the time, the note (staff's, or `(withdrawn)`) and an approval's `item_id`; the result isn't checked"
+    "note": "the status, the time, the note (staff's, or `(withdrawn)`) and an approval's `item_id`; a failed write is `cic_expo_db`"
    },
    {
     "kind": "table",
     "name": "wp_cic_expo_items",
-    "note": "an approval's draft item, through `cic_expo_pitch_make_item`, deleted again if the move lost a race"
+    "note": "an approval's draft item, through `cic_expo_pitch_make_item`, deleted again if the move lost a race or its write failed"
    },
    {
     "kind": "table",
@@ -516,12 +515,11 @@
    },
    {
     "kind": "response",
-    "name": "the pitch, or WP_Error cic_expo_none 404, cic_expo_bad_move 409, the item's error or cic_expo_busy"
+    "name": "the pitch, or WP_Error cic_expo_none 404, cic_expo_bad_move 409, the item's error, cic_expo_db 500 or cic_expo_busy"
    }
   ],
   "assumes": [
    "The caller checked who acts: `cic_expo_do_pitch` for staff, the withdraw route for the owner. A withdrawal sends no email.",
-   "A failed write isn't noticed: the log line and the email still go out, and an approval's draft item stays with the pitch's `item_id` unset.",
    "The owner may withdraw whatever the Expo's state: nothing here checks that the Expo is Published or not over (the withdraw route only checks the pitch is in the current Expo)."
   ]
  }

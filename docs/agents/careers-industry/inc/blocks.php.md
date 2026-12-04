@@ -35,11 +35,6 @@ Draws the main area of a page that `site.js` draws whole: an empty `<main>` mark
 
 Known quirks:
 
-- **bug, open** (`site-css-title-weights-not-light`, found batch 7 (theme styles, data, templates and patterns)): The title weight rules contradict their comment: every h1, h2 and h3 inside `main#view`, the large titles included (`.hero h1`, `.phead h1`, `.band h2`, `.start h2`, `.pw-h h2`, `.done h2`…), ends up weight 500, not light (300).
-
-  `site.css` has no units, so this note sits on the function that prints `main#view`. Both rules use `!important`, so specificity decides. `#view :is(h1, h2, h3):not(.rd-page *)` is (1,1,1); `:is(.hero h1, .phead h1, …, .meter .pnum, .filters .big-count, …)` takes its most specific argument, (0,2,0). So the 500 rule wins for every heading drawn in `#view` (`ci_render_view`, `ci_render_page_area`, `event-page.php` and `pathway-page.php` all print `<main id="view">`). Only the non-heading items in the second list (`.nu-d`, `.meter .pnum`, `.tile .num`, `.ev .day`, `.xh-t`, `.xn`, `.marquee span`…) get 300. The comment at site.css:746 says large titles are light.
-
-  Evidence: careers-industry/assets/css/site.css:746-751; `<main id="view"` in inc/blocks.php:119,121,146,188,191, inc/event-page.php:83,86,89, inc/pathway-page.php:77.
 - **dead-code, open** (`site-css-inner-weight-rules-overridden`, found batch 7 (theme styles, data, templates and patterns)): The late `font-weight: inherit !important` rules for `.ln.b`/`.ln.i` and for i, b, em and strong inside titles always override earlier weight declarations, so those declarations never take effect.
 
   Overridden: `.ln.b { font-weight: 800 }` (311), `.ln.i { … font-weight: 500 }` (312), `.band h2 b { font-weight: 800 }` (385), `.ci-hero h1 strong { font-weight: 800 }` (470), and the italic weights `.xh-t i` (182), `.school h2 i` (201), `.path-aside h2 i` (357), `.dates-head h2 i` (402), `.start h2 i` (415), `.split > aside h2 i` (459), `.ci-hero h1 em` (471), `.ci-dates-head h2 :is(i, em)` (476) and `.done h2 i` (655). This may be meant (the 'one weight throughout' comment), but the dead declarations mislead. Attached to the function that prints `#view` because `site.css` has no units.

@@ -93,14 +93,14 @@ Some data is deleted after a while, with no one asking. These clean-ups run on W
   <Step lines="5">Activity log rows older than the cut-off are deleted.</Step>
   <Step lines="6">Emails that were sent before the cut-off are deleted from the line of emails.</Step>
   <Step lines="7">So are emails the site gave up sending, after its last try failed more than 90 days ago.</Step>
-  <Step lines="8-16">It asks WordPress for up to 200 accounts that were declined. A declined account keeps the waiting role, `ci_pending`, with the status `declined`.</Step>
-  <Step lines="17-18">If there are any, it loads WordPress's code for deleting accounts.</Step>
-  <Step lines="19-21">For each one, it reads when it was declined, and goes on only if that was more than 90 days ago.</Step>
-  <Step lines="22-23">It removes the account's data, then the account itself.</Step>
-  <Step lines="24-26">The end of the loop, the check and the function.</Step>
+  <Step lines="8-27">It asks WordPress for up to 200 accounts that were declined more than 90 days ago. A declined account keeps the waiting role, `ci_pending`, with the status `declined`, and `cic_declined_at` holds when it was declined. Asking only for the old ones means newer declined accounts can't fill the 200 and keep older ones waiting.</Step>
+  <Step lines="28-29">If there are any, it loads WordPress's code for deleting accounts.</Step>
+  <Step lines="30-32">For each one, it reads when it was declined again, and goes on only if that was more than 90 days ago.</Step>
+  <Step lines="33-34">It removes the account's data, then the account itself.</Step>
+  <Step lines="35-37">The end of the loop, the check and the function.</Step>
 </Walkthrough>
 
-The entry for `cic_acct_retention` lists two known quirks: each account's data is removed twice, because `wp_delete_user` runs `delete_user` again, and only the first 200 declined accounts are looked at each day.
+The entry for `cic_acct_retention` lists one known quirk: each account's data is removed twice, because `wp_delete_user` runs `delete_user` again. At most 200 accounts are deleted a day, so a long list takes a few days to clear.
 
 Three more clean-ups:
 

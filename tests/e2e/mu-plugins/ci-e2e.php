@@ -20,6 +20,17 @@ $ci_e2e_host = strtolower( (string) wp_parse_url( (string) get_option( 'home' ),
 if ( ! in_array( wp_get_environment_type(), [ 'local', 'development' ], true ) || ( '' !== $ci_e2e_host && ! in_array( $ci_e2e_host, [ 'localhost', '127.0.0.1' ], true ) ) ) {
 	return;
 }
+// The home option says where the site should be, not where a request came in: a web request must also arrive for
+// localhost or 127.0.0.1 (the Host the tests use, http://localhost:8888) and from this computer or a private network (Docker
+// hands the site the request from its bridge's gateway). WP-CLI (setup.sh) has no request to check.
+if ( 'cli' !== PHP_SAPI ) {
+	$ci_e2e_host = strtolower( (string) wp_parse_url( 'http://' . sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) ), PHP_URL_HOST ) );
+	$ci_e2e_addr = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+	if ( ! in_array( $ci_e2e_host, [ 'localhost', '127.0.0.1' ], true ) || ! filter_var( $ci_e2e_addr, FILTER_VALIDATE_IP ) || false !== filter_var( $ci_e2e_addr, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
+		return;
+	}
+	unset( $ci_e2e_addr );
+}
 unset( $ci_e2e_host );
 
 const CI_E2E_FIX = WP_CONTENT_DIR . '/ci-e2e-fixtures/';
@@ -280,12 +291,17 @@ add_filter(
 		// (ci_e2e_mail_next) that clearing the mailbox leaves alone. Two requests sending at once (two people choosing one
 		// Workshop Place) must not take the same i: one at a time
 		global $wpdb;
-		$wpdb->get_var( "SELECT GET_LOCK( 'ci_e2e_mail', 10 )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// without the lock (a 10-second wait ran out), or with an i another request already stored, the email isn't kept:
+		// wp_mail says so (false) and the debug log names it, rather than a test waiting for a message that never comes
+		if ( '1' !== (string) $wpdb->get_var( "SELECT GET_LOCK( 'ci_e2e_mail', 10 )" ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			error_log( 'ci-e2e: email not captured (no mail lock): ' . (string) $atts['subject'] ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+			return false;
+		}
 		wp_cache_delete( 'ci_e2e_mail_next', 'options' ); // read afresh: another request may have taken one
 		wp_cache_delete( 'notoptions', 'options' );
 		$i = (int) get_option( 'ci_e2e_mail_next', 0 );
 		update_option( 'ci_e2e_mail_next', $i + 1, false );
-		add_option(
+		$kept = add_option(
 			'ci_e2e_m_' . $i,
 			[
 				'i'           => $i,
@@ -300,7 +316,10 @@ add_filter(
 			false
 		);
 		$wpdb->get_var( "SELECT RELEASE_LOCK( 'ci_e2e_mail' )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		return true;
+		if ( ! $kept ) {
+			error_log( 'ci-e2e: email not captured (ci_e2e_m_' . $i . ' already there): ' . (string) $atts['subject'] ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		}
+		return $kept;
 	},
 	1,
 	2
@@ -2184,6 +2203,30 @@ add_action(
 					clean_post_cache( $oid );
 					cic_bust_site_data();
 					return new WP_REST_Response( [ 'id' => $oid ] );
+				},
+			]
+		);
+		// Write the website of the organization named ?name= exactly as ?site= gives it (none when empty), without the
+		// plugin's cleaning, then refresh the public data: how spec 32 puts an address the save refuses into the site data.
+		register_rest_route(
+			'ci-e2e/v1',
+			'/org-site',
+			[
+				'methods'             => 'POST',
+				'permission_callback' => $open,
+				'callback'            => function ( WP_REST_Request $r ) {
+					$o = get_page_by_title( (string) $r['name'], OBJECT, 'ci_org' ); // phpcs:ignore WordPress.WP.DeprecatedFunctions
+					if ( ! $o ) {
+						return new WP_Error( 'e2e_no_org', 'No such organization.', [ 'status' => 404 ] );
+					}
+					$site = (string) $r['site'];
+					if ( '' === $site ) {
+						delete_post_meta( (int) $o->ID, 'cic_org_site' );
+					} else {
+						update_post_meta( (int) $o->ID, 'cic_org_site', wp_slash( $site ) );
+					}
+					cic_bust_site_data();
+					return new WP_REST_Response( [ 'site' => (string) get_post_meta( (int) $o->ID, 'cic_org_site', true ) ] );
 				},
 			]
 		);

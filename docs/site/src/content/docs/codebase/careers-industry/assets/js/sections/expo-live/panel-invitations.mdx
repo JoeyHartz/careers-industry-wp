@@ -105,7 +105,7 @@ The link's three values are read from the address once and kept in memory (`PN_Q
 **Related.** Uses [`line`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-line). Called by [`panelLink`](#fn-panelLink) and [`panelMine`](#fn-panelMine).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelLink" hash="f127dabcb3">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="panelLink" hash="13bbc7e82c">
 <Summary>Draws the invitation from its link: who it is for, the Panel, the Expo's day and place, and the one button the link offers, or the answer that stands.</Summary>
 
 **When it runs.** In [`panelInner`](#fn-panelInner), when the page was opened from an invitation link.
@@ -125,10 +125,10 @@ The link's three values are read from the address once and kept in memory (`PN_Q
   <Step lines="15">The format chip (Panel unless the server says otherwise) and the title.</Step>
   <Step lines="16">The Expo's title, its day from [`dayText`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText), and its venue.</Step>
   <Step lines="17">The server's message when the invitation was already answered.</Step>
-  <Step lines="18-19">The button, or the line from [`answerLine`](#fn-answerLine).</Step>
+  <Step lines="18-19">The button, or the line from [`answerLine`](#fn-answerLine), then the error from a failed answer (`PN.actErr`), read out as an alert.</Step>
 </Walkthrough>
 
-**If you changed this.** When answering fails with an error that carries no answer, the click listener sets `PN.err`, so the third step shows only that error: the invitation and its button are gone, and the link was already taken out of the address. See the code note. The end-to-end test `29-expo-day`, "a Panelist accepts through the invitation link; …", presses the button.
+**If you changed this.** When answering fails with an error that carries no answer (a network error or a 429), the click listener sets `PN.actErr`, not `PN.err`: the invitation and its button stay, with the error under them, so the person can try again even though the link was already taken out of the address. `PN.err` is only for an invitation that couldn't be loaded. The end-to-end test `29-expo-day`, "a Panelist accepts through the invitation link; …", presses the button.
 
 **Related.** Uses [`loadPanel`](#fn-loadPanel), [`answerLine`](#fn-answerLine), [`fmtLabel`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-fmtLabel), [`dayText`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-dayText) and shared helpers. Called by [`panelInner`](#fn-panelInner).
 </Function>

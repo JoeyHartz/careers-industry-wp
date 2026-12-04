@@ -156,6 +156,13 @@
   ]
  },
  "cic_subs_for": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads the filter on each record's `cic_org`"
+   }
+  ],
   "calls": [
    "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
    "cic_job_data",
@@ -174,7 +181,12 @@
    {
     "kind": "post-meta",
     "name": "cic_org",
-    "note": "only when the person belongs to an organization"
+    "note": "in the query when the person belongs to an organization"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org",
+    "note": "each found record's, to leave out one for an organization the person has left"
    },
    {
     "kind": "user-meta",
@@ -183,7 +195,7 @@
    }
   ],
   "assumes": [
-   "Matches `cic_by` whatever the record's organization, so a former Member still sees records they sent for their old organization."
+   "A record sent for an organization that still exists is listed only while it is the person's organization (as `cic_sub_owner_ok`), so a former Member no longer sees it; one with no organization, or a deleted one, stays with its sender."
   ]
  },
  "cic_jobsub_public": {
@@ -300,6 +312,13 @@
   ]
  },
  "cic_sub_decide": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body: pending only, and the note through `sanitize_textarea_field`"
+   }
+  ],
   "calls": [
    "careers-industry-core/inc/accounts/core.php#cic_log",
    "careers-industry-core/inc/accounts/core.php#cic_ptitle",
@@ -347,12 +366,12 @@
    {
     "kind": "post-meta",
     "name": "cic_company",
-    "note": "and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, each through `sanitize_text_field`"
+    "note": "and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)"
    },
    {
     "kind": "post-meta",
     "name": "cic_status",
-    "note": "`live`, `accepted`, `closed` or `declined`"
+    "note": "`live`, `accepted` or `declined`"
    },
    {
     "kind": "post-meta",
@@ -388,7 +407,7 @@
    {
     "kind": "email",
     "name": "Job declined",
-    "note": "`job_declined`, unless a live job was closed (a withdrawn, declined or closed job declined again is emailed again)"
+    "note": "`job_declined`"
    },
    {
     "kind": "email",
@@ -403,7 +422,7 @@
   ],
   "assumes": [
    "The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits`.",
-   "Only `pending` may be decided, except that a job can be declined in any status: a live one becomes `closed` without an email, any other becomes `declined` and is emailed again."
+   "Only `pending` may be decided; a job or proposal withdrawn, decided or live since the queue was opened gets \"This has already been reviewed.\" and is left as it is."
   ]
  }
 }

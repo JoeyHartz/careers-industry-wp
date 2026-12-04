@@ -31,7 +31,7 @@ Read [who a Reviewer is](/codebase/careers-industry-core/inc/reviews/reviewers/w
 
 ## Functions
 
-<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_mine" hash="c3d1508703">
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_mine" hash="2e5b43d269">
 <Summary>Finds a signed-in person's own sign-up at a Review Event and gives what they see of it, or nothing when they haven't signed up there.</Summary>
 
 **When it runs.** When a signed-in person opens a Review Event's page: [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) puts it in the answer as `mine`. Also right after a signed-in person signs up, in the sign-up <Term k="form">form</Term>'s answer.
@@ -40,14 +40,14 @@ Read [who a Reviewer is](/codebase/careers-industry-core/inc/reviews/reviewers/w
 
 <Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_mine">
   <Step lines="1-5"><Term k="wordpress">WordPress</Term>'s `get_userdata` reads the account. No account means nothing to show.</Step>
-  <Step lines="6-9">[`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) looks for sign-ups at this Review Event with the account or its email address, and `[0] ?? null` takes the first or nothing. None means nothing to show.</Step>
+  <Step lines="6-9">[`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) looks for sign-ups at this Review Event with the account, or with its email address once `cic_email_verified`, in `accounts/manage.php`, says it is proven. An address that isn't proven is passed as empty, so it finds nothing by email. `[0] ?? null` takes the first or nothing. None means nothing to show.</Step>
   <Step lines="10">[`cic_rev_claim`](#fn-cic_rev_claim) links a sign-up made with the same address to this account, if the address is proven to be theirs.</Step>
-  <Step lines="11-12">It hands back the view. The second <Term k="argument">argument</Term> says whether to add the times grid: only when the sign-up now belongs to this account. A sign-up found by an address that isn't proven yet shows as a card, without the controls to change it.</Step>
+  <Step lines="11-12">It hands back the view. The second <Term k="argument">argument</Term> says whether to add the times grid: only when the sign-up now belongs to this account. The address is proven, so a sign-up found by it with no account was linked by the step before. Only one that belongs to another account shows as a card, without the controls to change it.</Step>
 </Walkthrough>
 
-**If you changed this.** What a signed-in Reviewer sees of their sign-up on the Review Event's page would change. Dropping the check on the second argument would show the controls to someone whose address isn't proven, and the addresses that change a sign-up would then refuse them.
+**If you changed this.** What a signed-in Reviewer sees of their sign-up on the Review Event's page would change. Searching by an address that isn't proven would tell an account opened with someone else's address whether that address signed up, and with what profile. That is what the one answer for every repeat sign-up is there to stop. Dropping the check on the second argument would show the controls to someone the sign-up doesn't belong to, and the addresses that change a sign-up would then refuse them. `dev/checks.php` checks that the email is used only once verified.
 
-**Related.** Uses [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of), [`cic_rev_claim`](#fn-cic_rev_claim) and [`cic_rev_manage_view`](#fn-cic_rev_manage_view). Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and the sign-up form's address.
+**Related.** Uses [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of), `cic_email_verified` in `accounts/manage.php`, [`cic_rev_claim`](#fn-cic_rev_claim) and [`cic_rev_manage_view`](#fn-cic_rev_manage_view). Called by [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) and the sign-up form's address.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_claim" hash="ef8606dcd6">

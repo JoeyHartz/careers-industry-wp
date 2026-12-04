@@ -76,28 +76,30 @@
     return ME_ONCE;
   };
   function loadMe() {
-    if (X.me || X.loading || !A.ME || A.CI.editor || !expo() || !A.CI.rest) return;
+    if (X.me || X.loading || X.failed || !A.ME || A.CI.editor || !expo() || !A.CI.rest) return;
     X.loading = true;
     (X.again ? rest('expo/me') : A.expoMe()).then(function (d) { X.me = d; X.failed = false; }).catch(function () { X.failed = true; })
       .then(function () { X.loading = false; drawAll(); });
   }
   /* After a change: the packages' places left (public data) and the person's registration. */
   function refresh() {
-    rest('expo').then(function (d) { A.CI.expo = d; }).catch(function () {}).then(function () { X.me = null; X.again = true; loadMe(); drawAll(); });
+    rest('expo').then(function (d) { A.CI.expo = d; }).catch(function () {}).then(function () { X.me = null; X.failed = false; X.again = true; loadMe(); drawAll(); });
   }
   /* A box drawn again keeps the field that had focus, and its caret, the way review-event.js does (audit Q28): the field is
-     found again by its id, else its name (and value, for a choice), else its button's data-action and data-id. */
+     found again by its id, else its name (and value, for a choice), else its button's data-action and the data-* that
+     tell buttons with the same action apart (FOCUS_KEYS). */
+  var FOCUS_KEYS = ['data-id', 'data-pkg', 'data-i', 'data-v', 'data-item', 'data-do'];
   function focusOf(box) {
     var el = document.activeElement;
     if (!el || el === box || !box.contains(el)) return null;
-    var k = { id: el.id || '', name: el.name || '', value: el.type === 'radio' || el.type === 'checkbox' ? el.value : null, act: el.getAttribute('data-action'), did: el.getAttribute('data-id'), from: null, to: null };
+    var k = { id: el.id || '', name: el.name || '', value: el.type === 'radio' || el.type === 'checkbox' ? el.value : null, act: el.getAttribute('data-action'), keys: FOCUS_KEYS.map(function (a) { return el.getAttribute(a); }), from: null, to: null };
     try { k.from = el.selectionStart; k.to = el.selectionEnd; } catch (e) {} // a field without a caret
     return k;
   }
   function focusBack(box, k) {
     if (!k || (!k.id && !k.name && !k.act)) return;
     var el = Array.prototype.filter.call(box.querySelectorAll('input, textarea, select, button, a'), function (x) {
-      return k.id ? x.id === k.id : k.name ? x.name === k.name && (k.value == null || x.value === k.value) : x.getAttribute('data-action') === k.act && x.getAttribute('data-id') === k.did;
+      return k.id ? x.id === k.id : k.name ? x.name === k.name && (k.value == null || x.value === k.value) : x.getAttribute('data-action') === k.act && FOCUS_KEYS.every(function (a, i) { return x.getAttribute(a) === k.keys[i]; });
     })[0];
     if (!el) return;
     try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
@@ -789,7 +791,7 @@
 
   /* ---------- Panel invitations: an invitation's signed link (?panel=&do=&sig=), or a signed-in invitee's open invitations.
      The link's values are read once and kept in memory: the address loses them once GET /expo/panel has answered. ---------- */
-  var PN = { data: null, err: '', loading: false, busy: false, done: '', note: '', inv: {} };
+  var PN = { data: null, err: '', actErr: '', loading: false, busy: false, done: '', note: '', inv: {} };
   var PN_Q;
   function panelQuery() {
     if (PN_Q === undefined) {
@@ -834,7 +836,7 @@
       '<p><span class="expo-chip expo-fmt">' + fmtLabel(it.format || 'panel') + '</span></p><p><b>' + esc(it.title) + '</b></p>' +
       '<p>' + esc(x.title) + (x.start ? '<br>' + esc(dayText(x.start, x.end)) : '') + (x.venue ? '<br>' + esc(x.venue) : '') + '</p>' +
       (PN.note ? '<p class="expo-saved" role="status">' + esc(PN.note) + '</p>' : '') +
-      (btn || answerLine(st)) + '</div>';
+      (btn || answerLine(st)) + (PN.actErr ? '<p class="err" role="alert">' + esc(PN.actErr) + '</p>' : '') + '</div>';
   }
   function panelMine() {
     if (!A.ME || !X.me || !X.me.taking_part) return '';
@@ -994,7 +996,7 @@
       })
       .then(function () {
         SV.busy = false; drawAll();
-        var to = document.querySelector('#expo-sv-form .bad input, #expo-sv-form .bad textarea') || document.querySelector('.expo-sv-box [role=status], .expo-sv-box .expo-line');
+        var to = document.querySelector('#expo-sv-form .bad input, #expo-sv-form .bad textarea') || (SV.msg && document.querySelector('#expo-sv-form .expo-err')) || document.querySelector('.expo-sv-box [role=status], .expo-sv-box .expo-line');
         if (to) { if (!/^(INPUT|TEXTAREA)$/.test(to.tagName)) to.setAttribute('tabindex', '-1'); to.focus(); }
       });
   }
@@ -1085,7 +1087,7 @@
         X.attBusy = false;
         X.attNote = off ? (d.review_kept && d.review_kept.when ? T('Illinois Design Expo|Sign-up › Review kept', 'Your sign-up is cancelled, but your portfolio review at') + ' ' + esc(d.review_kept.when) + ' ' + T('Illinois Design Expo|Sign-up › Review kept, end', 'is still booked. Please write to Industry Relations to cancel it.') : T('Illinois Design Expo|Sign-up › Cancelled', 'Your sign-up is cancelled.'))
           : T('Illinois Design Expo|Sign-up › Done', 'You’re signed up. We emailed you the details.');
-        X.me = null; X.again = true; loadMe(); drawAll();
+        X.me = null; X.failed = false; X.again = true; loadMe(); drawAll();
       }).catch(function (er) { X.attBusy = false; X.attErr = er.message || 'Please try again.'; drawAll(); });
     }
     else if (a === 'expo-pfilter') { PG.filter = b.getAttribute('data-v') || ''; drawAll(); }
@@ -1129,13 +1131,13 @@
     else if (a === 'expo-panel-answer') {
       var pq = panelQuery();
       if (!pq || !PN.data) return;
-      PN.busy = true; PN.note = ''; drawAll();
+      PN.busy = true; PN.note = ''; PN.actErr = ''; drawAll();
       rest('expo/panel', { method: 'POST', body: { panel: pq.panel, do: PN.data.do, sig: pq.sig } })
         .then(function (d) { PN.data = d; PN.done = d.status; })
         .catch(function (er) {
           var d = er.data || {};
           if (d.data && d.data.answer) { PN.data.status = d.data.answer; PN.done = d.data.answer; PN.note = er.message; } // answered already: what stands
-          else { PN.err = er.message || 'Please try again.'; }
+          else { PN.actErr = er.message || 'Please try again.'; } // the invitation and its button stay, to try again
         })
         .then(function () { PN.busy = false; drawAll(); });
     }

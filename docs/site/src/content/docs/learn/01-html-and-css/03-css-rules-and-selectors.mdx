@@ -40,7 +40,7 @@ In [What code is](/learn/00-foundations/04-what-is-code/) you met one <Term k="c
 - Name the <Term k="selector">selector</Term>, the <Term k="property">properties</Term> and the values in a CSS rule.
 - Read selectors that pick <Term k="element">elements</Term> by their name, their <Term k="css-class">class</Term>, their id or where they sit.
 - Work out which of two rules wins, with the <Term k="cascade">cascade</Term> and <Term k="specificity">specificity</Term>.
-- Explain why the careers site's large titles come out medium, not light.
+- Explain why the careers site's large titles come out light, and why they once came out medium.
 
 ## A rule is a selector and some declarations
 
@@ -111,25 +111,25 @@ So the title is an `h1`, inside `.phead`, inside `#view`. Three rules in `site.c
 
 - `.phead h1` asks for 800, very heavy.
 - Near the end of the file, after a comment saying large titles are light, a rule whose list includes `.phead h1` sets 300 (light), with `!important`.
-- The rule right before it starts `#view :is(h1, h2, h3):not(.rd-page *)` and sets 500 (medium), with `!important`.
+- The rule right before it starts `:where(#view) :is(h1, h2, h3):not(.rd-page *)` and sets 500 (medium), with `!important`.
 
-Two new pieces of selector appear there. `:is( … )` picks anything any selector in its list picks. `:not(.rd-page *)` leaves out whatever is inside `.rd-page`, the example pages in the career guides. Each counts as the most specific selector inside it, so `:not(.rd-page *)` adds one class to the count.
+Three new pieces of selector appear there. `:is( … )` picks anything any selector in its list picks. `:not(.rd-page *)` leaves out whatever is inside `.rd-page`, the example pages in the career guides. Each counts as the most specific selector inside it, so `:not(.rd-page *)` adds one class to the count. `:where( … )` picks like `:is( … )` but counts nothing at all, so `:where(#view)` keeps the rule inside `#view` without adding its id to the count.
 
-Now ask the cascade's questions. First: two declarations are important, so 800 is out. Second: the 500 rule's selector counts one id, `#view`. The 300 rule has no id anywhere in its list, so it loses, whatever else it counts. The title comes out 500.
+Now ask the cascade's questions. First: two declarations are important, so 800 is out. Second: the 500 rule's selector counts one class (from `:not`) and one element name, `h1`; `:where(#view)` adds nothing. The 300 rule's `:is( … )` counts as the most specific selector in its list, two classes (`.meter .pnum`), so it wins. The title comes out 300, light, as the comment says.
 
-That is the opposite of what the comment says. When code and its comment disagree, the code is what the browser follows. The [site.css reference](/codebase/careers-industry/assets/css/site/site-wide/#how-heavy-the-titles-are) says the same, and [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) carries the note.
+The 500 rule once began with a plain `#view`. Its id then outweighed any number of classes, and every title in `#view` came out 500, the opposite of the comment. When code and its comment disagree, the code is what the browser follows, so the fix was in the selector, not the comment. The [site.css reference](/codebase/careers-industry/assets/css/site/site-wide/#how-heavy-the-titles-are) explains the rules.
 
 ## Try it: change the winner
 
-The CSS pane starts with the real 500 rule from `site.css`, then the real 300 rule. The HTML is the message `ci_render_view` writes for the Your Account page the theme sets up, laid out on several lines and without the `<noscript>` around it, which would hide it here. The font and size are added so the weights show clearly. On most devices the title starts out medium.
+The CSS pane starts with the real 500 rule from `site.css`, then the real 300 rule. The HTML is the message `ci_render_view` writes for the Your Account page the theme sets up, laid out on several lines and without the `<noscript>` around it, which would hide it here. The font and size are added so the weights show clearly. On most devices the title starts out light.
 
-1. In the HTML pane, delete ` id="view"`. The 500 rule no longer picks the title, and it turns light.
-2. Press Reset. At the end of the CSS pane, add `#view .phead h1 { font-weight: 300 !important; }`. Its count ties with the 500 rule's (one id, one class, one element name), and it comes later, so the title turns light.
-3. Remove `!important` from your rule. The title goes back to medium.
+1. In the CSS pane, change `:where(#view)` at the start of the 500 rule to a plain `#view`. Its id now counts, and the title turns medium.
+2. Press Reset. At the end of the CSS pane, add `#view .phead h1 { font-weight: 800 !important; }`. Its id beats both rules' classes, so the title turns very heavy.
+3. Remove `!important` from your rule. The two important rules win again, and the title goes back to light.
 
 <Sandbox
   from="careers-industry/assets/css/site.css"
-  css-rule="#view :is(h1, h2, h3):not(.rd-page *), .school h2, .drawer :is(h2, h3), :is(.wt, .nu-t, .callout b, .prog-mini b, .xfacts b, .xyz-f, .elig .result strong, .cd b, .ring b, .promo strong, .adv b, .tier strong, .fact .v):not(.rd-page *)"
+  css-rule=":where(#view) :is(h1, h2, h3):not(.rd-page *), .school h2, .drawer :is(h2, h3), :is(.wt, .nu-t, .callout b, .prog-mini b, .xfacts b, .xyz-f, .elig .result strong, .cd b, .ring b, .promo strong, .adv b, .tier strong, .fact .v):not(.rd-page *)"
   css={weightCss}
   html={`<main id="view" class="ci-view" data-view="account" tabindex="-1">\n  <section class="wrap phead">\n    <h1>Your Account</h1><p class="lede">Your saved jobs, applications, events and profile, in one place.</p>\n    <p>This page needs JavaScript turned on.</p>\n  </section>\n</main>`}
   height="16rem"
@@ -143,15 +143,15 @@ The CSS pane starts with the real 500 rule from `site.css`, then the real 300 ru
   <Choice>The browser reports an error<span slot="why">Two rules disagreeing is normal in CSS, and the cascade always picks a winner. Nothing is reported.</span></Choice>
 </Quiz>
 
-<Quiz question="Why does the title of an inner page come out medium (500), when a rule listing .phead h1 sets it light (300)?">
-  <Choice>The 500 rule comes later in site.css<span slot="why">It is the other way round: the 300 rule comes later. Order would only matter if both selectors counted the same.</span></Choice>
-  <Choice>Only the 500 rule says !important<span slot="why">Both say !important, so that question doesn't settle it. The browser goes on to specificity.</span></Choice>
-  <Choice correct>The 500 rule's selector has an id, #view, and the 300 rule's has none<span slot="why">Yes. Ids are compared first, and one id beats any number of classes.</span></Choice>
+<Quiz question="Why does the title of an inner page come out light (300), when the 500 rule also picks it?">
+  <Choice>The 300 rule comes later in site.css<span slot="why">It does come later, but order only matters when both selectors count the same. Here they don't.</span></Choice>
+  <Choice>Only the 300 rule says !important<span slot="why">Both say !important, so that question doesn't settle it. The browser goes on to specificity.</span></Choice>
+  <Choice correct>:where(#view) counts nothing, so the 300 rule's two classes beat the 500 rule's one class and one element name<span slot="why">Yes. :is() counts as its most specific selector, .meter .pnum, two classes. The 500 rule counts one class (from :not) and h1.</span></Choice>
 </Quiz>
 
-<Quiz question="You want large titles to be light, as the comment says. Which change to the 300 rule could do it?">
+<Quiz question="Before the fix, the 500 rule started with a plain #view, and large titles came out medium. Which change to the 300 rule could also have made them light?">
   <Choice>Move it above the 500 rule<span slot="why">Order counts only when specificity ties. Moving it earlier would not help even then, because the later rule wins a tie.</span></Choice>
-  <Choice correct>Start each of its titles with #view, like #view .phead h1<span slot="why">Yes. Then the 300 rule has an id too, so ids no longer settle it. Its count is at least as high as the 500 rule's, and it comes later, so it wins. You tried the same idea in the sandbox.</span></Choice>
+  <Choice correct>Start each of its titles with #view, like #view .phead h1<span slot="why">Yes. Then the 300 rule has an id too, so ids no longer settle it. Its count is at least as high as the 500 rule's, and it comes later, so it wins. The theme took the other way: it put #view in :where() in the 500 rule.</span></Choice>
   <Choice>Remove its !important<span slot="why">That makes it lose to the 500 rule at the very first question, because the 500 rule would be the only important one left.</span></Choice>
 </Quiz>
 

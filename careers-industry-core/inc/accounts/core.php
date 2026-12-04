@@ -330,6 +330,17 @@ function cic_profile( $uid ) {
 }
 
 /* ---------- Audit log ---------- */
+/** Activity the Partner Organization code logs with the organization's post ID as subject_id, not an account's ID. */
+const CIC_LOG_ORG_ACTIONS = [ 'org_list_asked', 'org_unlisted', 'org_list_approved', 'org_list_declined', 'org_details_saved', 'org_public_saved', 'org_move_cut' ];
+/** SQL that keeps only the activity log rows whose subject_id is an account (the names are constants, so they're safe inline). */
+function cic_log_acct_sql() {
+	return "action NOT IN ('" . implode( "','", CIC_LOG_ORG_ACTIONS ) . "')";
+}
+/** The account an activity log row is about: null when it has none, the account was deleted, or the row is about an organization. */
+function cic_log_subject( $r ) {
+	return $r->subject_id && ! in_array( $r->action, CIC_LOG_ORG_ACTIONS, true ) ? get_userdata( $r->subject_id ) : null;
+}
+
 function cic_log( $action, $subject_id = 0, $detail = '', $actor_id = null ) {
 	global $wpdb;
 	// Acting on someone's behalf: record the Administrator as the one who did it, and say so.
@@ -533,11 +544,22 @@ function cic_acct_retention() {
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['log']} WHERE at < %s", $cut ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['mailq']} WHERE sent_at IS NOT NULL AND sent_at < %s", $cut ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['mailq']} WHERE sent_at IS NULL AND tries >= %d AND next_try < %s", CIC_MAILQ_TRIES, $cut ) ); // gave up: 90 days after the last try
+	// only those declined over 90 days ago, so 200 recent ones can't keep older ones waiting
 	$declined = get_users(
 		[
 			'role'       => 'ci_pending',
-			'meta_key'   => 'cic_status',
-			'meta_value' => 'declined',
+			'meta_query' => [
+				[
+					'key'   => 'cic_status',
+					'value' => 'declined',
+				],
+				[
+					'key'     => 'cic_declined_at',
+					'value'   => time() - 90 * DAY_IN_SECONDS,
+					'compare' => '<',
+					'type'    => 'NUMERIC',
+				],
+			],
 			'fields'     => 'ID',
 			'number'     => 200,
 		]
@@ -574,13 +596,15 @@ function cic_acct_delete_user_data( $uid ) {
 	}
 	if ( function_exists( 'cic_expo_tables' ) ) { // Expo Attendee rows (the privacy eraser takes them under each Expo's lock first)
 		$wpdb->delete( cic_expo_tables()['attendees'], [ 'user_id' => $uid ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// matched by email only if this account proved it owns the address, as the privacy delete_user step does: an
+		// unconfirmed or declined sign-up with someone else's address must not take that person's Expo records with it
+		$u    = get_userdata( $uid );
+		$mail = $u && function_exists( 'cic_email_verified' ) && cic_email_verified( $u ) && ! in_array( (string) get_user_meta( $u->ID, 'cic_status', true ), [ 'unverified', 'declined' ], true ) ? (string) $u->user_email : '';
 		if ( function_exists( 'cic_expo_erase_person' ) ) { // Program Pitches, Program roles and choices; Workshop Places go to the waitlists
-			$u = get_userdata( $uid );
-			cic_expo_erase_person( $u ? (string) $u->user_email : '', (int) $uid, true );
+			cic_expo_erase_person( $mail, (int) $uid, true );
 		}
 		if ( function_exists( 'cic_expo_erase_after' ) ) { // Expo Survey answers and Return Invitations
-			$u = get_userdata( $uid );
-			cic_expo_erase_after( $u ? (string) $u->user_email : '', (int) $uid, true );
+			cic_expo_erase_after( $mail, (int) $uid, true );
 		}
 	}
 }

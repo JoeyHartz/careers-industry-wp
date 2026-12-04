@@ -609,7 +609,7 @@ window.CI_GUIDES = function (X) {
   // a journey map with its own stages, labeled under the line
   function pgJourney(items) {
     var n = Math.max(2, Math.min(8, items.length)), st = 220 / (n - 1), s = '<rect width="300" height="200" fill="#fff"/><path d="M24 150h252" stroke="#13294B" stroke-width="2"/>';
-    for (var k = 0; k < n; k++) { var x = 40 + k * st; s += '<circle cx="' + x.toFixed(1) + '" cy="150" r="6" fill="#13294B"/><text x="' + x.toFixed(1) + '" y="172" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="' + (n > 6 ? 8 : 9) + '" font-weight="600" fill="#13294B">' + esc(plainName(items[k] || '')).slice(0, 40) + '</text>'; }
+    for (var k = 0; k < n; k++) { var x = 40 + k * st; s += '<circle cx="' + x.toFixed(1) + '" cy="150" r="6" fill="#13294B"/><text x="' + x.toFixed(1) + '" y="172" text-anchor="middle" font-family="Inter Tight, sans-serif" font-size="' + (n > 6 ? 8 : 9) + '" font-weight="600" fill="#13294B">' + esc(plainName(items[k] || '').slice(0, 40)) + '</text>'; }
     return '<svg class="pd-art" data-art="journey:" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + s + '<path d="M40 70C80 40 110 120 150 110s70-70 125-50" fill="none" stroke="#FF5F05" stroke-width="4"/></svg>';
   }
   // a QR code: a real one for an address (when the QR script is on the page), or the drawn placeholder

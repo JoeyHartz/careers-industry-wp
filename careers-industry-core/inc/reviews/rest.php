@@ -120,7 +120,8 @@ add_action(
 						if ( ! $rv || ! cic_rev_rest_live( (string) $rv['event_id'] ) ) {
 							return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
 						}
-						if ( is_array( $q->get_param( 'slots' ) ) ) {
+						$times = is_array( $q->get_param( 'slots' ) );
+						if ( $times ) {
 							$ok = cic_rev_set_slots( $rid, $q->get_param( 'slots' ) );
 							if ( is_wp_error( $ok ) ) {
 								return $ok;
@@ -129,8 +130,8 @@ add_action(
 						$in = array_intersect_key( $q->get_json_params() ?: $q->get_body_params(), array_flip( [ 'name', 'org', 'title', 'bio', 'areas', 'public', 'mode' ] ) );
 						if ( $in ) {
 							$ok = cic_rev_set_profile( $rid, $in );
-							if ( is_wp_error( $ok ) ) {
-								return $ok;
+							if ( is_wp_error( $ok ) ) { // the times above are saved: say so, so the person isn't told the whole save failed
+								return $times ? new WP_Error( $ok->get_error_code(), 'Your times were saved, but your details weren’t. ' . $ok->get_error_message(), $ok->get_error_data() ) : $ok;
 							}
 						}
 						return cic_rev_private( [ 'mine' => cic_rev_manage_view( cic_rev_reviewer( $rid ) ) ] );

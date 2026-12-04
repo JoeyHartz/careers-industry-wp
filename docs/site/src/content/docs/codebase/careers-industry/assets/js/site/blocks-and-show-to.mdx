@@ -189,12 +189,12 @@ These <Term k="event-listener">listeners</Term> are not named functions, so they
 **Related.** Called by [`ciShow`](#fn-window-CI_SITE-ciShow).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.mount" hash="a4dec5ed44">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.mount" hash="c8b816315f">
 <Summary>Starts the page: decides the "Show to" groups, then either brings a page built from blocks to life or draws a page made only of sections, and asks for the job feed when the page shows roles.</Summary>
 
 **When it runs.** Once, as the <Term k="file">file</Term> starts on the site (not in the block editor).
 
-**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `#view`, its `data-view` and class, and the address's query (`QS`): `interest` picks the contact form's interest, and on the jobs page `q` fills the search.
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `#view`, its `data-view` and class, and the address's query (`QS`): `interest` picks the contact form's interest, and on the jobs page `q` fills the search, whichever way the page is built.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.mount">
   <Step lines="1">The name.</Step>
@@ -206,36 +206,37 @@ These <Term k="event-listener">listeners</Term> are not named functions, so they
   <Step lines="7">No first-page effects.</Step>
   <Step lines="8">The comment: sections placed among the blocks fill their places in page order.</Step>
   <Step lines="9">The page's number, for section numbers, and the counts back to 0.</Step>
-  <Step lines="10">Each place is drawn ([`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection)).</Step>
-  <Step lines="11">The blocks get their motion ([`setupMotion`](#fn-window-CI_SITE-setupMotion)).</Step>
-  <Step lines="12">The contact form's interest, from `?interest=`.</Step>
-  <Step lines="13">The live parts ([`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets)).</Step>
-  <Step lines="14">With roles to show, the job feed ([`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed)).</Step>
-  <Step lines="15">The comment: a snapshot of such a page keeps what each section drew.</Step>
-  <Step lines="16">For a snapshot:</Step>
-  <Step lines="17">A map of places.</Step>
-  <Step lines="18">Each place's links are rewritten and its HTML kept under its number.</Step>
-  <Step lines="19">With any, they are sent ([`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot)).</Step>
-  <Step lines="20">With none, the window that asked is told `skip`, so it doesn't wait.</Step>
-  <Step lines="21">The end of the snapshot.</Step>
-  <Step lines="22">Links, fading in, leaning buttons, scroll effects, and the section the address names.</Step>
-  <Step lines="23-24">Done with this kind of page.</Step>
-  <Step lines="25">A page made only of sections: its name.</Step>
-  <Step lines="26">`outcomes` is the old name of `pathways`.</Step>
-  <Step lines="27">A page with no drawing function (the account pages):</Step>
-  <Step lines="28">No first-page effects.</Step>
-  <Step lines="29">The comment explains the next line.</Step>
-  <Step lines="30">For a snapshot, the window that asked is told `skip`.</Step>
-  <Step lines="31-32">Done.</Step>
-  <Step lines="33">The contact form's interest.</Step>
-  <Step lines="34">On the jobs page, `?q=` fills the search. Quick find sends people here this way.</Step>
-  <Step lines="35">The section named after `#`, to scroll to.</Step>
-  <Step lines="36">The page is drawn ([`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render)).</Step>
-  <Step lines="37">With roles to show, the job feed.</Step>
-  <Step lines="38">The end of the function.</Step>
+  <Step lines="10">On the job board, `?q=` fills the search before its section is drawn, as on a page made only of sections. Quick find sends people here this way.</Step>
+  <Step lines="11">Each place is drawn ([`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection)).</Step>
+  <Step lines="12">The blocks get their motion ([`setupMotion`](#fn-window-CI_SITE-setupMotion)).</Step>
+  <Step lines="13">The contact form's interest, from `?interest=`.</Step>
+  <Step lines="14">The live parts ([`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets)).</Step>
+  <Step lines="15">With roles to show, the job feed ([`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed)).</Step>
+  <Step lines="16">The comment: a snapshot of such a page keeps what each section drew.</Step>
+  <Step lines="17">For a snapshot:</Step>
+  <Step lines="18">A map of places.</Step>
+  <Step lines="19">Each place's links are rewritten and its HTML kept under its number.</Step>
+  <Step lines="20">With any, they are sent ([`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot)).</Step>
+  <Step lines="21">With none, the window that asked is told `skip`, so it doesn't wait.</Step>
+  <Step lines="22">The end of the snapshot.</Step>
+  <Step lines="23">Links, fading in, leaning buttons, scroll effects, and the section the address names.</Step>
+  <Step lines="24-25">Done with this kind of page.</Step>
+  <Step lines="26">A page made only of sections: its name.</Step>
+  <Step lines="27">`outcomes` is the old name of `pathways`.</Step>
+  <Step lines="28">A page with no drawing function (the account pages):</Step>
+  <Step lines="29">No first-page effects.</Step>
+  <Step lines="30">The comment explains the next line.</Step>
+  <Step lines="31">For a snapshot, the window that asked is told `skip`.</Step>
+  <Step lines="32-33">Done.</Step>
+  <Step lines="34">The contact form's interest.</Step>
+  <Step lines="35">On the jobs page, `?q=` fills the search. Quick find sends people here this way.</Step>
+  <Step lines="36">The section named after `#`, to scroll to.</Step>
+  <Step lines="37">The page is drawn ([`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render)).</Step>
+  <Step lines="38">With roles to show, the job feed.</Step>
+  <Step lines="39">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Only [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) sets `current`, the open page, and only the second path reads `?q=`. On a page built from blocks, `current` stays empty, so code that asks "is this the jobs page?" says no. A code note records what that does to Quick find.
+**If you changed this.** Only [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) sets `current`, the open page. On a page built from blocks, `current` stays empty, so code that asks "is this the jobs page?" says no; Quick find also looks for the job list itself. Both paths read `?q=` on the job board.
 
 **Related.** Calls [`ciShow`](#fn-window-CI_SITE-ciShow), [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection), [`setupMotion`](#fn-window-CI_SITE-setupMotion), [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), [`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed), [`rewriteLinks`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-rewriteLinks), [`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot), [`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals), [`setupMagnetic`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupMagnetic), [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll), [`scrollToAnchor`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-scrollToAnchor) and [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render).
 </Function>

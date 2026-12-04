@@ -121,12 +121,12 @@ Some <Term k="php">PHP</Term> you will meet here:
 **Related.** Called by [`cic_rev_change`](#fn-cic_rev_change).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_facts" hash="bb64a0d3a3">
+<Function file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_facts" hash="34ce8e435f">
 <Summary>Reads, under the lock, everything the plan needs to decide a change: the Review Event, the sessions involved, their Reviewers, the waitlist and the student's own bookings.</Summary>
 
 **When it runs.** Once per Session Change, inside the lock, in [`cic_rev_change`](#fn-cic_rev_change).
 
-**What goes in / what comes out.** The cause, `$what` and the Review Event's ID. It hands back the facts, an array with these keys: `event` (the Review Event's row), `sessions` (the sessions involved, by ID, each with its student's name added), `reviewers` (the Reviewers involved, by ID), `waiting` (the user IDs on the waitlist), `mine` (the start times the student already has booked here) and `tz` (the Chicago <Term k="time-zone">time zone</Term>). Some causes add `next_room` or `clash`.
+**What goes in / what comes out.** The cause, `$what` and the Review Event's ID. It hands back the facts, an array with these keys: `event` (the Review Event's row), `sessions` (the sessions involved, by ID, each with its student's name added), `reviewers` (the Reviewers involved, by ID), `waiting` (the user IDs on the waitlist), `mine` (the start times the student already has booked here) and `tz` (the Chicago <Term k="time-zone">time zone</Term>). Some causes add `next_room` and `rooms`, or `clash`.
 
 <Walkthrough file="careers-industry-core/inc/reviews/change.php" name="cic_rev_change_facts">
   <Step lines="1">The function's name, its three arguments, and `: array`.</Step>
@@ -140,14 +140,15 @@ Some <Term k="php">PHP</Term> you will meet here:
   <Step lines="26-30">A change to the whole Review Event: every booked session, every Reviewer whatever their status (from [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of)), and every user ID on its waitlist. `array_column( …, null, 'id' )` turns the list of Reviewers into one keyed by their IDs.</Step>
   <Step lines="31-36">The comment turns the code checker back on. Then, for each session read, WordPress's `get_userdata` reads its student, whose name is added as `student_name` ("A student" if the account is gone). Its Reviewer is read too, unless already there: `??=` assigns only when the key is missing.</Step>
   <Step lines="37-42">For a change to a Reviewer, the Reviewer is added even when they have no booked sessions, but only if they belong to this Review Event.</Step>
-  <Step lines="43-45">For a change of room, the next free [Reviewer Room](/domain-words/#reviewer-room) is read now, inside the lock, so two Reviewers moving to Zoom at once can't take the same room. `cic_rev_next_room` is in `reviewers.php`.</Step>
-  <Step lines="46-49">For a move with a new start waiting, `clash` says whether the ID the Review Event would have on its new date already belongs to another Review Event. `cic_rev_next_id` is in `reviews/events.php`.</Step>
-  <Step lines="50">`array_filter` drops any Reviewer that came back empty because they no longer exist.</Step>
-  <Step lines="51-54">The student involved: the one booking, or the student of the session named. If there is one, `cic_rev_student_slots` in `sessions.php` reads the start times they already have booked here, as `mine`.</Step>
-  <Step lines="55-56">It hands back the facts.</Step>
+  <Step lines="43-44">For a change of room, the next free [Reviewer Room](/domain-words/#reviewer-room) is read now, inside the lock, so two Reviewers moving to Zoom at once can't take the same room. `cic_rev_next_room` is in `reviewers.php`.</Step>
+  <Step lines="45-55">`rooms` lists every room taken: each Reviewer on Zoom who is pending or approved and has a room, with their ID, room and name. The plan checks a room staff named against it, so the check and the write happen under the same lock.</Step>
+  <Step lines="56-59">For a move with a new start waiting, `clash` says whether the ID the Review Event would have on its new date already belongs to another Review Event. `cic_rev_next_id` is in `reviews/events.php`.</Step>
+  <Step lines="60">`array_filter` drops any Reviewer that came back empty because they no longer exist.</Step>
+  <Step lines="61-64">The student involved: the one booking, or the student of the session named. If there is one, `cic_rev_student_slots` in `sessions.php` reads the start times they already have booked here, as `mine`.</Step>
+  <Step lines="65-66">It hands back the facts.</Step>
 </Walkthrough>
 
-**If you changed this.** The plan decides only from these facts, so a missing fact means a wrong decision. Leave out the destination Reviewer's booked sessions, and staff could move a session onto a taken time. Read the room outside the lock, and two Reviewers could share a Reviewer Room. Read the facts before the lock, and two bookings could both see a free time. `dev/checks.php` checks that the next room is read here.
+**If you changed this.** The plan decides only from these facts, so a missing fact means a wrong decision. Leave out the destination Reviewer's booked sessions, and staff could move a session onto a taken time. Read the rooms outside the lock, and two Reviewers could share a Reviewer Room. Read the facts before the lock, and two bookings could both see a free time. `dev/checks.php` checks that the next room and the rooms taken are read here.
 
 **Related.** Uses `cic_rev_event`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of), [`cic_rev_next_room`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_next_room), `cic_rev_next_id`, `cic_rev_student_slots`, [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_rev_change`](#fn-cic_rev_change). Its result goes to [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan).
 </Function>

@@ -234,8 +234,9 @@ function cic_event_mailed_says( int $mailed ): string {
  * lock of the Event's start, the one a sign-up takes, so nobody signs up between the count and the close. Returns how many
  * were emailed (that same count), or a WP_Error when nothing was changed.
  *
- * B6: an Event with a Review Event cancels that first (cic_rev_cancel_event(), a Session Change that emails everyone it
- * touches with the reviews code's own emails); when it is busy, nothing is cancelled. Its people (B4: Reviewers, booked
+ * B6: an Event with a Review Event cancels that before the Event is marked Cancelled (cic_rev_cancel_event(), a Session
+ * Change that emails everyone it touches with the reviews code's own emails), and after its sign-ups are closed, so a
+ * close that fails tells nobody; when it is busy, the sign-ups are opened again and nothing is cancelled. Its people (B4: Reviewers, booked
  * Review Sessions still to come, the waitlist) are counted into cic_ev_cancel_mailed with the sign-ups, and are never sent
  * the sign-ups' event_cancelled.
  *
@@ -267,24 +268,38 @@ function cic_event_cancel( int $id ) {
 			return new WP_Error( 'cic_event', 'People were signing up for this Event at that moment, so it was not cancelled. Try again.' );
 		}
 		try {
-			$row        = cic_event_rev( $id );
-			$rev_people = 0;
-			if ( $row ) {
-				$before = cic_event_rev_counts( (string) $row['id'] )['people'];
-				// cic_rev_cancel_event(), keeping the Session Change's answer: the Review Sessions it cancelled (and so told about)
-				$done = cic_rev_change( 'event_cancelled', [ 'event' => (string) $row['id'] ] );
-				if ( is_wp_error( $done ) ) {
-					return new WP_Error( 'cic_event', CIC_EVENT_CANCEL_REV_BUSY );
-				}
-				// someone who joined between the first count and the Review Event's lock was told too: count after, never fewer
-				$rev_people = cic_event_rev_told( $before, cic_event_rev_counts( (string) $row['id'] )['people'], count( (array) ( $done['sessions'] ?? [] ) ) );
-			}
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the plugin's own table, under the sign-up lock
 			$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $t WHERE event_key = %s AND status IN ('confirmed','waitlist') ORDER BY id ASC", $key ) );
 			if ( $rows && false === $wpdb->query( $wpdb->prepare( "UPDATE $t SET status = 'closed', updated = %s WHERE event_key = %s AND status IN ('confirmed','waitlist')", current_time( 'mysql', true ), $key ) ) ) {
 				return new WP_Error( 'cic_event', 'The sign-ups could not be closed, so the Event was not cancelled. Try again.' );
 			}
 			// phpcs:enable
+			$row        = cic_event_rev( $id );
+			$rev_people = 0;
+			if ( $row ) { // after the sign-ups are closed: the Review Event's cancel emails its people, which can't be taken back
+				$before = cic_event_rev_counts( (string) $row['id'] )['people'];
+				// cic_rev_cancel_event(), keeping the Session Change's answer: the Review Sessions it cancelled (and so told about)
+				$done = cic_rev_change( 'event_cancelled', [ 'event' => (string) $row['id'] ] );
+				if ( is_wp_error( $done ) ) {
+					foreach ( $rows as $r ) { // nothing is cancelled: the sign-ups closed above are opened again as they were
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, under the sign-up lock
+						$wpdb->update(
+							$t,
+							[
+								'status'  => (string) $r->status,
+								'updated' => (string) $r->updated,
+							],
+							[
+								'id'     => (int) $r->id,
+								'status' => 'closed',
+							]
+						);
+					}
+					return new WP_Error( 'cic_event', CIC_EVENT_CANCEL_REV_BUSY );
+				}
+				// someone who joined between the first count and the Review Event's lock was told too: count after, never fewer
+				$rev_people = cic_event_rev_told( $before, cic_event_rev_counts( (string) $row['id'] )['people'], count( (array) ( $done['sessions'] ?? [] ) ) );
+			}
 			$mailed = count( $rows ) + $rev_people;
 			update_post_meta( $id, 'cic_ev_cancelled', time() );
 			update_post_meta( $id, 'cic_ev_cancel_mailed', $mailed );

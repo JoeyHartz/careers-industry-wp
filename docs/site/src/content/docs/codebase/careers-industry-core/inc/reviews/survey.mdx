@@ -53,7 +53,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it. The rest 
 **At `rest_api_init`** it adds one REST API address, `/wp-json/ci/v1/reviews/survey/<sid>`, where `<sid>` is the Review Session's number. It answers GET, which asks for the questions, and POST, which sends the answers. Nobody signs in to answer a survey: the link is the permission. So:
 
 - **The permission check** ([`cic_rev_survey_ok`](#fn-cic_rev_survey_ok)) reads `w`, the side (`student` or `reviewer`), and `t`, the link's <Term k="signature">signature</Term>. If they don't match the session, the answer is "This link doesn't work." with the code 403, which means forbidden. Each value goes through [`cic_rev_str`](#fn-cic_rev_str) first, so a list sent in place of text counts as nothing.
-- **For a POST**, it reads the body as <Term k="json">JSON</Term>, or else as a form, and hands its `answers` to [`cic_rev_survey_save`](#fn-cic_rev_survey_save). An error goes straight back: 400 with the fields to fix, or 409 when this side has answered already.
+- **For a POST**, it reads the body as <Term k="json">JSON</Term>, or else as a form, and hands its `answers` to [`cic_rev_survey_save`](#fn-cic_rev_survey_save). An error goes straight back: 400 with the fields to fix, 409 when this side has answered already, or 503 when another save for the same side is under way.
 - **For both**, it answers with `ok` and what [`cic_rev_survey_view`](#fn-cic_rev_survey_view) gives. [`cic_rev_private`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_private), in `rest.php`, adds a <Term k="header">header</Term> telling browsers and anything in between not to keep a copy.
 
 The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link can't be reused or forged", changes one character of a signature and checks for 403, checks that a Reviewer's signature doesn't open the student's side, and checks that a second answer gets 409.
@@ -310,7 +310,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 **Related.** Uses [`cic_rev_survey_questions`](#fn-cic_rev_survey_questions). Called by [`cic_rev_survey_view`](#fn-cic_rev_survey_view) and [`cic_rev_survey_save`](#fn-cic_rev_survey_save).
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value" hash="be0a095ca9">
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value" hash="57d1846bbf">
 <Summary>Cleans one answer to one question. It hands back the answer, or nothing when it is blank or not an answer that kind of question allows.</Summary>
 
 **When it runs.** For each question in [`cic_rev_survey_save`](#fn-cic_rev_survey_save). The Expo's survey, in [`careers-industry-core/inc/expo/survey.php`](/codebase/careers-industry-core/inc/expo/survey/), uses it for its own answers and ratings.
@@ -320,11 +320,11 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 <Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_value">
   <Step lines="1-5">A list is never an answer. Anything else becomes text with spaces trimmed off.</Step>
   <Step lines="6-12">`switch` picks a rule by the question's type. A rating must be one digit from 1 to 5 (the <Term k="regular-expression">regular expression</Term> `/^[1-5]$/`). Yes or no must be `yes` or `no`. A choice must be exactly one of the question's options.</Step>
-  <Step lines="13-15">A short answer is cleaned of tags and line breaks by `sanitize_text_field` and cut with `substr` to 300 bytes. Most letters are one byte, but letters like `é` take two or more, so a long answer full of them can be cut partway through one.</Step>
+  <Step lines="13-15">A short answer is cleaned of tags and line breaks by `sanitize_text_field` and cut to 300 characters with `mb_substr`, which counts letters rather than bytes. Letters like `é` take two or more bytes, so cutting by bytes could split one and leave text the database refuses. `substr` is used only if `mb_substr` is missing.</Step>
   <Step lines="16-20">Anything else, a long answer, keeps its line breaks (`sanitize_textarea_field`) and is cut to 3,000 characters with `mb_substr`, which counts letters rather than bytes.</Step>
 </Walkthrough>
 
-**If you changed this.** Answers saved from then on would follow the new rules, in both the Portfolio reviews and the Expo surveys. Answers already saved stay as they were.
+**If you changed this.** Answers saved from then on would follow the new rules, in both the Portfolio reviews and the Expo surveys. Answers already saved stay as they were. `dev/checks.php` checks that a short answer of 299 letters, an `é` and one more letter is cut after the `é`, whole.
 
 **Related.** Called by [`cic_rev_survey_save`](#fn-cic_rev_survey_save) and by `careers-industry-core/inc/expo/survey.php`.
 </Function>
@@ -363,7 +363,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 **Related.** Uses [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), [`cic_rev_survey_other`](#fn-cic_rev_survey_other), [`cic_rev_survey_done`](#fn-cic_rev_survey_done) and [`cic_rev_survey_for`](#fn-cic_rev_survey_for). Called by the survey address.
 </Function>
 
-<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save" hash="1e5626e8c7">
+<Function file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save" hash="077145347f">
 <Summary>Saves one side's answers: one row per question answered, with the question's wording and kind as they are now. Review Notes send the student an email.</Summary>
 
 **When it runs.** When someone sends their answers: a POST to the survey address, after the permission check.
@@ -371,13 +371,13 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
 **What goes in / what comes out.** The session's ID, the side, and the answers, filed by question ID. It hands back true, or a `WP_Error`, WordPress's way of saying what went wrong:
 
 - 403, "This link doesn't work.", when the session's facts can't be gathered.
-- 409, "Please try again.", when another save for the same side holds the <Term k="lock">lock</Term>.
+- 503, "Please try again.", when another save for the same side holds the <Term k="lock">lock</Term>. It isn't 409, because the survey page reads a 409 as "already answered".
 - 409, "You've already sent your answers. Thank you.", when this side has answered.
 - 400, "Please answer the questions marked required.", with each missing question's ID and "Please answer this one.".
 
 <Walkthrough file="careers-industry-core/inc/reviews/survey.php" name="cic_rev_survey_save">
   <Step lines="1-6">It gathers the session's facts. Without them, the link doesn't work.</Step>
-  <Step lines="7-9">It takes a lock named after the session and side, waiting up to 5 seconds. Two answers sent at the same moment, from a double click say, can't both pass the next check.</Step>
+  <Step lines="7-9">It takes a lock named after the session and side, waiting up to 5 seconds. Two answers sent at the same moment, from a double click say, can't both pass the next check. If the lock stays taken, the answer is 503: busy, try again.</Step>
   <Step lines="10-13">`try` starts the work the lock guards. If this side already has answers, it refuses.</Step>
   <Step lines="14-26">For each question this side is asked, [`cic_rev_survey_value`](#fn-cic_rev_survey_value) cleans the answer. A blank one is left out, but a required question left blank gets a message in `$fields`. The rest are kept as pairs of question and answer.</Step>
   <Step lines="27-29">If any required question is missing, `cic_bad` in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) makes the 400 error, and nothing is saved.</Step>
@@ -387,7 +387,7 @@ The end-to-end <Term k="test">test</Term> `22-portfolio-reviews`, "a survey link
   <Step lines="63-66">`finally` lets the lock go, whatever happened.</Step>
 </Walkthrough>
 
-**If you changed this.** People would see different refusals, or their answers would be saved differently. Answers already saved keep their rows. Dropping the lock could save a double click twice and double the No-show counts. The end-to-end test `22-portfolio-reviews` checks that a second answer gets 409, that staff never see Review Notes, and that an answer keeps its wording.
+**If you changed this.** People would see different refusals, or their answers would be saved differently. Answers already saved keep their rows. Dropping the lock could save a double click twice and double the No-show counts. Answering a busy lock with 409 would have the page show "You've already sent your answers" when nothing was saved. `dev/checks.php` checks the 503. The end-to-end test `22-portfolio-reviews` checks that a second answer gets 409, that staff never see Review Notes, and that an answer keeps its wording.
 
 **Related.** Uses [`cic_rev_mail_ctx`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_mail_ctx), `cic_lock` and `cic_unlock` in `helpers.php`, [`cic_rev_survey_done`](#fn-cic_rev_survey_done), [`cic_rev_survey_other`](#fn-cic_rev_survey_other), [`cic_rev_survey_for`](#fn-cic_rev_survey_for), [`cic_rev_survey_value`](#fn-cic_rev_survey_value), `cic_bad`, [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables), [`cic_rev_first`](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/#fn-cic_rev_first) and `cic_email_queue`. Called by the survey address.
 </Function>

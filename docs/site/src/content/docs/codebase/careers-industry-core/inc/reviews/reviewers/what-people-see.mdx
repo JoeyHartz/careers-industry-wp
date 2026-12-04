@@ -31,8 +31,8 @@ Read [times and cards](/codebase/careers-industry-core/inc/reviews/reviewers/tim
 
 ## Functions
 
-<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewing" hash="7398ee8e9c">
-<Summary>Lists every sign-up a person has made as a Reviewer, with their account or its email address, soonest Review Event first, as the account's Portfolio reviews tab shows them.</Summary>
+<Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewing" hash="982065647f">
+<Summary>Lists every sign-up a person has made as a Reviewer, with their account or its email address once proven, soonest Review Event first, as the account's Portfolio reviews tab shows them.</Summary>
 
 **When it runs.** When a person's account page loads its data. `inc/accounts/rest.php` calls it twice: once to decide whether to show the Portfolio reviews tab, and once for the tab's list. Both times it first checks with [`cic_rev_account_ok`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_account_ok) that the account may review.
 
@@ -40,18 +40,18 @@ Read [times and cards](/codebase/careers-industry-core/inc/reviews/reviewers/tim
 
 <Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_reviewing">
   <Step lines="1-5">It reads the account. No account, no list.</Step>
-  <Step lines="6-12">[`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) finds the sign-ups made with the account or its email address. For each, it reads the Review Event's start (0 when the Review Event is gone), and `usort` puts the sign-ups in order of start, soonest first.</Step>
+  <Step lines="6-12">[`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of) finds the sign-ups made with the account, or with its email address once `cic_email_verified`, in `accounts/manage.php`, says it is proven. An address that isn't proven is passed as empty, so it finds nothing by email. For each, it reads the Review Event's start (0 when the Review Event is gone), and `usort` puts the sign-ups in order of start, soonest first.</Step>
   <Step lines="13-18">For each sign-up, it reads the Review Event again, and skips a sign-up whose Review Event is gone.</Step>
   <Step lines="19-23">It reads the sign-up's full row and asks [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim) to make a sign-up made with the account's proven address the account's own. Then it reads the row again, to see the result.</Step>
-  <Step lines="24-35">The entry. The booked Review Sessions, from `cic_rev_reviewer_sessions` in `sessions.php`, are given only when the sign-up now belongs to this account. One found by an address that isn't proven shows its Review Event and status, but no students. `when` is the day in Chicago time and the times from `cic_rev_time`. `times` counts the [Slots](/domain-words/#slot) offered, and `past` comes from `cic_rev_timing`.</Step>
+  <Step lines="24-35">The entry. The booked Review Sessions, from `cic_rev_reviewer_sessions` in `sessions.php`, are given only when the sign-up now belongs to this account. One found by email that belongs to another account shows its Review Event and status, but no students. `when` is the day in Chicago time and the times from `cic_rev_time`. `times` counts the [Slots](/domain-words/#slot) offered, and `past` comes from `cic_rev_timing`.</Step>
   <Step lines="36-37">It hands back the list.</Step>
 </Walkthrough>
 
 The account page is the first place many Reviewers come back to, so the claim here is often the moment a sign-up made without an account becomes theirs.
 
-**If you changed this.** The Portfolio reviews tab of every faculty, partner and alumni account page would change. An empty list hides the tab. Giving the Review Sessions without the ownership check would show students' names to someone whose email address isn't proven.
+**If you changed this.** The Portfolio reviews tab of every faculty, partner and alumni account page would change. An empty list hides the tab. Searching by an address that isn't proven would list, to an account opened with someone else's address, the Reviewer sign-ups made with it. Giving the Review Sessions without the ownership check would show students' names to someone the sign-up doesn't belong to. `dev/checks.php` checks that the email is used only once verified.
 
-**Related.** Uses [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of), `cic_rev_event`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim), `cic_rev_reviewer_sessions`, `cic_rev_time`, `cic_rev_url` and `cic_rev_timing`. Called by `inc/accounts/rest.php`.
+**Related.** Uses [`cic_rev_signups_of`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_signups_of), `cic_email_verified` in `accounts/manage.php`, `cic_rev_event`, [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer), [`cic_rev_claim`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_claim), `cic_rev_reviewer_sessions`, `cic_rev_time`, `cic_rev_url` and `cic_rev_timing`. Called by `inc/accounts/rest.php`.
 </Function>
 
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_viewer_data" hash="a13f505add">

@@ -44,7 +44,7 @@ None of them saves anything. They hand back clean values and a list of problems,
   <Step lines="3-4"><Term k="php">PHP</Term>'s `?:` hands back the left side when it holds something, and the right side when it is empty. So an empty saved list means the starting list from [`cic_rev_areas_default`](#fn-cic_rev_areas_default).</Step>
 </Walkthrough>
 
-**If you changed this.** Every form and list of choices that offers Expertise Areas would offer the new list. Sign-ups already saved keep the areas they had, but a Reviewer who next saves their profile loses any area no longer on the list, because the cleaning keeps only areas on it.
+**If you changed this.** Every form and list of choices that offers Expertise Areas would offer the new list. Sign-ups already saved keep the areas they had. A profile save that sends `areas` loses any area no longer on the list, because the cleaning keeps only areas on it; one that doesn't send `areas` keeps them.
 
 **Related.** Uses [`cic_rev_areas_default`](#fn-cic_rev_areas_default). Saved by `cic_rev_do_areas` in `admin.php`. Used by the sign-up form's address, [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas), [`cic_rev_set_profile`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_profile), [`cic_rev_copy_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/other-dates/#fn-cic_rev_copy_slots), `cic_rev_share_clean` and `cic_rev_public`.
 </Function>
@@ -60,7 +60,7 @@ None of them saves anything. They hand back clean values and a list of problems,
   <Step lines="1-3">It hands back the list as written: two majors (Industrial Design, Graphic Design), seven kinds of work (UI/UX, Branding, Packaging, Illustration, Motion, Service Design, Marketing) and three goals (Internship-ready, Job-ready, Grad school).</Step>
 </Walkthrough>
 
-**If you changed this.** Every site that has never saved its own list would offer the new areas at once. A site with its own saved list would see no change. Reviewers who picked an area you removed keep it until they next save their profile.
+**If you changed this.** Every site that has never saved its own list would offer the new areas at once. A site with its own saved list would see no change. Reviewers who picked an area you removed keep it until a save of their profile sends new areas.
 
 **Related.** Called by [`cic_rev_areas`](#fn-cic_rev_areas) and by `cic_rev_do_areas` in `admin.php`.
 </Function>

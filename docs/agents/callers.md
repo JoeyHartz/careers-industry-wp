@@ -508,9 +508,18 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_agree_terms`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_wait_join`
 
+## `careers-industry-core/inc/accounts/core.php#cic_log_acct_sql`
+
+- `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
+
 ## `careers-industry-core/inc/accounts/core.php#cic_log_label`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_activity`
+- `careers-industry-core/inc/accounts/admin.php#cic_log_table`
+- `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
+
+## `careers-industry-core/inc/accounts/core.php#cic_log_subject`
+
 - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
 - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
 
@@ -742,6 +751,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
 
+## `careers-industry-core/inc/accounts/external.php#cic_fails_lock`
+
+- `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
+
 ## `careers-industry-core/inc/accounts/external.php#cic_fails_next`
 
 - `careers-industry-core/inc/accounts/external.php#cic_lock_hit`
@@ -789,9 +802,17 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/convert.php#cic_pemail_request`
 - `careers-industry-core/inc/accounts/external.php#cic_send_verify_email`
 
+## `careers-industry-core/inc/accounts/external.php#cic_lock_active`
+
+- `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
+
 ## `careers-industry-core/inc/accounts/external.php#cic_lock_clear`
 
 - `careers-industry-core/inc/accounts/external.php#cic_ext_signin_done`
+
+## `careers-industry-core/inc/accounts/external.php#cic_lock_hit`
+
+- `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
 
 ## `careers-industry-core/inc/accounts/external.php#cic_mail_p`
 
@@ -848,6 +869,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
+## `careers-industry-core/inc/accounts/files.php#cic_path_within`
+
+- `careers-industry-core/inc/accounts/files.php#cic_private_dir_outside_web`
+
 ## `careers-industry-core/inc/accounts/files.php#cic_private_dir`
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
@@ -896,6 +921,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/accounts/manage.php#cic_email_verified`
 
+- `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
 - `careers-industry-core/inc/accounts/manage.php#cic_me_owns`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_advising`
 - `careers-industry-core/inc/accounts/rest.php#cic_me_inquiries`
@@ -903,6 +929,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/program.php#cic_expo_account_for`
 - `careers-industry-core/inc/expo/program.php#cic_expo_invite_mine`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_claim`
+- `careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine`
+- `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 
 ## `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`
 
@@ -1019,6 +1047,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
 - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
+- `careers-industry-core/inc/accounts/orgs.php#cic_org_link`
 - `careers-industry-core/inc/accounts/orgs.php#cic_org_remove_member`
 - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
@@ -1750,6 +1779,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/advising.php#cic_adv_org`
 - `careers-industry-core/inc/advising.php#cic_adv_public`
 - `careers-industry-core/inc/advising.php#cic_adv_self`
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 - `careers-industry-core/inc/advising.php#cic_adv_slots`
 - `careers-industry-core/inc/advising.php#cic_adv_topics`
 - `careers-industry-core/inc/advising.php#cic_adv_tz`
@@ -1768,6 +1798,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
 - `careers-industry-core/inc/advising.php#cic_adv_holds`
 - `careers-industry-core/inc/advising.php#cic_adv_open_for`
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_ranges`
 
@@ -1802,6 +1833,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 
 - `careers-industry-core/inc/advising.php#cic_adv_set_status`
+- `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_slots`
 
@@ -1820,8 +1852,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
 - `careers-industry-core/inc/advising.php#cic_adv_create_locked`
 - `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+- `careers-industry-core/inc/advising.php#cic_adv_sample_details`
 - `careers-industry-core/inc/advising.php#cic_adv_slots`
 - `careers-industry-core/inc/advising.php#cic_adv_when`
+- `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
 
 ## `careers-industry-core/inc/advising.php#cic_adv_tz_label`
 
@@ -1971,6 +2005,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_vars_reviewer`
 - `careers-industry-core/inc/reviews/notify.php#cic_rev_vars_student`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_mail`
+
+## `careers-industry-core/inc/emails.php#cic_email_clean`
+
+- `careers-industry-core/inc/emails.php#cic_email_save`
 
 ## `careers-industry-core/inc/emails.php#cic_email_defs`
 
@@ -3354,6 +3392,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
 - `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`
@@ -4139,6 +4179,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/expo/registrations.php#cic_expo_open_for_changes`
 
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_front`
 - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`
@@ -4411,6 +4453,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
 - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
 - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+- `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
 
 ## `careers-industry-core/inc/expo/rules.php#cic_expo_attend_next`
 
@@ -5129,11 +5172,13 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/helpers.php#cic_lock`
 
+- `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
 - `careers-industry-core/inc/accounts/external.php#cic_email_code_check`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_ask`
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_unlist`
+- `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
@@ -5173,6 +5218,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/external.php#cic_mail_system`
 - `careers-industry-core/inc/emails.php#cic_email_edit_page`
 - `careers-industry-core/inc/helpers.php#cic_mail`
+
+## `careers-industry-core/inc/helpers.php#cic_no_store`
+
+- `careers-industry-core/inc/advising.php#cic_adv_page`
 
 ## `careers-industry-core/inc/helpers.php#cic_rate_key`
 
@@ -5217,11 +5266,13 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/helpers.php#cic_unlock`
 
+- `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
 - `careers-industry-core/inc/accounts/external.php#cic_email_code_check`
 - `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_ask`
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`
 - `careers-industry-core/inc/accounts/org-public.php#cic_org_unlist`
+- `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_add`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_cancel`
 - `careers-industry-core/inc/accounts/signups.php#cic_signup_move`
@@ -5569,7 +5620,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_reviewers`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_survey`
-- `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_stats`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes`
@@ -5983,6 +6033,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_can_view_portfolio`
+- `careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions`
 
 ## `careers-industry-core/inc/reviews/reviewers.php#cic_rev_approved`
 
@@ -6081,8 +6132,6 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room`
 
-- `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
-- `careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_facts`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup`
 
@@ -6695,6 +6744,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 ## `careers-industry/assets/js/account.js#ciList`
 
+- `careers-industry/assets/js/account.js#ciBoxes`
 - `careers-industry/assets/js/account.js#ciMine`
 
 ## `careers-industry/assets/js/account.js#ciMine`
@@ -7619,6 +7669,10 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/editor.js#SectionEdit`
 - `careers-industry/assets/js/editor.js#SectionEdit.onEdit`
 
+## `careers-industry/assets/js/editor.js#StepEdit.build`
+
+- `careers-industry/assets/js/editor.js#StepEdit`
+
 ## `careers-industry/assets/js/editor.js#StepEdit.onEdit`
 
 - `careers-industry/assets/js/editor.js#StepEdit`
@@ -7641,7 +7695,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`
 - `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab`
 - `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
-- `careers-industry/assets/js/editor.js#StepEdit`
+- `careers-industry/assets/js/editor.js#StepEdit.build`
 - `careers-industry/assets/js/editor.js#setIn`
 
 ## `careers-industry/assets/js/editor.js#deent`
@@ -7782,7 +7836,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/assets/js/field-editor.js#editor`
 
 - `careers-industry/assets/js/editor.js#FieldsCards`
-- `careers-industry/assets/js/editor.js#StepEdit`
+- `careers-industry/assets/js/editor.js#StepEdit.build`
 - `careers-industry/assets/js/field-editor.js#editor`
 
 ## `careers-industry/assets/js/field-editor.js#el`
@@ -7852,6 +7906,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.bump`
 
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
@@ -8339,6 +8394,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+- `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
 - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
 
@@ -10121,6 +10177,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
 - `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
 - `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+- `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~3`
 - `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
 - `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
 - `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
@@ -10294,6 +10351,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
 - `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
 - `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+- `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
 
 ## `careers-industry/assets/js/site.js#window.CI_SITE.advDays`
 
@@ -10556,6 +10614,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/assets/js/sections/expo-live.js#textHtml`
 - `careers-industry/assets/js/sections/expo-live.js#whenHtml`
 - `careers-industry/assets/js/sections/pathways.js#pickBox`
+- `careers-industry/assets/js/sections/pathways.js#pickLine`
 - `careers-industry/assets/js/sections/pathways.js#pickName`
 - `careers-industry/assets/js/sections/review-event.js#availHtml`
 - `careers-industry/assets/js/sections/review-event.js#bookFormHtml`
@@ -11717,6 +11776,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/convert.php#ci_conv_wording`
 - `careers-industry/inc/sections.php#ci_page_blocks_build`
+- `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
 
 ## `careers-industry/inc/sections.php#ci_section_files`
 

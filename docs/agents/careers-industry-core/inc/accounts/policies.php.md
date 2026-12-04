@@ -128,6 +128,7 @@ Makes the Privacy Notice and Terms of Use pages if they don't exist yet, remembe
   - option `cic_policy_version`
 - Writes:
   - post `page`: a published "Privacy Notice" or "Terms of Use" page with its first wording and the excerpt "Effective November 11, 2026.", only when neither the stored ID nor the address finds one
+  - post-meta `_cic_policy_adopted`: set to 1 on a page found at the address, so the data wipe keeps it
   - option `cic_policy_pages`: `{ privacy: ID, terms: ID }`, saved every time
   - option `cic_policy_version`: `2026-11-11`, only when it is empty
   - option `wp_page_for_privacy_policy`: WordPress's own privacy-policy page setting, pointed at the privacy notice every time it runs
@@ -139,7 +140,7 @@ Known quirks:
 
 - **question, open** (`policy-pages-flag-set-on-failure`, found batch 3 (Accounts)): The `init` closure sets `cic_policy_pages_v` to `1` whether or not `cic_policy_pages_install` made both pages. If `wp_insert_post` fails, that page isn't tried again until someone reactivates the plugin, and `cic_policy_url` points at an address with no page.
 
-  Evidence: careers-industry-core/inc/accounts/policies.php:60-62 (a failed insert is skipped silently) and 73-81 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.
+  Evidence: careers-industry-core/inc/accounts/policies.php:61-63 (a failed insert is skipped silently) and 74-82 (the closure sets cic_policy_pages_v to '1' every time). The fallback is in cic_policy_url at policies.php:19.
 
 ## `cic_policy_h`
 

@@ -321,7 +321,7 @@ Read [Sign in with a NetID](/codebase/careers-industry/assets/js/account/sign-in
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** It checks that the field list is not empty, so the server's empty `fields` still shows the message (the student forms' listeners don't; see [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad)). The `submit` listener removes an old `.ax-formerr` before each send.
+**If you changed this.** It checks that the field list is not empty, so the server's empty `fields` still shows the message, as the setup, profile and delete forms' listeners also do (see [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad)). The `submit` listener removes an old `.ax-formerr` before each send.
 
 **Related.** Uses [`siRestart`](#fn-siRestart), [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$).
 </Function>

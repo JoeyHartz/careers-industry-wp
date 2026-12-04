@@ -404,25 +404,20 @@ Writes a whole page as blocks: each section with a generator becomes ordinary bl
   - Saves nothing: it returns `[ content, converted, kept ]`.
   - Only top-level blocks are looked at: a section block inside a group or columns is copied with its parent, unconverted, and listed in neither `converted` nor `kept`.
   - A section with `h` set, or without a generator, or whose generator returns a non-string or `''`, is kept, with its number in the attribute `num`.
-  - Section numbers count only `ci/section` blocks still on the page that aren't features; a `num` the block already has is ignored.
+  - Section numbers count only `ci/section` blocks still on the page that aren't features. A section that already has a `num` (`2.2`, or `02` on the home page) keeps it, and the count goes on from it; one without gets the next count.
 
 Known quirks:
 
-- **bug, open** (`conv-section-numbers-ignore-existing`, found batch 5 (theme PHP)): Section numbers count only top-level `ci/section` blocks that are still whole sections, and a block's existing `num` is ignored, so converting again a page whose earlier numbered sections are already blocks can give a kept section a wrong, repeated number.
-
-  `$sec_n` increases only for a top-level `ci/section` block without `c` whose `s` is in `CI_CONV_SN`; ordinary blocks, features and sections nested in groups are not counted, and the `num` a kept section already carries is overwritten. `ci_conv_can` offers a page built from blocks for conversion again when a whole section on it now has a generator (the 1.29.0 case the screen describes: pages converted before live parts became features). Example: if a credit page was converted when `credit.glance` became blocks with eyebrow `2.1` and `credit.apply` was kept with `num` `2.2`, converting again makes `credit.apply` the first counted section, so its generator gets `$num` `2.1`, the same as the glance above it. By contrast `ci_add_meeting_section` in sections.php also counts numbered sections inside other blocks (by searching their markup for `"s":"…"`). Using the block's own `num` when it has one would keep the numbers. The e2e test only converts fresh section pages, so it doesn't catch this.
-
-  Evidence: careers-industry/inc/convert.php:215, 222-241, 256-258; careers-industry/inc/convert-admin.php:106-115; careers-industry/inc/sections.php:767-775.
 - **question, open** (`conv-nested-sections-left-whole`, found batch 5 (theme PHP)): Only top-level blocks are converted: a section block inside a group or columns is copied whole, and is listed in neither `converted` nor `kept`, so the screen's "Stays a section" column doesn't mention it.
 
   `ci_conv_page` loops over `parse_blocks()` at the top level and serializes any non-section block, children included. `ci_conv_wording` meanwhile reads the wording of nested sections too (through `ci_section_blocks`). A page built from blocks whose only remaining whole sections are nested is not offered for conversion (`ci_conv_can` needs a non-empty `converted`). Is leaving nested sections whole intended?
 
-  Evidence: careers-industry/inc/convert.php:151, 222-229; careers-industry/inc/convert-admin.php:114, 329-333.
+  Evidence: careers-industry/inc/convert.php:151, 223-230; careers-industry/inc/convert-admin.php:114, 329-333.
 - **comment-mismatch, open** (`conv-comment-live-sections-kept`, found batch 5 (theme PHP)): The file's top comment says a section with live data "stays a Careers & Industry section block … keeps its wording in its side panel, and keeps its number", but since 1.29.0 such a section becomes blocks around a feature whose `num` is removed.
 
   The live sections now have generators in convert-features.php: their eyebrow (with the number) and heading become ordinary blocks, and `ci_conv_feature` unsets `num` and `h`; the feature's side panel leaves out the framing wording (`ci_conv_feature_framing`). Only a section without any generator, or with `h` set, is still kept with `num`. The comment also says the previous version stays "in its revisions"; convert-admin.php keeps it in a `ci_conv_before` post too.
 
-  Evidence: careers-industry/inc/convert.php:5-11, 250-261; careers-industry/inc/convert-features.php:16-26, 117-120; careers-industry/inc/convert-admin.php:7-9, 231.
+  Evidence: careers-industry/inc/convert.php:5-11, 262-273; careers-industry/inc/convert-features.php:16-26, 117-120; careers-industry/inc/convert-admin.php:7-9, 231.
 
 ## `ci_conv_generators`
 

@@ -1062,7 +1062,7 @@ function cic_priv_groups() {
 				return [];
 			}
 			$items = [];
-			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE subject_id = %d OR actor_id = %d ORDER BY id", $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT id, at, action, detail FROM {$t['log']} WHERE ( subject_id = %d AND " . cic_log_acct_sql() . ' ) OR actor_id = %d ORDER BY id', $u->ID, $u->ID ) ) as $r ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				$items[] = [
 					'group_id'    => 'cic-log',
 					'group_label' => 'Account activity',
@@ -1084,7 +1084,7 @@ function cic_priv_groups() {
 			}
 			$n = 0;
 			if ( $u ) {
-				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE ( subject_id = %d OR actor_id = %d ) AND detail <> ''", $u->ID, $u->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE ( ( subject_id = %d AND " . cic_log_acct_sql() . " ) OR actor_id = %d ) AND detail <> ''", $u->ID, $u->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			}
 			if ( $email ) {
 				$n += (int) $wpdb->query( $wpdb->prepare( "UPDATE {$t['log']} SET detail = '' WHERE detail LIKE %s", '%' . $wpdb->esc_like( $email ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -1203,7 +1203,7 @@ function cic_privacy_settings() {
 	wp_nonce_field( 'cic_privacy_save' );
 	echo '<input type="hidden" name="action" value="cic_privacy_save">';
 	echo '<p><label><input type="checkbox" name="wipe" value="1"' . checked( (bool) get_option( 'cic_uninstall_wipe' ), true, false ) . '> Also delete all of its data</label></p>';
-	echo '<p class="description" style="max-width:720px">Off: deleting the plugin from Plugins leaves its data in place, so reinstalling it brings everything back. On: deleting it also removes every account’s profile and files, sign-ups, advising requests, inquiries, job postings, the partner and alumni lists, the policy pages and its settings. This can’t be undone. WordPress user accounts and the site’s pages stay.</p>';
+	echo '<p class="description" style="max-width:720px">Off: deleting the plugin from Plugins leaves its data in place, so reinstalling it brings everything back. On: deleting it also removes every account’s profile and files, sign-ups, advising requests, inquiries, job postings, the partner and alumni lists, the policy pages it created and its settings. This can’t be undone. WordPress user accounts and the site’s pages stay.</p>';
 	submit_button( 'Save' );
 	echo '</form>';
 }

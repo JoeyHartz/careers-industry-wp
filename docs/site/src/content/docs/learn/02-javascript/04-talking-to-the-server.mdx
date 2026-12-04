@@ -164,7 +164,7 @@ Here is the part of `account.js`'s `submit` listener that handles the Profile fo
 
 `busy` turns the button off and back on, and `toast` shows a toast. In `.then`, the answer becomes the page's account data, `D`. In `.catch`, `showBad`, from [Changing the page](/learn/02-javascript/03-the-page-and-events/), marks each field the server named, using `er.data.fields`.
 
-The last line has a gap, recorded as a Known quirk on [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad). It shows the server's message in a toast only when `fields` is missing. But `cic_bad` always sends `fields`, as an empty object when no field is to blame. So when the plugin refuses with "Your account needs approval first." (an account that is no longer approved, with the page still open), `showBad` has nothing to mark, no toast appears, and the button turns back on with no word of why. The setup and delete forms have the same gap.
+The last line shows the server's message in a toast when `fields` has no keys. `cic_bad` always sends `fields`, as an empty object when no field is to blame, so checking only whether `fields` is there would never show the toast. `Object.keys(fl).length` counts the names in it instead: `0` means no field is to blame. So when the plugin refuses with "Your account needs approval first." (an account that is no longer approved, with the page still open), `showBad` has nothing to mark, and the toast says why. The setup and delete forms do the same.
 
 ## The same wait, written with await
 
@@ -189,9 +189,9 @@ The theme's scripts all write `.then`. The repository's [end-to-end tests](/code
 </Quiz>
 
 <Quiz question="Someone presses Save on the Profile tab, and the plugin answers 400, 'Your account needs approval first.', with an empty fields object. What do they see?">
-  <Choice>The message in a toast<span slot="why">That is what the code seems meant to do, but the toast shows only when `fields` is missing. `cic_bad` always sends `fields`, so the toast never runs.</span></Choice>
+  <Choice correct>The message in a toast<span slot="why">Yes. `busy` turns the button back on, `showBad` has nothing to mark, and since `fields` has no keys, the toast shows the server's message.</span></Choice>
   <Choice>The message under each field<span slot="why">`showBad` writes only the messages in `fields`, one per field it names. With an empty object, there is nothing to write.</span></Choice>
-  <Choice correct>Only the button turning back on, with no message<span slot="why">Yes. `busy` turns the button back on, `showBad` has nothing to mark, and the toast is skipped. That is the Known quirk on `showBad`: the page says what the code does, even when the code looks wrong.</span></Choice>
+  <Choice>Only the button turning back on, with no message<span slot="why">That would happen if the code checked only whether `fields` is there: `cic_bad` always sends it. Counting its keys with `Object.keys` catches the empty object.</span></Choice>
 </Quiz>
 
 ## Next

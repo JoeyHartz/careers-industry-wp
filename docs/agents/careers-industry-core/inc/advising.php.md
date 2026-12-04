@@ -58,11 +58,6 @@ Known quirks:
   When Settings › Advising › Invites come from differs from Settings › Email › Emails come from, the email's sender and the invite's organizer differ, and the screen's claim is wrong. The same happens when Settings › Email is empty: cic_adv_org then falls back to the adviser's notify address, and the mail goes out from WordPress's default sender.
 
   Evidence: advising.php:1676-1677 ("Emails and invites come from <b>name <email></b>"), :1876 ("Your mail relay must be allowed to send as this address"); :777-784 cic_adv_org; :1062-1096 cic_adv_mail_confirmed passes only ical, ical_method and reply_to to cic_email (no 'from'); helpers.php:133-151 cic_mail sets From from get_option('cic_mail_from') unless $args['from'] is given.
-- **bug, open** (`adv-confirm-note-never-sent`, found batch 4 (rest of the plugin)): The requests list shows an "Optional note to them" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.
-
-  Decline and Cancel do send the note (cic_adv_mail_declined and cic_adv_mail_cancelled use `cic_email_note( $r['reply'] )`).
-
-  Evidence: advising.php:1780-1783 (one form with the reply box and the Confirm/Decline buttons); :1613 passes reply to cic_adv_set_status; :680-682 saves ci_reply; :989 the adv_confirmed_student body has no {reply}; :1062-1073 cic_adv_mail_confirmed's vars are mail_vars + join + cancel_url only.
 
 ## `cic_adv_details_html`
 
@@ -96,22 +91,17 @@ Builds a details table for a made-up student, for the preview of the advising em
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_block`
   - `careers-industry-core/inc/advising.php#cic_adv_details_html`
+  - `careers-industry-core/inc/advising.php#cic_adv_tz`
 - Called by:
   - `careers-industry-core/inc/emails.php#cic_email_sample_vars`
 - Assumes:
   - Called by name as the `details` sample of each `adv_` email, only for previews.
-  - `strtotime( 'next tuesday 9:00' )` is read in PHP's zone (UTC under WordPress), so the preview shows about 3 or 4 am Central.
 
 Known quirks:
 
-- **bug, open** (`adv-email-preview-time-in-utc`, found batch 4 (rest of the plugin)): The email previews' details table is built from `strtotime( 'next tuesday 9:00' )`, which WordPress reads in UTC. So the preview's When row shows about 3 or 4 am Central, while the sample {when} text says 9 am. cic_mtg_sample_details does the same.
-
-  WordPress sets PHP's default time zone to UTC (wp-settings.php), and cic_adv_when formats in the advising zone (America/Chicago by default). This affects only the preview: real emails use the request's real start.
-
-  Evidence: advising.php:876 and :1285 `strtotime( 'next tuesday 9:00', time() )`; :507-510 cic_adv_when uses cic_adv_tz(); the sample 'when' => 'Tuesday, December 1, 9 am–9:30 am (Central)' at :928 and elsewhere.
 - **comment-mismatch, open** (`adv-mail-vars-docblock-misplaced`, found batch 4 (rest of the plugin)): Two docblocks are stacked above cic_adv_sample_details. The first, "Placeholders every advising email can use.", describes cic_adv_mail_vars, which follows with no docblock of its own.
 
-  Evidence: advising.php:873-874 two /** */ lines before function cic_adv_sample_details at :875; :893 function cic_adv_mail_vars.
+  Evidence: advising.php:878-879 two /** */ lines before function cic_adv_sample_details at :880; :898 function cic_adv_mail_vars.
 
 ## `cic_adv_mail_vars`
 
@@ -172,17 +162,15 @@ Sends the invite once a request is confirmed: to the person who booked, and a co
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 - Sends:
-  - email `adv_confirmed_student / mtg_confirmed_student`: with the REQUEST invite and a Cancel link
+  - email `adv_confirmed_student / mtg_confirmed_student`: with the REQUEST invite, the adviser's note (`{reply}`) and a Cancel link
   - email `adv_confirmed_adviser_self / mtg_confirmed_adviser_self`: when `cic_adv_self()`: a PUBLISH copy
   - email `adv_confirmed_adviser / mtg_confirmed_adviser`: otherwise: the same REQUEST invite
-- Assumes:
-  - The adviser's note (`reply`) is not part of any confirmed email.
 
 Known quirks:
 
 - **text-mismatch, open** (`adv-confirm-page-says-accept-invite`, found batch 4 (rest of the plugin)): After the adviser confirms from the email link, the page says "Calendar invites are on their way to you and NAME. Accept yours so the time shows as busy". But when the adviser is the organizer (cic_adv_self), they get a PUBLISH "add to calendar" copy with nothing to accept.
 
-  Evidence: advising.php:1500 (the template_redirect success message); :1074-1085 the cic_adv_self() branch sends adv_confirmed_adviser_self with ical_method PUBLISH; :834-839 a PUBLISH file gets no ATTENDEE lines.
+  Evidence: advising.php:1508 (the template_redirect success message); :1082-1093 the cic_adv_self() branch sends adv_confirmed_adviser_self with ical_method PUBLISH; :839-844 a PUBLISH file gets no ATTENDEE lines.
 
 ## `cic_adv_mail_declined`
 
@@ -255,16 +243,17 @@ Builds a details table for a made-up meeting, for the preview of the meeting ema
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_block`
   - `careers-industry-core/inc/advising.php#cic_adv_details_html`
+  - `careers-industry-core/inc/advising.php#cic_adv_tz`
 - Called by:
   - `careers-industry-core/inc/emails.php#cic_email_sample_vars`
 - Assumes:
-  - Called by name as the `details` sample of each `mtg_` email, only for previews; the start is read in UTC as in `cic_adv_sample_details`.
+  - Called by name as the `details` sample of each `mtg_` email, only for previews.
 
 Known quirks:
 
 - **comment-mismatch, open** (`mtg-emails-comment-names-organization-placeholder`, found batch 4 (rest of the plugin)): The comment above the meetings' emails says their placeholders are the advising email's "plus {organization}". No {organization} placeholder is defined or filled in: the organization appears only as a row of the details table.
 
-  Evidence: advising.php:1280-1283 comment; :893-904 cic_adv_mail_vars has no 'organization'; :1315-1319 the loop only renames advising_url to booking_url and rewrites the descriptions.
+  Evidence: advising.php:1288-1291 comment; :898-909 cic_adv_mail_vars has no 'organization'; :1323-1327 the loop only renames advising_url to booking_url and rewrites the descriptions.
 
 ## `cic_ics_escape`
 
@@ -749,6 +738,7 @@ Says whether a pending request should be let go: nobody has answered it for the 
   - `careers-industry-core/inc/advising.php#cic_adv_expire_pending`
   - `careers-industry-core/inc/advising.php#cic_adv_holds`
   - `careers-industry-core/inc/advising.php#cic_adv_open_for`
+  - `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 - Assumes:
   - PURE. Past release when now is more than `expiry` hours after creation, or less than `release` hours before the start.
 
@@ -854,12 +844,16 @@ Checks the change is allowed from the request's current status, saves it, and se
 
 - Calls:
   - `careers-industry-core/inc/advising.php#cic_adv_req`
+  - `careers-industry-core/inc/advising.php#cic_adv_past_release`
+  - `careers-industry-core/inc/advising.php#cic_adv_opts`
+  - `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
   - `careers-industry-core/inc/advising.php#cic_adv_mail_confirmed`
   - `careers-industry-core/inc/advising.php#cic_adv_mail_declined`
   - `careers-industry-core/inc/advising.php#cic_adv_mail_expired`
   - `careers-industry-core/inc/advising.php#cic_adv_mail_cancelled`
 - Called by:
   - `careers-industry-core/inc/advising.php#cic_adv_set_status`
+  - `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
 - Reads:
   - post-meta `ci_status`: through `cic_adv_req`
 - Writes:
@@ -867,15 +861,8 @@ Checks the change is allowed from the request's current status, saves it, and se
   - post-meta `ci_decided`
   - post-meta `ci_reply`: only when a note is given
 - Assumes:
-  - Allowed: confirmed, declined and expired from pending; cancelled from pending or confirmed. Any other status is refused.
-
-Known quirks:
-
-- **bug, open** (`adv-confirm-after-release-double-books`, found batch 4 (rest of the plugin)): A pending request that is past its release, but that cic_adv_expire_pending has not yet marked expired, can still be confirmed, even though its time may already have been given to another student.
-
-  `cic_adv_set_status_locked` allows `confirmed` from any `pending` request and never asks `cic_adv_past_release`. But `cic_adv_holds` stops counting a pending request as soon as it is past its release, so `cic_adv_slots` can offer that time as open again. That happens when the request was released by the expiry hours (48 to start with) and its start is still past the lead time. Another student can then book it. Only `cic_adv_expire_pending` changes the status to `expired`. It runs from the `cic_cron_advising` job every 5 minutes (WordPress cron, which runs only when someone visits) and when staff open an Advising screen (through `cic_adv_expire_pending_throttled`, at most once a minute). The Confirm link from the email (the `template_redirect` handler) doesn't run it first. Neither do the Confirm button on the Requests and open times tab (the `admin_init` handler for `cic_adv_act`) or the Confirm links on a staff member's Advising & inquiries account tab (built by `cic_dash_advising`, which lists every pending request still to come). An adviser who presses Confirm in that gap confirms an appointment whose time may already be held by someone else, giving two overlapping appointments. They can also confirm one that is inside the release hours before its start.
-
-  Evidence: advising.php: in `cic_adv_set_status_locked`, `'confirmed' => [ 'pending' ]` with no release check. `cic_adv_holds` has `if ( 'pending' === $status && cic_adv_past_release( ... ) ) { continue; }`. Expiry runs only from the `cic_cron_advising` hook (careers-industry-core.php: `cic_adv_fetch( true ); cic_adv_expire_pending();`) and from `cic_adv_admin_page` (`cic_adv_expire_pending_throttled()`). The template_redirect handler checks only `$r['status'] !== 'pending'` and `$r['start'] < time()` before calling `cic_adv_set_status`. accounts/dashboard.php `cic_dash_advising` adds `cic_adv_link( $id, 'confirm' )` for every pending request whose start is still to come.
+  - Allowed: confirmed, declined and expired from pending; cancelled from pending or confirmed. Any other status is refused, and so is a confirm past the release (the request is expired instead).
+  - The caller holds the request's lock (`cic_adv_set_status`).
 
 ## `cic_adv_expire_pending_throttled`
 
@@ -930,19 +917,15 @@ Draws a small page of its own, with the site's name, a heading, some content and
 
 - Runs when:
   - hook `template_redirect`: the signed Confirm, Decline and Cancel links (`?cic_adv=`), from the anonymous function in this file
+- Calls:
+  - `careers-industry-core/inc/helpers.php#cic_no_store`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Sends:
-  - header `nocache_headers()`: WordPress's no-cache headers, not `cic_no_store`
+  - header `Cache-Control`: `cic_no_store()`: no-store and private, signed in or not
   - response `status code`: 200, or 403 for an invalid link
   - output `a standalone branded HTML page`: `noindex`; `$body` printed as given
 - Assumes:
   - Every caller builds `$body` from escaped parts; it ends the request with `exit`.
-
-Known quirks:
-
-- **security, open** (`adv-link-pages-not-no-store`, found batch 4 (rest of the plugin)): The email-link pages show the person's name, email and notes, usually to someone who isn't signed in. But cic_adv_page sends only nocache_headers(), not cic_no_store(), whose own comment says older supported WordPress (6.6) sends no-store and private only to signed-in users.
-
-  Evidence: advising.php:1512 nocache_headers(); :1468, :1474, :1481, :1487, :1504 pass cic_adv_details_html( $r ); helpers.php:56-67 cic_no_store and its docblock.
 
 ## `cic_adv_opts`
 
@@ -969,6 +952,7 @@ Hands back every advising setting: what the adviser saved, with the starting val
   - `careers-industry-core/inc/advising.php#cic_adv_org`
   - `careers-industry-core/inc/advising.php#cic_adv_public`
   - `careers-industry-core/inc/advising.php#cic_adv_self`
+  - `careers-industry-core/inc/advising.php#cic_adv_set_status_locked`
   - `careers-industry-core/inc/advising.php#cic_adv_slots`
   - `careers-industry-core/inc/advising.php#cic_adv_topics`
   - `careers-industry-core/inc/advising.php#cic_adv_tz`
@@ -997,8 +981,10 @@ Hands back the advising time zone, the one in Settings › Advising, America/Chi
   - `careers-industry-core/inc/advising.php#cic_adv_blocked_dates`
   - `careers-industry-core/inc/advising.php#cic_adv_create_locked`
   - `careers-industry-core/inc/advising.php#cic_adv_mail_vars`
+  - `careers-industry-core/inc/advising.php#cic_adv_sample_details`
   - `careers-industry-core/inc/advising.php#cic_adv_slots`
   - `careers-industry-core/inc/advising.php#cic_adv_when`
+  - `careers-industry-core/inc/advising.php#cic_mtg_sample_details`
 - Reads:
   - option `cic_adv`: `tz`, through `cic_adv_opts`
 - Assumes:

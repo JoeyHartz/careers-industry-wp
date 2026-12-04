@@ -278,7 +278,7 @@ Known quirks:
 
 - **question, open** (`expo-pay-table-editable-when-cancelled`, found batch 2 (Expo)): `cic_expo_do_pay` and `cic_expo_do_table` have no closed check, and their forms are drawn whatever the Expo's state. So payment and table labels can be changed on a Cancelled Expo too. The notice saying they can still be changed is shown only for an Expo that is over, not for a cancelled one. Is that intended?
 
-  Evidence: careers-industry-core/inc/expo/admin.php:532-565 (do_pay and do_table, no cic_expo_is_closed), 989-999 (notice only when over), 1717-1737 (pay and table forms drawn unconditionally).
+  Evidence: careers-industry-core/inc/expo/admin.php:532-569 (do_pay and do_table, no cic_expo_is_closed), 993-1003 (notice only when over), 1721-1741 (pay and table forms drawn unconditionally).
 
 ## `cic_expo_do_table`
 
@@ -1054,14 +1054,6 @@ Cancels a Program Item. It leaves the Program and the Expo Schedule, its Worksho
   - transient `cic_expo_front`: deleted through `cic_expo_item_cancel`
 - Sends:
   - email `expo_program_cancelled`: sent by `cic_expo_item_cancel` for a Published item, to its people and everyone who chose it
-
-Known quirks:
-
-- **bug, open** (`expo-item-cancel-twice-reports-success`, found batch 2 (Expo)): Cancelling an item that is already cancelled reports success. `$it` is read before the cancel, and `cic_expo_item_cancel` returns early for a cancelled item. The status check after it passes, so staff see "Cancelled …" though nothing happened.
-
-  The emailing clause is not added, because the status was already 'cancelled'.
-
-  Evidence: careers-industry-core/inc/expo/admin.php:1263-1267: cic_expo_item_cancel(...); the re-read status === 'cancelled' returns [ true, 'Cancelled ' ... ]; the emailing text is added only when $it['status'] was published.
 
 ## `cic_expo_do_person_add`
 

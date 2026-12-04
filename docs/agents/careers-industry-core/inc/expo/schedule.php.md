@@ -228,18 +228,10 @@ After staff save an Expo, moves every entry that isn't on the Expo's new date to
 - Writes:
   - other `expo_<id>`: the Expo's lock, through `cic_expo_locked` (`cic_lock`, waiting up to 10 seconds)
   - table `wp_cic_expo_entries`: each entry not on the new date moved to it, with `seq` up by one and `updated`
-  - global `static $note`: when the Expo was busy, through `cic_expo_schedule_note`
+  - global `static $note`: when the Expo was busy, or a move couldn't be written, through `cic_expo_schedule_note`
 - Assumes:
   - New hours on the same date move nothing.
-  - Each update counts as moved whether or not the database took it.
-
-Known quirks:
-
-- **bug, open** (`expo-schedule-follow-counts-failed-moves`, found batch 2 (Expo)): Moving the Expo Schedule to a new date counts every entry as moved, even when its database update failed.
-
-  When an update is refused, staff read that n entries moved, but that entry stays on the old date with its old `seq`. Saving the details again would move it, because entries on another date are moved again, but nothing tells staff to do that.
-
-  Evidence: careers-industry-core/inc/expo/schedule.php:546-556: the result of $wpdb->update(...) is never checked, and ++$n always runs after it. admin.php:361 takes the count and admin.php:380 tells staff "n Schedule Entries moved to the new date." dev/checks.php Q24 (2846, 2848) requires the update's result to be checked in cic_expo_space_save and cic_expo_entry_save, but has no such check for this function.
+  - Only an update the database took counts as moved; a failed one leaves a note for staff to save again.
 
 ## `cic_expo_schedule_outside`
 

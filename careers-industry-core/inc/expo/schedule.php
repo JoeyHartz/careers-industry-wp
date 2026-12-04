@@ -526,7 +526,8 @@ function cic_expo_same_date( int $a, int $b ): bool {
 /**
  * After staff saved the Expo ($before and $after are its rows): on a new date every entry moves to the same time of day
  * on it, and each one's seq goes up. New hours on the same date leave the entries where they are. An entry still on
- * another date (a move that couldn't be made before) is moved too, so saving again finishes it.
+ * another date (a move that couldn't be made before) is moved too, so saving again finishes it; an entry whose move
+ * couldn't be written leaves staff a note (cic_expo_schedule_note()) to do that.
  *
  * @return int How many entries moved.
  */
@@ -538,22 +539,26 @@ function cic_expo_schedule_follow( array $before, array $after ): int {
 			global $wpdb;
 			$tz = cic_ev_tz();
 			$n  = 0;
+			$no = 0; // entries whose move couldn't be written
 			foreach ( cic_expo_entries( (int) $after['id'] ) as $en ) {
 				if ( $en['start_ts'] <= 0 || cic_expo_same_date( $en['start_ts'], $new ) ) { // a Program Item with no time yet has nothing to move
 					continue;
 				}
 				$old = cic_expo_same_date( $en['start_ts'], (int) $before['start_ts'] ) ? (int) $before['start_ts'] : $en['start_ts'];
-				$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-					cic_expo_tables()['entries'],
-					[
-						'start_ts' => cic_expo_shift_ts( $en['start_ts'], $old, $new, $tz ),
-						'end_ts'   => cic_expo_shift_ts( $en['end_ts'], $old, $new, $tz ),
-						'seq'      => $en['seq'] + 1,
-						'updated'  => current_time( 'mysql', true ),
-					],
-					[ 'id' => $en['id'] ]
-				);
+				$set = [
+					'start_ts' => cic_expo_shift_ts( $en['start_ts'], $old, $new, $tz ),
+					'end_ts'   => cic_expo_shift_ts( $en['end_ts'], $old, $new, $tz ),
+					'seq'      => $en['seq'] + 1,
+					'updated'  => current_time( 'mysql', true ),
+				];
+				if ( false === $wpdb->update( cic_expo_tables()['entries'], $set, [ 'id' => $en['id'] ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+					++$no;
+					continue;
+				}
 				++$n;
+			}
+			if ( $no ) {
+				cic_expo_schedule_note( ( 1 === $no ? 'One Schedule Entry' : $no . ' Schedule Entries' ) . ' couldn’t move to the new date: save the details again.' );
 			}
 			return $n;
 		}

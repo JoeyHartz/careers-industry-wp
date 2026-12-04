@@ -411,8 +411,8 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 **Related.** Uses [`rest`](#fn-rest) and [`expo`](#fn-expo). Called by [`loadMe`](#fn-loadMe), and by `site.js`'s `expoMe`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadMe" hash="1205102831">
-<Summary>Loads the `/expo/me` answer into `X.me`, once, then draws every feature again.</Summary>
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="loadMe" hash="4c1bd96efc">
+<Summary>Loads the `/expo/me` answer into `X.me`, once, then draws every feature again. After a failure it doesn't ask again until a change resets `X.failed`.</Summary>
 
 **When it runs.** From the drawing functions of most features, as they are drawn, and again after a change: [`refresh`](#fn-refresh), and the click listener after someone signs up or cancels.
 
@@ -420,19 +420,19 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 
 <Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="loadMe">
   <Step lines="1">The name. It needs nothing.</Step>
-  <Step lines="2">It stops when there is already an answer, a request is on its way, nobody is signed in, the page is in the editor, or there is no Expo or REST address. It does not stop after a failure: `X.failed` is not among these.</Step>
+  <Step lines="2">It stops when there is already an answer, a request is on its way, the last request failed (`X.failed`), nobody is signed in, the page is in the editor, or there is no Expo or REST address. Stopping after a failure matters: [`drawAll`](#fn-drawAll) draws features that call `loadMe` again, so without it the two would keep calling each other and the tab could freeze.</Step>
   <Step lines="3">`X.loading` marks a request as on its way.</Step>
   <Step lines="4">The first time, it takes the shared answer from [`A.expoMe`](#fn-A-expoMe). After a change, `X.again` is true and it asks afresh with [`rest`](#fn-rest). An answer goes into `X.me`; a failure sets `X.failed`.</Step>
   <Step lines="5">Either way, `X.loading` goes back to `false` and [`drawAll`](#fn-drawAll) draws every feature with what is known now.</Step>
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every feature that depends on the person waits for this. Nothing stores the answer past the page.
+**If you changed this.** Every feature that depends on the person waits for this. Nothing stores the answer past the page. A failure shows each feature's "Reload to try again" message; only [`refresh`](#fn-refresh) and the sign-up's click clear `X.failed` and ask once more.
 
 **Related.** Uses [`A.expoMe`](#fn-A-expoMe), [`rest`](#fn-rest), [`expo`](#fn-expo) and [`drawAll`](#fn-drawAll). Called by [`refresh`](#fn-refresh), the features' drawing functions ([`regBox`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-regBox), [`statusBox`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusBox), [`progInner`](/codebase/careers-industry/assets/js/sections/expo-live/program/#fn-progInner), [`myInner`](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/#fn-myInner) and others) and the click listener.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="refresh" hash="3f8599fb8e">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="refresh" hash="23d83b1714">
 <Summary>After a registration changes, asks for the Expo's public details again (for the places left) and for the person's `/expo/me` again, then draws everything.</Summary>
 
 **When it runs.** After a registration is sent and saved, and after a registration is withdrawn.
@@ -441,7 +441,7 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 
 <Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="refresh">
   <Step lines="1">The name. It needs nothing.</Step>
-  <Step lines="2">`GET /expo` answers with the same public details the page came with, made fresh. They replace `A.CI.expo`, so the packages' places left are up to date. A failure is ignored (`catch` does nothing). Then `X.me` is emptied, `X.again` set so [`loadMe`](#fn-loadMe) asks afresh, and everything is drawn.</Step>
+  <Step lines="2">`GET /expo` answers with the same public details the page came with, made fresh. They replace `A.CI.expo`, so the packages' places left are up to date. A failure is ignored (`catch` does nothing). Then `X.me` is emptied, `X.failed` cleared and `X.again` set so [`loadMe`](#fn-loadMe) asks afresh, and everything is drawn.</Step>
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
@@ -450,7 +450,7 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 **Related.** Uses [`rest`](#fn-rest), [`loadMe`](#fn-loadMe) and [`drawAll`](#fn-drawAll). Called by the `submit` listener and the click listener's Withdraw, on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="focusOf" hash="ca0a66e484">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="focusOf" hash="120530a948">
 <Summary>Notes which field or button inside a feature has <Term k="focus">focus</Term>, and where the text cursor is, before the feature is drawn again.</Summary>
 
 **When it runs.** Inside [`drawAll`](#fn-drawAll), for each feature whose HTML is about to change.
@@ -460,7 +460,7 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 <Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="focusOf">
   <Step lines="1-2">The name and the box. `document.activeElement` is the element that has focus now.</Step>
   <Step lines="3">Nothing to keep when nothing has focus, or the box itself has it, or focus is outside the box.</Step>
-  <Step lines="4">What can find it again: its `id`, its `name`, its `value` for a radio button or checkbox (the same name is shared by each choice), and the `data-action` and `data-id` of a button.</Step>
+  <Step lines="4">What can find it again: its `id`, its `name`, its `value` for a radio button or checkbox (the same name is shared by each choice), and, for a button, its `data-action` and the values of the attributes in `FOCUS_KEYS` (`data-id`, `data-pkg`, `data-i`, `data-v`, `data-item` and `data-do`), which tell apart buttons with the same action.</Step>
   <Step lines="5">Where the cursor and selection are in a text field. A field without a cursor makes this fail, and the `catch` leaves them empty.</Step>
   <Step lines="6-7">It hands the object back.</Step>
 </Walkthrough>
@@ -470,7 +470,7 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 **Related.** Its partner is [`focusBack`](#fn-focusBack). Called by [`drawAll`](#fn-drawAll).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/expo-live.js" name="focusBack" hash="4c90087284">
+<Function file="careers-industry/assets/js/sections/expo-live.js" name="focusBack" hash="7e319a6148">
 <Summary>Puts focus back on the same field or button after a feature is drawn again, with the text cursor where it was.</Summary>
 
 **When it runs.** Inside [`drawAll`](#fn-drawAll), right after a feature's HTML is replaced.
@@ -479,7 +479,7 @@ The state these functions share is kept in `X`, an <Term k="object">object</Term
 
 <Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="focusBack">
   <Step lines="1-2">Nothing to do without a note, or with a note that has no `id`, `name` or `data-action` to search by.</Step>
-  <Step lines="3-5">Among the box's fields, buttons and links, it takes the first that matches. With an `id`, the same `id`. Else, with a `name`, the same name (and value, for a choice). Else the same `data-action` and `data-id`. Buttons that tell themselves apart by another attribute, like `data-item` or `data-v`, all have no `data-id`, so the first button with the same action matches.</Step>
+  <Step lines="3-5">Among the box's fields, buttons and links, it takes the first that matches. With an `id`, the same `id`. Else, with a `name`, the same name (and value, for a choice). Else the same `data-action` and the same value for every attribute in `FOCUS_KEYS`, so the Talks filter chip finds Talks again, not All, and Decline finds Decline, not Accept.</Step>
   <Step lines="6">Nothing found: focus stays where the browser put it.</Step>
   <Step lines="7">It gives it focus without scrolling the page. An older browser that doesn't take `preventScroll` gets a plain `focus()`.</Step>
   <Step lines="8">It puts the cursor and selection back, for a text field that had them.</Step>

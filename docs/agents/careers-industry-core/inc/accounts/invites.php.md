@@ -70,7 +70,7 @@ Checks a Join form against its invitation: the same kind of account, the invited
 
 - Runs when:
   - rest `POST /ci/v1/auth/join`: from the route callback in `external.php`; its answer becomes the `email` field's error
-  - test `dev/checks.php`: lifted and run: another address refused, the invited one allowed in any case, and no address checks the role only
+  - test `dev/checks.php`: lifted and run: another address refused, the invited one allowed in any case, no address checks the role only, and an `&` in the address comes back unescaped
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_get`
   - `careers-industry-core/inc/accounts/external.php#cic_email_domain`
@@ -79,13 +79,7 @@ Checks a Join form against its invitation: the same kind of account, the invited
   - post `ci_org`: the invitation's organization and its `cic_domains`, through `cic_org_get`
 - Assumes:
   - `$d['role']` and `$d['email']` are already cleaned by the join route.
-  - The messages are HTML-escaped (`esc_html`), though the Join page puts them in as plain text (`textContent`).
-
-Known quirks:
-
-- **bug, open** (`invite-allows-double-escaped`, found batch 3 (Accounts)): The messages pass the invited address and the organization's name through `esc_html`, but the Join page puts field errors in with `textContent`, so an `&` (or `<`, `'`) shows as an entity such as `&amp;`.
-
-  Evidence: careers-industry-core/inc/accounts/invites.php:48 and :53 (`esc_html( $inv->email )`, `esc_html( $o['name'] )`); external.php:925-927 puts it in the `email` field; careers-industry/assets/js/account.js:55 (`showBad` sets `.textContent = fields[k]`).
+  - The messages are plain text, not HTML: the Join page puts them in with `textContent`.
 
 ## `cic_invite_claim`
 
@@ -174,7 +168,7 @@ Sends one invitation: checks the sender may invite that kind of account at that 
 
 - Runs when:
   - rest `POST /ci/v1/me/invite`: from the route callback in this file, for the signed-in person
-  - test `dev/checks.php`: reads its body: counted before any other check, and no "already has an account"
+  - test `dev/checks.php`: reads its body: counted before any other check, no "already has an account", and the duplicate check counts `student` rows
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_rate_ok`
   - `careers-industry-core/inc/accounts/invites.php#cic_invite_roles_for`
@@ -198,7 +192,7 @@ Sends one invitation: checks the sender may invite that kind of account at that 
   - user-meta `cic_org`: the sender's organization, through `cic_user_org`
   - post `ci_org`: its name and `cic_domains`, through `cic_org_get` and `cic_ptitle`
   - other `an account with the email`: `get_user_by( 'email' )`, never told to the sender
-  - table `wp_cic_invites`: a `sent` invitation to the same email in the last day, by anyone
+  - table `wp_cic_invites`: a `sent` or `student` invitation to the same email in the last day, by anyone
   - other `the sender's account`: `get_userdata`: display name, and `user_email` for Reply-To; kind through `cic_user_kind`
 - Writes:
   - transient `cic_rl_invite_u<id>`: counted, through `cic_rate_ok`
@@ -210,15 +204,7 @@ Sends one invitation: checks the sender may invite that kind of account at that 
   - response `true or WP_Error`: 429 `cic_rate`; 400 `cic_invalid` with `fields` (`role`, `email`); true also when the address has an account and nothing is emailed
 - Assumes:
   - `$from_uid` is a real account (its display name and email are read without a check).
-  - The same-day duplicate check looks only at status `sent`, so student invitations (status `student`) are never treated as duplicates.
-
-Known quirks:
-
-- **bug, open** (`invite-student-not-deduplicated`, found batch 3 (Accounts)): The same-day duplicate check only looks at invitations with status `sent`, but student invitations are saved with status `student`, so the same student (whose address has no account yet) can be invited and emailed any number of times a day, up to the sender's 25.
-
-  Every other kind of invitation gets "Someone already invited that person today."; a student invitation never does.
-
-  Evidence: careers-industry-core/inc/accounts/invites.php:260 (`... WHERE email = %s AND status = 'sent' AND created > %s`) and invites.php:275 (`'status' => $role === 'student' ? 'student' : 'sent'`); invites.php:297-298 sends `invite_student` with `cic_email` at once.
+  - A student invitation is saved with the status `student`, so the same-day duplicate check counts both `sent` and `student`.
 
 ## `cic_invites_by`
 

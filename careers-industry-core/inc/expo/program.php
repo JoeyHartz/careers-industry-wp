@@ -207,7 +207,7 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 				return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but its Schedule Entry kept its old title. Please save it again.', [ 'status' => 500 ] );
 			}
 			if ( ! $entry && 'published' === $row['status'] ) { // staff then set its time and Space in the Expo Schedule
-				cic_expo_entry_put(
+				$put = cic_expo_entry_put(
 					$expo_id,
 					[
 						'kind'     => 'item',
@@ -219,6 +219,9 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 						'fixed'    => 0,
 					]
 				);
+				if ( ! $put ) { // saving it again tries again: a published item with no entry gets one
+					return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but it couldn’t be added to the Expo Schedule. Open it from the Program and save it again.', [ 'status' => 500 ] );
+				}
 			}
 			return $id;
 		}
@@ -431,7 +434,8 @@ function cic_expo_copresenter_pitches( array $mails, int $expo_id = 0 ): array {
 
 /**
  * Erase one person's Program data (a privacy erasure, or their account being deleted): their Program Pitches, their rows
- * on Program Items (matched by account or by email, lowercased), and their choices, whose Workshop Places go to the
+ * on Program Items (matched by account or by $email, lowercased; never by the account's own address, which the caller
+ * leaves out when the account never proved it owns it), and their choices, whose Workshop Places go to the
  * waitlists. Each Expo is changed under its own lock, one at a time; the places are released first (that takes the lock
  * itself, and emails those promoted after it). $must (account deletion) goes ahead past a busy Expo; otherwise a busy
  * Expo is left as it was. A Program Item an approved Pitch made stays: it is staff's content. A published Panel left with
@@ -442,7 +446,7 @@ function cic_expo_copresenter_pitches( array $mails, int $expo_id = 0 ): array {
 function cic_expo_erase_person( string $email, int $uid, bool $must = false ): array {
 	global $wpdb;
 	$t       = cic_expo_tables();
-	$emails  = array_values( array_filter( array_unique( [ cic_expo_person_email( $email ), $uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : '' ] ) ) );
+	$emails  = array_values( array_filter( [ cic_expo_person_email( $email ) ] ) ); // only the address given: '' when the account never proved it owns its own
 	$mails   = $emails ? $emails : [ '' ];
 	$in      = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
 	$ids     = array_map(
@@ -661,14 +665,15 @@ function cic_expo_item_recipients( int $item_id, bool $choosers = true ): array 
 	return array_values( $out );
 }
 
-/** When and where an entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101". */
+/** When and where an entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101" (the start has its own am or pm when it differs from the end's). */
 function cic_expo_entry_when( array $en ): string {
 	if ( (int) $en['start_ts'] <= 0 ) {
 		return 'not set yet';
 	}
 	$tz    = cic_ev_tz();
 	$space = (int) $en['space_id'] ? cic_expo_space_get( (int) $en['space_id'] ) : null;
-	return wp_date( 'l, F j', (int) $en['start_ts'], $tz ) . ', ' . wp_date( 'g:i', (int) $en['start_ts'], $tz ) . ' – ' . wp_date( 'g:i a', (int) $en['end_ts'], $tz ) . ( $space ? ', ' . $space['name'] : '' );
+	$half  = wp_date( 'a', (int) $en['start_ts'], $tz ) === wp_date( 'a', (int) $en['end_ts'], $tz ) ? 'g:i' : 'g:i a'; // "11:00 am – 12:00 pm"
+	return wp_date( 'l, F j', (int) $en['start_ts'], $tz ) . ', ' . wp_date( $half, (int) $en['start_ts'], $tz ) . ' – ' . wp_date( 'g:i a', (int) $en['end_ts'], $tz ) . ( $space ? ', ' . $space['name'] : '' );
 }
 
 /** Queue one Program email to each recipient. */
@@ -753,15 +758,14 @@ function cic_expo_item_cancel( int $id ): void {
 			if ( ! $cur || 'cancelled' === $cur['status'] ) {
 				return null;
 			}
-			$to = 'published' === $cur['status'] ? cic_expo_item_recipients( $id ) : [];
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-				$t['items'],
-				[
-					'status'  => 'cancelled',
-					'updated' => current_time( 'mysql', true ),
-				],
-				[ 'id' => $id ]
-			);
+			$to  = 'published' === $cur['status'] ? cic_expo_item_recipients( $id ) : [];
+			$set = [
+				'status'  => 'cancelled',
+				'updated' => current_time( 'mysql', true ),
+			];
+			if ( false === $wpdb->update( $t['items'], $set, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return null; // not cancelled: its entry and choices stay, and nobody is emailed
+			}
 			$wpdb->delete( $t['entries'], [ 'item_id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			$wpdb->delete( $t['choices'], [ 'item_id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table; no one is left to promote
 			return $to;
@@ -967,6 +971,9 @@ function cic_expo_invite_apply( array $p, string $do, bool $by_link = false ) {
 			if ( 'cancelled' === ( cic_expo_get( $expo['id'] )['status'] ?? '' ) ) { // cancelled meanwhile
 				return cic_expo_invite_gone();
 			}
+			if ( 'cancelled' === ( cic_expo_item( $p['item_id'] )['status'] ?? 'cancelled' ) ) { // the Panel cancelled meanwhile
+				return new WP_Error( 'cic_expo_item_cancelled', 'This Panel is cancelled.', [ 'status' => 409 ] );
+			}
 			$cur = cic_expo_person_get( $p['id'] );
 			if ( ! $cur || ! in_array( $cur['role'], [ 'panelist', 'moderator' ], true ) || ( $by_link && $cur['invited'] !== $p['invited'] ) ) {
 				return $by_link ? cic_expo_invite_bad() : new WP_Error( 'cic_expo_none', 'No such invitation.', [ 'status' => 404 ] );
@@ -1047,8 +1054,8 @@ function cic_expo_invite_vars( array $p, array $item, array $expo ): array {
 
 /**
  * Email a Panelist their invitation (expo_panel_invite) or its reminder (expo_panel_reminder, through the queue), with
- * Accept and Decline links. False when there's nothing to send: not an invitation waiting for an answer, a cancelled
- * Panel, or no Expo page to link to.
+ * Accept and Decline links. False when there's nothing to send (not an invitation waiting for an answer, a cancelled
+ * Panel, or no Expo page to link to), or when the email couldn't be sent or queued.
  */
 function cic_expo_invite_send( int $person_id, bool $reminder = false ): bool {
 	$p    = cic_expo_person_get( $person_id );
@@ -1064,8 +1071,7 @@ function cic_expo_invite_send( int $person_id, bool $reminder = false ): bool {
 	}
 	$vars = cic_expo_invite_vars( $p, $item, $expo );
 	if ( $reminder ) {
-		cic_email_queue( 'expo_panel_reminder', $to, $vars ); // queued: it says nothing back
-		return true;
+		return (bool) cic_email_queue( 'expo_panel_reminder', $to, $vars ); // false when it couldn't be queued
 	}
 	return (bool) cic_email( 'expo_panel_invite', $to, $vars );
 }
@@ -1126,7 +1132,7 @@ function cic_expo_invite_remind(): int {
 		}
 		if ( cic_expo_invite_send( $id, true ) ) {
 			++$sent;
-		} else { // nothing went (no Expo page to link to): try again tomorrow
+		} else { // nothing went (no Expo page to link to, or it couldn't be queued): try again tomorrow
 			$wpdb->update( $t['people'], [ 'reminded' => 0 ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	}

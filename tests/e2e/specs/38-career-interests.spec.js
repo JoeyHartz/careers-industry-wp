@@ -311,19 +311,22 @@ test('signed out, the page asks you to sign in; faculty, partners, alumni and st
   await expect(page.locator('.pw').first()).toBeVisible();
   await expect(page.getByText('Sign in to save your interests')).toHaveCount(0);
   await request.post(R + 'ci-live?on=1');
-  await page.goto('/pathways/');
-  await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*pathways/);
-  await expect(page.locator('.pw-tick')).toHaveCount(0);
-  await expect(page.locator('.pw h2').first()).toHaveText('Industrial Design'); // the page's own order
-  for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
-    await login(page, who);
+  try {
     await page.goto('/pathways/');
-    await expect(page.locator('.pw').first(), who).toBeVisible();
-    await expect(page.locator('.pw-tick'), who).toHaveCount(0);
-    await expect(page.locator('#pw-pick'), who).toHaveCount(0);
-    await expect(page.getByText('Sign in to save your interests'), who).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Sign in to save your interests' })).toHaveAttribute('href', /to=.*pathways/);
+    await expect(page.locator('.pw-tick')).toHaveCount(0);
+    await expect(page.locator('.pw h2').first()).toHaveText('Industrial Design'); // the page's own order
+    for (const who of ['faculty2', 'employer2', 'alum2', 'admin']) {
+      await login(page, who);
+      await page.goto('/pathways/');
+      await expect(page.locator('.pw').first(), who).toBeVisible();
+      await expect(page.locator('.pw-tick'), who).toHaveCount(0);
+      await expect(page.locator('#pw-pick'), who).toHaveCount(0);
+      await expect(page.getByText('Sign in to save your interests'), who).toHaveCount(0);
+    }
+  } finally {
+    await request.post(R + 'ci-live?on=0'); // back in preview, even when a check above fails
   }
-  await request.post(R + 'ci-live?on=0');
 });
 
 test('the role search still filters with the tick boxes there', async ({ page }) => {

@@ -294,12 +294,12 @@
    {
     "kind": "rest",
     "name": "POST /ci/v1/me/profile",
-    "note": "from the route callback in `rest.php`, when the personal email changed"
+    "note": "from the route callback in `rest.php`, when the personal email changed, or is unchanged, unconfirmed and has no link waiting"
    },
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "reads its body: the link keeps its address, and a refused send removes the old link"
+    "note": "reads its body: the link keeps its address, a refused send removes the old link, and it answers whether it sent"
    },
    {
     "kind": "test",
@@ -356,7 +356,12 @@
    {
     "kind": "email",
     "name": "Confirm personal email",
-    "note": "`alumni_confirm_personal_email`, queued, to the new address, with `/?cic_pemail=<id>&t=<token>`; not sent when capped, and nothing tells the student"
+    "note": "`alumni_confirm_personal_email`, queued, to the new address, with `/?cic_pemail=<id>&t=<token>`; not sent when capped"
+   },
+   {
+    "kind": "other",
+    "name": "whether the link was sent",
+    "note": "`true`, or `false` when `cic_send_cap` refused; the profile route then answers with `pemailUnsent`"
    }
   ]
  },

@@ -308,8 +308,15 @@
  },
  "cic_rev_survey_value": {
   "assumes": [
-   "`rating` takes 1 to 5, `yesno` yes or no, `choice` one of the options exactly; `short` is cleaned with `sanitize_text_field` and cut to 300 bytes with `substr` (which can split a multibyte character); anything else is a long answer, cleaned with `sanitize_textarea_field` and cut to 3000 characters. A list, or a blank, is null.",
+   "`rating` takes 1 to 5, `yesno` yes or no, `choice` one of the options exactly; `short` is cleaned with `sanitize_text_field` and cut to 300 characters with `mb_substr` (`substr` only when `mb_substr` is missing); anything else is a long answer, cleaned with `sanitize_textarea_field` and cut to 3000 characters. A list, or a blank, is null.",
    "Used by both the Session Survey (`cic_rev_survey_save`) and the Expo Survey (`cic_expo_survey_save`)."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run on a short answer with a multibyte character at the cut"
+   }
   ]
  },
  "cic_rev_survey_other": {
@@ -444,7 +451,7 @@
    {
     "kind": "response",
     "name": "true or WP_Error",
-    "note": "403 `cic_rev_forbidden` (context gone), 409 `cic_rev_busy` (lock not got), 409 `cic_rev_survey_done`, 400 through `cic_bad` with a message for each required question left blank"
+    "note": "403 `cic_rev_forbidden` (context gone), 503 `cic_rev_busy` (lock not got), 409 `cic_rev_survey_done`, 400 through `cic_bad` with a message for each required question left blank"
    }
   ],
   "assumes": [

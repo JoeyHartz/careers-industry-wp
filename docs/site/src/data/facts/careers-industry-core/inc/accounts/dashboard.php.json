@@ -166,7 +166,7 @@
    {
     "kind": "table",
     "name": "wp_cic_signups",
-    "note": "grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, first 12 by start: confirmed and waitlist counts"
+    "note": "grouped by `event_key` and `event_ts`, starting no more than 6 hours ago, the test Event left out unless it counts, first 12 by start: confirmed and waitlist counts"
    },
    {
     "kind": "option",
@@ -185,7 +185,6 @@
    }
   ],
   "assumes": [
-   "`LIMIT 12` is applied before the test Event's row is dropped, so the list can hold fewer than 12.",
    "An Event whose sign-ups were all cancelled is still listed, with 0 confirmed and 0 waiting."
   ]
  },
@@ -220,6 +219,7 @@
   ],
   "calls": [
    "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log_subject",
    "careers-industry-core/inc/accounts/core.php#cic_log_label",
    "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
   ],
@@ -232,7 +232,7 @@
    {
     "kind": "other",
     "name": "users",
-    "note": "the subject’s and actor’s `display_name`, through `get_userdata`"
+    "note": "the subject’s (through `cic_log_subject`, none for an organization action) and actor’s `display_name`, through `get_userdata`"
    }
   ]
  },

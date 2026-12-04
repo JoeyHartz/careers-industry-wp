@@ -221,11 +221,11 @@ Says whether the personal email in a student's profile is confirmed: the link se
 - Id: `careers-industry-core/inc/accounts/convert.php#cic_pemail_request`
 - Page: `/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_request` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/convert.mdx`)
 
-Marks a newly saved personal email as not confirmed and emails it a link to confirm it, unless that address has had too many such emails today.
+Marks a newly saved personal email as not confirmed and emails it a link to confirm it, unless that address has had too many such emails today. It says whether it sent the link.
 
 - Runs when:
-  - rest `POST /ci/v1/me/profile`: from the route callback in `rest.php`, when the personal email changed
-  - test `dev/checks.php`: reads its body: the link keeps its address, and a refused send removes the old link
+  - rest `POST /ci/v1/me/profile`: from the route callback in `rest.php`, when the personal email changed, or is unchanged, unconfirmed and has no link waiting
+  - test `dev/checks.php`: reads its body: the link keeps its address, a refused send removes the old link, and it answers whether it sent
   - test `tests/e2e/specs/04-accounts.spec.js`: "a student confirms their personal email"
 - Calls:
   - `careers-industry-core/inc/helpers.php#cic_send_cap`
@@ -243,15 +243,8 @@ Marks a newly saved personal email as not confirmed and emails it a link to conf
   - table `wp_cic_mailq`: through `cic_email_queue`
   - table `wp_cic_log`: `pemail_sent`, with the student as actor
 - Sends:
-  - email `Confirm personal email`: `alumni_confirm_personal_email`, queued, to the new address, with `/?cic_pemail=<id>&t=<token>`; not sent when capped, and nothing tells the student
-
-Known quirks:
-
-- **bug, open** (`pemail-capped-send-silent`, found batch 3 (Accounts)): When the daily send cap for the address is reached, no confirmation email is sent and the old link is deleted, but nothing tells the student: the profile save answers OK, the toast says "We emailed a link to …", and the hint says "use the link we emailed to it".
-
-  A student who changes their address a fourth time in a day (or anyone once 300 were sent site-wide) is left with an unconfirmed address and no link, and is told one was emailed.
-
-  Evidence: careers-industry-core/inc/accounts/convert.php:313-317 (sets cic_pemail_ok '', then on `! cic_send_cap( $email, 'pemail', 3, 300 )` deletes cic_link_pemail and returns); rest.php:541-545 returns `cic_ok( $uid )` regardless; careers-industry/assets/js/account.js:842-843 (hint 'Not confirmed yet: use the link we emailed to it' and toast ' We emailed a link to ' + address).
+  - email `Confirm personal email`: `alumni_confirm_personal_email`, queued, to the new address, with `/?cic_pemail=<id>&t=<token>`; not sent when capped
+  - other `whether the link was sent`: `true`, or `false` when `cic_send_cap` refused; the profile route then answers with `pemailUnsent`
 
 ## `cic_pemail_link_matches`
 

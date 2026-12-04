@@ -398,7 +398,7 @@
   "writes": [
    {
     "kind": "dom",
-    "name": ".field.bad and .ac-err in the form",
+    "name": ".field.bad, .ac-err and [data-err] in the form",
     "note": "marks and messages cleared"
    }
   ]
@@ -435,7 +435,7 @@
    }
   ],
   "assumes": [
-   "An empty or missing `fields` shows nothing."
+   "An empty or missing `fields` shows nothing; callers show the server's message themselves when `fields` has no keys."
   ]
  },
  "busy": {
@@ -577,6 +577,13 @@
    {
     "kind": "global",
     "name": "D.can"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange",
+    "note": "to check the tab in the address is one of the person's"
    }
   ]
  },
@@ -1031,13 +1038,14 @@
  },
  "ciBoxes": {
   "calls": [
-   "esc"
+   "esc",
+   "ciList"
   ],
   "sends": [
    {
     "kind": "output",
     "name": "returned HTML",
-    "note": "a label.ac-check with a tick box per option, none ticked"
+    "note": "a label.ac-check with a tick box per option, ticked when the student's list holds it"
    }
   ]
  },
@@ -2107,7 +2115,7 @@
    {
     "kind": "global",
     "name": "D.apps",
-    "note": "before the answer, then the server's list"
+    "note": "before the answer, then the server's list, or the old list back on a failure"
    }
   ],
   "sends": [
@@ -2117,7 +2125,7 @@
    }
   ],
   "assumes": [
-   "The promise always resolves; a failure is shown as a toast and not undone."
+   "The promise always resolves, to `true` when saved and `false` on a failure. Callers hand in a new list, never the objects in `D.apps` changed in place, so the old list can be put back."
   ]
  },
  "saveSaved": {
@@ -2136,11 +2144,13 @@
   "writes": [
    {
     "kind": "global",
-    "name": "D.saved"
+    "name": "D.saved",
+    "note": "the old list back on a failure"
    },
    {
     "kind": "storage",
-    "name": "ci-saved-roles-v2"
+    "name": "ci-saved-roles-v2",
+    "note": "the old list back on a failure"
    }
   ],
   "sends": [
@@ -2150,7 +2160,7 @@
    }
   ],
   "assumes": [
-   "The promise always resolves; a failure is shown as a toast and not undone."
+   "The promise always resolves, to `true` when saved and `false` on a failure."
   ]
  },
  "saveNotes": {
