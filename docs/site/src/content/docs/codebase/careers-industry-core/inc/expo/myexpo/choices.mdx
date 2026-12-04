@@ -322,7 +322,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first.
   <Step lines="12-16">A deleted `place` is given to the waitlist with [`cic_expo_promote_locked`](#fn-cic_expo_promote_locked). Each person promoted is noted with the item.</Step>
   <Step lines="17-19">The people promoted are handed back from under the lock.</Step>
   <Step lines="20-23">The lock is tried, and if the Expo is busy, tried once more.</Step>
-  <Step lines="24-27">Still busy: `cic_log`, in `careers-industry-core/inc/accounts/core.php`, writes a line to the site's log under `expo_places`, and `false` goes back.</Step>
+  <Step lines="24-27">Still busy: `cic_log`, in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), writes a line to the site's log under `expo_places`, and `false` goes back.</Step>
   <Step lines="28-33">After the lock, each person promoted is sent `expo_place_promoted` through the mail queue.</Step>
   <Step lines="34-35">`true`.</Step>
 </Walkthrough>

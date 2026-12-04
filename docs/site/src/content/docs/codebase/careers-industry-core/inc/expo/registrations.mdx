@@ -84,7 +84,7 @@ Everything else is a function, run when other code calls it.
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_kind">
   <Step lines="1">The name, the account's ID, and `: string`.</Step>
-  <Step lines="2-5">`cic_user_kind`, in `careers-industry-core/inc/accounts/core.php`, reads the account's role. Anything other than `pending` goes straight back.</Step>
+  <Step lines="2-5">`cic_user_kind`, in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), reads the account's role. Anything other than `pending` goes straight back.</Step>
   <Step lines="6-7">An account waiting for approval, declined or suspended has the Pending role. If it had another role before (a suspended account), `cic_prev_role` holds it, like `ci_employer`, and `preg_replace` cuts the `ci_` off. If not, `cic_req_role` holds the kind a new sign-up asked for. Both are <Term k="user-meta">user meta</Term>, small facts WordPress keeps about each account.</Step>
   <Step lines="8-9">Only the five real kinds are kept. Anything else stays `pending`.</Step>
 </Walkthrough>
@@ -102,7 +102,7 @@ Everything else is a function, run when other code calls it.
 **What goes in / what comes out.** The account's ID. It hands back `true` or `false`, a <Term k="boolean">boolean</Term>.
 
 <Walkthrough file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_alum_employer">
-  <Step lines="1-3">Both must be true: the account is an alum (as [`cic_expo_kind`](#fn-cic_expo_kind) sees it), and their request to be an Employer Partner, read by `cic_emp_req` in `careers-industry-core/inc/accounts/orgs.php`, has the status `approved`. The site's own `cic_is_alum_employer` asks this only of approved alumni, which is why the Expo has its own.</Step>
+  <Step lines="1-3">Both must be true: the account is an alum (as [`cic_expo_kind`](#fn-cic_expo_kind) sees it), and their request to be an Employer Partner, read by `cic_emp_req` in [`careers-industry-core/inc/accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), has the status `approved`. The site's own `cic_is_alum_employer` asks this only of approved alumni, which is why the Expo has its own.</Step>
 </Walkthrough>
 
 **If you changed this.** An alum with employer status whose account is suspended would be told "Table registration is for partner organizations." instead of "Your account isn’t active.". The end-to-end test `24-expo-registrations` checks that an alum whose employer status is taken away loses the registration.
@@ -145,7 +145,7 @@ Everything else is a function, run when other code calls it.
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_logo_in_use" hash="81f777ba9e">
 <Summary>Says whether a picture is the logo (the featured image) of any post other than this organization, so it isn't deleted while something else uses it.</Summary>
 
-**When it runs.** In `careers-industry-core/inc/accounts/org-public.php`, when an organization's logo is replaced (`cic_org_logo_store`) or removed (`cic_org_logo_remove`). Those delete the old picture only when the site's own logo upload made it (it carries the post meta `cic_expo_logo`), and only after this says no other post uses it.
+**When it runs.** In [`careers-industry-core/inc/accounts/org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/), when an organization's logo is replaced (`cic_org_logo_store`) or removed (`cic_org_logo_remove`). Those delete the old picture only when the site's own logo upload made it (it carries the post meta `cic_expo_logo`), and only after this says no other post uses it.
 
 **What goes in / what comes out.** The picture's ID and the organization's ID. It hands back `true` when another post uses the picture.
 

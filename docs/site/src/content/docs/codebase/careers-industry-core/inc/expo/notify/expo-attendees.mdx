@@ -242,7 +242,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
 
 **If you changed this.** Every Table Registration email and staff alert starts here, so a change would reach all of them.
 
-**Related.** Uses `cic_expo_get` and `cic_org_get` in `careers-industry-core/inc/accounts/orgs.php`. Called by [`cic_expo_mail`](#fn-cic_expo_mail), [`cic_expo_alert`](#fn-cic_expo_alert) and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
+**Related.** Uses `cic_expo_get` and `cic_org_get` in [`careers-industry-core/inc/accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). Called by [`cic_expo_mail`](#fn-cic_expo_mail), [`cic_expo_alert`](#fn-cic_expo_alert) and [`cic_expo_reps_mail`](/codebase/careers-industry-core/inc/expo/reps/#fn-cic_expo_reps_mail).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_mail" hash="a9098e564d">
@@ -265,7 +265,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
 
 **If you changed this.** Partners would get more emails, or fewer. `dev/checks.php` checks that the Members are emailed through the queue and only the received email goes at once, by reading this function's code.
 
-**Related.** Uses [`cic_expo_mail_context`](#fn-cic_expo_mail_context), `cic_org_members` in `careers-industry-core/inc/accounts/orgs.php`, [`cic_expo_page_url`](#fn-cic_expo_page_url), `cic_user_status` in `careers-industry-core/inc/accounts/core.php`, [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars), `cic_email` and `cic_email_queue`. Called by `cic_expo_reg_create`, `cic_expo_reg_act` and `cic_expo_reg_set_pay` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
+**Related.** Uses [`cic_expo_mail_context`](#fn-cic_expo_mail_context), `cic_org_members` in `careers-industry-core/inc/accounts/orgs.php`, [`cic_expo_page_url`](#fn-cic_expo_page_url), `cic_user_status` in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/), [`cic_expo_mail_vars`](/codebase/careers-industry-core/inc/expo/notify/table-registrations/#fn-cic_expo_mail_vars), `cic_email` and `cic_email_queue`. Called by `cic_expo_reg_create`, `cic_expo_reg_act` and `cic_expo_reg_set_pay` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/notify.php" name="cic_expo_alert" hash="8b3089bedf">

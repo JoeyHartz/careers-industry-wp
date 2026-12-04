@@ -82,7 +82,7 @@ Two other staff buttons don't go through the Details box's save. Cancel runs [`c
 
 ## Signing up and cancelling
 
-The sign-up code sits outside the Events folder, in `careers-industry-core/inc/accounts/signups.php`, which has no Codebase page yet. Here is the journey through it.
+The sign-up code sits outside the Events folder, in [`careers-industry-core/inc/accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), which has no Codebase page yet. Here is the journey through it.
 
 1. **The button.** On an Event's page, `cic_event_view` offers sign-up only when [`cic_event_signup_open`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open) says yes: the Event is Published, staff turned sign-up on, and it hasn't started. In the browser, `site.js` draws a Sign up button for someone signed in whose account may sign up, and a "Sign in to sign up" link for a visitor who isn't signed in. It draws that link only when staff have opened accounts to visitors, a setting that starts off.
 2. **The request.** Pressing Sign up sends the Event's sign-up key (a code that names the Event) and its start to the plugin's address `ci/v1/signups`, part of its <Term k="rest-api">REST API</Term>. The key comes from [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key) and never changes, even when the Event's title does.

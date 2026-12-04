@@ -26,7 +26,7 @@ Almost every other part of Events uses them:
 - [`store.php`](/codebase/careers-industry-core/inc/events/store/) builds an Event's page and its address with `cic_event_state`, `cic_event_when`, `cic_event_signup_open` and `cic_event_slug`.
 - [`routes.php`](/codebase/careers-industry-core/inc/events/routes/) builds an Event's full address with `cic_event_path`.
 - `admin.php`, `lifecycle.php`, `booking.php` and `series.php`, in the same folder, use the rules when staff save, cancel, restore or duplicate an Event.
-- `careers-industry-core/inc/accounts/signups.php` asks `cic_event_signup_refusal` before it takes a sign-up.
+- [`careers-industry-core/inc/accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/) asks `cic_event_signup_refusal` before it takes a sign-up.
 
 The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows how all of these call each other.
 

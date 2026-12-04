@@ -1,0 +1,100 @@
+{
+ "cic_me_owns": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/cancel",
+    "note": "from the route callback, with `ci_adv_request`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback, with `ci_adv_request`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/inquiry/followup",
+    "note": "from the route callback, with `ci_inquiry`"
+   }
+  ],
+  "calls": [
+   "cic_email_verified"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "its post type, which must match `$type`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_inquiry",
+    "note": "its post type, which must match `$type`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_user",
+    "note": "the account that sent it while signed in"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email",
+    "note": "compared without regard to capitals, only when the account's email is proven"
+   }
+  ],
+  "assumes": [
+   "The callers answer the same 404 for a record that is missing and one that isn't theirs."
+  ]
+ },
+ "cic_email_verified": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "the `delete_user` hook in `privacy.php`, to decide whether records are matched by email"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/external.php#cic_is_external"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok",
+    "note": "only for partner and alumni accounts (`cic_ext`); any NetID account counts as proven"
+   }
+  ],
+  "assumes": [
+   "Takes an account ID or a `WP_User`. A NetID account's email is taken as proven by campus sign-in, whatever its status."
+  ]
+ },
+ "cic_me_open_events": {
+  "calls": [
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_map",
+   "careers-industry-core/inc/events.php#cic_events_for_site",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_counts",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_when"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "this person's sign-ups (through `cic_signup_map`) and each Event's counts (through `cic_signup_counts`)"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "the upcoming Events, through `cic_events_for_site`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "each Event's limit, through `cic_signup_cap`"
+   }
+  ],
+  "assumes": [
+   "Stops at 30 Events that take sign-ups and haven't started, before reading their limits and counts. The sign-up route checks limits again, so `full` and `spots` are for display only."
+  ]
+ }
+}

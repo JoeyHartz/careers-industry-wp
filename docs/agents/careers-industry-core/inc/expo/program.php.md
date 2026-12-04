@@ -984,7 +984,8 @@ Erases one person's Program data at every Expo: their Program Pitches, their row
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_bust`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_panel_empty_alert`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
 - Reads:
   - other `users`: the account's address
   - table `wp_cic_expo_pitches`: the person's Pitches and those naming them as co-presenter

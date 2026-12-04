@@ -1,0 +1,786 @@
+{
+ "cic_test_event_key": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_events_for_site",
+    "note": "through a closure in this file, for the test Event's `id`"
+   },
+   {
+    "kind": "rest",
+    "name": "GET, POST /ci-e2e/v1/event-signups",
+    "note": "test-only route in tests/e2e/mu-plugins/ci-e2e.php, for the test Event's rows"
+   }
+  ],
+  "assumes": [
+   "The key is `md5( 'cic-test-event' )`, the same on every site; a real Event's key is `md5( 'ci_event:' . ID )`."
+  ]
+ },
+ "cic_test_event_ts": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_events_for_site",
+    "note": "through a closure in this file, when the test Event is added to the list"
+   },
+   {
+    "kind": "admin",
+    "name": "Settings › Accounts and sign-in",
+    "note": "the `cic_acct` setting's sanitize callback in admin.php calls it with `$renew` true when the test Event is on"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_test_event_ts"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_test_event_ts",
+    "note": "not autoloaded; set to three days from now at 4 pm Chicago when it has passed, or on renew unless it is more than a day away"
+   }
+  ],
+  "assumes": [
+   "Sign-up rows at a start it moves away from are left as they are."
+  ]
+ },
+ "cic_test_event_visible": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_events_for_site",
+    "note": "through a closure in this file, which adds the test Event only when this says yes"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`test`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "shibboleth_account",
+    "note": "set by the Shibboleth plugin on NetID accounts"
+   }
+  ],
+  "assumes": [
+   "Any signed-in account that is not a NetID account (no `shibboleth_account`) and not external counts as a site test account, whatever its role."
+  ]
+ },
+ "cic_signup_cap": {
+  "calls": [
+   "cic_test_event_key",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/events/store.php#cic_event_by_key",
+   "careers-industry-core/inc/events/store.php#cic_event_facts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`test_cap`, for the test Event"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "the Event with this key, in any status but trash"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cap",
+    "note": "through `cic_event_facts`; 0 when absent"
+   }
+  ],
+  "assumes": [
+   "0 means no limit; a key that is no Event's has no limit."
+  ]
+ },
+ "cic_signup_enabled": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "cic_events_for_site",
+    "note": "through a closure in this file, for the test Event's `signup`"
+   }
+  ],
+  "calls": [
+   "cic_test_event_key",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/events/store.php#cic_event_by_key",
+   "careers-industry-core/inc/events/store.php#cic_event_facts"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`test_off`, for the test Event"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_signup",
+    "note": "through `cic_event_facts`; on when absent"
+   }
+  ],
+  "assumes": [
+   "Only the switch: it does not look at the Event's state (Draft, Past, Cancelled) or its password."
+  ]
+ },
+ "cic_signup_event": {
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_events_for_site"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "through `cic_events_for_site`, the cached list (up to ten minutes old), with the `cic_events_for_site` filter applied for the current user"
+   }
+  ],
+  "assumes": [
+   "Matches both the key and the start; only upcoming Events the current user's list holds are found."
+  ]
+ },
+ "cic_signup_counts": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "counts by status for the key and start; only `confirmed` and `waitlist` are kept"
+   }
+  ],
+  "assumes": [
+   "Takes no lock: callers that act on the counts hold the sign-up lock."
+  ]
+ },
+ "cic_signup_get": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against an in-memory table"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the one row of the key, start and user, any status (unique key `one_per_user`)"
+   }
+  ]
+ },
+ "cic_signup_live": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against an in-memory table"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "rows of the key with status `confirmed` or `waitlist`, at any start"
+   }
+  ]
+ },
+ "cic_signup_move": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run against an in-memory table with locks and transactions"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_signup_move_locked",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "through `cic_signup_move_locked`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "deleted by `cic_ev_site_bust` (with `cic_ev_cal` and `cic_ev_old_miss`) when the start changed and the move worked, before the locks are let go"
+   }
+  ],
+  "assumes": [
+   "Takes the lock `signup_<md5(key|ts)>` of each distinct start in ascending order, 10 seconds each; returns -1 having changed nothing when one cannot be had.",
+   "On -1 the caller must not act as if the rows moved (`cic_event_after_save` tries once more, then puts the Event's time back)."
+  ]
+ },
+ "cic_signup_move_locked": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted, run through `cic_signup_move`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_signup_get"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "rows at the old start, each person's row at the new start, and the count at the new start"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "in one transaction: deletes the lower-ranked of a person's two rows, moves the rest to `$new_ts`, refreshes `event_title`/`event_when`/`event_loc` and `updated`, and with `$rearm` sets `reminded` to 0 on live rows; ROLLBACK and -1 on any failed write or COMMIT"
+   }
+  ],
+  "assumes": [
+   "The caller holds the sign-up locks of both starts.",
+   "The table supports transactions (the result of `START TRANSACTION` is not checked).",
+   "Returns the rows at the new start plus the rows deleted. Two confirmed rows merged can leave more confirmed than the limit; nobody is removed."
+  ]
+ },
+ "cic_signup_map": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/signups",
+    "note": "the route callback in rest.php answers with it after a sign-up or cancel"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the user's `confirmed` and `waitlist` rows starting later than a day ago"
+   }
+  ],
+  "assumes": [
+   "Returned as an object (`{}` when empty), keyed `key:ts`."
+  ]
+ },
+ "cic_signup_list": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/signups",
+    "note": "the route callback in rest.php answers with it after a sign-up or cancel"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the user's live rows, earliest start first, plus one count per waitlisted row for its place in line"
+   }
+  ],
+  "assumes": [
+   "A waitlist place is 1 + waitlisted rows of the same key and start with a smaller `id`; `past` is a start more than six hours ago."
+  ]
+ },
+ "cic_signup_when": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted; checked through `cic_event_signup_copy` (\"Tuesday, March 16 · 6–8 pm\")"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "assumes": [
+   "`$e` has `ts` and `time` (an Event list entry); the date is written `l, F j` in Chicago."
+  ]
+ },
+ "cic_signup_add": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/signups",
+    "note": "from the route callback in rest.php when `cancel` is empty"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "Sign up on the Event page"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_signup_add_locked",
+   "cic_signup_mail"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "through `cic_signup_add_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`signup`, through the function it calls"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_confirmed",
+    "note": "when confirmed; sent at once after the lock is let go"
+   },
+   {
+    "kind": "email",
+    "name": "event_waitlist",
+    "note": "when waitlisted, with the place in line; sent at once after the lock is let go"
+   }
+  ],
+  "assumes": [
+   "Returns a `WP_Error` (503) when the lock `signup_<md5(key|ts)>` cannot be had in 10 seconds.",
+   "The route has checked that someone is signed in, and passes the current user's ID."
+  ]
+ },
+ "cic_signup_open_copy": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "a sign-up for a closed Event gets the closed answer and writes nothing"
+   }
+  ],
+  "calls": [
+   "cic_test_event_key",
+   "cic_signup_event",
+   "cic_signup_enabled",
+   "cic_signup_when",
+   "careers-industry-core/inc/events/store.php#cic_event_by_key",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "careers-industry-core/inc/events/rules.php#cic_event_state",
+   "careers-industry-core/inc/events/rules.php#cic_event_signup_refusal",
+   "careers-industry-core/inc/events/lifecycle.php#cic_event_signup_copy",
+   "careers-industry-core/inc/events.php#cic_ev_tz"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "status, password and title of the Event with this key"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start",
+    "note": "with the Event's other facts (`end`, `cancelled`, `signup`, `loc`, `allday`), through `cic_event_facts`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "for the test Event only, through `cic_signup_event`"
+   }
+  ],
+  "assumes": [
+   "Called under the sign-up lock of `$ts`.",
+   "Returns `WP_Error`s with code `cic_signup`: 404 \"That event isn’t open for sign-up.\", 409 \"That event has already started.\" or 409 \"Sign-ups aren’t open for this event.\""
+  ]
+ },
+ "cic_signup_add_locked": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/perms.php#cic_can",
+   "cic_signup_open_copy",
+   "cic_signup_get",
+   "cic_signup_cap",
+   "cic_signup_counts",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the person's row and the counts"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "inserts a row, or reuses the person's cancelled row (same `id`) with a new status, `created`, `reminded` 0 and `checked_in` NULL"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`signup`, through `cic_log`"
+   }
+  ],
+  "assumes": [
+   "The caller holds the sign-up lock and sends the returned `mail` after letting go.",
+   "Returns `WP_Error`s with code `cic_signup`: 403 when not approved or without the `events` permission, 500 when the write failed.",
+   "An existing live row is left as it is and returned with position 0 and no email."
+  ]
+ },
+ "cic_signup_cancel": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/signups",
+    "note": "from the route callback in rest.php when `cancel` is set"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_signup_cancel_locked",
+   "cic_signup_mail"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "through `cic_signup_cancel_locked`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`signup_cancel` and `waitlist_promoted`, through `cic_signup_cancel_locked`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_promoted",
+    "note": "to each person moved up, sent at once after the lock is let go"
+   }
+  ],
+  "assumes": [
+   "Returns a `WP_Error` (503) when the lock cannot be had in 10 seconds."
+  ]
+ },
+ "cic_signup_cancel_locked": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_signup_get",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_signup_promote"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "status `cancelled` and `updated`; promotions through `cic_signup_promote`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`signup_cancel`, through `cic_log`; `waitlist_promoted` through `cic_signup_promote`"
+   }
+  ],
+  "assumes": [
+   "The caller holds the sign-up lock and sends the emails added to `$mails`.",
+   "Returns true when there was nothing live to cancel."
+  ]
+ },
+ "cic_signup_promote_now": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Tools › Erase Personal Data",
+    "note": "the Event sign-ups eraser in inc/privacy.php, for each upcoming Event where the person was confirmed"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_signup_promote",
+   "cic_signup_mail"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "through `cic_signup_promote`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`waitlist_promoted`, through `cic_signup_promote`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_promoted",
+    "note": "to each person moved up, after the lock is let go"
+   }
+  ],
+  "assumes": [
+   "When the lock cannot be had in 10 seconds nobody moves up now; a later cancel or save of the Event promotes."
+  ]
+ },
+ "cic_signup_promote": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_signup_cap",
+   "cic_signup_counts",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_signup_mail"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the counts, then the waitlisted row with the smallest `id`, one at a time"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "status `confirmed` and `updated` on each row moved up"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`waitlist_promoted`, through `cic_log`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_promoted",
+    "note": "only when called without `$mails`; otherwise each email is added to `$mails` for the caller"
+   }
+  ],
+  "assumes": [
+   "The caller holds the sign-up lock of `$ts`.",
+   "Does nothing for a start that has passed; stops at the first failed update."
+  ]
+ },
+ "cic_signup_mail_args": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run with a stand-in account"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+   "careers-industry-core/inc/emails.php#cic_email_block"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the user",
+    "note": "`get_userdata`: email, first name, display name"
+   }
+  ],
+  "assumes": [
+   "`$row` has `event_title`, `event_when` and `event_loc` (a sign-up row as an array).",
+   "Returns `[ 'event_' . $kind, email, vars ]`, or null when the account does not exist; the address is not checked here."
+  ]
+ },
+ "cic_signup_mail": {
+  "calls": [
+   "cic_signup_mail_args",
+   "careers-industry-core/inc/emails.php#cic_email"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_<kind>",
+    "note": "sent at once through `cic_email` (not the queue) when the address passes `is_email`: `event_confirmed`, `event_waitlist` or `event_promoted` from this file's callers"
+   }
+  ],
+  "assumes": [
+   "A failed send is not retried or reported."
+  ]
+ },
+ "cic_signup_reminder_wanted": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run for each case (P10, I2)"
+   }
+  ],
+  "assumes": [
+   "PURE. `$event_status` is '' when the key is no Event's (one in the Trash included)."
+  ]
+ },
+ "cic_signup_queue_reminders": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_acct_daily",
+    "note": "through a closure in `core.php`, each morning"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/signup-reminders",
+    "note": "test-only route in tests/e2e/mu-plugins/ci-e2e.php"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "The day before"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "cic_test_event_key",
+   "careers-industry-core/inc/events/store.php#cic_event_by_key",
+   "careers-industry-core/inc/events/store.php#cic_event_facts",
+   "cic_signup_reminder_wanted",
+   "cic_signup_mail_args",
+   "careers-industry-core/inc/emails.php#cic_email_queue"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`reminders`; stops when off"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "`confirmed` rows with `reminded` 0 starting tomorrow (Chicago)"
+   },
+   {
+    "kind": "post",
+    "name": "ci_event",
+    "note": "each row's Event, once per key, for its status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_cancelled",
+    "note": "through `cic_event_facts`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_ev_start",
+    "note": "through `cic_event_facts`: whether the row is at the Event's stored start"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "`reminded` = 1 on each row it does not skip, whether or not an email was queued"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "through `cic_email_queue`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "event_reminder",
+    "note": "queued, sent later by the mail queue"
+   }
+  ],
+  "assumes": [
+   "A skipped row is left unmarked, so an Event Published again before its day still reminds.",
+   "Waitlisted people are not reminded."
+  ]
+ },
+ "cic_signup_people": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "admin_post_cic_signups_csv",
+    "note": "the sign-ups CSV download, through a closure in admin.php"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "`confirmed` then `waitlist` rows of the key and start, by `id`"
+   }
+  ]
+ },
+ "cic_signup_checkin": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the row by `id`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "`checked_in`: the UTC time, or NULL for Undo"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`checked_in` on a check-in only"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `manage_options` and the `cic_checkin` nonce (`cic_signups_page` does); the row's status is not checked."
+  ]
+ }
+}

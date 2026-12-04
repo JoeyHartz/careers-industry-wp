@@ -1019,5 +1019,42 @@
       "post-meta",
       "database"
     ]
+  },
+  "capability": {
+    "term": "capability",
+    "short": "One named permission, like permission to change the site's settings, that an account either has or lacks.",
+    "long": "[[wordpress|WordPress]] checks capabilities before it lets someone act: `current_user_can( 'manage_options' )` asks whether the signed-in person may manage the site's settings, which only Administrators can. Capabilities come from the account's [[role]], and a [[plugin]] can add its own: this one adds `cic_invite`, among others, in `cic_acct_install_roles`.",
+    "see": [
+      "role",
+      "wordpress"
+    ]
+  },
+  "encryption": {
+    "term": "encryption",
+    "short": "Scrambling information with a secret key so that only someone who has the key can turn it back into the original.",
+    "long": "Encryption turns readable information into something that looks like random bytes, using a secret key. Only code that has the same key can decrypt it, turning it back into the original. This site encrypts the secret an authenticator app shares with it before storing it in the [[database]], so that someone who reads the database still can't use it. That is different from a [[hash]], which can never be turned back.",
+    "see": [
+      "hash",
+      "database"
+    ]
+  },
+  "role": {
+    "term": "role",
+    "short": "A named group an account belongs to on a site, which decides what that account may do, such as Student or Administrator.",
+    "long": "[[wordpress|WordPress]] gives every account a role, and each role carries a list of things it is allowed to do, called [[capability|capabilities]]. The Careers & Industry [[plugin]] adds six roles of its own in `cic_acct_install_roles`: Pending (allowed nothing beyond reading), Student, Faculty, Employer Partner, Community Partner and Alumni. Staff are WordPress Administrators. The plugin reads the role to decide whether an account is approved (`cic_user_status`): suspending an account or removing a Member from their organization moves it back to Pending, so it loses everything at once.",
+    "see": [
+      "capability",
+      "user-meta",
+      "wordpress"
+    ]
+  },
+  "session": {
+    "term": "session",
+    "short": "The record a website keeps that someone is signed in, so they don't have to sign in again on every page.",
+    "long": "When someone signs in, [[wordpress|WordPress]] stores a record of that sign-in on the [[server]] and gives the [[browser]] a [[cookie]] holding a long random code that points at it. Each later [[request]] carries the cookie, and WordPress finds the record to know who is asking. Signing out deletes the record, so the cookie stops working. WordPress keeps an account's records in the [[user-meta|user meta]] `session_tokens`. `careers-industry-core/inc/accounts/actas.php` marks an Administrator's acting sign-in by adding `cic_actas` to its session record.",
+    "see": [
+      "cookie",
+      "user-meta"
+    ]
   }
 }

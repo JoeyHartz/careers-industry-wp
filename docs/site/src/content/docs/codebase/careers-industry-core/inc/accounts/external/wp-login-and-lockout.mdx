@@ -1,0 +1,267 @@
+---
+title: wp-login.php and lockouts
+description: The fourth part of external.php. Keeping partners and alumni off WordPress's own sign-in, the half-finished sign-in between password and code, counting wrong tries, and finishing a sign-in.
+source: careers-industry-core/inc/accounts/external.php
+sidebar:
+  label: wp-login.php and lockouts
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It keeps a partner's or alum's sign-in safe between the password and the code:
+
+- **Only one door.** <Term k="wordpress">WordPress</Term> has its own sign-in page, `wp-login.php`, which knows nothing about this site's two-step verification. Code here turns partners and alumni away from it, so nobody can sign in to their account with the password alone.
+- **The half-finished sign-in.** Between a right password and a right code, the site must remember who typed the password. It does that with a <Term k="cookie">cookie</Term> called `cic_lc` and a <Term k="transient">transient</Term> that last 15 minutes. The code calls this the sign-in challenge.
+- **Lockouts.** Five wrong passwords or codes in a row lock the account for 15 minutes. An address with no account gets exactly the same answers, so the answers don't tell anyone which addresses have accounts.
+- **Finishing.** [`cic_ext_signin_done`](#fn-cic_ext_signin_done) signs the person in.
+
+## Where it fits
+
+- The routes `/auth/signin` and `/auth/verify`, on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/), use every function here. `/auth/setup` and `/auth/setup/confirm` use the challenge and finish with [`cic_ext_signin_done`](#fn-cic_ext_signin_done).
+- WordPress's other sign-in protection, for `wp-login.php` itself, is in `careers-industry-core/inc/security.php`. Its count of wrong tries is separate from the one here.
+- `actas.php`, where an Administrator acts on someone's behalf, sets the same `CIC_EXT_LOGIN` <Term k="constant">constant</Term> that [`cic_ext_signin_done`](#fn-cic_ext_signin_done) sets. Both then sign in with `wp_set_auth_cookie`, which doesn't run the `authenticate` filter below, so the constant changes nothing there.
+
+## Before reading this
+
+Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/) and [Two-step verification](/codebase/careers-industry-core/inc/accounts/external/two-step/) first. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and <Term k="filter">filters</Term>.
+
+## Keeping partners and alumni off wp-login.php
+
+Three <Term k="anonymous-function">anonymous functions</Term> at the start of this part wait at WordPress's filters. They have no names, so they have no entries of their own below.
+
+**At the filter `authenticate`**, with priority 100, so it runs after WordPress has checked the password. WordPress runs this filter on every sign-in that goes through its own code, `wp-login.php` included. If the account that passed is external ([`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external)), the sign-in is refused with "Partners and alumni sign in on the Careers & Industry sign-in page", linked to it. Two cases are let through:
+
+- `CIC_EXT_LOGIN` is defined. [`cic_ext_signin_done`](#fn-cic_ext_signin_done) and `actas.php` define it when they sign someone in themselves, but they sign in with `wp_set_auth_cookie`, which doesn't run this filter. Nothing in the plugin signs in through WordPress's own `wp_signon`, so this case never comes up today.
+- An alum whose account was converted from a NetID one (the user meta `cic_converted`) is signing in through Illinois Login, which has its own two-step check (Duo). The comment says the NetID keeps working until it expires. The code checks that the address asks for `action=shibboleth` and that the Shibboleth plugin, which handles Illinois Login, says its session is active.
+
+**At the filter `wp_is_application_passwords_available_for_user`.** WordPress lets accounts make application passwords, which let other programs sign in with no second step. This answers `false` for every external account.
+
+**At the filter `lostpassword_errors`.** When someone uses WordPress's own "Lost your password?" with an external account's address, it adds the message "Partners and alumni reset their password on the sign-in page", linked to the Sign in page with `m=forgot`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_wp_reset_redirect" hash="49db4fc2a8">
+<Summary>When WordPress's own "choose a new password" page opens for a partner or alum with a working reset key, sends them to the site's own reset instead.</Summary>
+
+**When it runs.** At the <Term k="action">actions</Term> `login_form_rp` and `login_form_resetpass`, which WordPress runs when `wp-login.php` opens its "reset password" screen. The comment above it names Password Policy Manager, a separate plugin, or WordPress itself, sending someone there to set a new password.
+
+**What goes in / what comes out.** Nothing is handed in: it reads `login` and `key` from the address. It hands back nothing. When it acts, it sends the <Term k="browser">browser</Term> elsewhere and stops.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_wp_reset_redirect">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The login name from the address, and the account with it, if any.</Step>
+  <Step lines="4-5">The reset key from the address. The comment says why it matters: without it, anyone could type an address and see whether they get sent on, and so learn which addresses have partner or alumni accounts.</Step>
+  <Step lines="6">It acts only for an external account with a key that WordPress's `check_password_reset_key` accepts.</Step>
+  <Step lines="7-16">The browser goes to the Sign in page with `m=forgot` and the email, where the site's own reset starts, and `exit` stops WordPress drawing its page.</Step>
+  <Step lines="17">The end of the function. For anyone else, WordPress carries on as usual.</Step>
+</Walkthrough>
+
+**If you changed this.** A partner whose password expired could end up on WordPress's page, set a new password there, and still be refused at sign-in by the `authenticate` filter. NetID and staff accounts aren't affected.
+
+**Related.** Uses [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external) and `cic_signin_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_lc_get" hash="b699adc35d">
+<Summary>Reads the half-finished sign-in that belongs to this browser: who typed their password, and what's left to do.</Summary>
+
+**When it runs.** In the routes `/auth/verify`, `/auth/email-code`, `/auth/setup`, `/auth/setup/confirm` and `/auth/lost-2fa`, before anything else, and in [`cic_lc_end`](#fn-cic_lc_end).
+
+**What goes in / what comes out.** Nothing is handed in: it reads the cookie `cic_lc`. It hands back an <Term k="array">array</Term> (`uid`, `remember`, `step`, `exp`, and while setting up, `pending` and `secret`), with the cookie's `token` added, or `null`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_lc_get">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The cookie's value, cleaned, or `''`.</Step>
+  <Step lines="3-5">It must be exactly 40 letters and digits, the shape [`cic_lc_put`](#fn-cic_lc_put) makes. Anything else: `null`.</Step>
+  <Step lines="6">The transient is named after the value's SHA-256 <Term k="hash">hash</Term>, so the token itself is never stored on the site.</Step>
+  <Step lines="7">Found, an array, and not past its time: the array with the token. Otherwise `null`.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** People partway through signing in could lose their place, and the routes would answer "Your sign-in timed out. Start again."
+
+**Related.** Reads what [`cic_lc_put`](#fn-cic_lc_put) wrote. [`cic_lc_end`](#fn-cic_lc_end) removes it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_lc_put" hash="2ece424b95">
+<Summary>Saves the half-finished sign-in for 15 minutes and gives the browser its cookie.</Summary>
+
+**When it runs.** In the route `/auth/signin`, after a right password, to start it. In `/auth/setup`, to add the method being set up and, for an app, the new locked key.
+
+**What goes in / what comes out.** The array to save. A new one has no `token`. One read back by [`cic_lc_get`](#fn-cic_lc_get) has its token, and keeps it. It hands back the token.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_lc_put">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">The array's own token, or a new one of 40 random letters and digits. The token is taken out of the array, so it isn't saved inside it.</Step>
+  <Step lines="4">`exp` is kept if the array already has one. Otherwise it is 15 minutes from now. So saving again partway doesn't make the sign-in last longer.</Step>
+  <Step lines="5">The transient, named after the token's hash, for 15 minutes.</Step>
+  <Step lines="6-16">`setcookie` gives the browser the token for 15 minutes. `httponly` keeps it from the page's scripts, `secure` sends it only over HTTPS when the site uses it, and `samesite` `Lax` keeps other sites' forms from sending it.</Step>
+  <Step lines="17-18">The token, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing 15 minutes would give people more or less time between password and code. The transient and the cookie should change together.
+
+**Related.** [`cic_lc_get`](#fn-cic_lc_get) reads it back.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_lc_end" hash="6ca40c12c8">
+<Summary>Ends the half-finished sign-in: deletes what was saved and tells the browser to drop its cookie.</Summary>
+
+**When it runs.** In [`cic_ext_signin_done`](#fn-cic_ext_signin_done), once the sign-in is finished, and in the route `/auth/lost-2fa`, after the reset link is sent.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_lc_end">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">If there is one, its transient is deleted.</Step>
+  <Step lines="6-16">The cookie is sent again, empty, with a time an hour in the past. A browser deletes a cookie whose time has passed.</Step>
+  <Step lines="17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A finished sign-in's challenge would stay usable until its 15 minutes ran out.
+
+**Related.** Uses [`cic_lc_get`](#fn-cic_lc_get).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_fails_next" hash="d5350ef56b">
+<Summary>Works out an account's count of wrong tries after one more: a fifth in a row locks it for 15 minutes.</Summary>
+
+**When it runs.** Only inside [`cic_lock_hit`](#fn-cic_lock_hit). `dev/checks.php` <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** The stored count (an array of `n`, the tries; `until`, when a lock ends; and `at`, the last wrong try), and the time now. It hands back the new count, in the same shape. It changes nothing itself: it is a <Term k="pure-function">pure function</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_fails_next">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2">Anything that isn't an array becomes `[]`.</Step>
+  <Step lines="3">Is the old count stale? If it reached 5, it is stale once the lock has ended. Otherwise it is stale when the last wrong try was more than 15 minutes ago. An empty count is never stale.</Step>
+  <Step lines="4">Stale: start again at 1. Otherwise one more.</Step>
+  <Step lines="5-9">The new count. At 5 or more, the lock lasts 15 minutes from now. `at` is now.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+The comment explains why a count of four wrong tries starts again after 15 quiet minutes: that is how an unknown address's count behaves, in the route `/auth/signin`. If the two behaved differently, someone could tell them apart.
+
+**If you changed this.** People would be locked out sooner, later, or for longer. `dev/checks.php` checks that the first wrong try counts one with no lock, that a fifth within 15 minutes of the last locks for 15 minutes, that four old tries followed by 16 quiet minutes count one, that a count saved with no time starts again, that a try after a lock ends counts one, and that a try during a lock keeps it locked. The end-to-end test `08-security`, "wrong passwords lock an account, and an unknown email gets the same answers", checks that the sixth try is refused with 429 and that an unknown address gets the same six answers.
+
+**Related.** Called by [`cic_lock_hit`](#fn-cic_lock_hit).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_hit" hash="1fdc57397c">
+<Summary>Counts one wrong password or code against an account, and writes to the log when that locks it.</Summary>
+
+**When it runs.** In the routes `/auth/signin` after a wrong password, and `/auth/verify` after a wrong code.
+
+**What goes in / what comes out.** The account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_lock_hit">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">The new count, from [`cic_fails_next`](#fn-cic_fails_next) with the stored one (read with `cic_umeta_arr` from [`core.php`](/codebase/careers-industry-core/inc/accounts/core/)) and the time now. It is saved in the <Term k="user-meta">user meta</Term> `cic_fails`.</Step>
+  <Step lines="5-7">On exactly the fifth, the log gets "locked: Too many failed sign-in attempts", so staff see it once, not on every try during the lock.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see locks in the log differently. The routes call it under a <Term k="lock">lock</Term> on the address (see [`cic_fails_lock`](#fn-cic_fails_lock)), so two wrong tries at the same moment are both counted.
+
+**Related.** Uses [`cic_fails_next`](#fn-cic_fails_next), `cic_umeta_arr` and `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/). [`cic_lock_active`](#fn-cic_lock_active) reads the count, and [`cic_lock_clear`](#fn-cic_lock_clear) clears it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_dummy_hash" hash="1d557d0baf">
+<Summary>Gives a scrambled password that belongs to nobody, so a sign-in with an unknown address can take as long to check as one with a real account.</Summary>
+
+**When it runs.** In the route `/auth/signin`, when no account has the address typed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the scrambled password.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_dummy_hash">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The one kept in the <Term k="option">option</Term> `cic_dummy_hash`.</Step>
+  <Step lines="3-5">None yet, or one WordPress would now scramble a newer way (`wp_password_needs_rehash`, in WordPress 6.8 and later): a new one is made from a random password and saved. The `false` keeps WordPress from loading it on every page.</Step>
+  <Step lines="6-7">The scrambled password, and the end.</Step>
+</Walkthrough>
+
+Checking a password takes WordPress a noticeable moment, on purpose. Without this, an unknown address would get its answer faster than a real one, and the time would tell who has an account.
+
+**If you changed this.** The sign-in route's answers for unknown addresses would take a different time from real ones.
+
+**Related.** The route `/auth/signin` on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#signing-in) uses it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_fails_lock" hash="9bf642c497">
+<Summary>Gives the name of the lock that one address's sign-in tries are counted under.</Summary>
+
+**When it runs.** In the routes `/auth/signin` and `/auth/verify`, before they read or count tries. `dev/checks.php` checks both use it.
+
+**What goes in / what comes out.** An email address. It hands back `fails_` and an MD5 hash of the address in lowercase.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_fails_lock">
+  <Step lines="1-3">The address is tidied (`trim`, `strtolower`) and hashed, so the same address in any letter case gets the same lock.</Step>
+</Walkthrough>
+
+The comment says why it goes by address rather than account: an address with no account must wait for the lock the same way.
+
+**If you changed this.** Two routes would count tries under different locks, and tries sent at the same moment could slip past the count.
+
+**Related.** The name goes to `cic_lock` in `careers-industry-core/inc/helpers.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_active" hash="d84a526159">
+<Summary>Says whether an account is locked right now.</Summary>
+
+**When it runs.** In the routes `/auth/signin` and `/auth/verify`, before the password or code is checked.
+
+**What goes in / what comes out.** The account's ID. It hands back `true` while it is locked.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_lock_active">
+  <Step lines="1-2">The stored count, or `[]`.</Step>
+  <Step lines="3">Locked: there is a count, it is 5 or more, and its lock ends later than now.</Step>
+</Walkthrough>
+
+**If you changed this.** A locked account would or wouldn't be turned away with "Too many tries. Wait 15 minutes…" before its password is checked.
+
+**Related.** Reads what [`cic_lock_hit`](#fn-cic_lock_hit) saved.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_lock_clear" hash="770f912023">
+<Summary>Clears an account's count of wrong tries.</Summary>
+
+**When it runs.** In [`cic_ext_signin_done`](#fn-cic_ext_signin_done) after a sign-in, and in the route `/auth/reset` after a new password is set.
+
+**What goes in / what comes out.** The account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_lock_clear">
+  <Step lines="1-2">Deletes the user meta `cic_fails`.</Step>
+</Walkthrough>
+
+**If you changed this.** Old wrong tries would count toward the next lock after a successful sign-in, or a password reset wouldn't end a lock.
+
+**Related.** Clears what [`cic_lock_hit`](#fn-cic_lock_hit) counted.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_signin_done" hash="f759543d83">
+<Summary>Finishes a partner's or alum's sign-in: ends the challenge, clears the wrong tries, signs them in with WordPress, and sends the page to their account.</Summary>
+
+**When it runs.** At the end of the routes `/auth/verify` (a right code) and `/auth/setup/confirm` (two-step verification set up).
+
+**What goes in / what comes out.** The account's ID, and whether to keep them signed in for longer ("Remember me"). It hands back the route's answer: the <Term k="status-code">status code</Term> 200 with `ok` and `to`, the account page's address.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_signin_done">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-3">[`cic_lc_end`](#fn-cic_lc_end) ends the challenge, and [`cic_lock_clear`](#fn-cic_lock_clear) clears the wrong tries.</Step>
+  <Step lines="4-6">`CIC_EXT_LOGIN` is defined, the mark the `authenticate` filter above looks for. `wp_set_auth_cookie` below doesn't run that filter, so here the mark is a precaution. A constant can be defined once, so it checks first.</Step>
+  <Step lines="7-8">`wp_set_current_user` makes them the current user for the rest of this request, and `wp_set_auth_cookie` gives the browser WordPress's sign-in cookies.</Step>
+  <Step lines="9-10">`cic_last_signin` keeps the time, and the log gets "signed_in".</Step>
+  <Step lines="11-13">A new account that is still `unverified` may now be ready for the queue, so [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) is asked.</Step>
+  <Step lines="14-20">The answer. The Sign in page's script then goes to the address in `to`, from `cic_account_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every partner and alum sign-in would end differently. The end-to-end test `08-security`, "a partner signs up…", signs in through here and then reads the account's data.
+
+**Related.** Uses [`cic_lc_end`](#fn-cic_lc_end), [`cic_lock_clear`](#fn-cic_lock_clear), [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) and `cic_account_url` in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/).
+</Function>

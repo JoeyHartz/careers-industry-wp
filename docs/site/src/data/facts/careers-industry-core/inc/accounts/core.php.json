@@ -1,0 +1,678 @@
+{
+ "cic_acct_tables": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb",
+    "note": "its table prefix"
+   }
+  ],
+  "assumes": [
+   "Each name is `$wpdb->prefix` plus `cic_log`, `cic_consent`, `cic_signups`, `cic_mailq` or `cic_invites`, keyed `log`, `consent`, `signups`, `mailq`, `invites`; it does not check that the tables exist."
+  ]
+ },
+ "cic_acct_install_tables": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "plugins_loaded",
+    "note": "priority 5, through a closure in this file, only while the option `cic_acct_db` is below `CIC_ACCT_DB` (8)"
+   }
+  ],
+  "calls": [
+   "cic_acct_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_consent",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "created or brought up to date by `dbDelta`; then unsent rows with 3 or more tries and no `next_try` get `tries` = `CIC_MAILQ_TRIES` and `next_try` = `created`, so they stay given up"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "created or brought up to date by `dbDelta`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_acct_db",
+    "note": "set to `CIC_ACCT_DB`, autoloaded, whether or not `dbDelta` succeeded"
+   }
+  ],
+  "assumes": [
+   "Every table change comes with a higher `CIC_ACCT_DB`; otherwise sites that already ran it never run it again."
+  ]
+ },
+ "cic_acct_install_roles": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "plugins_loaded",
+    "note": "priority 5, through a closure in this file, only while the option `cic_acct_roles` is below `CIC_ACCT_ROLES` (3)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "wp_user_roles",
+    "note": "the roles `ci_pending`, `ci_student`, `ci_faculty`, `ci_employer`, `ci_community` and `ci_alumni` are removed and added again with their capabilities, and seven `cic_` capabilities are added to `administrator`, through `remove_role`, `add_role` and `add_cap`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_acct_roles",
+    "note": "set to `CIC_ACCT_ROLES`, not autoloaded"
+   }
+  ],
+  "assumes": [
+   "Every role or capability change comes with a higher `CIC_ACCT_ROLES`.",
+   "Removing and adding a role again keeps the people who have it: WordPress stores the role's name on each account, not the role itself."
+  ]
+ },
+ "cic_umeta_arr": {
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "$key",
+    "note": "whichever key the caller names"
+   }
+  ],
+  "assumes": [
+   "Anything stored that is not an array (missing, text, a number) comes back as an empty array."
+  ]
+ },
+ "cic_ptitle": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "any post type",
+    "note": "the raw `post_title` field, which never has the \"Private:\" prefix `get_the_title` adds"
+   }
+  ],
+  "assumes": [
+   "A missing post gives an empty string. The title is not escaped: callers escape it for HTML."
+  ]
+ },
+ "cic_acct_opts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "filled out with `CIC_ACCT_DEFAULTS` for each missing key"
+   }
+  ]
+ },
+ "cic_acct_visible": {
+  "calls": [
+   "cic_acct_opts"
+  ],
+  "assumes": [
+   "True when the `live` setting is on or anyone is signed in; it does not look at who."
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "the `live` setting, through `cic_acct_opts`"
+   },
+   {
+    "kind": "other",
+    "name": "whether anyone is signed in",
+    "note": "`is_user_logged_in`"
+   }
+  ]
+ },
+ "cic_is_admin_user": {
+  "assumes": [
+   "An Administrator is anyone with the `manage_options` capability. `$u` may be a user object or an ID; an empty one gives false."
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "whether the account has `manage_options`, through `user_can`"
+   }
+  ]
+ },
+ "cic_user_kind": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "calls": [
+   "cic_is_admin_user"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "the account's roles, through `$u->roles`"
+   }
+  ],
+  "assumes": [
+   "Returns `admin`, `student`, `faculty`, `employer`, `community`, `alumni`, `pending` or `''`; with several roles, the first in that order wins."
+  ]
+ },
+ "cic_user_status": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "calls": [
+   "cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "only when the account has none of the approved roles"
+   }
+  ],
+  "assumes": [
+   "Any approved role (or Administrator) means `approved`, whatever `cic_status` says. Otherwise it returns `declined`, `unverified`, `suspended` or `removed` from `cic_status`, and `pending` for anything else; `''` when there is no such account."
+  ]
+ },
+ "cic_user_netid": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "user_login",
+    "note": "the account's sign-in name"
+   }
+  ],
+  "assumes": [
+   "Only a final `@illinois.edu` is removed, after lowercasing: for a partner or alumni account, whose sign-in name is its email, the whole email comes back."
+  ]
+ },
+ "cic_user_major_label": {
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_major"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major_other",
+    "note": "only when `cic_major` is `other`"
+   }
+  ],
+  "assumes": [
+   "A major that is not a key of `CIC_ACCT_MAJORS` gives `''`; `other` with nothing typed gives `Other`."
+  ]
+ },
+ "cic_is_senior": {
+  "calls": [
+   "cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year"
+   }
+  ],
+  "assumes": [
+   "The year and month come from `wp_date`, in WordPress's time zone setting. A senior is a student whose graduation year is this year, from January to June only."
+  ]
+ },
+ "cic_profile": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST routes"
+   }
+  ],
+  "calls": [
+   "cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "filled out with empty `about`, `experience`, `education`, `portfolio`, `phone` and `personal_email`"
+   }
+  ]
+ },
+ "cic_log": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "through a closure in this file, which logs `deleted` for the account"
+   }
+  ],
+  "calls": [
+   "cic_acct_tables",
+   "careers-industry-core/inc/accounts/actas.php#cic_acting_admin"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "one row: `at` (UTC), `actor_id`, `subject_id`, `action` (cut to 40 characters) and `detail` (text, or JSON for anything else)"
+   }
+  ],
+  "assumes": [
+   "`$actor_id` null means the signed-in user (0 for cron and visitors). While an Administrator is acting for someone, the Administrator is recorded as the actor and \"(done by … on behalf of …)\" is added to the detail, except for `acting_start` and `acting_end` and when another actor is named.",
+   "The write's result is not checked: a failed insert is silent."
+  ]
+ },
+ "cic_log_label": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. An action with no label comes back as its own key."
+  ]
+ },
+ "cic_mailq_add": {
+  "calls": [
+   "cic_acct_tables"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "one row: `to_addr`, `subject`, `body`, `args` (JSON), `created` (UTC), and `sys` 1 when `$args['system']` is set"
+   }
+  ],
+  "assumes": [
+   "The address, subject and body are already final; nothing is checked here."
+  ]
+ },
+ "cic_mailq_wait": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks"
+   }
+  ],
+  "assumes": [
+   "PURE. 300 seconds after the first failed try, 1800 after the second, 7200 after the third and fourth, and `null` from the fifth (`CIC_MAILQ_TRIES`)."
+  ]
+ },
+ "cic_mailq_run": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_acct_mailq",
+    "note": "every 5 minutes (`cic_5min`), scheduled on `init` in this file"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only route that runs a cron event, which many specs use to send the queue (`runCron( request, 'cic_acct_mailq' )`)"
+   }
+  ],
+  "calls": [
+   "cic_acct_tables",
+   "cic_acct_opts",
+   "cic_mailq_wait",
+   "careers-industry-core/inc/accounts/external.php#cic_mail_system",
+   "careers-industry-core/inc/helpers.php#cic_mail"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "the `batch` setting, through `cic_acct_opts`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "up to `batch` (1 to 100) unsent rows with tries left and due now, sign-in emails (`sys`) first, then oldest"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "claims each row by raising `tries` and setting `next_try` before sending; sets `sent_at` when the send worked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "each queued email",
+    "note": "from the site's own address when its `args` say `system`, otherwise through `cic_mail` with its `args`"
+   }
+  ],
+  "assumes": [
+   "A send that reports success is done for good; a failed one waits for its `next_try` and is tried again by a later run."
+  ]
+ },
+ "cic_acct_retention": {
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_acct_daily",
+    "note": "through a closure in this file, last after the reminders"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "runs the cron event `cic_acct_daily` through the test-only routes"
+   }
+  ],
+  "calls": [
+   "cic_acct_tables",
+   "cic_acct_delete_user_data"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "up to 200 accounts in the `ci_pending` role with `declined`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_declined_at"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "rows older than 90 days deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "sent rows 90 days after sending, and given-up rows 90 days after their last try, deleted"
+   },
+   {
+    "kind": "other",
+    "name": "WordPress accounts",
+    "note": "a declined account whose `cic_declined_at` is over 90 days old is deleted with `wp_delete_user`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "delete_user",
+    "note": "fired by `wp_delete_user` for each account it deletes"
+   }
+  ],
+  "assumes": [
+   "Looks at no more than 200 declined accounts a day, in WordPress's default order (by sign-in name), whatever their age.",
+   "`wp_delete_user` fires `delete_user`, whose closure in this file calls `cic_acct_delete_user_data` a second time."
+  ]
+ },
+ "cic_acct_delete_user_data": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "through a closure in this file, which then logs `deleted`"
+   }
+  ],
+  "calls": [
+   "cic_acct_tables",
+   "careers-industry-core/inc/accounts/files.php#cic_files_delete_all",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
+   "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/expo/program.php#cic_expo_erase_person",
+   "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the account's confirmed sign-ups for Events still to come"
+   },
+   {
+    "kind": "other",
+    "name": "the account's email",
+    "note": "`user_email`, passed to the two Expo erasers"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "every row of the account deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_consent",
+    "note": "every row of the account deleted"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_attendees",
+    "note": "every row of the account deleted, without the Expo's lock"
+   }
+  ],
+  "assumes": [
+   "The account still exists when it runs (WordPress fires `delete_user` before deleting), so its email can be passed to the Expo erasers; otherwise they get `''`.",
+   "The activity log is not touched: its rows go with the 90-day clean-up.",
+   "`inc/privacy.php`'s own function on `delete_user` (priority 5) has already erased the Expo Attendee rows under each Expo's lock; this deletes any left without it. When `cic_acct_retention` calls it directly, it runs before that function instead."
+  ]
+ },
+ "cic_acct_mail_decision": {
+  "calls": [
+   "cic_user_kind",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Account approved",
+    "note": "`acct_approved`, sent at once, when `$approved`"
+   },
+   {
+    "kind": "email",
+    "name": "Account request declined",
+    "note": "`acct_declined`, sent at once, otherwise"
+   }
+  ],
+  "assumes": [
+   "The account's role is already set, since the wording comes from `cic_user_kind`. Nothing is sent when the account has no valid email."
+  ]
+ },
+ "cic_acct_decide": {
+  "calls": [
+   "cic_is_admin_user",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_link",
+   "cic_log",
+   "cic_acct_mail_decision",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_event"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role",
+    "note": "the role when none is given"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "a partner or alumni account still `unverified` is refused"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org_name",
+    "note": "the new organization's name, for `$org` `new`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_personal_email",
+    "note": "when set, the new organization gets no email domain"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "the role, `ci_<role>` when approved, `ci_pending` when declined"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`approved` or `declined`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_approved_at",
+    "note": "when approved"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_declined_at",
+    "note": "set when declined, removed when approved"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_decision_note"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that the person asking is an Administrator and checked the nonce.",
+   "It does not look at the account's current status: approving or declining works on any account that is not an Administrator's."
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "set_user_role",
+    "note": "fired by `WP_User::set_role` when the role changes"
+   }
+  ]
+ },
+ "cic_acct_suspend": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "its test-only REST route that sets an account's kind"
+   }
+  ],
+  "calls": [
+   "cic_is_admin_user",
+   "cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role",
+    "note": "when reactivating"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`ci_pending` when suspending, the saved role when reactivating"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role",
+    "note": "saved when suspending (unless the role was already `ci_pending`), removed when reactivating"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`suspended` or `approved`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "session_tokens",
+    "note": "every signed-in session of the account ended, when suspending"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_decision_note"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that the person asking is an Administrator and checked the nonce. No email is sent either way."
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "set_user_role",
+    "note": "fired by `WP_User::set_role` when the role changes"
+   }
+  ]
+ },
+ "cic_acct_mail_new_request": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/onboard",
+    "note": "from the route's callback in `rest.php`, the first time a Pending NetID account sends its details"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to",
+   "cic_user_netid",
+   "cic_user_major_label"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year",
+    "note": "for a student"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "New account to approve (to you)",
+    "note": "`acct_new_request`, sent at once to `cic_notify_to( 'accounts' )`"
+   }
+  ],
+  "assumes": [
+   "Anything but a `student` request is described as Faculty: the route only takes NetID accounts."
+  ]
+ }
+}

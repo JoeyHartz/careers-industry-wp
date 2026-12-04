@@ -1,0 +1,253 @@
+---
+title: Two-step verification
+description: The second part of external.php. Locking away an authenticator app's key, making and checking the app's six-digit codes, and six-digit codes sent by email.
+source: careers-industry-core/inc/accounts/external.php
+sidebar:
+  label: Two-step verification
+  order: 2
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). Partners and alumni sign in with a password and then a six-digit code. The code comes one of two ways, and this part makes and checks both.
+
+**An authenticator app.** An app on the person's phone, such as Google Authenticator, holds a secret key that the site gave it once, as a QR code. Every 30 seconds, the app and the site each work out a new code from the key and the time. They never talk to each other: they agree because they start from the same key and the same clock. The method is a public standard called TOTP (time-based one-time passwords, RFC 6238), and this part writes it out in full, with no extra library.
+
+**A code by email.** The site picks six random digits, keeps a scrambled copy, and emails the digits. They work for 10 minutes and allow 5 tries.
+
+Which way a person uses is kept in the <Term k="user-meta">user meta</Term> `cic_2fa`: `app`, `email`, or nothing yet. An app's key is kept in `cic_2fa_secret`, locked so that someone who reads the <Term k="database">database</Term> can't read it. `cic_2fa_step` keeps the last 30-second step whose code was used, so one code can't be used twice.
+
+## Where it fits
+
+- The routes on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/) call everything here: setting up two-step verification on a first sign-in, checking the code on every sign-in, and switching method on the account page.
+- The code check runs under a <Term k="lock">lock</Term> from `cic_lock` in `careers-industry-core/inc/helpers.php`, and the email goes out through `cic_email` in `careers-industry-core/inc/emails.php`.
+- The account page shows the method from [`cic_2fa_method`](#fn-cic_2fa_method), through `cic_me_data` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), and so does an account's screen in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/).
+
+## Before reading this
+
+Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/) and [Basics, the bot check and password rules](/codebase/careers-industry-core/inc/accounts/external/basics/) first. This part works with bits and bytes more than any other in the repository. You don't need to follow every line of [`cic_totp_code`](#fn-cic_totp_code) to see what it does.
+
+## The sign-in code email
+
+Before the email-code functions, the file adds one email to the list staff can edit, with `cic_email_def` from `emails.php`: `signin_code`, labeled "Sign-in code". Its subject is `{code} is your Careers & Industry code`. Its body says the code works for 10 minutes, and that someone who didn't try to sign in should change their password. `{why}` fills in what the code is for, such as "sign in" or "set up two-step verification".
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_seal" hash="860303cdef">
+<Summary>Locks an authenticator app's key with <Term k="encryption">encryption</Term> before it is stored, or gives nothing when it can't.</Summary>
+
+**When it runs.** Whenever an app's key is made or stored: in the routes `/auth/setup` and `/auth/setup/confirm` on a first sign-in, and twice in `/me/2fa` when someone switches to an app from the account page. `dev/checks.php` <Term k="test">tests</Term> it.
+
+**What goes in / what comes out.** The key, as text. It hands back `g:` and the locked key written in base64 (a way to write any bytes as plain letters and digits), or `''` when the server can't encrypt.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_seal">
+  <Step lines="1">The function's name and the key it is given, `$plain`.</Step>
+  <Step lines="2-4">Without PHP's OpenSSL tools there is no way to encrypt, so it gives `''`. The comment above says why: the key is never stored readable.</Step>
+  <Step lines="5">The lock's own key is made from one of WordPress's secret salts (`secure_auth`, a long random value in `wp-config.php`) with `|cic-2fa` added, turned into 32 bytes by `hash`. So it is never stored anywhere either.</Step>
+  <Step lines="6-7">`random_bytes( 12 )` makes 12 fresh random bytes for this one lock. `$tag` will receive a check value.</Step>
+  <Step lines="8">`openssl_encrypt` locks the key with AES-256-GCM, a standard kind of encryption that also produces a 16-byte tag. The tag lets the unlocking side tell if anyone changed the stored value.</Step>
+  <Step lines="9-11">If encryption failed, or the tag isn't 16 bytes, it gives `''`.</Step>
+  <Step lines="12">The 12 random bytes, the tag and the locked key, joined and written in base64, after `g:`.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Keys stored from then on would be locked differently, and [`cic_unseal`](#fn-cic_unseal) must change with it, or everyone using an app couldn't sign in. Changing the site's `secure_auth` salt in `wp-config.php` has the same effect: every stored key stops opening. `dev/checks.php` checks that a key locked here reads back, that it starts with `g:`, and that every place that locks a key refuses with `CIC_2FA_NO_SEAL` ("An authenticator app can’t be set up on this site right now…") when it gets `''`.
+
+**Related.** [`cic_unseal`](#fn-cic_unseal) undoes it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_unseal" hash="5c08cc148b">
+<Summary>Unlocks a stored authenticator key. It also reads the older, unencrypted form.</Summary>
+
+**When it runs.** In the route `/auth/verify`, to check an app's code on sign-in. In `/auth/setup/confirm` and `/me/2fa`, to read back the new key waiting to be confirmed. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The stored value. It hands back the key, or `''` when the value isn't one it knows or doesn't open.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_unseal">
+  <Step lines="1-2">The function's name. The value is turned into a <Term k="string">string</Term>, so a missing one becomes `''`.</Step>
+  <Step lines="3-5">A value starting with `p:` was stored by an older version on a server without OpenSSL, unlocked, in base64. It is read back as it is.</Step>
+  <Step lines="6-8">Anything that doesn't start with `g:` isn't a key: `''`.</Step>
+  <Step lines="9">The base64 after `g:` turned back into bytes.</Step>
+  <Step lines="10-12">At least 29 bytes are needed: 12 random, 16 tag and one or more of key. Fewer means the value is broken.</Step>
+  <Step lines="13">The same lock key as [`cic_seal`](#fn-cic_seal) made.</Step>
+  <Step lines="14">`openssl_decrypt` takes the bytes apart again (`substr` cuts out each piece) and unlocks the key. If the tag doesn't match, it fails, and `(string)` turns the failure into `''`.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Signing in with an app would stop working for anyone whose key no longer opens. An empty key means no code ever matches, so they would need the "Lost your phone?" reset.
+
+**Related.** Undoes [`cic_seal`](#fn-cic_seal). Its key goes to [`cic_totp_check`](#fn-cic_totp_check).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_b32_encode" hash="111c557c71">
+<Summary>Writes random bytes as base32: capital letters and the digits 2 to 7, the form authenticator apps expect a key in.</Summary>
+
+**When it runs.** When a new app key is made: in the route `/auth/setup` and in `/me/2fa`, each from 20 random bytes.
+
+**What goes in / what comes out.** Bytes. It hands back a string of base32 characters, 32 of them for 20 bytes.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_b32_encode">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">The 32 characters base32 uses, in order, and two empty strings to build.</Step>
+  <Step lines="5-7">Every byte is written as eight 0s and 1s (`decbin`, padded with `0` on the left), one after another in `$bits`.</Step>
+  <Step lines="8-10">The 0s and 1s are cut into groups of five. Each group is a number from 0 to 31 (`bindec`), which picks one character. A last group shorter than five is padded with `0`s on the right.</Step>
+  <Step lines="11-12">The characters, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** New keys would be written differently. If an app could no longer read them, nobody could set up an app. Keys already stored aren't touched.
+
+**Related.** [`cic_b32_decode`](#fn-cic_b32_decode) undoes it.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_b32_decode" hash="9e03b080b2">
+<Summary>Turns a base32 key back into bytes, ignoring spaces and letter case.</Summary>
+
+**When it runs.** Only inside [`cic_totp_code`](#fn-cic_totp_code), every time a code is worked out.
+
+**What goes in / what comes out.** A base32 string. It hands back the bytes.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_b32_decode">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">The same 32 characters, and two empty strings.</Step>
+  <Step lines="5-7">`preg_replace` removes everything that isn't a letter or 2 to 7, `strtoupper` makes the letters capitals, and each character becomes its place in the list, written as five 0s and 1s.</Step>
+  <Step lines="8-12">The 0s and 1s are cut into groups of eight. Each full group becomes one byte (`chr`). A last group shorter than eight is left over padding, and is dropped.</Step>
+  <Step lines="13-14">The bytes, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every app code would be worked out from a different key, so no app code would match and nobody using an app could sign in.
+
+**Related.** Undoes [`cic_b32_encode`](#fn-cic_b32_encode). Called by [`cic_totp_code`](#fn-cic_totp_code).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_totp_code" hash="e6845841e9">
+<Summary>Works out the six-digit code an authenticator app shows for one 30-second step.</Summary>
+
+**When it runs.** Only inside [`cic_totp_check`](#fn-cic_totp_check), three times per check.
+
+**What goes in / what comes out.** The key in base32, and the step: the number of 30-second periods since 1 January 1970. It hands back six digits as a string, like `'048213'`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_totp_code">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2">`hash_hmac` mixes the key with the step, written as 8 bytes (`pack( 'N*', … )` writes a number as 4 bytes, and four zero bytes go first). The <Term k="hash">hash</Term> SHA-1 gives 20 bytes that look random but are always the same for the same key and step.</Step>
+  <Step lines="3">The last byte's lowest four bits (`& 0xf`) pick a place from 0 to 15.</Step>
+  <Step lines="4">Four bytes from that place are joined into one number. `& 0x7f` clears the top bit of the first, so the number is never negative.</Step>
+  <Step lines="5">The last six digits of the number (`% 1000000`), padded with `0`s on the left to six.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+These steps are the standard's, so every authenticator app does the same. That is what lets the app and the site agree without talking.
+
+**If you changed this.** The site's codes would stop matching every app, and nobody using an app could sign in.
+
+**Related.** Uses [`cic_b32_decode`](#fn-cic_b32_decode). Called by [`cic_totp_check`](#fn-cic_totp_check).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_totp_check" hash="743b28865b">
+<Summary>Checks an app code against the current 30-second step and the steps either side, and refuses a step already used.</Summary>
+
+**When it runs.** In the route `/auth/verify` on every sign-in with an app, and in `/auth/setup/confirm` and `/me/2fa` to confirm a new app.
+
+**What goes in / what comes out.** The key in base32, the code typed, and the last step already used (0 when there is none). It hands back the step that matched, or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_totp_check">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2">Everything that isn't a digit is removed, so `482 913` works.</Step>
+  <Step lines="3-5">Not six digits: `false`.</Step>
+  <Step lines="6">The current step: the time in seconds divided by 30, rounded down.</Step>
+  <Step lines="7-11">A <Term k="loop">loop</Term> over the step before, now and the step after, so a phone clock a little fast or slow still works. A step counts only if it is later than the last one used. `hash_equals` compares the codes in the same time whatever they are, so the time taken gives nothing away.</Step>
+  <Step lines="12-13">No match: `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** Widening the loop would accept codes from further away in time. Dropping the "later than" check would let a code be used twice within its minute and a half. Callers save the step it hands back in `cic_2fa_step`.
+
+**Related.** Uses [`cic_totp_code`](#fn-cic_totp_code). The key comes from [`cic_unseal`](#fn-cic_unseal).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_totp_uri" hash="f875886d5e">
+<Summary>Makes the `otpauth://` address that the QR code holds, which tells an authenticator app the key, the site's name and the account.</Summary>
+
+**When it runs.** When a new app key is made, in the route `/auth/setup` and in `/me/2fa`. The route sends it to the page, which draws it as a QR code.
+
+**What goes in / what comes out.** The key in base32 and the person's email. It hands back the address as a string.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_totp_uri">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The name an app shows for the account: Careers & Industry.</Step>
+  <Step lines="3">The address: the name and the email, the key, and the settings this file uses (SHA-1, 6 digits, 30 seconds). `rawurlencode` writes the `&`, the spaces and the `@` in a form an address can carry.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Apps would show a new name for accounts added from then on. Changing the digits or period here alone would make new apps' codes stop matching, because [`cic_totp_code`](#fn-cic_totp_code) keeps 6 and 30.
+
+**Related.** Works with [`cic_b32_encode`](#fn-cic_b32_encode)'s key.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_2fa_method" hash="7b94cc0072">
+<Summary>Says how an account gets its codes: `app`, `email`, or `''` when two-step verification isn't set up.</Summary>
+
+**When it runs.** In the routes `/auth/signin` (to choose between setting up and checking) and `/auth/verify` (to know which check to run). In [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review). And in `cic_me_data` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) and `cic_accounts_one` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), to show it.
+
+**What goes in / what comes out.** The account's ID. It hands back `'app'`, `'email'` or `''`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_2fa_method">
+  <Step lines="1-2">The function's name, and the user meta `cic_2fa`.</Step>
+  <Step lines="3">Only the two known values pass. Anything else, missing included, is `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** An account whose method came back `''` would be asked to set up two-step verification again at its next sign-in.
+
+**Related.** The method is set by the routes `/auth/setup/confirm` and `/me/2fa`, and cleared by the reset link (see [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#the-link-that-resets-two-step-verification)).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_email_code_send" hash="2acddac8d2">
+<Summary>Picks a random six-digit code, keeps a scrambled copy for 10 minutes, and emails the code.</Summary>
+
+**When it runs.** In the routes `/auth/signin` (for someone who uses email codes), `/auth/email-code` (a new code, or an email code instead of the app), `/auth/setup` (choosing email codes) and `/me/2fa` (switching to email codes).
+
+**What goes in / what comes out.** The account's ID and what the code is for, `'sign in'` unless the caller says otherwise. It hands back whether the email was handed on to be sent, or `false` when there is no such account.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_email_code_send">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-5">The account. If there is none, `false`.</Step>
+  <Step lines="6">`random_int` picks a number from 0 to 999999. `str_pad` adds `0`s on the left, so 4213 becomes `004213`.</Step>
+  <Step lines="7-15">The user meta `cic_ecode` keeps three things: the code passed through `wp_hash_password` (WordPress's one-way scramble for passwords, so the stored copy can't be read back), the time it stops working (10 minutes from now), and the tries so far, 0. A new code replaces any older one.</Step>
+  <Step lines="16-24">`cic_email` in `emails.php` sends the email `signin_code` to the account's address, with the code and what it's for. `system` sends it at once, through [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system).</Step>
+  <Step lines="25">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The codes people get by email would change, and so would how long they work. [`cic_email_code_check`](#fn-cic_email_code_check) reads the same three values. The end-to-end tests `08-security`, `10-emails` and `11-admin-workflow` read the code out of this email to finish setting up.
+
+**Related.** Uses `cic_email` in `emails.php`. [`cic_email_code_check`](#fn-cic_email_code_check) checks the code.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_email_code_check" hash="826057ad10">
+<Summary>Checks a code typed in against the emailed one. It counts every try, and a code stops working after 10 minutes, five tries, or one right answer.</Summary>
+
+**When it runs.** In the routes `/auth/verify` (signing in with email codes), `/auth/setup/confirm` (finishing setup with email codes) and `/me/2fa` (finishing a switch to email codes).
+
+**What goes in / what comes out.** The account's ID and the code typed. It hands back `true` when the code is right, and `false` otherwise.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_email_code_check">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2-4">`cic_lock`, in `helpers.php`, takes a lock named after the account. Two tries sent at the same moment would otherwise both read "4 tries so far" and both get a fifth try. If the lock can't be had, the answer is `false`.</Step>
+  <Step lines="5">`try` starts the work. Its `finally` below always runs, however the work ends.</Step>
+  <Step lines="6">The stored code, read with `cic_umeta_arr` from [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), which gives `[]` when there is none.</Step>
+  <Step lines="7-9">No code, a code past its time, or five tries used: `false`.</Step>
+  <Step lines="10-11">One more try is counted and saved, before the code is compared. So a wrong try always counts.</Step>
+  <Step lines="12">Everything that isn't a digit is removed.</Step>
+  <Step lines="13-15">Not six digits, or not the code (`wp_check_password` compares it with the scrambled copy): `false`.</Step>
+  <Step lines="16-17">Right. The stored code is deleted, so it can't be used again, and the answer is `true`.</Step>
+  <Step lines="18-20">The `finally`: `cic_unlock` lets go of the lock, whichever answer came back.</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Signing in with email codes would allow more or fewer tries. The routes also count a wrong code toward the account's lockout (see [`cic_lock_hit`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lock_hit)), separately from these five tries. `dev/checks.php` checks that the tries are read and counted under the lock. The end-to-end test `08-security` checks that a wrong code is refused and the right one works.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `helpers.php` and `cic_umeta_arr` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/). Checks the code [`cic_email_code_send`](#fn-cic_email_code_send) sent.
+</Function>

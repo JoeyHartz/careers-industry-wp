@@ -36,7 +36,7 @@ Choose Next to follow staff sending the Return Invitations.
 The rest of the plugin reaches this file in a few places:
 
 - [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) in `registrations.php` asks [`cic_expo_early_on`](#fn-cic_expo_early_on) before a Table Registration, and refuses an organization the early window keeps out. `GET /expo/me` in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) asks it too, to tell the partner before they fill in the form.
-- The opt-out addresses in `rest.php` (`/expo/optout` and `/me/expo-invites`) use [`cic_expo_optout_find`](#fn-cic_expo_optout_find), [`cic_expo_optout_view`](#fn-cic_expo_optout_view), [`cic_expo_set_invites`](#fn-cic_expo_set_invites) and [`cic_expo_invites_on`](#fn-cic_expo_invites_on). The account's data, in `careers-industry-core/inc/accounts/rest.php`, reads `cic_expo_invites_on` to tick the box on the account page.
+- The opt-out addresses in `rest.php` (`/expo/optout` and `/me/expo-invites`) use [`cic_expo_optout_find`](#fn-cic_expo_optout_find), [`cic_expo_optout_view`](#fn-cic_expo_optout_view), [`cic_expo_set_invites`](#fn-cic_expo_set_invites) and [`cic_expo_invites_on`](#fn-cic_expo_invites_on). The account's data, in [`careers-industry-core/inc/accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), reads `cic_expo_invites_on` to tick the box on the account page.
 - The rules of who is invited and of the early window are <Term k="pure-function">pure functions</Term> in `rules.php`: [`cic_expo_return_group`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_return_group) and [`cic_expo_early_blocks`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_early_blocks).
 - The email's words are `expo_return_invite`, defined in `notify.php`.
 
@@ -170,7 +170,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="1">The name, the ID, the choice, and `: void`.</Step>
   <Step lines="2-4">Already as asked ([`cic_expo_invites_on`](#fn-cic_expo_invites_on)): nothing to do.</Step>
   <Step lines="5-9">On: the user meta is deleted. Off: it is set to now (`time()`).</Step>
-  <Step lines="10-11">A line in the site's log (`cic_log` in `careers-industry-core/inc/accounts/core.php`), with the action `expo_optout`.</Step>
+  <Step lines="10-11">A line in the site's log (`cic_log` in [`careers-industry-core/inc/accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/)), with the action `expo_optout`.</Step>
 </Walkthrough>
 
 **If you changed this.** The next time staff look at the list, the person is in or out of it. Return Invitations already sent stay sent. The end-to-end test "the account opt-out is saved once however often it is sent" sends the same choice twice and checks the answer stays the same.
@@ -242,7 +242,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 <Walkthrough file="careers-industry-core/inc/expo/returns.php" name="cic_expo_return_member">
   <Step lines="1">The name, the three values, and `: bool`.</Step>
-  <Step lines="2-3">Three things must hold: an organization was given, the account is linked to that same organization now (`cic_user_org` in `careers-industry-core/inc/accounts/orgs.php`), and [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) says `''` (may register) or `closed` (could, but registration has closed). Any other answer, like `inactive` or `not_partner`, is no.</Step>
+  <Step lines="2-3">Three things must hold: an organization was given, the account is linked to that same organization now (`cic_user_org` in [`careers-industry-core/inc/accounts/orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)), and [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can) says `''` (may register) or `closed` (could, but registration has closed). Any other answer, like `inactive` or `not_partner`, is no.</Step>
 </Walkthrough>
 
 **If you changed this.** Someone who left the organization, or whose account is no longer an approved partner, would be invited, or someone who is would be left out. An organization with no such Member left is listed for staff to follow up by hand.

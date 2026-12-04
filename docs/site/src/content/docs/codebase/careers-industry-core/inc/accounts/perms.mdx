@@ -1,0 +1,253 @@
+---
+title: perms.php
+description: What each group of accounts may do, set by staff in Settings › Permissions, with changes for one person, around safeguards that stay fixed in code.
+source: careers-industry-core/inc/accounts/perms.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Each account on the site belongs to a group: Faculty, Employer Partners, Community Partners, Alumni or Students. This <Term k="file">file</Term> decides what each group may do, such as sign up for [Events](/domain-words/#event), post jobs, see the student directory or invite others. Staff change those choices on a screen, Settings › Permissions, and can give one person more or less than their group on that person's own page.
+
+A few safeguards can't be switched off here: they stay fixed in code. Students can never be given the student directory. Only Administrators open the WordPress <Term k="dashboard">dashboard</Term> (in fact [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/) also lets in accounts that may write posts, which no role of this plugin can). Partners and alumni sign in with two-step verification. Every new account and everything submitted waits for an Administrator. Only the first of these is enforced in this file; the screen lists the others to remind staff.
+
+## Where it fits
+
+The answer to "may this person do this?" is [`cic_can`](#fn-cic_can). The rest of the plugin asks it in two ways.
+
+- **Directly.** [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php` decide which tabs and tools the account page shows. [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) in `signin.php` tells every page whether the person may save jobs and sign up for Events. [`cic_signup_add_locked`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add_locked) in `signups.php` refuses a sign-up without `events`. `cic_can_submit` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_can_submit) and `cic_invite_roles_for` in `invites.php` ask it about submitting and inviting.
+- **Through <Term k="capability">capabilities</Term>.** WordPress decides "may this person do this?" with capabilities, and the plugin's <Term k="role">roles</Term>, made in `core.php`, carry some of six capabilities of its own, like `cic_events` and `cic_directory`. This file's filter on `user_has_cap` (below) replaces what the role says with the permissions here, so code that checks `current_user_can( 'cic_directory' )` gets the same answer as `cic_can`, whatever the role holds.
+
+The staff screens come from [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/): Settings › Permissions shows [`cic_accounts_perms`](#fn-cic_accounts_perms), and a person's page shows [`cic_account_perms_section`](#fn-cic_account_perms_section). Both forms are handled by [`cic_perms_actions`](#fn-cic_perms_actions). This file asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who someone is and whether they are approved, and logs every change with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others.
+
+Most functions here pass around one <Term k="array">array</Term> shape: a group's key, then a feature's key, then `true` or `false`. `$p['alumni']['track']` is "may Alumni save and track jobs?".
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the plugin does. Then it sets three <Term k="constant">constants</Term> and adds one <Term k="filter">filter</Term>:
+
+- **`CIC_PERM_GROUPS`**: the five groups, each key with the name staff see: `faculty` (Faculty), `employer` (Employer Partners), `community` (Community Partners), `alumni` (Alumni) and `student` (Students). Administrators and Pending accounts aren't groups: Administrators can do everything, and nobody can do anything before approval.
+- **`CIC_ALUM_EMPLOYER_FEATURES`**: `job`, `project` and `invite_employer`. An alum whose request to be an Employer Partner was approved takes these three from the Employer Partners column instead of the Alumni one ([`cic_can`](#fn-cic_can)).
+- **`CIC_CAP_FEATURES`**: which features each of the six capabilities follows. `cic_events` follows `events`, `cic_track_jobs` follows `track`, `cic_submit_jobs` follows `job`, `cic_propose` follows `event`, `idea` or `project`, `cic_directory` follows `directory`, and `cic_invite` follows any of the four invite features.
+- **The filter `user_has_cap`**, at priority 20. WordPress asks this filter each time code checks a capability, with the list of everything the person has. For each capability being checked that is in `CIC_CAP_FEATURES`, the <Term k="anonymous-function">anonymous function</Term> sets it to false, then to true if [`cic_can`](#fn-cic_can) allows any of its features. It leaves anyone with `manage_options`, the Administrators, as their role made them.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_features" hash="5ce99ead00">
+<Summary>The list of features staff can switch on and off: each one's name, its description, which groups have it at first, and which groups can never have it.</Summary>
+
+**When it runs.** Whenever something here needs the list: the defaults, the locks, the change summary, both staff screens and the form handler.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array with one entry per feature. Each entry is four things in a row: the name (like "Sign up for events"), the description, the groups that have it by default, and the groups it can never be given to.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_features">
+  <Step lines="1-2">The name, and the start of the array it hands back.</Step>
+  <Step lines="3-4">`events`, signing up for Events, which every group has at first. `track`, saving and tracking jobs, for Alumni and Students.</Step>
+  <Step lines="5-8">What people send in for staff to review: `job` (Faculty and both kinds of partner), `event` (Faculty only), `idea` (everyone but Students) and `project` (both kinds of partner).</Step>
+  <Step lines="9">`directory`, seeing the student directory, for everyone but Students. Its last list holds `student`: the one lock in the file. Students can never see other students' information.</Step>
+  <Step lines="10-13">The four invite features: inviting Employer Partners, Community Partners, Alumni or Students. Faculty can invite all four at first; partners and alumni can invite their own kind.</Step>
+  <Step lines="14-15">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new feature appears as a new row on Settings › Permissions and on every person's page. To make it matter, code must ask [`cic_can`](#fn-cic_can) about it, or `CIC_CAP_FEATURES` must tie a capability to it. Changing a default changes every group that staff never saved a choice for, but not one they did: [`cic_perms`](#fn-cic_perms) keeps saved choices. Taking `student` out of the directory's last list would let staff give students the directory, against the safeguard this file promises.
+
+**Related.** Called by [`cic_perm_defaults`](#fn-cic_perm_defaults), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_diff`](#fn-cic_perm_diff), [`cic_perms_actions`](#fn-cic_perms_actions), [`cic_accounts_perms`](#fn-cic_accounts_perms) and [`cic_account_perms_section`](#fn-cic_account_perms_section).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_defaults" hash="c98e9efc88">
+<Summary>Works out the starting permissions: for every group and feature, whether the group has it before staff change anything.</Summary>
+
+**When it runs.** Only in [`cic_perms`](#fn-cic_perms), each time the permissions are read.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the group-then-feature array of `true` and `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_defaults">
+  <Step lines="1-2">The name, and an empty array to fill.</Step>
+  <Step lines="3-7">Two <Term k="loop">loops</Term>, one inside the other: for every group, for every feature, the answer is whether the group is in that feature's list of default groups. `in_array` asks "is it in the list?", and its `true` makes it compare exactly.</Step>
+  <Step lines="8-9">It hands back the filled array.</Step>
+</Walkthrough>
+
+**If you changed this.** Every group's starting point would change. The locks are applied afterwards, in [`cic_perms`](#fn-cic_perms), so this can say `true` for a locked pair without harm.
+
+**Related.** Uses [`cic_perm_features`](#fn-cic_perm_features). Called by [`cic_perms`](#fn-cic_perms).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_locked" hash="69aa14e75b">
+<Summary>Says whether a group can never be given a feature. Today that is only Students and the student directory, and any feature that doesn't exist.</Summary>
+
+**When it runs.** Everywhere a lock matters: reading the permissions ([`cic_perms`](#fn-cic_perms)), answering [`cic_can`](#fn-cic_can), saving the Permissions form, and drawing both screens, which show a dash or leave the row out.
+
+**What goes in / what comes out.** A group's key and a feature's key. It hands back `true` when the pair is locked.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_locked">
+  <Step lines="1-2">The name and its two <Term k="argument">arguments</Term>. It looks the feature up in [`cic_perm_features`](#fn-cic_perm_features), or gets `null` when there is no such feature.</Step>
+  <Step lines="3">Locked when the feature doesn't exist, or when the group is in its list of groups it can never be given to.</Step>
+</Walkthrough>
+
+**If you changed this.** Every safeguard built on locks would move with it. Treating an unknown feature as locked is what keeps a misspelled feature in a `cic_can` call from ever saying yes.
+
+**Related.** Uses [`cic_perm_features`](#fn-cic_perm_features). Called by [`cic_perms`](#fn-cic_perms), [`cic_can`](#fn-cic_can), [`cic_perms_actions`](#fn-cic_perms_actions), [`cic_accounts_perms`](#fn-cic_accounts_perms) and [`cic_account_perms_section`](#fn-cic_account_perms_section).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perms" hash="e9ce783946">
+<Summary>Reads the permissions as they are now: the defaults, with staff's saved choices on top, and every locked pair switched off.</Summary>
+
+**When it runs.** In [`cic_can`](#fn-cic_can) for anyone without an override for that feature, before and after a change in [`cic_perms_actions`](#fn-cic_perms_actions), and on both staff screens.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the group-then-feature array.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perms">
+  <Step lines="1-3">The name. It reads the <Term k="option">option</Term> `cic_perms`, staff's saved choices, or an empty array when there are none, and starts from [`cic_perm_defaults`](#fn-cic_perm_defaults).</Step>
+  <Step lines="4-8">For each group and feature: a locked pair is set to `false`, and `continue` moves on to the next pair at once, so no saved choice can switch it on.</Step>
+  <Step lines="9-11">If staff saved a choice for this pair, it replaces the default. `(bool)` turns what was saved into a plain `true` or `false`.</Step>
+  <Step lines="12-15">The ends of the two loops, and it hands back the result.</Step>
+</Walkthrough>
+
+**If you changed this.** Every group's permissions would change at once, on every page, because nothing stores the result: each call reads the option again.
+
+**Related.** Uses [`cic_perm_defaults`](#fn-cic_perm_defaults) and [`cic_perm_locked`](#fn-cic_perm_locked). Called by [`cic_can`](#fn-cic_can), [`cic_perms_actions`](#fn-cic_perms_actions), [`cic_accounts_perms`](#fn-cic_accounts_perms) and [`cic_account_perms_section`](#fn-cic_account_perms_section).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_overrides" hash="9096ca4693">
+<Summary>Reads one person's own permissions: the features staff allowed or refused for them alone.</Summary>
+
+**When it runs.** In [`cic_can`](#fn-cic_can), in [`cic_perms_actions`](#fn-cic_perms_actions) to compare before and after, and on both staff screens.
+
+**What goes in / what comes out.** A user ID. It hands back an array of feature keys, each `1` (allowed) or `0` (not allowed). A feature that isn't in it follows the group.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_overrides">
+  <Step lines="1-2">[`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr) in `core.php` reads the <Term k="user-meta">user meta</Term> `cic_perm_over`, and gives an empty array when it is missing or isn't an array.</Step>
+</Walkthrough>
+
+**If you changed this.** Every per-person choice would read differently, on the account page and in every permission check.
+
+**Related.** Uses [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr). Called by [`cic_can`](#fn-cic_can), [`cic_perms_actions`](#fn-cic_perms_actions), [`cic_accounts_perms`](#fn-cic_accounts_perms) and [`cic_account_perms_section`](#fn-cic_account_perms_section).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_can" hash="c53b15efd1">
+<Summary>Says whether one person may use one feature right now. Administrators always may; nobody may before approval; otherwise their own permission wins, then their group's.</Summary>
+
+**When it runs.** Very often: on every page, through [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front); each time the account page loads its data, through [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs) and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data); before a sign-up, a submission or an invitation; and each time code checks one of the six capabilities, through the `user_has_cap` filter above.
+
+**What goes in / what comes out.** A user ID or the account itself (a `WP_User`, WordPress's <Term k="object">object</Term> for an account), and a feature's key, like `directory`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_can">
+  <Step lines="1-5">It reads the account when it was given an ID. No account: `false`.</Step>
+  <Step lines="6-8">An Administrator ([`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)) may do everything.</Step>
+  <Step lines="9-11">Anyone not approved yet, declined or suspended may do nothing: [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status) must say `approved`.</Step>
+  <Step lines="12-15">The person's group, from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). If it isn't one of the five, or the pair is locked, the answer is `false`. This comes before the person's own permissions, so not even a per-person "Allow" can give a student the directory.</Step>
+  <Step lines="16-19">If staff set this feature for this person alone, that decides it.</Step>
+  <Step lines="20-23">Otherwise the group's permissions. An alum approved as an Employer Partner (`cic_is_alum_employer` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_is_alum_employer)) takes `job`, `project` and `invite_employer` from the Employer Partners column. `function_exists` checks that `orgs.php` is loaded first.</Step>
+  <Step lines="24-25">Everyone else gets their own group's answer. `! empty( … )` reads a missing answer as `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** What people see and can do would change at once: tabs on the account page, buttons on Events, the student directory, the job and proposal forms, and invitations. Nothing stores the answer, except what a page has already drawn. The end-to-end test in `tests/e2e/specs/26-expo-attendees.spec.js` sets "See the student directory" to "Don't allow" for one Member of a [Partner Organization](/domain-words/#partner-organization) and checks that the Member is then refused the list of students attending the [Expo](/domain-words/#expo).
+
+**Related.** Uses [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides), [`cic_perms`](#fn-cic_perms) and `cic_is_alum_employer`. Called by [`cic_account_perms_section`](#fn-cic_account_perms_section), the `user_has_cap` filter, and the functions named under "Where it fits".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_diff" hash="7214629568">
+<Summary>Writes a change to the group permissions as a short line for the activity log, like `Alumni: Post jobs on; Students: Sign up for events off`.</Summary>
+
+**When it runs.** In [`cic_perms_actions`](#fn-cic_perms_actions), after staff save or reset the group permissions.
+
+**What goes in / what comes out.** The permissions before and after, both group-then-feature arrays. It hands back a <Term k="string">string</Term>, which is empty when nothing changed.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perm_diff">
+  <Step lines="1-3">The name, the feature list for the names, and an empty list of changes.</Step>
+  <Step lines="4-6">For each pair in the "after" array, it asks whether the "before" array had the same value. `?? null` gives `null` for a pair that wasn't there, which never equals `true` or `false`.</Step>
+  <Step lines="7">A changed pair becomes "Group: Feature on" or "… off", using the group's name from `CIC_PERM_GROUPS`.</Step>
+  <Step lines="8-12">The ends of the loops. `implode` joins the changes with "; ".</Step>
+</Walkthrough>
+
+**If you changed this.** The lines on the Activity log would read differently, and so would the decision whether a save is logged at all: [`cic_perms_actions`](#fn-cic_perms_actions) logs a save only when this string isn't empty.
+
+**Related.** Uses [`cic_perm_features`](#fn-cic_perm_features). Called by [`cic_perms_actions`](#fn-cic_perms_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_perms_actions" hash="25c8e3fc89">
+<Summary>Handles the two permissions forms: saving or resetting the group permissions, and saving one person's own permissions. It logs each change and hands back a message for staff.</Summary>
+
+**When it runs.** When an Administrator sends either form. The code at `admin_init` in `inc/admin-menu.php` runs it for any form an Administrator sends in the dashboard, then shows its message once and sends the browser back to the page, so refreshing can't send the form twice. `cic_hub` in the same file and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` call it too.
+
+**What goes in / what comes out.** Nothing as arguments: it reads the form. `cic_perms_do` says which form: `reset`, `save` or `user`. It hands back the message, or an empty string when the form wasn't one of these.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_perms_actions">
+  <Step lines="1-4">Nothing to do unless the form has `cic_perms_do` and the person has `manage_options`.</Step>
+  <Step lines="5-7">`check_admin_referer` checks the form's <Term k="nonce">nonce</Term>, `cic_perms_do`, and stops with WordPress's "The link you followed has expired." page if it is wrong. Then it reads which form this is and the permissions before the change.</Step>
+  <Step lines="8-13">**Reset.** It deletes the option `cic_perms`, so every group goes back to its defaults, logs `permissions` with "Reset to defaults" and what changed, and says so. People's own permissions stay.</Step>
+  <Step lines="14-16">**Save.** `$in` is the ticked boxes, `perm[group][feature]`. `wp_unslash` removes the backslashes PHP's form handling can add.</Step>
+  <Step lines="17-23">For every pair that isn't locked, `true` when its box was ticked and `false` when not. A box that isn't ticked isn't sent at all, so missing means off.</Step>
+  <Step lines="24">It saves the whole set as `cic_perms`. The last `false` tells WordPress not to load this option on every page.</Step>
+  <Step lines="25-29">It compares before and after with [`cic_perm_diff`](#fn-cic_perm_diff), logs `permissions` when something changed, and says "Saved. Changes take effect right away." or "No changes."</Step>
+  <Step lines="30-36">**One person.** It reads the account from the hidden `user` field and stops, with no message, when there is none or it is an Administrator's.</Step>
+  <Step lines="37-41">The choices, `over[feature]`, and what was saved before.</Step>
+  <Step lines="42-48">For every feature, `allow` becomes `1` and `deny` becomes `0`. "Group default" sends an empty value, which leaves the feature out. `sanitize_key` keeps only lowercase letters, digits, `_` and `-`.</Step>
+  <Step lines="49-53">It writes each choice before and after as a word, and for each one that changed adds a phrase like "Post jobs: not allowed" or "… group default".</Step>
+  <Step lines="54-55">It saves the new choices as the user meta `cic_perm_over`, even when there are none.</Step>
+  <Step lines="56-59">It logs `permissions_user` about the person when something changed, and says "Saved this person's permissions." or "No changes."</Step>
+  <Step lines="60-62">Any other value of `cic_perms_do`: an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's saves would behave differently, and so would the Activity log. A change takes effect on the very next page anyone opens, because [`cic_perms`](#fn-cic_perms) and [`cic_perm_overrides`](#fn-cic_perm_overrides) read the stored values each time. The end-to-end test in `26-expo-attendees.spec.js` saves one person's directory choice as "Don't allow" and back to "Group default".
+
+**Related.** Uses [`cic_perms`](#fn-cic_perms), [`cic_perm_diff`](#fn-cic_perm_diff), [`cic_perm_features`](#fn-cic_perm_features), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), `cic_hub` and the `admin_init` code in `inc/admin-menu.php`. Its forms are drawn by [`cic_accounts_perms`](#fn-cic_accounts_perms) and [`cic_account_perms_section`](#fn-cic_account_perms_section).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_accounts_perms" hash="b7ed3be271">
+<Summary>Draws Settings › Permissions: a table of every feature against every group with a box to tick, the safeguards that can't change, and the people who have permissions of their own.</Summary>
+
+**When it runs.** When an Administrator opens the Permissions tab of Careers & Industry › Settings. `cic_settings_hub` in `inc/admin-menu.php` lists it as that tab. The end-to-end test `tests/e2e/specs/06-admin.spec.js` opens every Settings tab and checks none of them fails.
+
+**What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_accounts_perms">
+  <Step lines="1-3">The name, the permissions now, and the feature list.</Step>
+  <Step lines="4-6">A sentence for staff, then the start of the <Term k="form">form</Term>, with the `cic_perms_do` nonce.</Step>
+  <Step lines="7-11">The table's heading row: "Feature", then one column per group.</Step>
+  <Step lines="12-13">One row per feature: its name in bold and, when it has one, its description.</Step>
+  <Step lines="14-15">For each group, `$def` is whether the group has the feature by default.</Step>
+  <Step lines="16-17">A locked pair shows a dash with a note that students can't be given other students' information. Any other pair shows a box named `perm[group][feature]`, ticked when the group has it now, with hidden words for a <Term k="screen-reader">screen reader</Term> ("Alumni: Post jobs"). Under a box that differs from the default, it adds "changed".</Step>
+  <Step lines="18-21">The ends of the row and the table.</Step>
+  <Step lines="22">A note that alumni approved as Employer Partners also get three features when Employer Partners have them.</Step>
+  <Step lines="23">The two buttons. Both are named `cic_perms_do`: Save sends `save`, and Reset to defaults sends `reset` after the <Term k="browser">browser</Term> asks staff to confirm.</Step>
+  <Step lines="24-28">The safeguards that stay fixed in code, as a list.</Step>
+  <Step lines="29-36">It asks WordPress for up to 200 accounts that have the user meta `cic_perm_over`, then keeps those whose overrides aren't empty.</Step>
+  <Step lines="37-48">When there are any, a list: each person's name, linked to their page in Accounts by [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), then each feature they have of their own, "allowed" or "not allowed".</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different screen. Renaming a box's `name` would break saving, because [`cic_perms_actions`](#fn-cic_perms_actions) reads `perm[group][feature]`. The "changed" notes compare with the defaults, not with the last save, so a choice staff made long ago still shows "changed".
+
+**Related.** Uses [`cic_perms`](#fn-cic_perms), [`cic_perm_features`](#fn-cic_perm_features), [`cic_perm_locked`](#fn-cic_perm_locked), [`cic_perm_overrides`](#fn-cic_perm_overrides) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). Its form goes to [`cic_perms_actions`](#fn-cic_perms_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/perms.php" name="cic_account_perms_section" hash="c650501343">
+<Summary>Draws the Permissions section of one person's page in Accounts: for each feature, a choice of "Group default", "Allow" or "Don't allow", and whether the person can use it now.</Summary>
+
+**When it runs.** When staff open one person's page in Careers & Industry › Accounts: [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one) in `admin.php` calls it.
+
+**What goes in / what comes out.** The person's user ID. It prints HTML and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_account_perms_section">
+  <Step lines="1-6">It reads the account and its group. An Administrator, a Pending account or an account with no role this file knows isn't in a group, so nothing is printed.</Step>
+  <Step lines="7-8">The person's own permissions and the group permissions.</Step>
+  <Step lines="9-12">The heading and a sentence naming the person's group, then the form with the `cic_perms_do` nonce and the person's ID in a hidden field.</Step>
+  <Step lines="13-16">One row per feature. A locked feature (the directory, for a student) is left out.</Step>
+  <Step lines="17-18">`$cur` is the person's own choice as a word, or empty for the group default. `$eff` asks [`cic_can`](#fn-cic_can) whether they can use it right now.</Step>
+  <Step lines="19">The row: the feature's name; a list named `over[feature]` whose first choice says what the group default is ("Group default (on)"), then Allow and Don't allow, with the saved one selected; then "✓ Can" or "— Can't". An account that isn't approved yet gets "(once approved)" after it.</Step>
+  <Step lines="20-22">The end of the table and the Save permissions button, which sends `cic_perms_do` as `user`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different section on every person's page. The end-to-end test in `26-expo-attendees.spec.js` finds the form by its `over[directory]` list and presses Save permissions, so renaming either would break it.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_perm_overrides`](#fn-cic_perm_overrides), [`cic_perms`](#fn-cic_perms), [`cic_perm_features`](#fn-cic_perm_features), [`cic_perm_locked`](#fn-cic_perm_locked) and [`cic_can`](#fn-cic_can). Called by [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one). Its form goes to [`cic_perms_actions`](#fn-cic_perms_actions).
+</Function>

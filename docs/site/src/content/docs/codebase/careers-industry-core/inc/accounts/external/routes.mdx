@@ -1,0 +1,181 @@
+---
+title: The sign-in routes
+description: The last part of external.php. The emails the routes send, the twelve addresses the Join, Sign in and account pages call to join, sign in, set up two-step verification and reset a password, and the daily clean-up of sign-ups never confirmed.
+source: careers-industry-core/inc/accounts/external.php
+sidebar:
+  label: The sign-in routes
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this part is for
+
+This is the last and longest part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It is where the earlier parts are put to work. The Join page, the Sign in page and the account page's Security tab never change an account themselves: their script, `careers-industry/assets/js/account.js`, sends each form to an address of the site's <Term k="rest-api">REST API</Term>, and code here answers.
+
+Each address is a **route**. All twelve are added in one <Term k="anonymous-function">anonymous function</Term> at the action `rest_api_init`, with `register_rest_route`. Each route's own code is an anonymous function too, so none of them has an entry of its own: this page goes through them in prose, in the order the file has them. The part ends with a second piece of code, at the action `cic_acct_daily`, that removes old sign-ups.
+
+Every route here answers a POST <Term k="request">request</Term> under `/wp-json/ci/v1/`. Its answer is either an <Term k="object">object</Term> written in <Term k="json">JSON</Term> with `ok: true`, or a `WP_Error`: a message, a <Term k="status-code">status code</Term>, and sometimes `fields`, the message to show beside each field of the form. `cic_bad`, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), makes the usual one: status 400 with "Check the highlighted fields." or another message.
+
+## Where it fits
+
+A sign-in with an authenticator app uses three routes. Choose Next to follow it.
+
+<Flow title="An alum signs in with an authenticator app">
+  <Stage label="Password" who="browser">They type their email and password on the Sign in page. The <Term k="browser">browser</Term> sends them to `/auth/signin`.</Stage>
+  <Stage label="Check" who="plugin">The route checks the password under a <Term k="lock">lock</Term> on the address. It is right, the email is confirmed and two-step verification is set up, so [`cic_lc_put`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lc_put) saves a challenge with the step `verify` and gives the browser its <Term k="cookie">cookie</Term>. The answer says `step: verify` and `method: app`.</Stage>
+  <Stage label="Code" who="browser">The page asks for the code. They open the app and type the six digits, and the browser sends them to `/auth/verify`, with the cookie.</Stage>
+  <Stage label="Verify" who="plugin">The route reads the challenge with [`cic_lc_get`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lc_get), unlocks the stored key with [`cic_unseal`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_unseal) and checks the code with [`cic_totp_check`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_totp_check). It saves the step that matched, so the same code can't be used again.</Stage>
+  <Stage label="Signed in" who="wordpress">[`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) signs them in and answers with the account page's address. The page goes there.</Stage>
+</Flow>
+
+If their phone isn't to hand, the page offers a code by email instead, from `/auth/email-code`, and `/auth/verify` checks that one.
+
+## Before reading this
+
+Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/) and the earlier parts first: this page names their <Term k="function">functions</Term> without explaining them again. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains requests and answers.
+
+## The emails the routes send
+
+Before the routes, six calls to `cic_email_def`, in `careers-industry-core/inc/emails.php`, add these emails to the list staff can edit under Settings › Email:
+
+| Email | Sent when |
+|---|---|
+| `signin_already_have`, "Already has an account" | Someone tries to join with an address that already has an account. |
+| `signin_2fa_reset_link`, "Reset two-step verification (lost phone)" | Someone chooses "Lost your phone?". The link works once, for 30 minutes. |
+| `signin_password_reset`, "Password reset" | Someone chooses "Forgot password". The link works once, for 2 hours. |
+| `signin_password_changed`, "Password changed (by reset link)" | A password is set from a reset link. |
+| `signin_password_changed_account`, "Password changed (from their account)" | A password is changed on the account page. |
+| `signin_2fa_changed`, "Two-step verification changed" | Someone switches between an app and email codes. |
+
+Every one of them is sent as a `system` email, through [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system).
+
+## The routes
+
+The routes that start a sign-in or a reset can be called by anyone: their permission check is `__return_true`, a WordPress function that always says yes. The last two need someone signed in.
+
+### Join: make an account
+
+`/auth/join`, from the Join page.
+
+1. [`cic_bot_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_bot_check) with the bucket `join` and 8 tries an hour.
+2. An invitation, if the form has one, is found by `cic_invite_find` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/). If Join is closed ([`cic_ext_open`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_ext_open)) and there is no usable invitation, the answer is 403, "Partner and alumni accounts open soon. For now, you need an invitation."
+3. Each field is read and cleaned. The email is made lowercase.
+4. Each field is checked, and a message is kept for each one that's wrong: the kind of account, first and last name, a valid email that isn't an `illinois.edu` address (or any address under it, like `@cs.illinois.edu`), the company or organization and job title for partners, the program and a graduation year from 1950 to this year for alumni, the password ([`cic_password_problem`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_password_problem)), and the box agreeing to the privacy notice and terms. Then `cic_invite_allows` in `invites.php` checks the invitation fits: the right kind of account, the invited address, the organization's domains. Its message is put under the email field.
+5. Any message: 400, "Check the highlighted fields.", with them all.
+6. If an account already has the address, nothing is made. The owner gets `signin_already_have` instead, and the answer is the same 201 with `ok` and the email that a new account gets. The comment says why: the answer mustn't tell anyone that an address has an account.
+7. With an invitation, `cic_invite_claim` marks it used before the account is made, so two sign-ups sent at once with one link can't both use it. If it was already used: 409, "This invitation has expired or was already used…"
+8. [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) makes the account and sends the confirmation link. If WordPress refuses, the invitation is given back with `cic_invite_unclaim` and the answer is "Your account couldn’t be created." with WordPress's reason.
+9. The answer: 201 (the status code for "made"), with `ok` and the email.
+
+### Resend the confirmation
+
+`/auth/resend`, from the page shown after joining, and from Sign in when it says the email isn't confirmed.
+
+1. `cic_bot_check` with the bucket `resend`, 6 an hour, and no Turnstile. The comment says why Turnstile isn't needed: a resend only ever goes to the address that signed up.
+2. If an external account has the address, its email isn't confirmed yet, and `cic_send_cap` in `careers-industry-core/inc/helpers.php` allows it (3 a day to one address, 150 a day across the site), [`cic_send_verify_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_send_verify_email) puts a new link in the mail queue.
+3. The answer is always 200 with `ok`, whatever happened.
+
+### Signing in
+
+`/auth/signin`, the first step: email and password.
+
+1. `cic_bot_check` with the bucket `signin` and 30 tries an hour.
+2. An `illinois.edu` address, or any address under it, is told to use NetID, with 400. That is said from the address alone, so it gives nothing away.
+3. [`cic_fails_lock`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_fails_lock) names a lock for the address, and `cic_lock` in `helpers.php` takes it, so tries sent at the same moment are counted one at a time. If it can't be had: 429, "Too many tries. Wait 15 minutes, or reset your password."
+4. **No account has the address.** A count of tries is kept in the <Term k="transient">transient</Term> `cic_nf_` and the address's MD5 <Term k="hash">hash</Term>. If it has reached 5, the answer is 429, as a locked account's is. Otherwise the password is checked against [`cic_dummy_hash`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_dummy_hash), so the answer takes as long as a real one. The count goes up by one and is kept for 15 minutes from this try, and the answer is 401, "That email and password don’t match."
+5. **An account has it.** If [`cic_lock_active`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lock_active) says it is locked: 429. A wrong password is counted by [`cic_lock_hit`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lock_hit) and gets the same 401.
+6. The lock is let go (in a `finally`, so it always is).
+7. Only now, after a right password, the account is looked at: a staff or NetID account is told to use "Sign in with a site account" (400), and an account whose email isn't confirmed gets 403, "Confirm your email first", with `unverified: true` so the page can offer a resend.
+8. [`cic_lc_put`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lc_put) starts the challenge with the account's ID, "Remember me", and the next step: `verify` if two-step verification is set up, `setup` if not. Someone who uses email codes is sent one at once.
+9. The answer: 200 with the step, the method, and the email with every character before the `@` but the first replaced by `•`, so the page can say where a code went without showing the whole address.
+
+### The code
+
+`/auth/verify`, the second step.
+
+1. [`cic_lc_get`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lc_get) must find a challenge at the step `verify`. If not: 401, "Your sign-in timed out. Start again.", with `restart: true` so the page goes back to the first step.
+2. The same lock as signing in, on the account's address, and the same lockout check. Both refusals carry `restart: true`.
+3. The method is `email` if the form says so, or the account's own ([`cic_2fa_method`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_2fa_method)). So someone who uses an app may always use an emailed code instead.
+4. An app code is checked with [`cic_totp_check`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_totp_check), refusing any step not later than the stored `cic_2fa_step`, and the step that matched is saved. An email code is checked with [`cic_email_code_check`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_email_code_check).
+5. A wrong code is counted by `cic_lock_hit`, the same count as wrong passwords, and the answer is 400, "That code didn’t work."
+6. A right one: [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
+
+### An email code instead
+
+`/auth/email-code`, for "Email me a code instead" or "Send a new code".
+
+1. It needs a challenge, at either step.
+2. `cic_rate_ok` in `helpers.php` allows 5 an hour for the account (the bucket `ecode`). Past that: 429, "Too many codes sent."
+3. [`cic_email_code_send`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_email_code_send) sends a code "to sign in", or "to set up two-step verification" at the `setup` step. The answer is 200.
+
+### Setting up two-step verification
+
+`/auth/setup`, on a first sign-in, when the person chooses how to get codes. It needs a challenge at the step `setup`.
+
+- **Email:** the same 5-an-hour limit, then the challenge is saved with `pending: email` and a code is sent. The answer says `method: email`.
+- **App:** a new key is made from 20 random bytes ([`cic_b32_encode`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_b32_encode)) and locked ([`cic_seal`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_seal)). If it can't be locked, the answer is `CIC_2FA_NO_SEAL`, which asks them to use email codes. Otherwise the challenge is saved with `pending: app` and the locked key, and the answer carries the key in groups of four characters (for typing into the app by hand) and the address for the QR code ([`cic_totp_uri`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_totp_uri)).
+
+The key is kept only in the challenge until it is confirmed, so an app set up halfway is never stored on the account.
+
+`/auth/setup/confirm` takes the first code. It needs a challenge at the step `setup` with a `pending` method.
+
+- **App:** the key is unlocked from the challenge and the code checked. A wrong one: "That code didn’t match. Check the time on your phone is set automatically, then try the newest code." A right one: the key is locked again, and `cic_2fa_secret`, `cic_2fa_step` and `cic_2fa` (`app`) are saved on the account.
+- **Email:** the code is checked, then `cic_2fa` becomes `email` and any old app key is deleted.
+
+The log gets "2fa_setup", and [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) signs them in. Wrong codes here aren't counted toward the lockout. An emailed code still allows only five tries, through `cic_email_code_check`.
+
+### Lost your phone?
+
+`/auth/lost-2fa`. It needs a challenge, so only someone who has typed the right password can ask. If not: 401, "Sign in with your password first, then choose “Lost your phone?”." It allows 3 an hour for the account (the bucket `lost2fa`). Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) makes a `2fa` link for 30 minutes, and `signin_2fa_reset_link` is sent at once with the link: the home address with `cic_2fa_reset` and `t`. The log gets "2fa_reset_sent", and [`cic_lc_end`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lc_end) ends the challenge. [One-time links and joining](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#the-link-that-resets-two-step-verification) explains what the link does.
+
+### Forgot password and reset
+
+`/auth/forgot`, from "Forgot password" on Sign in.
+
+1. `cic_bot_check` with the bucket `forgot` and 6 tries an hour.
+2. A new link is sent only if an external account has the address, [`cic_pw_link_keep`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_pw_link_keep) says the last link isn't one to keep, and `cic_send_cap` allows it (3 a day to the address). Then `cic_link_make` makes a `pw` link for `CIC_PW_LINK_TTL` (2 hours), and `cic_email_queue` in `emails.php` puts `signin_password_reset` in the mail queue, with a link to the Sign in page with `m=reset`, `u` (the account's ID) and `t`. The log gets "password_reset_sent".
+3. The answer is always 200 with `ok`, and takes about as long either way, because the email is queued rather than sent.
+
+`/auth/reset`, when the person chooses a new password from that link.
+
+1. `cic_bot_check` with the bucket `reset` and 10 tries an hour.
+2. The purpose is `welcome` when the form says so (the link an alum gets when their account is converted, made in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/)), and `pw` otherwise.
+3. The account must be external and the link right ([`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use), checking only). If not: "This link has expired. Use “Forgot password” to get a new one."
+4. The new password is checked, and a problem is shown beside the field. The link is still unused, so they can try again.
+5. Now the link is used up, `wp_set_password` sets the password, and [`cic_lock_clear`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_lock_clear) ends any lockout. A `welcome` link also confirms the email, if it wasn't confirmed, and logs "email_confirmed".
+6. The owner gets `signin_password_changed`, the log gets "password_changed", and the answer is 200.
+
+### Changing a password from the account page
+
+`/me/password`. Its permission check needs someone signed in (`is_user_logged_in`).
+
+1. A NetID account is told its password is changed through Illinois.
+2. The current password must be right, or the answer names the field: "That isn’t your current password."
+3. The new one is checked with `cic_password_problem`.
+4. `wp_set_password` sets it. That signs out every session, this one too, so the route signs this one back in: it defines `CIC_EXT_LOGIN` (a precaution: `wp_set_auth_cookie` doesn't run the `authenticate` filter that looks for it), and adds a small anonymous function at the action `set_logged_in_cookie` that puts the new sign-in cookie into `$_COOKIE`. Then `wp_set_auth_cookie` signs them in again. It passes `false` for "Remember me", so this session lasts as long as one without it.
+5. The owner gets `signin_password_changed_account`, and the log gets "password_changed".
+6. The answer carries a new <Term k="nonce">nonce</Term> made for the new session. `account.js` keeps it, so the page's next requests aren't refused.
+
+When an Administrator is acting on someone's behalf, `actas.php` refuses this route and the next one before they run.
+
+### Switching two-step verification
+
+`/me/2fa`, from the account page's Security tab. It needs someone signed in, and a NetID account is told it uses Illinois two-factor (Duo). It is called twice.
+
+- **`step: start`**, with the current password, which must be right. For email, the user meta `cic_2fa_new` keeps `email` and a time 15 minutes away (900 seconds), and a code is sent "to switch to email codes". For an app, a new key is made and locked, `cic_2fa_new` keeps it, and the answer carries the key and the QR code's address.
+- **Any other step** confirms. Without `cic_2fa_new`, or after its 15 minutes: "That took too long. Start again." An app code is checked against the new key, which is then saved as the account's key with its step and `cic_2fa` `app`. An email code is checked with `cic_email_code_check`, then `cic_2fa` becomes `email` and the app key is deleted. `cic_2fa_new` is deleted, the owner gets `signin_2fa_changed` ("You now sign in with an authenticator app" or "a code sent by email"), the log gets "2fa_setup", and the answer is the account's data from `cic_ok` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+
+Until the switch is confirmed, the old method keeps working.
+
+## The daily clean-up
+
+An anonymous function waits at the action `cic_acct_daily`. [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) has <Term k="cron">cron</Term> run that action every day, from 7:00 in the morning, Chicago time. Its comment says what it is for: bots and abandoned forms never reach the review queue.
+
+1. `get_users` asks for up to 200 accounts with the role `ci_pending` and the status `unverified`, as IDs only. None: it stops.
+2. WordPress's file `wp-admin/includes/user.php` is loaded, because `wp_delete_user` lives there and isn't loaded outside the dashboard.
+3. Each account whose email was never confirmed (no `cic_email_ok`) and which joined more than 7 days ago is deleted.
+
+An account that confirmed its email but never set up two-step verification is `unverified` too, but it isn't deleted.

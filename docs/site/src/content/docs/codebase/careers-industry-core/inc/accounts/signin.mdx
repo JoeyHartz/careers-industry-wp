@@ -1,0 +1,191 @@
+---
+title: signin.php
+description: Signing in with a NetID through Illinois Login, where people land after signing in and out, who may open the WordPress dashboard, and the account facts every page of the site receives.
+source: careers-industry-core/inc/accounts/signin.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Students and faculty sign in with their NetID, their university sign-in name. The site doesn't check the password itself. A separate <Term k="plugin">plugin</Term>, the WordPress Shibboleth plugin, sends them to the university's Illinois Login page and back. The first time a NetID signs in, that plugin makes a <Term k="wordpress">WordPress</Term> account for it.
+
+This <Term k="file">file</Term> fits the site around that plugin. A new NetID account starts as Pending, so staff can approve it. After signing in, people land on their account page, and after signing out, on the home page. Only Administrators, and accounts that may write posts, open the WordPress <Term k="dashboard">dashboard</Term>. The file also gives every page of the site two small bundles of facts: who is signed in, and the addresses and settings the sign-in and account pages need.
+
+## Where it fits
+
+<Flow title="A NetID signs in for the first time">
+  <Stage label="Sign in" who="browser">The visitor chooses Sign in with NetID. The address comes from [`cic_netid_login_url`](#fn-cic_netid_login_url), and it opens WordPress's sign-in page with `action=shibboleth`.</Stage>
+  <Stage label="Illinois Login" who="server">The Shibboleth plugin hands the visitor to Illinois Login, which checks their NetID and password and sends them back.</Stage>
+  <Stage label="New account" who="plugin">The Shibboleth plugin makes a WordPress account. This file's <Term k="filter">filter</Term> on `shibboleth_user_role` gives it the Pending <Term k="role">role</Term>, and its two <Term k="hook">hooks</Term> on `user_register` and `set_user_role` set its status to `pending` and log "Account created".</Stage>
+  <Stage label="Land" who="wordpress">The person comes back to the `redirect_to` address, their account page from [`cic_account_url`](#fn-cic_account_url). When WordPress asks the filter `login_redirect` where to send someone who has signed in, this file's function gives the same answer.</Stage>
+  <Stage label="Account page" who="theme">The <Term k="theme">theme</Term> builds the page. On every page it puts [`cic_me_front`](#fn-cic_me_front) and [`cic_acct_front`](#fn-cic_acct_front) into `window.CI`, where its <Term k="javascript">JavaScript</Term> reads them.</Stage>
+</Flow>
+
+- The theme's `ci_front_data` in `careers-industry/inc/setup.php` calls [`cic_acct_front`](#fn-cic_acct_front) and [`cic_me_front`](#fn-cic_me_front) when it builds each page. `careers-industry/assets/js/site.js` and `careers-industry/assets/js/account.js` read them as `CI.acct` and `CI.me`.
+- [`cic_account_url`](#fn-cic_account_url) is the address many files send people to or put in their <Term k="email">emails</Term>: [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [`seniors.php`](/codebase/careers-industry-core/inc/accounts/seniors/), [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), `invites.php`, `convert.php` and others. [`cic_signin_url`](#fn-cic_signin_url) is used the same way.
+- It asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who someone is and whether they are approved, and logs with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). For the facts it gives each page, it asks [`external.php`](/codebase/careers-industry-core/inc/accounts/external/basics/), [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains hooks, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others. Part 4 will cover WordPress's accounts and roles.
+
+Two WordPress ideas help here. A role is a named set of <Term k="capability">capabilities</Term>, and each capability is permission to do one thing. Administrators have the capability `manage_options`. Another one, `edit_posts`, belongs to WordPress's own Editor, Author and Contributor roles, but not to any role this plugin makes.
+
+## What runs when the file loads
+
+The file stops if WordPress didn't load it, as every file in the plugin does. Then it adds ten <Term k="anonymous-function">anonymous functions</Term> to WordPress's hooks. None of them is a named function, so none has an entry below, but they do most of this file's work:
+
+- **On the filter `shibboleth_user_role`**, at priority 99, so it runs after other code on the same filter. The Shibboleth plugin asks this filter which role to give an account when someone signs in. The function reads the NetID the plugin was sent (the header named in the plugin's settings, or `eppn`) and looks for an account with that name. If there is one and it has a role, it gives back that role, so an account staff approved keeps its role at every sign-in. Otherwise it gives back `ci_pending`, the Pending role.
+- **On the action `user_register`**, which WordPress runs right after it makes an account. If the account has the Pending role, the function saves the <Term k="user-meta">user meta</Term> `cic_status` as `pending` and logs `account_created` with the NetID. It does nothing while `external.php` is making a partner's or alum's account: that file sets the <Term k="variable">variable</Term> `$GLOBALS['cic_ext_creating']` for that moment and logs its own sign-ups.
+- **On the action `set_user_role`**, which runs when an account's role is set. The Shibboleth plugin sets the role after the account is made, so `user_register` can miss it. When the new role is Pending, the account had no role before, no partner account is being made and `cic_status` is still empty, it does the same two things.
+- **On the filters `wp_send_new_user_notification_to_admin` and `wp_send_new_user_notification_to_user`.** WordPress emails the site's administrator, and the new person, when an account is made. Both functions say no for a NetID account, using [`cic_is_netid_signup`](#fn-cic_is_netid_signup). The Review queue in Careers & Industry › Accounts tells staff instead.
+- **On the filter `login_redirect`**, at priority 20. WordPress asks it where to send someone after they sign in. An Administrator, or a failed sign-in, keeps WordPress's answer. Everyone else goes to their account page, unless they asked for another page on this site that isn't in `/wp-admin`: then they go there. WordPress's `wp_validate_redirect` makes sure that page is on this site, and falls back to the account page if not.
+- **On the action `admin_init`**, which runs at the start of every dashboard page. A signed-in person without `manage_options` or `edit_posts` is sent to their account page with a <Term k="redirect">redirect</Term>. Three kinds of <Term k="request">request</Term> are let through: background ones (`admin-ajax.php` and <Term k="cron">cron</Term>), forms sent to `admin-post.php`, and file uploads to `async-upload.php`. The site's own forms use those.
+- **On the filter `show_admin_bar`.** WordPress draws a dark bar across the top of the site for signed-in people. It is hidden for anyone without `manage_options` or `edit_posts`.
+- **On the filter `logout_redirect`**, at priority 20. After signing out, anyone who isn't an Administrator goes to the home page.
+- **On `login_message`.** WordPress's own sign-in form shows this message above it. The function adds a line for students and faculty, with a link to sign in with their NetID instead, and says the form is for site administrators and test accounts. It adds nothing when the address has an `action`, such as the lost-password page. `login_message` is a filter, and the code adds the function with `add_action`. That still works: in WordPress an action is a filter whose answer is ignored, and the function's answer is used here.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_netid_login_url" hash="c7c5b591e5">
+<Summary>Makes the address that starts a NetID sign-in through Illinois Login and comes back to a page of your choice, the account page unless you say otherwise.</Summary>
+
+**When it runs.** When [`cic_acct_front`](#fn-cic_acct_front) gives each page the NetID sign-in address, which `account.js` uses for the account page's sign-in links. When the `login_message` function in this file adds its line to WordPress's sign-in form. And in `reports.php`, when staff make someone an Administrator: the email to the new Administrator links here, and comes back to the dashboard.
+
+**What goes in / what comes out.** One optional <Term k="argument">argument</Term>, `$to`: the address to come back to. It hands back a <Term k="url">web address</Term> as a <Term k="string">string</Term>: WordPress's sign-in page with `action=shibboleth` and `redirect_to` added.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_netid_login_url">
+  <Step lines="1">The function's name, and `$to`, which is empty (`''`) when the caller gives nothing.</Step>
+  <Step lines="2">`?:` keeps `$to` when it has text, and otherwise uses the account page from [`cic_account_url`](#fn-cic_account_url).</Step>
+  <Step lines="3-7">WordPress's `add_query_arg` adds two parts after the `?` of an address. `action=shibboleth` tells WordPress's sign-in page to hand over to the Shibboleth plugin. `redirect_to` is where to return, made safe to put in an address with `rawurlencode`.</Step>
+  <Step lines="8-10">The address they are added to is WordPress's sign-in page, from `wp_login_url`. The result is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Sign in with NetID link on the site would change at once, and so would the link in the "you are now an Administrator" email. If `action=shibboleth` were lost, people would land on WordPress's own password form, which NetIDs can't use. Nothing stores this address, so a change shows on the next page.
+
+**Related.** Uses [`cic_account_url`](#fn-cic_account_url). Called by [`cic_acct_front`](#fn-cic_acct_front), the `login_message` function in this file, and `cic_admins_actions` in [`reports.php`](/codebase/careers-industry-core/inc/accounts/reports/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_account_url" hash="ecf249f669">
+<Summary>Gives the address of the account page, where signed-in people see and change everything that is theirs.</Summary>
+
+**When it runs.** Very often. In this file: as the default return address of a NetID sign-in, after signing in (`login_redirect`), when someone without staff rights opens the dashboard (`admin_init`), and in [`cic_acct_front`](#fn-cic_acct_front). In other files: links in emails, like "Your sign-ups" in [`cic_signup_mail_args`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_mail_args), and redirects back to the account page in `orgs.php`, `actas.php`, `convert.php` and `external.php`. `dev/checks.php` also loads it, to <Term k="test">test</Term> `cic_signup_mail_args`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the account page's web address.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_account_url">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">If the theme is active, `function_exists` finds its `ci_page_url`, which gives the address of the theme's `account` page, even if staff moved it. Without the theme, it falls back to `/account/` on this site.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link and redirect to the account page would follow. Emails already sent keep the old address, because the address is written into each email when it is made.
+
+**Related.** Uses `ci_page_url` in `careers-industry/inc/pages.php`. Called by [`cic_netid_login_url`](#fn-cic_netid_login_url), [`cic_acct_front`](#fn-cic_acct_front), [`cic_signup_mail_args`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_mail_args) and many functions in other files.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_signin_url" hash="311af5d8ab">
+<Summary>Gives the address of the site's own Sign in page, where students choose NetID and partners and alumni sign in with an email and password.</Summary>
+
+**When it runs.** In [`cic_acct_front`](#fn-cic_acct_front), so every page knows where Sign in is. In `external.php`, which points partners and alumni to it from WordPress's own sign-in and lost-password pages, sends them there after they open a link from one of its emails (to confirm their address, reset their two-step sign-in or reset their password), and puts it in two emails: "you already have an account" from Join, and the password-reset email. In `files.php`, which sends a signed-out visitor there before they can open a private file. And in `invites.php` and `convert.php`, which put it in emails.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the Sign in page's web address.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_signin_url">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The theme's `signin` page from `ci_page_url` when the theme is active, or `/sign-in/` on this site.</Step>
+</Walkthrough>
+
+**If you changed this.** Every Sign in link and the redirects to it would follow, as for [`cic_account_url`](#fn-cic_account_url).
+
+**Related.** Uses `ci_page_url` in `careers-industry/inc/pages.php`. Called by [`cic_acct_front`](#fn-cic_acct_front) and functions in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), `files.php`, `invites.php` and `convert.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_shib_active" hash="ea2ff7dfed">
+<Summary>Says whether the Shibboleth plugin, which runs Illinois Login, is switched on.</Summary>
+
+**When it runs.** In [`cic_acct_front`](#fn-cic_acct_front), so the site's scripts know whether NetID sign-in can work. On Settings › Accounts and sign-in, in `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/), which shows staff whether the plugin is active.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`, a <Term k="boolean">boolean</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_shib_active">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">`function_exists` asks whether a function with that name is loaded. If either of two functions the Shibboleth plugin defines is loaded, the plugin is on. `||` means "or".</Step>
+</Walkthrough>
+
+**If you changed this.** Only what the site says about NetID sign-in would change: whether the scripts treat it as available, and the line on the settings screen. It doesn't turn sign-in on or off. It also doesn't check the plugin's settings, so a plugin that is on but not set up still counts as active.
+
+**Related.** Called by [`cic_acct_front`](#fn-cic_acct_front) and `cic_accounts_settings` in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_is_netid_signup" hash="9b957d0428">
+<Summary>Says whether a new account is a NetID account, so WordPress's "new user" emails can be left out for it.</Summary>
+
+**When it runs.** When WordPress is about to send its "new user" emails. The two anonymous functions on `wp_send_new_user_notification_to_admin` and `wp_send_new_user_notification_to_user` in this file ask it, and say no to the email when it says yes.
+
+**What goes in / what comes out.** One account, a WordPress user <Term k="object">object</Term>. It hands back `true` when the account has the Pending role, or when it isn't an Administrator and its name ends in `@illinois.edu`. Otherwise `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_is_netid_signup">
+  <Step lines="1">The function's name and the account it is given.</Step>
+  <Step lines="2-4">The comment explains the second test. The Shibboleth plugin asks WordPress to send the emails before it sets the role, so at that moment a NetID account may have no role yet. Its sign-in name looks like `netid@illinois.edu`, though. So the line says yes for the Pending role, or for a name ending in `@illinois.edu` (`preg_match` tests a <Term k="regular-expression">regular expression</Term>, and `/i` ignores capital letters), as long as the account is not an Administrator.</Step>
+</Walkthrough>
+
+**If you changed this.** WordPress would start, or stop, emailing the site's administrator for every new NetID and emailing the student WordPress's own welcome. Partner and alumni accounts are not affected by this function unless their sign-in name ends in `@illinois.edu`.
+
+**Related.** Called by the two notification filters in this file.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_me_front" hash="993190d88a">
+<Summary>Gathers the facts about the signed-in person that the site's scripts need on every page: who they are, what kind of account they have, what they saved and signed up for, and what they may do.</Summary>
+
+**When it runs.** On every page of the site, while the theme builds it. `ci_front_data` in `careers-industry/inc/setup.php` calls it, right after [`cic_acct_front`](#fn-cic_acct_front), and the page carries the result as `window.CI.me`. `site.js` uses it to show sign-up buttons, saved jobs and who may see what, and `account.js` uses it to draw the account page.
+
+**What goes in / what comes out.** Nothing goes in: it reads the signed-in person. It hands back `null` for a visitor who isn't signed in. Otherwise it hands back an <Term k="array">array</Term> of named facts, which reaches the browser as a <Term k="json">JSON</Term> object.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_me_front">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">Nobody signed in: it hands back `null`, which means "no one".</Step>
+  <Step lines="5-7">The signed-in account, its ID, and its kind (`student`, `faculty`, `employer`, `community`, `alumni`, `pending`, `admin`, or `''` for none) from [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind).</Step>
+  <Step lines="8-14">The start of the array. The ID, the display name, the first name (or the first word of the display name when the first name is empty), the kind, the status from [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status) (`approved`, `pending` and so on), and the email.</Step>
+  <Step lines="15-16">`org`, for an Employer, Community or Alumni account only: the name of their [Partner Organization](/domain-words/#partner-organization) when [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) finds one, otherwise the organization name they typed (`cic_org_name`), otherwise an alum's company (`cic_alum_company`). The comment says the inquiry page uses it to fill in the meeting form.</Step>
+  <Step lines="17">`careerInterests`: for someone who may change their [Career Interests](/domain-words/#career-interests) (a student, as [`cic_ci_can_edit`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_can_edit) decides), their ticks plus their major. For anyone else, `null`. The [Pathways](/domain-words/#pathway) page uses it.</Step>
+  <Step lines="18">`saved`: the jobs they saved, from the user meta `cic_saved`.</Step>
+  <Step lines="19-20">`tracked` and `trackedIds`: from the jobs they track (`cic_apps`), the key of each one, and a lookup from each key to the tracked entry's ID.</Step>
+  <Step lines="21">`signups`: their live sign-ups for [Events](/domain-words/#event), from [`cic_signup_map`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_map), or an empty object when that file isn't loaded.</Step>
+  <Step lines="22-23">Whether they may track jobs and sign up for Events, from [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can) in `perms.php`. If that file isn't loaded, simpler rules stand in: tracking for students, alumni and Administrators, Events for anyone approved.</Step>
+  <Step lines="24-25">`alumEmployer`: whether an alum also has Employer Partner status, from [`cic_is_alum_employer`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_is_alum_employer). The comment says such an alum counts as a partner wherever a block is shown to Partners only.</Step>
+  <Step lines="26-27">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page carries this array, so a new fact reaches every script, and a removed one breaks whatever script reads it. It is built fresh for each page, never stored. The array is sent only to the person it describes, inside their own page, but it is printed into the page's HTML, so anything added here can be read by anyone who can view that person's screen or page source. Keep private facts out.
+
+**Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_umeta_arr`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_umeta_arr), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org), [`cic_is_alum_employer`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_is_alum_employer), [`cic_ci_can_edit`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_can_edit), [`cic_career_interests`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_career_interests), [`cic_signup_map`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_map) and [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can). Called by `ci_front_data` in `careers-industry/inc/setup.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signin.php" name="cic_acct_front" hash="bc1599e7e4">
+<Summary>Gathers the settings and addresses the site's scripts need for signing in and for accounts: whether accounts are shown, the sign-in, sign-out and account addresses, and the rules for joining.</Summary>
+
+**When it runs.** On every page of the site, while the theme builds it: `ci_front_data` in `careers-industry/inc/setup.php` calls it when the plugin is active, and the page carries the result as `window.CI.acct`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of named settings and addresses. It is nearly the same for everyone. `visible` is true for anyone signed in, and the sign-out address carries a <Term k="nonce">nonce</Term> WordPress makes for the person signed in.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signin.php" name="cic_acct_front">
+  <Step lines="1-2">The function's name, and the start of the array it hands back.</Step>
+  <Step lines="3-4">`visible`: whether this visitor sees sign-in and account features at all ([`cic_acct_visible`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_visible)). `live`: whether the `live` account setting is on for everyone, from [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts).</Step>
+  <Step lines="5-10">For signing in and joining: the NetID sign-in address ([`cic_netid_login_url`](#fn-cic_netid_login_url)), the Join address and whether Join is open to people without an invitation ([`cic_join_url`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_join_url), [`cic_ext_open`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_ext_open)), the bot check's public key when it is set up ([`cic_turnstile_ready`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_ready) and the <Term k="constant">constant</Term> `CIC_TS_SITEKEY`), the password rules ([`cic_password_rules`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_password_rules)) and the kinds of partner and alumni account (`CIC_EXT_ROLES`). Each one asks `function_exists` or `defined` first, so a missing file gives an empty value instead of an error.</Step>
+  <Step lines="11-15">Addresses: WordPress's own sign-in page coming back to the account page (`local`), sign-out returning to the home page (`logout`), the account page, the Sign in page, and staff's Accounts screen.</Step>
+  <Step lines="16-17">The addresses of the privacy notice and the terms of use, from [`cic_policy_url`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_url).</Step>
+  <Step lines="18-20">Whether the Shibboleth plugin is on ([`cic_shib_active`](#fn-cic_shib_active)), the list of majors a student can choose (`CIC_ACCT_MAJORS` in `core.php`), and this year, for the graduation-year choices.</Step>
+  <Step lines="21-22">The end of the array and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page carries the result, so the Sign in, Join and account pages would see the change on the next page. Nothing here is secret: a visitor can read all of it in the page. The bot check's key is its public one, and the sign-out nonce only works for the person it was made for.
+
+**Related.** Uses [`cic_acct_visible`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_visible), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_netid_login_url`](#fn-cic_netid_login_url), [`cic_account_url`](#fn-cic_account_url), [`cic_signin_url`](#fn-cic_signin_url), [`cic_shib_active`](#fn-cic_shib_active), [`cic_policy_url`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_url), and four functions in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/basics/). Called by `ci_front_data` in `careers-industry/inc/setup.php`.
+</Function>

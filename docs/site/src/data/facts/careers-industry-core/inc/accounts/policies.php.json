@@ -1,0 +1,199 @@
+{
+ "cic_policy_url": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_policy_pages",
+    "note": "the page ID under `privacy` or `terms`"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "that page's status, and its permalink when it is `publish`"
+   }
+  ],
+  "assumes": [
+   "`$which` is `privacy` or `terms`; anything but `privacy` falls back to `/terms-of-use/`.",
+   "When the page is missing or not published it hands back `home_url( '/privacy-notice/' )` or `home_url( '/terms-of-use/' )` without checking that a page is there."
+  ]
+ },
+ "cic_policy_version": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test-only route that makes a temporary account, to mark it as having agreed"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_policy_version",
+    "note": "`2026-11-11` when it is missing; \"Ask everyone to agree again\" in `admin.php` sets it to `wp_date( 'Y-m-d-His' )`"
+   }
+  ],
+  "assumes": [
+   "Any change to the stored text counts as a new version: it is compared with `!==`, not as a date."
+  ]
+ },
+ "cic_user_needs_agreement": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/onboard",
+    "note": "from the route callback in `rest.php`: to require `agree`, then to decide whether to record it"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/agree",
+    "note": "from the route callback in `rest.php`"
+   }
+  ],
+  "calls": [
+   "cic_policy_version"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_agreed"
+   }
+  ],
+  "assumes": [
+   "It does not look at the kind of account: `cic_me_data` leaves Administrators out itself.",
+   "Only the account page acts on the answer: no route refuses a request from someone who hasn't agreed to the current version."
+  ]
+ },
+ "cic_record_agreement": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/onboard",
+    "note": "from the route callback in `rest.php`, when `agree` is sent and the person needs to agree"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/agree",
+    "note": "from the route callback in `rest.php`, when the person needs to agree"
+   }
+  ],
+  "calls": [
+   "cic_policy_version",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_agreed",
+    "note": "the current version"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_agreed_at",
+    "note": "the time, as a timestamp"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `agreed` line, \"Version …\", with the person as both subject and actor (through `cic_log`, which names the Administrator as actor while one acts on the person's behalf)"
+   }
+  ],
+  "assumes": [
+   "The caller decides when to record: `/me/onboard` only when `agree` was sent, `/me/agree` whenever the person still needs to agree. It checks nothing itself."
+  ]
+ },
+ "cic_policy_pages_install": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "through a closure at priority 20, only while the option `cic_policy_pages_v` is not `1`; the closure then sets it to `1`"
+   }
+  ],
+  "calls": [
+   "cic_policy_privacy_html",
+   "cic_policy_terms_html"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_policy_pages"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the stored page (it must exist and not be in the Trash), else a page at the address `privacy-notice` or `terms-of-use`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_policy_version"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "a published \"Privacy Notice\" or \"Terms of Use\" page with its first wording and the excerpt \"Effective November 11, 2026.\", only when neither the stored ID nor the address finds one"
+   },
+   {
+    "kind": "option",
+    "name": "cic_policy_pages",
+    "note": "`{ privacy: ID, terms: ID }`, saved every time"
+   },
+   {
+    "kind": "option",
+    "name": "cic_policy_version",
+    "note": "`2026-11-11`, only when it is empty"
+   },
+   {
+    "kind": "option",
+    "name": "wp_page_for_privacy_policy",
+    "note": "WordPress's own privacy-policy page setting, pointed at the privacy notice every time it runs"
+   }
+  ],
+  "assumes": [
+   "It never changes an existing page's wording: once a page exists, staff edit it under Pages.",
+   "A failed `wp_insert_post` leaves that key out, silently; the `init` closure still marks the install as done, so only reactivating the plugin tries again."
+  ]
+ },
+ "cic_policy_h": {
+  "assumes": [
+   "PURE. `$t` is trusted HTML: it is not escaped."
+  ]
+ },
+ "cic_policy_p": {
+  "assumes": [
+   "PURE. `$t` is trusted HTML: it is not escaped."
+  ]
+ },
+ "cic_policy_ul": {
+  "assumes": [
+   "PURE. Each item is trusted HTML: none is escaped."
+  ]
+ },
+ "cic_policy_table": {
+  "assumes": [
+   "PURE. Every heading and cell is trusted HTML: none is escaped."
+  ]
+ },
+ "cic_policy_privacy_html": {
+  "calls": [
+   "cic_policy_p",
+   "cic_policy_h",
+   "cic_policy_table",
+   "cic_policy_ul"
+  ],
+  "assumes": [
+   "PURE. It is only the first wording of the page: once the page exists, staff edit it under Pages and this text is not used again."
+  ]
+ },
+ "cic_policy_terms_html": {
+  "calls": [
+   "cic_policy_p",
+   "cic_policy_h",
+   "cic_policy_ul"
+  ],
+  "assumes": [
+   "PURE. It is only the first wording of the page: once the page exists, staff edit it under Pages and this text is not used again."
+  ]
+ }
+}

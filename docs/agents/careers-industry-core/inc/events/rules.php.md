@@ -55,6 +55,7 @@ Says which of four states an Event is in: `draft`, `published`, `past` or `cance
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks
 - Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
   - `careers-industry-core/inc/events/admin.php#cic_event_apply`
   - `careers-industry-core/inc/events/admin.php#cic_event_cancel_screen`
   - `careers-industry-core/inc/events/admin.php#cic_event_details_box`
@@ -152,7 +153,8 @@ Says why a sign-up for an Event is refused (`closed`, `started` or `off`), or gi
 
 - Runs when:
   - test `dev/checks.php`: lifted and run by the checks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy`
 - Assumes:
   - `$state` and `$start` are read from the stored Event by the caller; `$ts` is the start the sign-up asked for.
 

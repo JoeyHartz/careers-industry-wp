@@ -1,0 +1,310 @@
+{
+ "cic_private_dir_mark": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "siteurl"
+   }
+  ],
+  "assumes": [
+   "`cic_wipe_private_dirs` in `uninstall-wipe.php` builds the same text itself instead of calling this; the two must stay the same."
+  ]
+ },
+ "cic_private_dir": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "from this file's anonymous function, while the option `cic_private_dir_used` is empty"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "from the file route in this file, and the photo route in `alumni.php`"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "to place a test resume and to report whether a person's folder still exists"
+   }
+  ],
+  "calls": [
+   "cic_private_dir_mark"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CIC_PRIVATE_DIR",
+    "note": "a constant that may be defined in `wp-config.php`; tried first"
+   },
+   {
+    "kind": "other",
+    "name": "ABSPATH",
+    "note": "WordPress's folder: `cic-private` beside it is tried second"
+   },
+   {
+    "kind": "other",
+    "name": "uploads folder",
+    "note": "through `wp_upload_dir`: `cic-private` inside it is tried third"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/.cic-private",
+    "note": "the folder's mark"
+   },
+   {
+    "kind": "option",
+    "name": "cic_private_dir_used"
+   },
+   {
+    "kind": "global",
+    "name": "static $dir",
+    "note": "the answer, kept for the rest of the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "<candidate>/cic-private",
+    "note": "made with `wp_mkdir_p`, or `mkdir` with 0750, when missing"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/.htaccess",
+    "note": "`Require all denied` and `Deny from all`, when missing"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/index.php",
+    "note": "an empty PHP file, when missing"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/.cic-private",
+    "note": "this site's mark, when missing"
+   },
+   {
+    "kind": "option",
+    "name": "cic_private_dir_used",
+    "note": "the folder's path, not autoloaded, when the folder carries this site's mark and isn't already recorded"
+   },
+   {
+    "kind": "global",
+    "name": "static $dir"
+   }
+  ],
+  "assumes": [
+   "The first candidate that exists (or can be made) and is writable wins, even when its `.cic-private` carries another site's mark: that folder is used but not recorded.",
+   "Returns `''` when no candidate works; callers check for that (`cic_file_store`, `cic_files_delete_all`) or not (`cic_file_remove`, the file route, which then look under `/<id>/`)."
+  ]
+ },
+ "cic_private_dir_outside_web": {
+  "calls": [
+   "cic_private_dir"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "ABSPATH",
+    "note": "WordPress's folder, as the stand-in for the web root"
+   }
+  ],
+  "assumes": [
+   "\"Outside the web root\" means \"not inside WordPress's folder\": a site whose WordPress sits in a subfolder of the web root gets `true` for a folder that is still under the web root."
+  ]
+ },
+ "cic_files": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "slot => { file, name, size, at }"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "from the file route in this file"
+   }
+  ]
+ },
+ "cic_file_store": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/file",
+    "note": "from the route callback in `rest.php`, after its student-or-Administrator check and its 30-an-hour limit"
+   }
+  ],
+  "calls": [
+   "cic_private_dir",
+   "cic_files",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "file",
+    "note": "the upload's `$_FILES` entry, passed in: `tmp_name`, `name`, `size`, `error`"
+   },
+   {
+    "kind": "file",
+    "name": "the uploaded temporary file",
+    "note": "its first five bytes must be `%PDF-`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>",
+    "note": "the person's own folder, made with `wp_mkdir_p` (or `mkdir` with 0750) when missing"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>/<slot>-<24 hex>.pdf",
+    "note": "moved from the upload, set to 0640"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>/<old file>",
+    "note": "the slot's previous file, deleted"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "the slot's new record"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`file_uploaded`, through `cic_log`"
+   }
+  ],
+  "assumes": [
+   "The caller checked who may upload and the rate limit; `$uid` is the owner."
+  ]
+ },
+ "cic_file_remove": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/file/remove",
+    "note": "from the route callback in `rest.php`, for the signed-in person's own files"
+   }
+  ],
+  "calls": [
+   "cic_files",
+   "cic_private_dir",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_files"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>/<file>",
+    "note": "deleted"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "the slot removed"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`file_removed`, through `cic_log`"
+   }
+  ],
+  "assumes": [
+   "An empty or unknown slot does nothing and logs nothing."
+  ]
+ },
+ "cic_files_delete_all": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/privacy.php",
+    "note": "the `cic-files` eraser that `cic_priv_groups` sets up, run by WordPress's Erase Personal Data tool (`wp_privacy_personal_data_erasers`) for anyone but an Administrator; it removes the alum's photo with `cic_photo_remove` first"
+   }
+  ],
+  "calls": [
+   "cic_private_dir"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>/*",
+    "note": "the folder's listing, through `glob`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>/*",
+    "note": "every file in the person's folder, an alum's profile photo included"
+   },
+   {
+    "kind": "file",
+    "name": "<private folder>/<user id>",
+    "note": "the folder removed"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "deleted (`cic_photo` is left)"
+   }
+  ],
+  "assumes": [
+   "With no private folder it does nothing at all, leaving `cic_files` in place."
+  ]
+ },
+ "cic_file_can_view": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "from the file route in this file, for a signed-in viewer whose link `cic_file_anon_ok` didn't vouch for"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test route `GET /ci-e2e/v1/can-view`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "capability `manage_options`",
+    "note": "through `user_can`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_file_can_view",
+    "note": "a filter, `( false, $viewer_id, $owner_id, $slot )`, asked for anyone but the owner and Administrators; `directory.php` and `reviews/sessions.php` add to it"
+   }
+  ]
+ },
+ "cic_file_url": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_sign"
+  ],
+  "assumes": [
+   "The link is good for 10 minutes from when it is made, and the route checks the signature over `file|<owner>|<slot>|<expiry>`."
+  ]
+ }
+}

@@ -1,0 +1,707 @@
+{
+ "cic_org_get": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Organization meta box (add_meta_boxes_ci_org)",
+    "note": "the box on a `ci_org` edit screen reads the type and domains to show"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/org",
+    "note": "from the callback in `org-public.php`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "one post, by ID; anything that is not a `ci_org` gives `null`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_type",
+    "note": "`employer` when empty"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_domains"
+   }
+  ],
+  "assumes": [
+   "The post status is not checked: a draft, private or trashed organization is returned like a published one."
+  ]
+ },
+ "cic_orgs_all": {
+  "calls": [
+   "cic_org_get"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every one, `post_status` `any` (which leaves out the Trash and auto-drafts), by title A to Z; WordPress loads all their meta in one more query"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_type, cic_domains",
+    "note": "through `cic_org_get`"
+   }
+  ],
+  "assumes": [
+   "No limit: every organization is loaded on every call."
+  ]
+ },
+ "cic_clean_domains": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_org",
+    "note": "the organization screen's Email domains box, split at commas"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/external.php#cic_is_free_email"
+  ],
+  "assumes": [
+   "PURE apart from the `cic_free_domains` filter that `cic_is_free_email` applies.",
+   "A domain is trimmed and lowercased only after the `https://`, `www.` and `@` at its start are looked for, so after a comma and a space, or in capitals, they are not removed: ` https://beta.com` and `HTTPS://beta.com` become `https:` and are dropped, ` @beta.com` is dropped, and ` www.beta.com` or `WWW.beta.com` is kept as `www.beta.com`."
+  ]
+ },
+ "cic_org_create": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/setup.sh",
+    "note": "`wp eval` makes Acme Labs, Beta Co and Gamma Studio"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test fixtures"
+   }
+  ],
+  "calls": [
+   "cic_clean_domains",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "a new published post, titled with the cleaned name"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_type",
+    "note": "`community` or `employer` (anything else)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_domains",
+    "note": "the one domain, cleaned; an empty list when there is none or it isn't allowed"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_created` line, subject 0, with the name"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff (or is a test).",
+   "It does not look for an organization that already has the name or the domain."
+  ]
+ },
+ "cic_org_for_email": {
+  "calls": [
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain",
+   "careers-industry-core/inc/accounts/external.php#cic_is_free_email",
+   "cic_orgs_all"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every one, through `cic_orgs_all`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_domains"
+   }
+  ],
+  "assumes": [
+   "The first organization by title whose domains include the email's domain wins; a subdomain (`mail.acme.com`) does not match `acme.com`.",
+   "0 for an email at a personal domain such as gmail.com, or with no `@`."
+  ]
+ },
+ "cic_user_org": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_org",
+    "note": "to check the person being removed belongs to this organization"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/profile",
+    "note": "from the callback in `rest.php`: a Member's company is the organization's"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/jobs",
+    "note": "from the callback in `submissions.php`, to file the job under the organization"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/proposals",
+    "note": "from the callback in `submissions.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/directory/(?P<id>\\d+)",
+    "note": "from the callback in `directory.php`, for the log line"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/expo/me",
+    "note": "from the callback in `expo/rest.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/expo/registration/logo",
+    "note": "from the callback in `expo/rest.php`"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test fixtures"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "only its post type, to check the record still is an organization"
+   }
+  ],
+  "assumes": [
+   "The organization's status is not checked: a Member of a draft or trashed organization still gets its ID."
+  ]
+ },
+ "cic_org_members": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Organization meta box (add_meta_boxes_ci_org)",
+    "note": "the Members table"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test fixtures"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the accounts whose `cic_org` is this ID, at most 500, by display name"
+   }
+  ],
+  "assumes": [
+   "Every account linked to the organization is returned, whatever its role or status."
+  ]
+ },
+ "cic_org_link": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/setup.sh",
+    "note": "`wp eval` links the test partners"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test fixtures"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the organization's ID, replacing any earlier one"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_linked` line about the person, with the organization's title"
+   }
+  ],
+  "assumes": [
+   "The caller has checked `$oid` is a `ci_org`.",
+   "A move from one organization to another leaves the person's waiting request to list the old one in place."
+  ]
+ },
+ "cic_org_remove_member": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_org",
+    "note": "the Remove (left the organization) button in the Members table"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "test fixtures"
+   }
+  ],
+  "calls": [
+   "cic_user_org",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
+   "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org"
+   },
+   {
+    "kind": "other",
+    "name": "the account's roles",
+    "note": "the first one is kept as `cic_prev_role`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "every organization's, read with SQL through `cic_org_list_req_drop`, to find the ones this person made"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted from their organization when they made it, through `cic_org_list_req_drop`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_prev_role",
+    "note": "not for an Administrator; only when the role was not already `ci_pending`"
+   },
+   {
+    "kind": "other",
+    "name": "role ci_pending",
+    "note": "the account's role becomes Pending (not for an Administrator)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`removed` (not for an Administrator)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "session_tokens",
+    "note": "every sign-in ended, through `WP_Session_Tokens::destroy_all` (not for an Administrator)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_left` line, with the organization's title"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the person is staff and, from the organization screen, that the person belongs to this organization.",
+   "Anyone who is not an Administrator loses their access, even when they had no organization."
+  ]
+ },
+ "cic_org_front": {
+  "calls": [
+   "cic_user_org",
+   "cic_org_get",
+   "cic_org_members",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_can_edit",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_industry_choices",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_major_choices"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_org"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_title",
+    "note": "each Member's job title"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`, for each Member whose role doesn't make them approved"
+   },
+   {
+    "kind": "other",
+    "name": "the Members' accounts",
+    "note": "display name, email address and roles of up to 500 accounts linked to the organization"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_type, cic_domains",
+    "note": "through `cic_org_get`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors, cic_org_level, cic_org_listed, cic_org_strip, cic_org_ticks, cic_org_list_req, _thumbnail_id",
+    "note": "through `cic_org_details`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "the published ones, through `cic_org_industry_choices`"
+   }
+  ],
+  "assumes": [
+   "Every Member sees every other Member's name, email address, job title and status.",
+   "`level`, `strip` and `ticks` are left out of `details`; `listed` and the waiting `request` (with the requester's user ID) are kept."
+  ]
+ },
+ "cic_org_public_fields": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Organization meta box (add_meta_boxes_ci_org)",
+    "note": "only when the post has an ID, which on WordPress's edit screen is always: Add organization saves an empty draft first"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_ways",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors, cic_org_level, cic_org_strip, cic_org_ticks, cic_org_list_req",
+    "note": "through `cic_org_details`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "the published ones, A to Z, for the checkboxes"
+   },
+   {
+    "kind": "other",
+    "name": "the requester's account",
+    "note": "their display name, when a request to be Listed waits"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_expo_regs, wp_cic_expo_expos",
+    "note": "through `cic_org_ways`: confirmed Table Registrations at Expos in the last two academic years"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_reviewers, wp_cic_rev_events",
+    "note": "through `cic_org_ways`: approved Reviewers at Review Events in the last two academic years, joined to their user meta `cic_org`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "through `cic_org_ways`: jobs whose `cic_live_at` falls in the last two academic years, by their post meta `cic_org`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the On the public pages fields",
+    "note": "printed inside the post form; inputs named `cic_pub[…]`, `cic_org_level` (employers only), `cic_org_listed`, `cic_org_strip`, `cic_org_ticks[]`"
+   },
+   {
+    "kind": "output",
+    "name": "#cic-org-request",
+    "note": "only when a request waits and the organization isn't Listed: the note box and the Approve and Decline buttons, which post with `cic_acct_do` `list_approve` or `list_decline`"
+   },
+   {
+    "kind": "output",
+    "name": "form #cic-org-list-form",
+    "note": "printed at `admin_footer`, outside the post form: posts to Accounts › Organizations with the `cic_acct_do` nonce and the organization's ID"
+   }
+  ],
+  "assumes": [
+   "`$type` is the organization's saved type: it decides whether the Partnership level appears and which page the Listed label names."
+  ]
+ },
+ "cic_org_save_public_fields": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "save_post_ci_org",
+    "note": "after the nonce `cic_org_save` and `manage_options` are checked"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details",
+   "careers-industry-core/inc/helpers.php#cic_flash",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_pub",
+    "note": "site, loc, summary, focus, industries[], majors[]"
+   },
+   {
+    "kind": "request",
+    "name": "cic_org_level, cic_org_listed, cic_org_strip, cic_org_ticks"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "the published IDs, so only those can be saved"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "on every organization, through `cic_org_list_requests`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors",
+    "note": "through `cic_org_save_details`; a website with an error is left as it was"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_level",
+    "note": "set for an employer with a known level, deleted otherwise"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "deleted when unticked; set to `time()` when ticked and not already set (through `cic_org_list_decide` when a request waits)"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_strip",
+    "note": "1, or deleted"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_ticks",
+    "note": "the known ticks, or deleted when none"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_flash_<user id>",
+    "note": "through `cic_flash`: \"Website not saved: …\", or \"Not Listed: …\" when the request can't be approved"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_public_saved` line whose subject is the organization's post ID"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_list_approved` line, through `cic_org_list_decide`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "org_listing_approved",
+    "note": "through `cic_org_list_decide`, when Listed is ticked while a Member's request waits and the organization is published"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and that the person is staff.",
+   "What `cic_org_list_decide` hands back is not looked at: if it fails (for example, busy), the box stays unticked after saving and staff are not told why.",
+   "`cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails without a word."
+  ]
+ },
+ "cic_emp_req": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/emp-request",
+    "note": "from the callback in this file, to refuse asking twice"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the `?cic_empmail=` confirmation link, in this file"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "an empty array when there is none"
+   }
+  ]
+ },
+ "cic_is_alum_employer": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "a test route reports it"
+   }
+  ],
+  "calls": [
+   "cic_emp_req",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req"
+   },
+   {
+    "kind": "other",
+    "name": "the account's roles",
+    "note": "through `cic_user_kind`: only the Alumni role counts"
+   }
+  ],
+  "assumes": [
+   "It does not ask whether the alum still belongs to an organization."
+  ]
+ },
+ "cic_can_submit": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/jobs",
+    "note": "from the callback in `submissions.php`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/proposals",
+    "note": "from the callback in `submissions.php`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/perms.php#cic_can"
+  ]
+ },
+ "cic_emp_decide": {
+  "calls": [
+   "cic_emp_req",
+   "cic_org_create",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain",
+   "cic_org_link",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "must have status `pending`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "only the chosen ID's post type"
+   },
+   {
+    "kind": "other",
+    "name": "the alum's account",
+    "note": "first name, display name and account email, for the email"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "a new one named after the company, with the work email's domain, when approving with `new`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_type, cic_domains",
+    "note": "on the new organization, through `cic_org_create`: `employer` and the work email's domain (an empty list when it isn't allowed)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "on approval, through `cic_org_link`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_title",
+    "note": "on approval: the job title they gave"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "status `approved` or `declined`, the note, and `decided` (the time)"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `emp_decided` line (and `org_created`, `org_linked` on approval)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "partner_emp_approved",
+    "note": "sent at once to the alum's account email"
+   },
+   {
+    "kind": "email",
+    "name": "partner_emp_declined",
+    "note": "sent at once to the alum's account email"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and that the person is an Administrator.",
+   "No lock: the status is read and written without one.",
+   "The alum's role is not changed: they stay an Alumni account, and `cic_is_alum_employer` now says yes."
+  ]
+ }
+}

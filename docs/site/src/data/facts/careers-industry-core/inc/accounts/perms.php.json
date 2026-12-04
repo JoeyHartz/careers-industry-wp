@@ -1,0 +1,274 @@
+{
+ "cic_perm_features": {
+  "assumes": [
+   "PURE. Eleven features, each `[ label, description, groups that have it by default, groups it can never be given to ]`. Only `directory` has a group it can never be given to: `student`."
+  ]
+ },
+ "cic_perm_defaults": {
+  "calls": [
+   "cic_perm_features"
+  ],
+  "assumes": [
+   "PURE. One true or false for every group in `CIC_PERM_GROUPS` and every feature, from each feature's default groups. It does not apply the locks."
+  ]
+ },
+ "cic_perm_locked": {
+  "calls": [
+   "cic_perm_features"
+  ],
+  "assumes": [
+   "PURE. An unknown feature counts as locked, so nobody can be given it."
+  ]
+ },
+ "cic_perms": {
+  "calls": [
+   "cic_perm_defaults",
+   "cic_perm_locked"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_perms",
+    "note": "staff's saved choices, by group and feature"
+   }
+  ],
+  "assumes": [
+   "A saved choice wins over the default; a locked pair is always false, whatever is saved; a pair with no saved choice keeps the default."
+  ]
+ },
+ "cic_perm_overrides": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over",
+    "note": "feature => 1 (allowed) or 0 (not allowed); anything that isn't an array reads as no overrides"
+   }
+  ]
+ },
+ "cic_can": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "user_has_cap",
+    "note": "the closure in this file (priority 20) that decides the capabilities in `CIC_CAP_FEATURES` for anyone without `manage_options`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/26-expo-attendees.spec.js",
+    "note": "a per-person \"Don’t allow\" for the student directory takes the Expo's attending students away from one Member"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "cic_perm_locked",
+   "cic_perm_overrides",
+   "cic_perms",
+   "careers-industry-core/inc/accounts/orgs.php#cic_is_alum_employer"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "the account's role, through `cic_user_kind`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`, for an account with the Pending role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over"
+   },
+   {
+    "kind": "option",
+    "name": "cic_perms"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "for an alum, through `cic_is_alum_employer`: whether their request to be an Employer Partner was approved"
+   }
+  ],
+  "assumes": [
+   "Takes a user ID or a `WP_User`. Administrators always can; nobody can before approval; a locked feature is refused before any override is read.",
+   "A per-person override wins over the group. An alum approved as an Employer Partner gets `job`, `project` and `invite_employer` from the Employer Partners column instead of the Alumni one."
+  ]
+ },
+ "cic_perm_diff": {
+  "calls": [
+   "cic_perm_features"
+  ],
+  "assumes": [
+   "PURE. Lists each pair in `$after` that differs from `$before` as \"Group: Feature on|off\", joined with \"; \"; an empty string when nothing changed."
+  ]
+ },
+ "cic_perms_actions": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/admin-menu.php",
+    "note": "the `admin_init` code, for any form sent by someone with `manage_options`; it flashes the answer and redirects back"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/26-expo-attendees.spec.js",
+    "note": "saves one Member's \"See the student directory\" as Don’t allow, then as Group default (`user`)"
+   }
+  ],
+  "calls": [
+   "cic_perms",
+   "cic_perm_diff",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_perm_features",
+   "cic_perm_locked",
+   "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+   "cic_perm_overrides"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_perms_do",
+    "note": "`reset`, `save` or `user`"
+   },
+   {
+    "kind": "request",
+    "name": "_wpnonce",
+    "note": "checked against `cic_perms_do`"
+   },
+   {
+    "kind": "request",
+    "name": "perm",
+    "note": "`save`: `perm[group][feature]`, read only as ticked or not"
+   },
+   {
+    "kind": "request",
+    "name": "user, over",
+    "note": "`user`: the account, and `over[feature]` as `allow`, `deny` or empty"
+   },
+   {
+    "kind": "option",
+    "name": "cic_perms",
+    "note": "before and after, for the log"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over",
+    "note": "`user`: the overrides before, for the log"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_perms",
+    "note": "`reset`: deleted. `save`: every unlocked pair, true or false, not autoloaded"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over",
+    "note": "`user`: the new overrides, saved even when empty"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`permissions` (a reset always; a save when something changed) or `permissions_user` (when something changed)"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "a message for staff",
+    "note": "\"Permissions reset to the defaults.\", \"Saved. Changes take effect right away.\", \"Saved this person’s permissions.\" or \"No changes.\"; an empty string when the form wasn't this one or the account is missing or an Administrator"
+   }
+  ],
+  "assumes": [
+   "`check_admin_referer` stops the request with WordPress's \"link has expired\" page when the nonce is wrong.",
+   "`user` stores whatever `allow`/`deny` values arrive, for any feature, including one locked for the person's group; `cic_can` ignores a locked one."
+  ]
+ },
+ "cic_accounts_perms": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Settings, Permissions tab",
+    "note": "the `perms` tab of `cic_settings_hub` in admin-menu.php"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "opens every Settings tab"
+   }
+  ],
+  "calls": [
+   "cic_perms",
+   "cic_perm_features",
+   "cic_perm_locked",
+   "cic_perm_overrides",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_perms"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over",
+    "note": "up to 200 accounts that have the key, then only those with at least one override"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Permissions tab",
+    "note": "the table of groups and features with the `cic_perms_do` nonce, Save and Reset buttons, the fixed safeguards, and the people with their own permissions"
+   }
+  ],
+  "assumes": [
+   "Its caller has checked `manage_options`; the form's answer is handled by `cic_perms_actions`."
+  ]
+ },
+ "cic_account_perms_section": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/26-expo-attendees.spec.js",
+    "note": "uses the `over[directory]` select on an account's page"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "cic_perm_overrides",
+   "cic_perms",
+   "cic_perm_features",
+   "cic_perm_locked",
+   "cic_can",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_perm_over"
+   },
+   {
+    "kind": "option",
+    "name": "cic_perms"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "Permissions section",
+    "note": "one row per unlocked feature: a Group default / Allow / Don’t allow select, and whether the person can now"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for an Administrator, a Pending account or an account with no role this file knows."
+  ]
+ }
+}

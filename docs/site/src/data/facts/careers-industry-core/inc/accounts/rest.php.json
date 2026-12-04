@@ -1,0 +1,345 @@
+{
+ "cic_account_tabs": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/perms.php#cic_can",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_roles_for",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the WordPress account",
+    "note": "through `get_userdata`: its roles, through `cic_user_kind`"
+   },
+   {
+    "kind": "other",
+    "name": "capability `cic_directory`",
+    "note": "through `user_can`, for the Students tab"
+   }
+  ],
+  "assumes": [
+   "Each tab is `[ hash, label ]`, and the first is always `''` (Overview, or \"Your account\" for a Pending account). An account that doesn't exist gets `[]`.",
+   "Functions from files other than `core.php` are each asked for only when `function_exists` finds them (`cic_user_kind` and `cic_user_status` are called without that check), except `cic_rev_account_ok`, which is asked only after `cic_rev_reviewing` was found."
+  ]
+ },
+ "cic_me_data": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/advising/move",
+    "note": "from the route callback in `manage.php`, which adds `moved_note` to the account data when the earlier appointment had already ended"
+   }
+  ],
+  "calls": [
+   "cic_account_tabs",
+   "cic_me_advising",
+   "cic_me_inquiries",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/accounts/core.php#cic_is_senior",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "careers-industry-core/inc/accounts/files.php#cic_files",
+   "careers-industry-core/inc/accounts/files.php#cic_file_url",
+   "careers-industry-core/inc/accounts/policies.php#cic_user_needs_agreement",
+   "careers-industry-core/inc/accounts/policies.php#cic_policy_url",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "careers-industry-core/inc/accounts/external.php#cic_2fa_method",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/orgs.php#cic_can_submit",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_front",
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
+   "careers-industry-core/inc/expo/returns.php#cic_expo_invites_on",
+   "careers-industry-core/inc/accounts/convert.php#cic_pemail_confirmed",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_can_edit",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_career_interests",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_options",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_list",
+   "careers-industry-core/inc/accounts/manage.php#cic_me_open_events",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing",
+   "careers-industry-core/inc/reviews/sessions.php#cic_rev_student_sessions",
+   "careers-industry-core/inc/advising.php#cic_adv_topics",
+   "careers-industry-core/inc/accounts/perms.php#cic_can",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_roles_for",
+   "careers-industry-core/inc/accounts/invites.php#cic_invites_by",
+   "careers-industry-core/inc/accounts/submissions.php#cic_subs_for",
+   "careers-industry-core/inc/accounts/alumni.php#cic_photo_url",
+   "careers-industry-core/inc/accounts/alumni.php#cic_public_prefs",
+   "careers-industry-core/inc/accounts/alumni.php#cic_alum_missing",
+   "careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public",
+   "careers-industry/inc/pages.php#ci_page_url",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_terms_ok",
+   "careers-industry-core/inc/accounts/directory.php#cic_student_terms_html"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the WordPress account",
+    "note": "through `get_userdata`: display name, first and last name, email"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major_other"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_onboarded"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_decision_note",
+    "note": "the note staff wrote with their last decision on the account (approve, decline, suspend or reactivate)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_title"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_company",
+    "note": "only when the person belongs to no Partner Organization"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org_name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_share",
+    "note": "`items` and `at`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_ci_asked",
+    "note": "only for someone who may change Career Interests"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_saved"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_apps"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_converted",
+    "note": "for an Alumni account"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_files",
+    "note": "through `cic_files`; only the slots in `CIC_FILE_SLOTS` are sent"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "through `cic_profile`"
+   },
+   {
+    "kind": "other",
+    "name": "capabilities `cic_events`, `cic_directory`, `cic_propose` and `cic_invite`",
+    "note": "through `user_can`"
+   }
+  ],
+  "assumes": [
+   "`$uid` is an account that exists: a missing one is not checked for and fails on `$u->display_name`.",
+   "Everything in it is for the person themselves (it holds their email, notes and files' links), so it is only ever sent to them.",
+   "`seniorBanner` adds `(int) wp_date( 'n' ) >= 1`, which every month passes, so it is always the same as `senior`."
+  ]
+ },
+ "cic_me_advising": {
+  "calls": [
+   "careers-industry-core/inc/accounts/manage.php#cic_email_verified",
+   "careers-industry-core/inc/advising.php#cic_adv_req",
+   "careers-industry-core/inc/advising.php#cic_adv_when"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_adv_request",
+    "note": "any status but the Trash, at most 50 (the most recently created), matched on the meta below"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_user",
+    "note": "the account's ID"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email",
+    "note": "the account's email, only when `cic_email_verified` says the email is theirs"
+   }
+  ],
+  "assumes": [
+   "`$u` is a `WP_User`. A request `cic_adv_req` can't read is left out.",
+   "`canChange` is true only for a `pending` or `confirmed` request that hasn't started; the routes that change one check again in `manage.php`."
+  ]
+ },
+ "cic_me_inquiries": {
+  "calls": [
+   "careers-industry-core/inc/contact.php#cic_inquiry_allowed",
+   "careers-industry-core/inc/accounts/manage.php#cic_email_verified"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_inquiry",
+    "note": "any status but the Trash, at most 50 (the most recently created), matched on the meta below; its content and title"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_user"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_email",
+    "note": "only when `cic_email_verified` says the email is theirs"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_interest",
+    "note": "else the title up to its first `:`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_followups"
+   }
+  ],
+  "assumes": [
+   "The inquiry's content starts with its header lines (`Interest:`, `Name:`, `Organization:`, `Email:`, as `inc/contact.php` writes them), then a blank line, then the message: everything up to the first blank line is cut off. Anything after a `--- Follow-up` line is cut off too, though nothing in the code writes one today: follow-ups are in `ci_followups`."
+  ]
+ },
+ "cic_rest_user": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "rest_api_init",
+    "note": "called while the routes are registered, once for each of this file's eleven routes and once for `/me/career-interests` in `career-interests.php`; the closure it hands back is each route's `permission_callback`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "401 rest_forbidden \"Sign in first.\"",
+    "note": "from the closure it hands back, to a request that isn't signed in (or has no REST nonce)"
+   }
+  ],
+  "assumes": [
+   "Signed in is all it checks: any check of the kind of account is the route callback's own, and `me`, `me/agree`, `me/file/remove` and `me/saved` have none."
+  ]
+ },
+ "cic_ok": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/me",
+    "note": "from the route callback, which adds `Cache-Control: no-store`"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/onboard"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/agree"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/profile"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/file"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/file/remove"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/share",
+    "note": "and code in nine other accounts files (`external.php`, `orgs.php`, `manage.php` and more) that answers with the account data"
+   }
+  ],
+  "calls": [
+   "cic_me_data"
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "200 the account data",
+    "note": "what `cic_me_data` builds"
+   }
+  ]
+ },
+ "cic_bad": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/onboard"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/profile"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/file"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/share"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/apps"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/delete",
+    "note": "and code across the accounts, reviews and Expo survey files"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "response",
+    "name": "400 cic_invalid",
+    "note": "the message, and `fields`: an object of messages by field name (empty when none are given)"
+   }
+  ],
+  "assumes": [
+   "PURE. It only builds the `WP_Error`, which the caller returns. It undoes nothing the caller saved before it."
+  ]
+ }
+}

@@ -214,13 +214,13 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
   <Step lines="6-9">`cic_expo_students_over` in `rules.php` says the cards are gone 30 days after the Expo ends, or at once when the Expo is [Cancelled](/domain-words/#cancelled). Either way the code is `cic_expo_dir_over`.</Step>
   <Step lines="10-12">Who may look: a member of an [Exhibitor](/domain-words/#exhibitor) (`cic_expo_is_exhibitor` in `registrations.php`), or an approved faculty member or alum who is attending.</Step>
   <Step lines="13-16">Anyone else, students included, gets `cic_expo_dir_not_yours`.</Step>
-  <Step lines="17-19">Everyone, staff too, must be allowed to use the student directory. `cic_dir_viewer` in `accounts/directory.php`, asked with `false`, checks that part without the terms.</Step>
+  <Step lines="17-19">Everyone, staff too, must be allowed to use the student directory. `cic_dir_viewer` in [`accounts/directory.php`](/codebase/careers-industry-core/inc/accounts/directory/), asked with `false`, checks that part without the terms.</Step>
   <Step lines="20-21">Then asked again with the terms: someone who hasn't agreed to the student information terms gets `cic_expo_dir_terms`. Otherwise, `''`.</Step>
 </Walkthrough>
 
 **If you changed this.** You would change who sees students' names and what they share, which is private information. Both addresses ask this function, so the page and the data can't disagree. The end-to-end tests in `26-expo-attendees` check each case: an Exhibitor who agreed to the terms, a pending registration, a member without the directory permission, faculty, alumni and staff, and the 30 days. `dev/checks.php` checks that the Expo's status is passed in.
 
-**Related.** Uses [`cic_expo_attendee`](#fn-cic_expo_attendee), `cic_expo_students_over` in `rules.php`, `cic_expo_is_exhibitor` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_is_exhibitor), `cic_user_status` in `accounts/core.php` and `cic_dir_viewer` in `accounts/directory.php`. Its codes are worded by [`cic_expo_students_message`](#fn-cic_expo_students_message).
+**Related.** Uses [`cic_expo_attendee`](#fn-cic_expo_attendee), `cic_expo_students_over` in `rules.php`, `cic_expo_is_exhibitor` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_is_exhibitor), `cic_user_status` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/) and `cic_dir_viewer` in `accounts/directory.php`. Its codes are worded by [`cic_expo_students_message`](#fn-cic_expo_students_message).
 </Function>
 
 <Function file="careers-industry-core/inc/expo/attendees.php" name="cic_expo_students_message" hash="b662dcee8a">

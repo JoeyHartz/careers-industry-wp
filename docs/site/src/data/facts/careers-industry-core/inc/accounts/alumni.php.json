@@ -1,0 +1,297 @@
+{
+ "cic_public_prefs": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/public",
+    "note": "from the route callback, to see whether `on` changed"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_public"
+   }
+  ],
+  "assumes": [
+   "Defaults: `on` false, `title`, `about` and `portfolio` true, `ways` empty."
+  ]
+ },
+ "cic_photo": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the photo server in this file, for `?cic_photo=`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "`{ file, at }`; null unless `file` is set"
+   }
+  ]
+ },
+ "cic_alum_missing": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/public",
+    "note": "from the route callback, before turning a profile on"
+   }
+  ],
+  "calls": [
+   "cic_photo"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account’s `display_name`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "through `cic_photo`"
+   }
+  ],
+  "assumes": [
+   "Returns a list of words (`name`, `program`, `graduation year`, `photo`); an empty array means complete. The docblock says `''`."
+  ]
+ },
+ "cic_alum_is_public": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "the photo server in this file: whether anyone may see the photo, and its `Cache-Control`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "cic_public_prefs",
+   "cic_alum_missing"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "the account’s role, through `cic_user_kind` and `cic_user_status`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_public",
+    "note": "through `cic_public_prefs`: `on`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program",
+    "note": "through `cic_alum_missing`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_year",
+    "note": "through `cic_alum_missing`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "through `cic_alum_missing`"
+   }
+  ]
+ },
+ "cic_photo_url": {
+  "calls": [
+   "cic_photo"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "through `cic_photo`"
+   }
+  ],
+  "assumes": [
+   "`v` is the first 8 characters of the md5 of the file name, so it changes only with a new photo, not when the profile goes private."
+  ]
+ },
+ "cic_alumni_public": {
+  "calls": [
+   "cic_alum_is_public",
+   "cic_public_prefs",
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "cic_photo_url"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users",
+    "note": "`ci_alumni` accounts’ `display_name`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_public",
+    "note": "the `ci_alumni` accounts that have it, at most 1000, by display name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "`about` (cut to 45 words) and `portfolio`, through `cic_profile`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program",
+    "note": "`majors`: only `id` or `gd`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_year"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_title"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_company",
+    "note": "only when the alum is not a Member"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "through `cic_user_org`: a Member's company is the organization's title"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "a Member’s organization’s title, through `cic_ptitle`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "through `cic_photo_url`"
+   }
+  ],
+  "assumes": [
+   "Its result is saved inside the `cic_site_data` transient (12 hours) by `cic_site_data`. This file’s hooks throw that away when an alum’s details are updated, but not when `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program` or `cic_alum_year` is saved for the first time (`added_user_meta`)."
+  ]
+ },
+ "cic_photo_store": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/photo",
+    "note": "from the route callback, after the alumni check and the rate limit"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/files.php#cic_private_dir",
+   "cic_photo",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "the uploaded file",
+    "note": "`tmp_name`, `size`, `error`: at most 8 MB, JPEG, PNG or WebP by its content, at most 40 million pixels"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "the old file, through `cic_photo`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "<private folder>/<user ID>/photo-<16 hex>.jpg",
+    "note": "a 600 x 600 JPEG at quality 85, cropped square from the middle"
+   },
+   {
+    "kind": "file",
+    "name": "the old photo file",
+    "note": "deleted, after the new one is saved"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "`{ file, at }`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`photo_uploaded`, through `cic_log`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   }
+  ],
+  "assumes": [
+   "The caller has checked that the account is an alum's and applied the rate limit."
+  ]
+ },
+ "cic_photo_remove": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "delete_user",
+    "note": "this file's hook"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/photo",
+    "note": "from the route callback, with `remove`"
+   }
+  ],
+  "calls": [
+   "cic_photo",
+   "careers-industry-core/inc/accounts/files.php#cic_private_dir",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "through `cic_photo`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "<private folder>/<user ID>/<photo file>",
+    "note": "deleted; the folder is left"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_photo",
+    "note": "deleted"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_bust_site_data`"
+   }
+  ]
+ }
+}

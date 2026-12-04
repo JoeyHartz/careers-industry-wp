@@ -20,7 +20,7 @@ It also keeps each [Published](/domain-words/#published) Event's address in step
 
 `store.php` reads and writes the <Term k="database">database</Term>. The rules it applies come from [`rules.php`](/codebase/careers-industry-core/inc/events/rules/), the addresses from [`routes.php`](/codebase/careers-industry-core/inc/events/routes/), the Chicago <Term k="time-zone">time zone</Term> and the list of [Event Types](/domain-words/#event-type) from [`events.php`](/codebase/careers-industry-core/inc/events/). An Event's [Review Event](/domain-words/#review-event) and [Series](/domain-words/#series) come from `booking.php` and `series.php`.
 
-Almost everything else reads Events through it: the lists in `events.php`, the staff screens in `admin.php`, `lifecycle.php` when an Event changes, sign-ups in `careers-industry-core/inc/accounts/signups.php`, and the <Term k="theme">theme</Term>, which draws each Event's page from [`cic_event_view`](#fn-cic_event_view). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows the whole picture.
+Almost everything else reads Events through it: the lists in `events.php`, the staff screens in `admin.php`, `lifecycle.php` when an Event changes, sign-ups in [`careers-industry-core/inc/accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), and the <Term k="theme">theme</Term>, which draws each Event's page from [`cic_event_view`](#fn-cic_event_view). The [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows the whole picture.
 
 ## Before reading this
 

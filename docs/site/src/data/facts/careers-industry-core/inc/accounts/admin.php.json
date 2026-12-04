@@ -1,0 +1,918 @@
+{
+ "cic_pending_users": {
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`pending` or missing"
+   },
+   {
+    "kind": "other",
+    "name": "users with the role `ci_pending`",
+    "note": "`get_users`, oldest 500 by registration"
+   }
+  ],
+  "assumes": [
+   "Returns at most 500 accounts and says nothing about the rest.",
+   "An account that is `declined`, `unverified`, `suspended` or `removed` is left out by its `cic_status`."
+  ]
+ },
+ "cic_emp_requests": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_req"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users with the role `ci_alumni`",
+    "note": "`get_users`, up to 500 that have `cic_emp_req`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req",
+    "note": "kept when its `status` is `pending`"
+   }
+  ],
+  "assumes": [
+   "The 500 limit applies before the filter, so it counts alumni with any request, not only waiting ones."
+  ]
+ },
+ "cic_pending_subs": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub or ci_proposal",
+    "note": "the type given, any post status but `trash` and `auto-draft`, up to 200 IDs, oldest first"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_status",
+    "note": "`pending`"
+   }
+  ]
+ },
+ "cic_pending_count": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/admin-menu.php",
+    "note": "the `admin_menu` code, for the count beside Accounts, kept in the transient `cic_menu_counts` for a minute"
+   }
+  ],
+  "calls": [
+   "cic_pending_users",
+   "cic_emp_requests",
+   "cic_pending_subs",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests"
+  ],
+  "assumes": [
+   "Each list is read in full to be counted, each capped (500, 500, 200, 200, 200)."
+  ]
+ },
+ "cic_members_by_org": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_usermeta",
+    "note": "rows with the key `cic_org`, joined to `wp_users` for `ID` and `display_name`"
+   }
+  ],
+  "assumes": [
+   "Lists every account with `cic_org`, whatever its role or status, including suspended and removed ones.",
+   "Keys are organization IDs as whole numbers; it does not check they are still `ci_org` posts."
+  ]
+ },
+ "cic_count_by_org": {
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_postmeta",
+    "note": "rows with the key `cic_org`, joined to `wp_posts` of the given type, not `trash` or `auto-draft`"
+   }
+  ],
+  "assumes": [
+   "An organization with none of that type is missing from the result, not 0."
+  ]
+ },
+ "cic_role_choices": {
+  "calls": [
+   "careers-industry-core/inc/accounts/external.php#cic_is_external"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_ext",
+    "note": "through `cic_is_external`"
+   }
+  ],
+  "assumes": [
+   "A login ending `@illinois.edu` (any case) is a NetID account: Student or Faculty only.",
+   "Any other non-external account gets all five roles; `pending` is added by the callers."
+  ]
+ },
+ "cic_acct_url": {
+  "assumes": [
+   "PURE apart from `admin_url`: `admin.php?page=cic-accounts` plus `$args`, not escaped."
+  ]
+ },
+ "cic_fmt_time": {
+  "assumes": [
+   "`''` for an empty or 0 timestamp; otherwise `M j, Y g:i a` in the site's time zone."
+  ]
+ },
+ "cic_fmt_mysql": {
+  "assumes": [
+   "The text is a UTC `Y-m-d H:i:s` time; `''` when empty."
+  ]
+ },
+ "cic_accounts_actions": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/admin-menu.php",
+    "note": "the `admin_init` code, for any form sent by someone with `manage_options`; it flashes the answer and redirects back"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "\"several partners are approved at once, each with the choices on their row\" (`bulk_ext`)"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "approving and declining a request to be Listed (`list_approve`, `list_decline`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_decide",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "cic_role_choices",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_link",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/core.php#cic_is_admin_user",
+   "cic_acct_url",
+   "careers-industry-core/inc/accounts/core.php#cic_mailq_run",
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_decide",
+   "careers-industry-core/inc/accounts/org-move.php#cic_org_move_run",
+   "careers-industry-core/inc/helpers.php#cic_flash",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide",
+   "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_suspend",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_remove_member",
+   "careers-industry-core/inc/accounts/invites.php#cic_invite_send"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_acct_do",
+    "note": "which action"
+   },
+   {
+    "kind": "request",
+    "name": "_wpnonce",
+    "note": "checked against `cic_acct_do`"
+   },
+   {
+    "kind": "request",
+    "name": "user, users[], role, org, note, ext[], bulk_decision, major, major_other, grad_year, title, confirm, to, alumni_ok, sub, e_title, e_company, e_location, e_term, e_pay, e_note, email",
+    "note": "the action's fields"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role, cic_status",
+    "note": "for the bulk approvals"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`edit`: `pending` or `approved` with the role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major, cic_major_other, cic_grad_year, cic_title",
+    "note": "`edit`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "`edit` with \"—\": deleted"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_2fa, cic_2fa_secret, cic_2fa_step",
+    "note": "`reset_2fa`: deleted"
+   },
+   {
+    "kind": "option",
+    "name": "cic_policy_version",
+    "note": "`reagree`: `wp_date( 'Y-m-d-His' )`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_status",
+    "note": "`sub_close`: `closed`"
+   },
+   {
+    "kind": "other",
+    "name": "the account's role",
+    "note": "`edit`: `set_role`"
+   },
+   {
+    "kind": "other",
+    "name": "the account",
+    "note": "`delete`: `wp_delete_user`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`role_changed`, `org_left`, `details_changed`, `settings`, `job_closed`, `2fa_reset`, through `cic_log`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_flash_<user ID>",
+    "note": "`orgs_move` only, through `cic_flash`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "Accounts › All accounts",
+    "note": "after `delete`, with `msg=deleted`"
+   },
+   {
+    "kind": "redirect",
+    "name": "Accounts › Organizations",
+    "note": "after `orgs_move`, with `move=1` when it failed"
+   },
+   {
+    "kind": "email",
+    "name": "the account, Employer Partner, listing, job or proposal decision, and the invitation",
+    "note": "sent by the functions it calls, not here"
+   }
+  ],
+  "assumes": [
+   "Only `manage_options` gets past the first line; a bad nonce stops at `check_admin_referer`.",
+   "Every refusal except `list_approve` and `list_decline` is handed back as plain text, the same as a success.",
+   "`edit` changes the role without any email and without `cic_approved_at`; it does nothing for an Administrator or a missing account and then returns `''`.",
+   "An unknown action, `sub_close` on a non-job and `reset_2fa` on a NetID account return `''`."
+  ]
+ },
+ "cic_accounts_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Careers & Industry › Accounts",
+    "note": "`add_submenu_page` for `cic-accounts` in admin-menu.php"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "opens the page and each of its tabs"
+   }
+  ],
+  "calls": [
+   "cic_accounts_actions",
+   "careers-industry-core/inc/accounts/perms.php#cic_perms_actions",
+   "careers-industry-core/inc/accounts/convert.php#cic_convert_actions",
+   "careers-industry-core/inc/accounts/reports.php#cic_admins_actions",
+   "cic_pending_count",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "cic_acct_url",
+   "cic_accounts_one",
+   "cic_accounts_all",
+   "cic_accounts_orgs",
+   "cic_accounts_subs",
+   "cic_accounts_invites",
+   "careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating",
+   "careers-industry-core/inc/accounts/reports.php#cic_accounts_admins",
+   "cic_accounts_queue"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "tab, user, msg",
+    "note": "from the address"
+   },
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`live`, through `cic_acct_opts`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Accounts page",
+    "note": "notices, the seven tabs, and the chosen tab or account"
+   }
+  ],
+  "assumes": [
+   "It prints nothing for a user without `manage_options`.",
+   "An unknown tab draws the Review queue."
+  ]
+ },
+ "cic_acct_row_meta": {
+  "calls": [
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role, cic_alum_program, cic_alum_year, cic_title, cic_org_name, cic_personal_email, cic_grad_year"
+   }
+  ],
+  "assumes": [
+   "Returns escaped HTML."
+  ]
+ },
+ "cic_accounts_queue": {
+  "calls": [
+   "cic_pending_users",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "cic_emp_requests",
+   "cic_pending_subs",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_requests",
+   "cic_queue_external",
+   "cic_queue_emp",
+   "cic_queue_listing",
+   "cic_queue_jobs",
+   "cic_queue_props",
+   "cic_queue_netid",
+   "cic_queue_declined"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Review queue",
+    "note": "\"All caught up.\" when every list is empty, then each non-empty section and the declined list"
+   }
+  ]
+ },
+ "cic_org_select": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every organization, through `cic_orgs_all`"
+   }
+  ],
+  "assumes": [
+   "The `new` choice appears only when `$typed` is not empty, and is chosen when `$selected` is 0."
+  ]
+ },
+ "cic_queue_external": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_for_email",
+   "cic_acct_url",
+   "cic_acct_row_meta",
+   "cic_fmt_mysql",
+   "cic_org_select",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role, cic_personal_email, cic_invite_org, cic_invited_by, cic_org_name"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the partner and alumni section",
+    "note": "a form per row (nonce `cic_acct_do`), and with two or more people the `bulk_ext` form and its script"
+   }
+  ],
+  "assumes": [
+   "The bulk form works only with JavaScript: its `submit` listener copies each ticked row's `role`, `org` and `note` into `ext[<ID>][…]` fields."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "ticks two partners and presses Approve selected"
+   }
+  ]
+ },
+ "cic_queue_emp": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
+   "cic_acct_url",
+   "cic_org_select",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_for_email",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_emp_req"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Employer Partner requests section",
+    "note": "a form per alum with `emp_approve` and `emp_decline`"
+   }
+  ]
+ },
+ "cic_queue_listing": {
+  "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_list_blocked",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "its title, status and edit link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Asking to be listed section",
+    "note": "a form per organization with `list_approve` and `list_decline`; Enter in the note is ignored"
+   }
+  ]
+ },
+ "cic_queue_jobs": {
+  "calls": [
+   "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
+   "cic_fmt_time"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Jobs section",
+    "note": "a card form per job with editable `e_` fields, `sub_approve` and `sub_decline`"
+   }
+  ]
+ },
+ "cic_queue_props": {
+  "calls": [
+   "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
+   "cic_fmt_time"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Events and proposals section",
+    "note": "a card form per proposal with `sub_approve` (Accept) and `sub_decline`"
+   }
+  ]
+ },
+ "cic_queue_netid": {
+  "calls": [
+   "cic_acct_url",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid",
+   "cic_acct_row_meta",
+   "cic_fmt_mysql"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_req_role"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the NetID accounts section",
+    "note": "the `cic-bulk` form (shown with a button only for two or more finished), tick boxes as `users[]`, and a form per row"
+   }
+  ]
+ },
+ "cic_queue_declined": {
+  "calls": [
+   "cic_acct_url",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid",
+   "cic_fmt_time"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "`declined`, with the role `ci_pending`, up to 100"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_declined_at"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Declined list",
+    "note": "nothing when there are none"
+   }
+  ]
+ },
+ "cic_accounts_all": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_list_q",
+   "careers-industry-core/inc/helpers.php#cic_list_pager",
+   "cic_acct_url",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "f, s, paged",
+    "note": "from the address"
+   },
+   {
+    "kind": "other",
+    "name": "accounts",
+    "note": "`WP_User_Query`, 100 a page with `count_total`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_program, cic_alum_year, cic_grad_year"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the All accounts tab"
+   }
+  ]
+ },
+ "cic_accounts_one": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_acct_url",
+   "careers-industry-core/inc/accounts/external.php#cic_is_external",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/external.php#cic_2fa_method",
+   "cic_fmt_time",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid",
+   "cic_acct_row_meta",
+   "cic_fmt_mysql",
+   "careers-industry-core/inc/reviews/survey.php#cic_rev_noshows",
+   "cic_org_select",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_for_email",
+   "careers-industry-core/inc/accounts/external.php#cic_email_domain",
+   "cic_role_choices",
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "careers-industry-core/inc/accounts/files.php#cic_files",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/files.php#cic_file_url",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_admin_rows",
+   "careers-industry-core/inc/accounts/perms.php#cic_account_perms_section",
+   "careers-industry-core/inc/accounts/actas.php#cic_actas_button",
+   "careers-industry-core/inc/accounts/alumni.php#cic_alum_is_public",
+   "careers-industry-core/inc/accounts/alumni.php#cic_public_prefs",
+   "careers-industry-core/inc/accounts/alumni.php#cic_alum_missing",
+   "cic_log_table"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "user",
+    "note": "the ID, through `cic_accounts_page`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok, cic_title, cic_req_role, cic_alum_program, cic_alum_year, cic_last_signin, cic_agreed_at, cic_invite_org, cic_org_name, cic_personal_email, cic_decision_note, cic_major, cic_major_other, cic_grad_year, cic_share"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_consent",
+    "note": "the newest 20 rows for the account"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the newest 50 by `event_ts`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "the newest 50 with `subject_id` = the account"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "one account's page",
+    "note": "forms: reset_2fa, reactivate, approve/decline, edit, suspend/org_remove, the alumni conversion (`cic_conv_do`), and delete"
+   }
+  ],
+  "assumes": [
+   "For an Administrator it stops after the facts table.",
+   "The Activity heading says \"last 90 days\" but the query stops at 50 rows.",
+   "Log rows whose `subject_id` is an organization's ID show on the account with the same number.",
+   "Status labels use the classes `cic-st` and `cic-st--<status>`, which no stylesheet styles."
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "the student's Portfolio review No-shows row"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "the Sharing and Consent record rows"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/26-expo-attendees.spec.js",
+    "note": "saves a permission on the account page"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "starts acting on a student’s behalf from the account page"
+   }
+  ]
+ },
+ "cic_log_table": {
+  "calls": [
+   "cic_fmt_mysql",
+   "careers-industry-core/inc/accounts/core.php#cic_log_label",
+   "cic_acct_url"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the accounts in `subject_id` and `actor_id`",
+    "note": "`get_userdata`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the activity table",
+    "note": "or \"Nothing yet.\""
+   }
+  ],
+  "assumes": [
+   "Treats `subject_id` as an account ID, though some actions log an organization's ID there."
+  ]
+ },
+ "cic_accounts_activity": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Reports › Activity log",
+    "note": "the `activity` tab of the `cic-reports` screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/helpers.php#cic_list_q",
+   "careers-industry-core/inc/helpers.php#cic_list_pager",
+   "careers-industry-core/inc/accounts/core.php#cic_log_label",
+   "cic_log_table"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "act, paged",
+    "note": "from the address"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "a count and 100 rows a page, newest first"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Activity log tab",
+    "note": "a filter form to `page=cic-reports&tab=activity` and the table"
+   }
+  ],
+  "assumes": [
+   "The filter offers 40 actions written out by hand; other logged actions show only under All activity."
+  ]
+ },
+ "cic_accounts_settings": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Settings › Accounts and sign-in",
+    "note": "the `accounts` tab of the `cic-settings` screen"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/files.php#cic_private_dir",
+   "careers-industry-core/inc/accounts/signin.php#cic_shib_active",
+   "careers-industry-core/inc/helpers.php#cic_status_line",
+   "careers-industry-core/inc/accounts/files.php#cic_private_dir_outside_web",
+   "careers-industry-core/inc/accounts/external.php#cic_turnstile_ready",
+   "careers-industry-core/inc/security.php#cic_htaccess_status_html",
+   "careers-industry-core/inc/accounts/policies.php#cic_policy_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "through `cic_acct_opts`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "waiting and given-up counts"
+   },
+   {
+    "kind": "option",
+    "name": "shibboleth_create_accounts",
+    "note": "through `shibboleth_getoption`, when the Shibboleth plugin is loaded"
+   },
+   {
+    "kind": "other",
+    "name": "DISALLOW_FILE_EDIT and CI_TURNSTILE_SECRET",
+    "note": "constants from `wp-config.php`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Accounts and sign-in tab",
+    "note": "the setup check, the `cic_acct` form to `options.php`, and the `mailq` and `reagree` forms"
+   }
+  ]
+ },
+ "cic_accounts_orgs": {
+  "calls": [
+   "careers-industry-core/inc/accounts/org-move.php#cic_org_move_page",
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all",
+   "cic_count_by_org",
+   "cic_members_by_org",
+   "cic_acct_url"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "move",
+    "note": "shows the move screen instead"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed, cic_org_list_req, cic_org_strip"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Organizations tab"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "an organization's row says Listed and ✓"
+   }
+  ]
+ },
+ "cic_accounts_subs": {
+  "calls": [
+   "careers-industry-core/inc/accounts/submissions.php#cic_job_data",
+   "careers-industry-core/inc/accounts/submissions.php#cic_prop_data",
+   "cic_fmt_time"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "up to 200, any status"
+   },
+   {
+    "kind": "post",
+    "name": "ci_proposal",
+    "note": "up to 200, any status"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Jobs and proposals tab",
+    "note": "a `sub_close` form for each live job"
+   }
+  ]
+ },
+ "cic_accounts_invites": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "cic_fmt_mysql",
+   "cic_acct_url",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_invites",
+    "note": "the newest 300"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Invitations tab",
+    "note": "the `invite` form and the table"
+   }
+  ],
+  "assumes": [
+   "Expired is worked out on display: `sent` and older than `CIC_INVITE_DAYS`; the row is not changed."
+  ]
+ },
+ "cic_signups_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Events › Sign-ups and check-in",
+    "note": "the `signups` tab of the `cic-events` screen"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "an Event with a password is still listed"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_tables",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_checkin",
+   "careers-industry-core/inc/admin-menu.php#cic_admin_url",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_event",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_people",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_cap",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_counts",
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/events.php#cic_events_for_site",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_enabled"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "key, ts",
+    "note": "which Event"
+   },
+   {
+    "kind": "request",
+    "name": "cic_checkin, undo, _wpnonce",
+    "note": "a check-in form, nonce `cic_checkin`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "the Event's title when it is no longer upcoming"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "`checked_in`, through `cic_signup_checkin`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`checked_in` on each check-in, through `cic_signup_checkin`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Sign-ups and check-in tab",
+    "note": "the list of upcoming Events, or one Event's people with check-in forms and the CSV link (nonce `cic_signups_csv`)"
+   }
+  ],
+  "assumes": [
+   "It prints nothing for a user without `manage_options`.",
+   "The check-in is saved while the page is drawn; it does not check that the sign-up belongs to the Event on screen.",
+   "The check-in form is handled while the page is drawn, not redirected, so refreshing after Check in sends it again and saves a new time."
+  ]
+ }
+}

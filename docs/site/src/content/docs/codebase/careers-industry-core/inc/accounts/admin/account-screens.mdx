@@ -1,0 +1,189 @@
+---
+title: All accounts, one account, activity and settings
+description: The fourth part of accounts/admin.php. The All accounts list, one account's page from top to bottom, the activity table, Reports › Activity log, and Settings › Accounts and sign-in.
+source: careers-industry-core/inc/accounts/admin.php
+sidebar:
+  label: Account screens and settings
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) draws four staff screens:
+
+- **All accounts**, a tab of Careers & Industry › Accounts: every account, 100 to a page, with filter buttons and a search box.
+- **One account's page**, opened by clicking a name anywhere on these screens. It shows what the person chose, lets staff decide, edit, suspend or delete, and lists their <Term k="file">files</Term>, [Event](/domain-words/#event) sign-ups and activity.
+- **Reports › Activity log**, everything that happened to accounts in the last 90 days.
+- **Settings › Accounts and sign-in**, a check of the site's setup and the switches kept in the <Term k="option">option</Term> `cic_acct`.
+
+Each <Term k="function">function</Term> here prints <Term k="html">HTML</Term>. The buttons send <Term k="form">forms</Term> that [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) receives, except the switches, which <Term k="wordpress">WordPress</Term> saves itself.
+
+## Where it fits
+
+- [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) draws [`cic_accounts_all`](#fn-cic_accounts_all) for the All accounts tab and [`cic_accounts_one`](#fn-cic_accounts_one) when the address names an account.
+- `careers-industry-core/inc/admin-menu.php` names [`cic_accounts_activity`](#fn-cic_accounts_activity) as the Reports page's Activity log tab, and [`cic_accounts_settings`](#fn-cic_accounts_settings) as the Settings page's Accounts and sign-in tab.
+- An account's page gathers sections from other files: Career Interests from [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/), Permissions from [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), and Act on their behalf from [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/).
+
+## Before reading this
+
+Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), then [The Accounts page and its Review queue](/codebase/careers-industry-core/inc/accounts/admin/review-queue/), which draws the page these screens sit in.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_all" hash="dd33fa7562">
+<Summary>Draws the All accounts tab: filter buttons, a search box, the total, and a <Term k="table">table</Term> of accounts 100 to a page.</Summary>
+
+**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the All accounts tab is chosen.
+
+**What goes in / what comes out.** Nothing is handed in. It reads `f` (the filter), `s` (the search words) and `paged` (the page) from the address. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_all">
+  <Step lines="1-3">The filter, `all` when none is chosen, and the search words, cleaned by `sanitize_text_field`.</Step>
+  <Step lines="4-6">The page number, from `cic_list_q` in `careers-industry-core/inc/helpers.php`, and 100 accounts a page. The comment says this list used to stop at 500 without saying so.</Step>
+  <Step lines="7-12">What to ask WordPress for: 100 accounts, this page of them, in name order, with any of the site's account <Term k="role">roles</Term> or Administrator.</Step>
+  <Step lines="13-21">A filter narrows the roles: one of the five kinds, Pending (which also holds declined, suspended and removed accounts) or Administrators.</Step>
+  <Step lines="22-24">Search words look in the login name, the email and the display name. The `*` on each side means "anywhere in it".</Step>
+  <Step lines="25-27">`WP_User_Query` asks for them. `count_total` also counts every account that matches, not only this page.</Step>
+  <Step lines="28-48">The filter form: a button for each filter, the chosen one blue, then the search box. Its hidden fields keep the page, the tab and the filter when the search is sent.</Step>
+  <Step lines="49-50">The total, a note that Administrators are managed under Users, and the page buttons from `cic_list_pager`, in `helpers.php`.</Step>
+  <Step lines="51">The table's headings.</Step>
+  <Step lines="52-60">For each account, its kind, its status (`cic_user_kind` and `cic_user_status`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/)), whether it is a partner or alumni account, and its [Partner Organization](/domain-words/#partner-organization). The third column is a NetID account's major, an alum's program, or neither, followed by the organization when there is one.</Step>
+  <Step lines="61">The name linked to the account's page, and under it the NetID (for NetID accounts) and email.</Step>
+  <Step lines="62-72">The role in words, from a list of labels, "—" when the kind is empty. Then the third column, and the class year: an alum's year for partner and alumni accounts, the graduation year for NetID ones.</Step>
+  <Step lines="73-74">The status, in words, and the date they joined.</Step>
+  <Step lines="75-77">The table is closed and the page buttons are printed again under it.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would find accounts differently. `dev/checks.php` reads this function's code and checks that it pages with the total and no longer stops at 500.
+
+**Related.** Calls `cic_list_q`, `cic_list_pager`, [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), `cic_user_kind`, `cic_user_status`, `cic_is_external`, `cic_user_org`, `cic_user_major_label`, `cic_ptitle` and `cic_user_netid`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one" hash="1cbd9e3562">
+<Summary>Draws one account's page: who they are and what they chose, the decision or reactivation, Edit details, Access, their profile and files, their permissions, sign-ups and activity, and Delete account.</Summary>
+
+**When it runs.** From [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), when the address has `user=` and an account's ID.
+
+**What goes in / what comes out.** `$uid` is the account's ID. It prints the page.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_one">
+  <Step lines="1-6">`global $wpdb` brings in WordPress's link to the <Term k="database">database</Term>. An account that doesn't exist gets "That account no longer exists."</Step>
+  <Step lines="7-10">Its kind and status, its profile (`cic_profile`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile)), and the names of the accounts tables (`cic_acct_tables`).</Step>
+  <Step lines="11-12">A Back link, to All accounts for an approved account and to the Review queue otherwise, and the person's name with their status.</Step>
+  <Step lines="13-14">The table of facts starts. `$ext` says whether it is a partner or alumni account.</Step>
+  <Step lines="15-17">For a partner or alumni account: their organization and how they do two-step verification, from `cic_2fa_method` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/).</Step>
+  <Step lines="18">Their email, linked so it opens a new email, and when they confirmed it.</Step>
+  <Step lines="19">Two-step verification: the method, with a small Reset button that asks staff to confirm first and reminds them to check who the person is, or "Not set up yet".</Step>
+  <Step lines="20-22">For a partner, or anyone with an organization: the organization, linked to its edit screen, and their title.</Step>
+  <Step lines="23-25">For an alum, or someone asking to be one: their program and year.</Step>
+  <Step lines="26-29">For an alum: their request to be an Employer Partner, if they made one.</Step>
+  <Step lines="30-32">When they last signed in, if known.</Step>
+  <Step lines="33-35">For a NetID account instead: their NetID, their email, and the personal email from their profile.</Step>
+  <Step lines="36-37">What they chose at setup, from [`cic_acct_row_meta`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_acct_row_meta), and when they joined and agreed to the privacy notice and terms.</Step>
+  <Step lines="38-48">When the portfolio reviews code is loaded, `cic_rev_noshows`, in [`reviews/survey.php`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_noshows), counts their [No-shows](/domain-words/#no-show) as a student, by account, and as a [Reviewer](/domain-words/#reviewer), by account or email. The row shows only when either isn't 0.</Step>
+  <Step lines="49-51">For someone who may manage the site, the page stops here with a pointer to Users.</Step>
+  <Step lines="52-55">A suspended or removed account gets an Access row with a Reactivate button.</Step>
+  <Step lines="56-72">Any other account not yet approved, and not waiting to confirm its email, gets a Decision row: a role list, the organization list from [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select) for a partner, a note, and Approve. Decline shows unless it was already declined, and then the note sent with that decision is shown.</Step>
+  <Step lines="73-74">The table of facts is closed.</Step>
+  <Step lines="75-78">The Edit details form, with `cic_acct_do` set to `edit`, starts with the Role row.</Step>
+  <Step lines="79-82">The roles from [`cic_role_choices`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_role_choices), plus "Pending (no access)", with the current one chosen, and a reminder that this sends no email.</Step>
+  <Step lines="83-92">A partner or alumni account: an Organization list with "—" for none, and a Title box, then Save details.</Step>
+  <Step lines="93-103">A NetID account: the Major list, the box for "Other", and the expected graduation year, then Save details.</Step>
+  <Step lines="104-113">An approved account gets Access: a reason box and Suspend, which asks staff to confirm first, and Left the organization when they belong to one.</Step>
+  <Step lines="114-116">For a student: their files from `cic_files`, in [`files.php`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_files), and what they share, from the <Term k="user-meta">user meta</Term> `cic_share`.</Step>
+  <Step lines="117">The Profile and files heading and table.</Step>
+  <Step lines="118-129">About, Experience and Education, each only when filled in, with their line breaks kept. Then the portfolio link.</Step>
+  <Step lines="130-132">One row per file slot in `CIC_FILE_SLOTS`: the file's name, linked through `cic_file_url` to a signed address that works for 10 minutes, with its size and when it was added.</Step>
+  <Step lines="133-134">What they share and since when, or "Not sharing".</Step>
+  <Step lines="135-142">Their consent record: the newest 20 rows of the consent table, each with when, what they chose to share (or "stopped sharing") and the wording's version. `prepare` puts the ID into the <Term k="sql">SQL</Term> safely.</Step>
+  <Step lines="143-144">The table is closed.</Step>
+  <Step lines="145-148">When that file is loaded, `cic_ci_admin_rows`, in [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_admin_rows), adds their [Career Interests](/domain-words/#career-interests).</Step>
+  <Step lines="149-152">The Permissions section from `cic_account_perms_section`, in [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_account_perms_section). For an approved or pending account, the Act on their behalf button from `cic_actas_button`, in [`actas.php`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_actas_button).</Step>
+  <Step lines="153-157">A student with a personal email gets Alumni conversion: their graduation year and a Convert to Alumni now button. That form goes to `cic_convert_actions`, in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions), with its own <Term k="nonce">nonce</Term>.</Step>
+  <Step lines="158-160">An alum gets Public profile: shown, switched on but missing something, or private, from [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/). That is their [Public Alumni Profile](/domain-words/#public-alumni-profile).</Step>
+  <Step lines="161-168">Their newest 50 Event sign-ups, each with the Event's title and time, its status, and whether they checked in.</Step>
+  <Step lines="169-172">The newest 50 lines of the activity log about them, drawn by [`cic_log_table`](#fn-cic_log_table), under the heading "Activity (last 90 days)".</Step>
+  <Step lines="173-178">Delete account: a confirm box and a Delete account button. The form sends `cic_acct_do` set to `delete`.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different page for each person. Several end-to-end <Term k="test">tests</Term> read it: `22-portfolio-reviews` finds "Portfolio review No-shows", `38-career-interests` finds Sharing and the Consent record, `26-expo-attendees` saves a permission there, and `08-security` acts on a student's behalf from it.
+
+**Related.** Calls [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url), [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_role_choices`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_role_choices), [`cic_acct_row_meta`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_acct_row_meta), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_log_table`](#fn-cic_log_table), and functions from `core.php`, `external.php`, `orgs.php`, `files.php`, `perms.php`, `actas.php`, `career-interests.php`, `alumni.php` and `reviews/survey.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_log_table" hash="f1b9667251">
+<Summary>Draws a table of activity log lines: when, what, which account, the details, and who did it.</Summary>
+
+**When it runs.** On an account's page, from [`cic_accounts_one`](#fn-cic_accounts_one), and on Reports › Activity log, from [`cic_accounts_activity`](#fn-cic_accounts_activity).
+
+**What goes in / what comes out.** `$rows` is a list of rows read from the log table. It prints the table, or "Nothing yet." when the list is empty.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_log_table">
+  <Step lines="1-4">No rows: "Nothing yet."</Step>
+  <Step lines="5">The table's headings.</Step>
+  <Step lines="6-9">For each row: the account it is about (`subject_id`) and who did it (`actor_id`), each read as an account. The cells are the time, the action in words from `cic_log_label` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label), the account's name linked to its page ("Deleted account" when it is gone, "—" when there is none), the details, and who did it: "Themselves" when it is the same person, "System" when no account did it.</Step>
+  <Step lines="10-12">The table is closed.</Step>
+</Walkthrough>
+
+**If you changed this.** Both activity tables would change together. The Account column always reads `subject_id` as an account's ID. A few log lines about [Partner Organizations](/domain-words/#partner-organization), such as a decision on a request to be [Listed](/domain-words/#listed), keep the organization's ID there instead, so the column names whichever account has that number.
+
+**Related.** Calls [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url). The rows are written by `cic_log`, in `core.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity" hash="d41ec01283">
+<Summary>Draws Reports › Activity log: a filter by kind of action and the log, newest first, 100 lines to a page.</Summary>
+
+**When it runs.** When staff open the Activity log tab of Careers & Industry › Reports. `cic_reports_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
+
+**What goes in / what comes out.** Nothing is handed in. It reads `act` (the kind of action) and `paged` from the address. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_activity">
+  <Step lines="1-3">The database link and the log table's name.</Step>
+  <Step lines="4">The kind of action to show, or `''` for all.</Step>
+  <Step lines="5-8">100 lines a page. `$off` is how many lines to skip to reach this page.</Step>
+  <Step lines="9-10">Two <Term k="query">queries</Term>: how many lines there are, and this page of them, newest first, with or without `WHERE action = %s`.</Step>
+  <Step lines="11-15">A line saying entries older than 90 days are deleted, and a filter form. It sends the <Term k="browser">browser</Term> to Reports › Activity log with `act` set. Its list offers 40 kinds of action, each named by `cic_log_label`.</Step>
+  <Step lines="16-19">The page buttons, the table from [`cic_log_table`](#fn-cic_log_table), and the page buttons again.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would read the log differently. The filter list is written out here by hand, so a kind of action the <Term k="plugin">plugin</Term> logs but this list leaves out, such as `details_changed` or `reactivated`, can be seen only under All activity. The 90 days are kept by `cic_acct_retention`, in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_retention).
+
+**Related.** Calls [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), `cic_list_q`, `cic_list_pager`, [`cic_log_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_label) and [`cic_log_table`](#fn-cic_log_table).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings" hash="deca266052">
+<Summary>Draws Settings › Accounts and sign-in: a setup check with a green tick or red cross for each thing the accounts need, the switches for accounts, and a button to ask everyone to agree to the privacy notice and terms again.</Summary>
+
+**When it runs.** When staff open the Accounts and sign-in tab of Careers & Industry › Settings. `cic_settings_hub`, in `careers-industry-core/inc/admin-menu.php`, names it as that tab's function.
+
+**What goes in / what comes out.** Nothing goes in. It prints the tab.
+
+<Walkthrough file="careers-industry-core/inc/accounts/admin.php" name="cic_accounts_settings">
+  <Step lines="1-3">The database link and the saved settings, from `cic_acct_opts` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts).</Step>
+  <Step lines="4-5">Two counts from the email queue table: emails still to send, and emails that failed every try (`CIC_MAILQ_TRIES`).</Step>
+  <Step lines="6-7">Whether the Shibboleth plugin, which handles Illinois sign-in, creates accounts by itself, and the folder for private files, from `cic_private_dir` in [`files.php`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir).</Step>
+  <Step lines="8">The Setup check table starts.</Step>
+  <Step lines="9-10">Whether the Shibboleth plugin is on, and whether it creates accounts. `cic_status_line`, in `careers-industry-core/inc/helpers.php`, prints a green ✓ or a red ✕ with the words.</Step>
+  <Step lines="11">Private file storage: none found, inside the web root but blocked by the <Term k="server">server</Term>, or outside it.</Step>
+  <Step lines="12">The email queue: how many wait, with a Send next batch now button, and how many couldn't be sent.</Step>
+  <Step lines="13">The bot check: whether `CI_TURNSTILE_SECRET` is set in `wp-config.php`.</Step>
+  <Step lines="14-16">When `careers-industry-core/inc/security.php` is loaded, its report on compression and caching.</Step>
+  <Step lines="17">Whether code editing in the <Term k="dashboard">dashboard</Term> is turned off with `DISALLOW_FILE_EDIT`.</Step>
+  <Step lines="18-20">Links to the privacy notice and terms of use, and the table is closed.</Step>
+  <Step lines="21-23">The settings form. It sends to WordPress's own `options.php`, and `settings_fields( 'cic_acct' )` adds what WordPress needs to save the option `cic_acct`, including a nonce.</Step>
+  <Step lines="24-29">The switches, each a box named like `cic_acct[live]`: Accounts on for everyone, partner and alumni sign-up open to anyone, the June alumni conversion with its day, Event reminders, emails to graduating students, and emails per batch.</Step>
+  <Step lines="30-33">The test Event: on or off, its limit, and sign-up off, with a line on who sees it.</Step>
+  <Step lines="34-36">Save Changes, and the form is closed.</Step>
+  <Step lines="37-40">A separate form, with `cic_acct_do` set to `reagree`: Ask everyone to agree again, which asks staff to confirm first.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different settings screen. The values are cleaned before saving by the code at `admin_init` described on [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/#what-runs-when-the-file-loads), so a new box needs a line there too, or it is dropped. `dev/checks.php` reads this function's code and checks that it counts waiting emails and emails that couldn't be sent apart.
+
+**Related.** Calls [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), `cic_private_dir`, `cic_private_dir_outside_web`, `cic_shib_active`, `cic_status_line`, `cic_turnstile_ready`, `cic_htaccess_status_html` and `cic_policy_url`. Its two small forms go to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
+</Function>

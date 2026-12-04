@@ -1,0 +1,77 @@
+---
+title: seniors.php
+description: Reminding graduating students to add a personal email before their NetID stops working, by email each month from March to May.
+source: careers-industry-core/inc/accounts/seniors.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+A student signs in with their NetID, their university sign-in name. It stops working about a year after they graduate. In June, the site turns each graduating student's account into an Alumni account, but only if it has a confirmed personal email address to sign in with afterwards.
+
+This <Term k="file">file</Term> finds the seniors who haven't added and confirmed a personal email yet, and sends each one an <Term k="email">email</Term> asking them to, once a month in March, April and May. Its top comment also mentions a banner on the account page and a prompt when they sign in. Those live elsewhere: the account page shows seniors a banner and a setup step, using [`cic_is_senior`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_senior) in `core.php` and the page's <Term k="javascript">JavaScript</Term>. The comment says the June conversion "comes in stage 3"; it is now in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
+
+## Where it fits
+
+- Every morning, the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) calls [`cic_seniors_daily`](#fn-cic_seniors_daily).
+- It reads each student's profile with [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) in `core.php`, and asks [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed) in `convert.php` whether the personal email is confirmed.
+- The email goes into the mail queue through `cic_email_queue` in `inc/emails.php`, and [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run) sends it a few at a time.
+- Staff can send the same email to every senior missing a personal email from Accounts › Graduating. That button is in `convert.php` ([`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions)), and it finds the seniors with `convert.php`'s own [`cic_seniors`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_seniors), not with this file.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The page for [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) explains the mail queue and the daily task.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then it defines one email with `cic_email_def` in `inc/emails.php`, so staff can change its wording under Settings › Email:
+
+- **"Add a personal email (seniors)"** (`alumni_add_personal_email`). It tells the student their illinois.edu email and NetID stop working about a year after graduation, and that adding a personal email turns their account into an Alumni account in June. It has a button to the Profile tab of their account. Its `to` line, which staff see, says it goes to seniors with no confirmed personal email, from March to May and when staff send reminders from Accounts › Graduating.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_missing_email" hash="c676ad3129">
+<Summary>Finds every student graduating this year who has no personal email, or hasn't confirmed it yet.</Summary>
+
+**When it runs.** Only from [`cic_seniors_daily`](#fn-cic_seniors_daily), below, on the days it sends.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list (an <Term k="array">array</Term>) of WordPress account objects.
+
+<Walkthrough file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_missing_email">
+  <Step lines="1-2">`$out` starts as an empty list.</Step>
+  <Step lines="3-10">`get_users` asks WordPress for every account in the Student <Term k="role">role</Term> whose <Term k="user-meta">user meta</Term> `cic_grad_year` is this year. `wp_date( 'Y' )` gives the year in WordPress's <Term k="time-zone">time zone</Term> setting. `'number' => -1` means no limit.</Step>
+  <Step lines="11-13">A student goes on the list when the profile's personal email (from [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile)) isn't a valid address, or when [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed) says it isn't confirmed. `||` means "or".</Step>
+  <Step lines="14-16">After the loop, it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Different students would get the email. A student counts as graduating by the year alone: the month doesn't matter here, because [`cic_seniors_daily`](#fn-cic_seniors_daily) only sends from March to May. `convert.php`'s `cic_seniors` sorts the same students into `ready` and `missing` with the same test, for the Graduating screen, the June conversion, the staff reminder button and the reports. A change here alone would make the daily email and the staff screen disagree about who is missing an email.
+
+**Related.** Uses [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) and [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed). Called by [`cic_seniors_daily`](#fn-cic_seniors_daily).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_daily" hash="68ccf1ef7f">
+<Summary>Each day in March, April and May, queues the "Add a personal email" email for every senior still missing one who hasn't had it this month.</Summary>
+
+**When it runs.** Every morning, from the daily task on the <Term k="cron">cron</Term> event `cic_acct_daily`, which [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) schedules for 7:00 Chicago time. It runs every day, but does nothing outside those three months.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It queues emails and marks each person it emailed.
+
+<Walkthrough file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_daily">
+  <Step lines="1-4">If staff switched off "Graduating students" in Settings › Accounts and sign-in (the `seniors` setting from [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts)), it stops.</Step>
+  <Step lines="5-8">`wp_date( 'n' )` is this month as a <Term k="number">number</Term>. Anything but 3, 4 or 5 (March, April, May): it stops.</Step>
+  <Step lines="9">`$month` is this year and month as text, like `2027-03`.</Step>
+  <Step lines="10-13">For each senior from [`cic_seniors_missing_email`](#fn-cic_seniors_missing_email): if their user meta `cic_senior_mailed` already holds this month, they had it this month, so it skips them. `continue` jumps to the next person.</Step>
+  <Step lines="14">The first name: the account's `first_name`, or the first word of the name shown on the site, or "there".</Step>
+  <Step lines="15-22">`cic_email_queue` in `inc/emails.php` puts the email in the mail queue, addressed to their university email, with a link to the Profile tab of their account ([`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) in `signin.php` and `#profile`).</Step>
+  <Step lines="23-25">It saves this month in `cic_senior_mailed`, so the next days of the month skip them.</Step>
+</Walkthrough>
+
+**If you changed this.** Seniors would be emailed at other times or more often. Because the mark is the month, each senior gets at most three of these a year, on the first morning of each month they are missing an email (or the first morning after they appear). The mark is saved even when the queue couldn't take the email, so that month's email is lost. Staff's reminder button in Accounts › Graduating doesn't read or set the mark, so a senior can get both in one month. The emails wait in the queue and go out in batches, every 5 minutes.
+
+**Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_seniors_missing_email`](#fn-cic_seniors_missing_email), `cic_email_queue` in `inc/emails.php` and [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url). Runs from the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+</Function>

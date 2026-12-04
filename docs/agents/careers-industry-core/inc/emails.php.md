@@ -8,6 +8,11 @@ Documented: 0. With facts: 0.
 - Page: not documented yet.
 
 - Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_acct_mail_new_request`
+  - `careers-industry-core/inc/accounts/external.php#cic_ext_ready_for_review`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_ask`
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_unlist`
+  - `careers-industry-core/inc/accounts/submissions.php#cic_notify_ir`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_alert`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_ics`

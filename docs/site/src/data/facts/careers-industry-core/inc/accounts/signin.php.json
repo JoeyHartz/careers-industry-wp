@@ -1,0 +1,217 @@
+{
+ "cic_netid_login_url": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "login_message",
+    "note": "through a closure in this file (added with `add_action`), for the NetID link above WordPress's sign-in form when the address has no `action`"
+   }
+  ],
+  "calls": [
+   "cic_account_url"
+  ],
+  "assumes": [
+   "The Shibboleth plugin answers `wp-login.php?action=shibboleth` and returns to `redirect_to`; `$to` is encoded once with `rawurlencode`, since `add_query_arg` does not encode values.",
+   "An empty `$to` means the account page."
+  ]
+ },
+ "cic_account_url": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "login_redirect",
+    "note": "through a closure in this file (priority 20): where everyone but Administrators lands after signing in"
+   },
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "through a closure in this file: where someone without `manage_options` or `edit_posts` is sent from the dashboard"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted so `cic_signup_mail_args` can be checked"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through the theme's `ci_page_url`, for the `account` page; `/account/` when the theme is not active"
+   }
+  ]
+ },
+ "cic_signin_url": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "authenticate",
+    "note": "through a closure in external.php: a partner or alum on WordPress's sign-in form is pointed to the Sign in page"
+   },
+   {
+    "kind": "filter",
+    "name": "lostpassword_errors",
+    "note": "through a closure in external.php: partners and alumni reset their password on the Sign in page"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "through closures in external.php (email-confirm and two-step reset links) and files.php (a signed-out visitor asking for a private file)"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/join",
+    "note": "through the route callback in external.php, for the `signin_already_have` email"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/auth/forgot",
+    "note": "through the route callback in external.php, for the reset link in the password-reset email"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through the theme's `ci_page_url`, for the `signin` page; `/sign-in/` when the theme is not active"
+   }
+  ]
+ },
+ "cic_shib_active": {
+  "assumes": [
+   "Only asks whether `shibboleth_authenticate_user` or `shibboleth_session_active` is defined: an active but unconfigured Shibboleth plugin counts as active."
+  ]
+ },
+ "cic_is_netid_signup": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "wp_send_new_user_notification_to_admin",
+    "note": "through a closure in this file, which returns false when this says yes"
+   },
+   {
+    "kind": "filter",
+    "name": "wp_send_new_user_notification_to_user",
+    "note": "through a closure in this file, which returns false when this says yes"
+   }
+  ],
+  "assumes": [
+   "`$user` is a `WP_User`. Yes for the `ci_pending` role, or for a non-Administrator whose `user_login` ends in `@illinois.edu` (the Shibboleth plugin asks before it sets the role)."
+  ]
+ },
+ "cic_me_front": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "every theme page",
+    "note": "through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.me` before `site.js`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_ci_can_edit",
+   "careers-industry-core/inc/accounts/career-interests.php#cic_career_interests",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/signups.php#cic_signup_map",
+   "careers-industry-core/inc/accounts/perms.php#cic_can",
+   "careers-industry-core/inc/accounts/orgs.php#cic_is_alum_employer"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the signed-in user",
+    "note": "`wp_get_current_user()`: ID, display name, first name, email, roles"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org_name",
+    "note": "for `org` when no Partner Organization is linked"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_alum_company",
+    "note": "for `org`, after `cic_org_name`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major",
+    "note": "added to `careerInterests`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_saved"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_apps",
+    "note": "for `tracked` and `trackedIds`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_signups",
+    "note": "through `cic_signup_map`"
+   }
+  ],
+  "assumes": [
+   "Returns null for a visitor who is not signed in.",
+   "Each call into another accounts file is guarded by `function_exists`, with a simpler stand-in (for `canTrack` and `canEvents`) when it is missing.",
+   "The result is printed into the person's own page, so it must hold nothing they may not see."
+  ]
+ },
+ "cic_acct_front": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "every theme page",
+    "note": "through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.acct`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_acct_visible",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "cic_netid_login_url",
+   "careers-industry-core/inc/accounts/external.php#cic_join_url",
+   "careers-industry-core/inc/accounts/external.php#cic_ext_open",
+   "careers-industry-core/inc/accounts/external.php#cic_turnstile_ready",
+   "careers-industry-core/inc/accounts/external.php#cic_password_rules",
+   "cic_account_url",
+   "cic_signin_url",
+   "careers-industry-core/inc/accounts/policies.php#cic_policy_url",
+   "cic_shib_active"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`live`, through `cic_acct_opts`"
+   },
+   {
+    "kind": "global",
+    "name": "CIC_TS_SITEKEY",
+    "note": "the bot check's public key, only when `cic_turnstile_ready()`"
+   },
+   {
+    "kind": "global",
+    "name": "CIC_EXT_ROLES",
+    "note": "when defined"
+   },
+   {
+    "kind": "global",
+    "name": "CIC_ACCT_MAJORS"
+   }
+  ],
+  "assumes": [
+   "Everything in it is public: it is printed into every page for every visitor.",
+   "Functions from `external.php` are guarded by `function_exists`, so a missing file gives empty values."
+  ]
+ }
+}

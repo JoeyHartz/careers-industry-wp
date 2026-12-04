@@ -1,0 +1,409 @@
+{
+ "cic_sub_owner_ok": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/jobs/close",
+    "note": "from the route callback in this file"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/proposals/withdraw",
+    "note": "from the route callback in this file"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the S7 checks"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_status",
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "or `ci_proposal`: its post type"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_by"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "whether the record's organization still exists"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "the person's organization, through `cic_user_org`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status",
+    "note": "through `cic_user_status`"
+   }
+  ]
+ },
+ "cic_day_end": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the \"apply by\" checks"
+   }
+  ],
+  "assumes": [
+   "PURE. Accepts only `YYYY-MM-DD` with a real month and day; anything else gives `null`."
+  ]
+ },
+ "cic_job_status": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/jobs/close",
+    "note": "from the route callback in this file"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by an \"apply by\" check"
+   }
+  ],
+  "calls": [
+   "cic_day_end"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_apply_by",
+    "note": "only for a live job"
+   },
+   {
+    "kind": "option",
+    "name": "timezone_string",
+    "note": "the site's time zone (or `gmt_offset` when none is set), through `wp_timezone`"
+   }
+  ],
+  "assumes": [
+   "Only a `live` job turns `closed` when its day ends, and nothing is saved; a `pending` job past its date stays `pending`."
+  ]
+ },
+ "cic_job_data": {
+  "calls": [
+   "cic_job_status",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "its title and date"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_company",
+    "note": "and `cic_location`, `cic_region`, `cic_program`, `cic_type`, `cic_term`, `cic_pay`, `cic_link`, `cic_apply_by`, `cic_note`, `cic_reply`, `cic_by`, `cic_org`"
+   },
+   {
+    "kind": "other",
+    "name": "the sending account",
+    "note": "its display name, through `get_userdata`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the organization's title"
+   }
+  ]
+ },
+ "cic_prop_data": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_proposal",
+    "note": "its title and date"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kind",
+    "note": "and `cic_details`, `cic_when`, `cic_where`, `cic_program`, `cic_format`, `cic_status`, `cic_reply`, `cic_by`, `cic_org`"
+   },
+   {
+    "kind": "other",
+    "name": "the sending account",
+    "note": "its display name, through `get_userdata`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "the organization's title"
+   }
+  ]
+ },
+ "cic_subs_for": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_user_org",
+   "cic_job_data",
+   "cic_prop_data"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "or `ci_proposal`, any status, newest 200"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_by"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org",
+    "note": "only when the person belongs to an organization"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_org",
+    "note": "through `cic_user_org`"
+   }
+  ],
+  "assumes": [
+   "Matches `cic_by` whatever the record's organization, so a former Member still sees records they sent for their old organization."
+  ]
+ },
+ "cic_jobsub_public": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci/v1/jobs",
+    "note": "from the route callback in `inc/jobs.php`, which puts this list before the automated feed"
+   }
+  ],
+  "calls": [
+   "cic_job_status",
+   "cic_job_data"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_jobsub_public"
+   },
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "up to 300 whose `cic_status` is `live`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_by",
+    "note": "to load the senders' accounts in one go"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_live_at",
+    "note": "for `found`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_jobsub_public",
+    "note": "for an hour; this file's hooks delete it whenever a job's post meta changes, a job is saved or one is deleted"
+   }
+  ],
+  "assumes": [
+   "A job whose apply-by day ends can stay in the kept list for up to an hour."
+  ]
+ },
+ "cic_job_fields": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/jobs",
+    "note": "from the route callback in this file"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by an \"apply by\" check"
+   }
+  ],
+  "calls": [
+   "cic_day_end"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "title",
+    "note": "and `company`, `location`, `term`, `pay` (200 characters each), `note` (400), `program`, `type`, `region`, `link`, `applyBy`"
+   },
+   {
+    "kind": "option",
+    "name": "timezone_string",
+    "note": "the site's time zone (or `gmt_offset` when none is set), through `wp_timezone` and `wp_date`"
+   }
+  ],
+  "assumes": [
+   "Returns `[ fields, errors ]`; the caller refuses the job when `errors` isn't empty. Error keys match the form's field names (`applyBy`, not `apply_by`)."
+  ]
+ },
+ "cic_notify_ir": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/jobs",
+    "note": "from the route callback in this file"
+   },
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/proposals",
+    "note": "from the route callback in this file"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_notify_to"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_notify",
+    "note": "the `submissions` address, through `cic_notify_to`; with none set, the advising notification address from `cic_adv_opts`, or the option `admin_email`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "New job to review (to you)",
+    "note": "`job_to_review`, to Industry Relations"
+   },
+   {
+    "kind": "email",
+    "name": "New proposal to review (to you)",
+    "note": "`job_proposal_to_review`, to Industry Relations"
+   }
+  ]
+ },
+ "cic_sub_decide": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/accounts/core.php#cic_ptitle",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+   "careers-industry-core/inc/emails.php#cic_email",
+   "careers-industry-core/inc/emails.php#cic_email_note",
+   "careers-industry/inc/pages.php#ci_page_url"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "or `ci_proposal`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_status"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_by"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_apply_by",
+    "note": "for a job's email"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_kind",
+    "note": "for a proposal's email"
+   },
+   {
+    "kind": "other",
+    "name": "the sending account",
+    "note": "its email address"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_job_sub",
+    "note": "the title, when staff edited it"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_company",
+    "note": "and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, each through `sanitize_text_field`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_status",
+    "note": "`live`, `accepted`, `closed` or `declined`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_reply",
+    "note": "staff's note, as given"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_decided"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_live_at",
+    "note": "when a job goes live"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_jobsub_public",
+    "note": "deleted by this file's post meta hooks, for a job"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`job_decided` or `proposal_decided`, through `cic_log`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Job approved (live)",
+    "note": "`job_live`"
+   },
+   {
+    "kind": "email",
+    "name": "Job declined",
+    "note": "`job_declined`, unless a live job was closed (a withdrawn, declined or closed job declined again is emailed again)"
+   },
+   {
+    "kind": "email",
+    "name": "Proposal accepted",
+    "note": "`job_proposal_accepted`"
+   },
+   {
+    "kind": "email",
+    "name": "Proposal declined",
+    "note": "`job_proposal_declined`"
+   }
+  ],
+  "assumes": [
+   "The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits`.",
+   "Only `pending` may be decided, except that a job can be declined in any status: a live one becomes `closed` without an email, any other becomes `declined` and is emailed again."
+  ]
+ }
+}

@@ -1,0 +1,210 @@
+---
+title: reports.php
+description: Making and removing Administrators, and the ten activity reports in Careers & Industry › Reports, each with a CSV download.
+source: careers-industry-core/inc/accounts/reports.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> does two jobs for Industry Relations staff. The first is the Administrators tab of Careers & Industry › Accounts: who has full access to the site, a form to make someone an Administrator by their NetID (their university sign-in name), and a Remove button for each of the others.
+
+The second is Careers & Industry › Reports. Staff choose a report and a range of dates, see the numbers as a table, and can download the same table as a <Term k="csv">CSV</Term> file for a spreadsheet. There are ten reports: the measures of success, new accounts, students' profiles and sharing, [Career Interests](/domain-words/#career-interests), [Event](/domain-words/#event) sign-ups, jobs, proposals, who viewed student profiles, invitations, and advising.
+
+## Where it fits
+
+- The Administrators tab is drawn by [`cic_accounts_admins`](#fn-cic_accounts_admins), which [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` calls for the tab `admins`. Its forms are handled by [`cic_admins_actions`](#fn-cic_admins_actions), which the code at `admin_init` in `inc/admin-menu.php` runs before the page is drawn.
+- The Reports tab is [`cic_accounts_reports`](#fn-cic_accounts_reports). `cic_reports_hub` in `inc/admin-menu.php` makes it the first tab of Careers & Industry › Reports, beside the Activity log.
+- Every report is built by [`cic_report`](#fn-cic_report). The Administrator's own account page asks it for the measures of success too, through `cic_dash_measures` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_measures), which keeps the answer for an hour.
+- The reports read from many files: accounts and the log through [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), jobs and proposals through [`submissions.php`](/codebase/careers-industry-core/inc/accounts/submissions/), files through [`files.php`](/codebase/careers-industry-core/inc/accounts/files/), sharing through [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/), organizations through [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), Career Interests through [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and graduating seniors through [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. The [accounts folder](/codebase/careers-industry-core/inc/accounts/) page shows how this file works with the others.
+
+Two ideas help with the reports. A date range arrives as two dates, `from` and `to`, but the code compares moments, so it turns them into <Term k="timestamp">timestamps</Term>: the first second of `from` and the last second of `to`, in the site's <Term k="time-zone">time zone</Term>. They are called `$a` and `$b`. And each report hands back the same four things in a row: a title, a sentence that says what it counts, the column headings, and the rows.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the plugin does. Then:
+
+- **`cic_email_def( 'admin_added', … )`** describes the <Term k="email">email</Term> "Made an Administrator" to `inc/emails.php`: its subject ("You're now an Administrator on Careers & Industry"), its text, and the two things filled into it, `{by}` (the Administrator who added them) and `{signin_url}` (the NetID sign-in link). Staff can see and change its wording in Settings › Email. [`cic_admins_actions`](#fn-cic_admins_actions) sends it.
+- **The <Term k="constant">constant</Term> `CIC_KIND_LABELS`** gives each kind of account the name a report shows: `admin` is "Administrator", `employer` is "Employer Partner", and an empty kind is "Deleted or other".
+- **The constant `CIC_REPORTS`** lists the ten reports, each key with its button's label, in the order the buttons appear. The first, `measures`, is the one shown when none is chosen.
+- **At the <Term k="action">action</Term> `admin_post_cic_report_csv`**, an <Term k="anonymous-function">anonymous function</Term> sends a report as a CSV file. WordPress runs that action when a signed-in person opens `admin-post.php?action=cic_report_csv`, the address of the Download CSV button. It answers "Not allowed." with the <Term k="status-code">status code</Term> 403 for anyone without `manage_options`, checks the link's <Term k="nonce">nonce</Term> (`cic_report_csv`), and stops with "Unknown report." for a key that isn't in `CIC_REPORTS`. It builds the report with [`cic_report`](#fn-cic_report) for the range from [`cic_report_range`](#fn-cic_report_range), and logs `report_export` with the title and the dates. Then it sends <Term k="header">headers</Term> that tell the browser not to keep a copy and to save the answer as a file named like `careers-industry-jobs-2026-01-01-to-2026-06-30.csv`. The file starts with three bytes that tell spreadsheet programs it is UTF-8 text, then the headings, then each row. Every cell of a row goes through `cic_csv_safe` in `inc/helpers.php` first, which puts a `'` in front of text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (a number, like `-5`, is left as it is), so a spreadsheet never runs a cell as a formula. The headings are written as they are: they are fixed text from this file.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_admins_actions" hash="4ff1bf1194">
+<Summary>Handles the two forms on the Administrators tab: making someone an Administrator by their NetID, and removing an Administrator. It hands back a message for staff.</Summary>
+
+**When it runs.** When an Administrator sends either form. The code at `admin_init` in `inc/admin-menu.php` runs it for any form an Administrator sends in the dashboard, then shows its message once and sends the browser back, so refreshing can't send the form twice. `cic_hub` in the same file and [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` call it too.
+
+**What goes in / what comes out.** Nothing as <Term k="argument">arguments</Term>: it reads the <Term k="form">form</Term>. `cic_adm_do` says which: `add` or `remove`. It hands back a message, or an empty <Term k="string">string</Term> when the form wasn't one of these.
+
+<Walkthrough file="careers-industry-core/inc/accounts/reports.php" name="cic_admins_actions">
+  <Step lines="1-4">Nothing to do unless the form has `cic_adm_do` and the person has `manage_options`, the <Term k="capability">capability</Term> every Administrator has.</Step>
+  <Step lines="5-6">`check_admin_referer` checks the nonce `cic_adm_do` and stops with WordPress's "The link you followed has expired." page if it is wrong. Then it reads which form this is.</Step>
+  <Step lines="7-8">**Add.** It reads the NetID, cuts off `@illinois.edu` if staff typed it, and lowercases it.</Step>
+  <Step lines="9-11">A NetID must be a letter, then 1 to 15 letters or digits. This <Term k="regular-expression">regular expression</Term> checks that; anything else gets "Enter a NetID (letters and numbers, without @illinois.edu)."</Step>
+  <Step lines="12-13">The account's sign-in name is the NetID with `@illinois.edu`. It looks for an account with that sign-in name, then for one with that email.</Step>
+  <Step lines="14-17">An account that is already an Administrator gets "… is already an Administrator."</Step>
+  <Step lines="18-21">It keeps the account's first <Term k="role">role</Term> in the <Term k="user-meta">user meta</Term> `cic_prev_role`, so Remove can give it back later.</Step>
+  <Step lines="22-23">It makes the account an Administrator and sets its status, `cic_status`, to `approved`.</Step>
+  <Step lines="24-37">No account yet: it makes one with `wp_insert_user`. The sign-in name and the email are both the NetID address. The password is 40 random characters nobody knows, because a NetID account signs in through Illinois Login, never with a password. The name shown is the first and last name, or the NetID when both are empty.</Step>
+  <Step lines="38-43">If WordPress refused, its reason is the message. Otherwise it reads the new account and sets its status to `approved`.</Step>
+  <Step lines="44">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `admin_created` about the account, with the NetID.</Step>
+  <Step lines="45-52">`cic_email` in `inc/emails.php` sends "Made an Administrator" to the account's email. `{by}` is the name of the Administrator who added them, and `{signin_url}` is a NetID sign-in link from [`cic_netid_login_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_login_url) that comes back to the dashboard.</Step>
+  <Step lines="53-54">The message: "… is now an Administrator. They sign in with their NetID."</Step>
+  <Step lines="55-60">**Remove.** It reads the account from the hidden `user` field. If it is missing or not an Administrator, there is nothing to do: an empty string.</Step>
+  <Step lines="61-63">Nobody can remove themselves: "You can't remove yourself. Ask another Administrator."</Step>
+  <Step lines="64-73">It counts the accounts with the `administrator` role. Fewer than two, and it refuses: "The site needs at least one Administrator."</Step>
+  <Step lines="74-75">The role to give back: the one saved in `cic_prev_role`, if it is a role that still exists and isn't `administrator`. Otherwise Faculty (`ci_faculty`).</Step>
+  <Step lines="76-77">It sets that role and deletes `cic_prev_role`.</Step>
+  <Step lines="78-80">It logs `admin_removed` with "Now" and the role's name, and says "… is no longer an Administrator."</Step>
+  <Step lines="81-82">Any other value: an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Who can run the whole site would change: an Administrator reaches the WordPress <Term k="dashboard">dashboard</Term>, every account and every report. A removed Administrator keeps their status `approved` and gets their old role or Faculty at once; their open sessions aren't ended, but the next page they open sees the new role. The messages contain the person's name through `esc_html`, and `inc/admin-menu.php` turns them back into plain text before showing them.
+
+**Related.** Uses [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_email` in `inc/emails.php` and [`cic_netid_login_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_login_url). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page), `cic_hub` and the `admin_init` code in `inc/admin-menu.php`. Its forms are drawn by [`cic_accounts_admins`](#fn-cic_accounts_admins).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_admins" hash="2708be5c50">
+<Summary>Draws the Administrators tab: a table of every Administrator with how they sign in and a Remove button, and the form to make someone an Administrator.</Summary>
+
+**When it runs.** When staff open the Administrators tab in Careers & Industry › Accounts: [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page) in `admin.php` calls it. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/06-admin.spec.js` opens every tab of Accounts and checks none of them fails.
+
+**What goes in / what comes out.** Nothing goes in. It prints <Term k="html">HTML</Term> and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_admins">
+  <Step lines="1-7">Every account with the `administrator` role, sorted by the name it shows.</Step>
+  <Step lines="8-9">A sentence about what Administrators can do, then the start of the table.</Step>
+  <Step lines="10-11">One row per Administrator: the name, "(you)" for the one looking, and the email. The Sign-in column says "NetID" and the NetID from [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid) when the sign-in name ends in `@illinois.edu`, and "Site account" with the sign-in name otherwise.</Step>
+  <Step lines="12-15">A Remove button for everyone else, but only while there are two or more Administrators. Its form carries the nonce `cic_adm_do` and the account's ID, and the <Term k="browser">browser</Term> asks staff to confirm first.</Step>
+  <Step lines="16-18">The ends of the row, the <Term k="loop">loop</Term> and the table.</Step>
+  <Step lines="19">The heading "Make someone an Administrator" and a sentence: an existing account is promoted, and a new one is made otherwise. Both get an email.</Step>
+  <Step lines="20-23">The form: a NetID box that must be filled in, first and last name boxes, and the Make Administrator button, which sends `cic_adm_do` as `add` after the browser asks staff to confirm.</Step>
+  <Step lines="24">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different tab. Renaming a field would break [`cic_admins_actions`](#fn-cic_admins_actions), which reads `cic_adm_do`, `netid`, `first`, `last` and `user`. Hiding Remove when there is one Administrator is only a convenience: `cic_admins_actions` refuses the last one itself.
+
+**Related.** Uses [`cic_user_netid`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_netid). Called by [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page). Its forms go to [`cic_admins_actions`](#fn-cic_admins_actions).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_report_range" hash="26785a78ec">
+<Summary>Reads the report's date range from the address, puts today in place of a missing or impossible end date and the date 12 months ago in place of a missing or impossible start date, and works out the first and last moments of the range.</Summary>
+
+**When it runs.** Each time the Reports tab is drawn ([`cic_accounts_reports`](#fn-cic_accounts_reports)) and each time a CSV is downloaded (the `admin_post_cic_report_csv` code above).
+
+**What goes in / what comes out.** Nothing as arguments: it reads `from` and `to` from the address, as `YYYY-MM-DD`. It hands back four things: the two dates as text, then the first second of `from` and the last second of `to` as timestamps.
+
+<Walkthrough file="careers-industry-core/inc/accounts/reports.php" name="cic_report_range">
+  <Step lines="1-3">The name, and the two dates from the address, cleaned of anything that isn't plain text.</Step>
+  <Step lines="4">The site's time zone, set in WordPress's Settings › General.</Step>
+  <Step lines="5-7">[`cic_day_end`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_day_end) in `submissions.php` hands back `null` for anything that isn't a real date, like `2026-13-45`. Then `to` becomes today.</Step>
+  <Step lines="8-10">The same for `from`, which becomes the date 12 months ago.</Step>
+  <Step lines="11-12">It hands back the two dates, midnight at the start of `from`, and 23:59:59 at the end of `to` from `cic_day_end`. Nothing checks that `from` comes first: with a range the wrong way round, the parts of the reports that use the range find nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Every report's range would change, on screen and in the CSV, because both use this. `dev/checks.php` reads this function's code and checks that both dates go through `cic_day_end`, so an impossible date can't stop the page with an error.
+
+**Related.** Uses [`cic_day_end`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_day_end). Called by [`cic_accounts_reports`](#fn-cic_accounts_reports) and the CSV code under "What runs when the file loads".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_report" hash="842a3efae0">
+<Summary>Builds one report for a range of dates: its title, a sentence saying what it counts, the column headings and the rows. There are ten.</Summary>
+
+**When it runs.** When the Reports tab is drawn ([`cic_accounts_reports`](#fn-cic_accounts_reports)), when a CSV is downloaded (the code under "What runs when the file loads"), and for the measures of success on the Administrator's account page, through `cic_dash_measures` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_measures), from August 1 of this academic year until now.
+
+**What goes in / what comes out.** The report's key, like `jobs`, and the range as two timestamps, `$a` and `$b`. It hands back an <Term k="array">array</Term> of four things: title, description, headings, rows. For a key it doesn't know, it hands back `null`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/reports.php" name="cic_report">
+  <Step lines="1-3">The name and its three arguments. `$wpdb` is WordPress's link to the <Term k="database">database</Term>, and [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) gives the names of the accounts <Term k="table">tables</Term>.</Step>
+  <Step lines="4-9">`$users` is a small function, kept to use later, that fetches every account with one of the six roles the plugin gives people. Administrators are left out.</Step>
+  <Step lines="10">`switch` picks the part of the code for the key. Each `case` below is one report.</Step>
+  <Step lines="11-13">**`accounts`, new accounts.** Two empty lists: counts by month and role, and approval times by role.</Step>
+  <Step lines="14-17">For every account: when it was made (WordPress keeps this in UTC, the clock the world's computers share), its kind, and the name to count it under. A Pending account is counted as "Pending" with the role it asked for, or "not chosen".</Step>
+  <Step lines="18-20">An account made in the range adds one to its month and role. `wp_date( 'Y-m' )` writes the month like `2026-03`.</Step>
+  <Step lines="21-25">How long approval took: from `cic_onboarded`, when they finished setting up, or else from when the account was made, to `cic_approved_at`. Only approvals in the range count, and only for accounts that weren't converted from students to alumni (`cic_converted`). It is measured in days, and never below 0.</Step>
+  <Step lines="26-33">After the loop, it sorts the months and makes one row per month and role.</Step>
+  <Step lines="34-37">One more row per kind: "Approval time", how many were approved, and the average in days to one decimal place. Then the report.</Step>
+  <Step lines="38-54">**`jobs`.** Every job sent in (the <Term k="post-type">post type</Term> `ci_job_sub`), in any status, whose `post_date` is in the range. WordPress keeps `post_date` in the site's time, so the range is written in the site's time too.</Step>
+  <Step lines="55-58">[`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data) reads the job. It is counted under its organization's name, or "submitter (no organization)", and adds one to Submitted.</Step>
+  <Step lines="59-65">A job that went live (status `live` or `closed`, with the <Term k="post-meta">post meta</Term> `cic_live_at`) counts as Approved. `declined` counts as Declined, and `pending` as Waiting.</Step>
+  <Step lines="66-68">Sorted by name, one row per organization or submitter.</Step>
+  <Step lines="69-85">**`proposals`.** Every proposal (`ci_proposal`) sent in during the range, found the same way.</Step>
+  <Step lines="86-89">One row each, from [`cic_prop_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data): the date sent, the kind, the title, who sent it, the organization, and its status in words (`CIC_SUB_LABELS` in `submissions.php`).</Step>
+  <Step lines="90-93">**`events`.** Every row of the sign-ups table whose Event starts in the range, earliest first. `$wpdb->prepare` puts the two numbers into the <Term k="sql">SQL</Term> safely.</Step>
+  <Step lines="94-96">Rows for the same Event share a key, made of its key and start time. A new Event starts with its date, title and four zeros.</Step>
+  <Step lines="97-102">`confirmed` adds to Signed up, `waitlist` to Waitlist. `cancelled`, and any other status, adds to Cancelled.</Step>
+  <Step lines="103-105">A row with a check-in time adds to Checked in, whatever its status.</Step>
+  <Step lines="106">The person's kind as a name. An account that no longer exists has the empty kind, "Deleted or other".</Step>
+  <Step lines="107-114">For confirmed sign-ups only, it also counts by kind: signed up, and checked in.</Step>
+  <Step lines="115-119">One row per Event, then one "By role" row per kind, and the report.</Step>
+  <Step lines="120-121">**`interests`.** It hands back [`cic_ci_report`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_report) from `career-interests.php` as it is. That report ignores the date range.</Step>
+  <Step lines="122-129">**`sharing`.** Every student, whatever the range: this report is about today.</Step>
+  <Step lines="130">Each student is counted under their major ([`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label)) and class year (`cic_grad_year`), with "—" for one that is missing.</Step>
+  <Step lines="131-133">A complete profile has an About or Experience section ([`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile)) and a resume ([`cic_files`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_files)).</Step>
+  <Step lines="134-137">It counts the student, and the complete profile.</Step>
+  <Step lines="138-144">A student who shares anything ([`cic_student_shares`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_student_shares)) counts as Sharing. One who shares `career_interests` counts as Sharing interests too.</Step>
+  <Step lines="145-150">Sorted by major and year, one row each, with the share rate: sharing as a percentage of the students, or "—".</Step>
+  <Step lines="151-152">**`views`.** The activity log's `profile_viewed` and `file_viewed` lines in the range, newest first, at most 5000. The log keeps its times in UTC, so `gmdate` writes the range in UTC. The log keeps 90 days, so this report can't reach further back.</Step>
+  <Step lines="153-158">One row per view: when ([`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql)), the viewer, their kind, their organization ([`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org) and [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle)), the student, and what: "Profile", or "Opened" and the file. A deleted account shows as "Deleted account".</Step>
+  <Step lines="159">The report.</Step>
+  <Step lines="160-167">**`invites`.** Invitations made in the range (UTC), counted by the name of whoever sent them.</Step>
+  <Step lines="168-172">An invitation whose status is `joined`, `accepted`, `approved` or `declined` counts as Accepted: the person at least started joining. `approved` also counts as Approved.</Step>
+  <Step lines="173-175">Sorted by name, one row each.</Step>
+  <Step lines="176-193">**`advising`.** Advising appointments (`ci_adv_request`) whose start, the post meta `ci_start`, is in the range.</Step>
+  <Step lines="194-197">Each counts under its month, as Requested.</Step>
+  <Step lines="198-207">`confirmed`, `cancelled`, and `declined` or `expired` each have a column. Sorted by month, one row each.</Step>
+  <Step lines="208-221">**`measures`, the measures of success.** Every student whose major (`cic_major`) is Industrial Design (`id`) or Graphic Design (`gd`).</Step>
+  <Step lines="222-231">How many of them have a complete profile, as in `sharing`.</Step>
+  <Step lines="232">How many of them share anything.</Step>
+  <Step lines="233">How many organizations have at least one account linked to them. [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org) reads every link in one <Term k="query">query</Term>, and only those whose organization still exists ([`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all)) are kept.</Step>
+  <Step lines="234-252">How many jobs sent in during the range went live (have `cic_live_at`).</Step>
+  <Step lines="253">The range in months of 30 days, at least 1, for "a month" below.</Step>
+  <Step lines="254-268">Only the accounts approved in the range: the database picks them by `cic_approved_at`.</Step>
+  <Step lines="269-274">For each, the days from setting up to approval, as in `accounts`, but without the floor at 0.</Step>
+  <Step lines="275">One SQL query counts the confirmed sign-ups and the check-ins for Events in the range.</Step>
+  <Step lines="276-279">This year's graduating seniors from [`cic_seniors`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_seniors), split into those with a confirmed personal email and those without.</Step>
+  <Step lines="280-289">How many accounts were ever converted from student to alumni.</Step>
+  <Step lines="290">`$pct` writes a share as "40% (4 of 10)", or "—" when there is nothing to divide by.</Step>
+  <Step lines="291-305">The report: eight rows of a measure and its value.</Step>
+  <Step lines="306-308">The end of the `switch`. A key that matched no `case` gets `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** The tables on the Reports tab and in the CSV downloads would change together. The measures on the Administrator's account page would follow within an hour, because `cic_dash_measures` keeps them in the <Term k="transient">transient</Term> `cic_dash_measures` for that long. Most reports read every matching account or post each time, so a large site makes them slow. The checks in `dev/checks.php` read this function's code: the `date_query` ranges must be in the site's time, and `measures` must read members in one query, take only ID and GD students, and only accounts approved in the range. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` read the `sharing` and `interests` tables.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), [`cic_job_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_job_data), [`cic_prop_data`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_prop_data), [`cic_ci_report`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_report), [`cic_user_major_label`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_major_label), [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile), [`cic_files`](/codebase/careers-industry-core/inc/accounts/files/#fn-cic_files), [`cic_student_shares`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_student_shares), [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org), [`cic_fmt_mysql`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_mysql), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org) and [`cic_seniors`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_seniors). Called by [`cic_accounts_reports`](#fn-cic_accounts_reports), `cic_dash_measures` and the CSV code.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_reports" hash="e4bb7d381f">
+<Summary>Draws the Reports tab: the date range, a button for each report, the chosen report as a table, and its Download CSV link.</Summary>
+
+**When it runs.** When an Administrator opens Careers & Industry › Reports. `cic_reports_hub` in `inc/admin-menu.php` makes it the first tab. `tests/e2e/specs/06-admin.spec.js` opens the page and its tabs, and `38-career-interests.spec.js` opens it with `r=sharing` and `r=interests`.
+
+**What goes in / what comes out.** Nothing as arguments: it reads `r`, `from` and `to` from the address. It prints HTML and hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/reports.php" name="cic_accounts_reports">
+  <Step lines="1-2">The name, and the range from [`cic_report_range`](#fn-cic_report_range). `[ $from, $to, $a, $b ] = …` takes the four things it hands back apart into four <Term k="variable">variables</Term>.</Step>
+  <Step lines="3-6">Which report: `r` from the address, or `measures` when it is missing or not one of `CIC_REPORTS`.</Step>
+  <Step lines="7-8">A small form that sends the same page again with new dates. Hidden fields keep the page, the tab and the report.</Step>
+  <Step lines="9-22">One button per report, linked by `cic_admin_url` in `inc/admin-menu.php` with the same dates. The chosen one is drawn as the main button.</Step>
+  <Step lines="23-24">It builds the report with [`cic_report`](#fn-cic_report) and prints its title and description.</Step>
+  <Step lines="25">The Download CSV link: `admin-post.php` with `action=cic_report_csv`, the report and the dates. `wp_nonce_url` adds a nonce, `cic_report_csv`, so the link only works for the person it was drawn for.</Step>
+  <Step lines="26-28">No rows: "Nothing in this date range." and it stops.</Step>
+  <Step lines="29-37">Otherwise a table: the headings, then each row, every cell escaped with `esc_html` so nothing in it is read as HTML.</Step>
+  <Step lines="38-39">The end of the table and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different Reports tab. The CSV link must keep the same `r`, `from` and `to`, because the download code reads them again rather than trusting the page. A new report needs a key in `CIC_REPORTS` and a `case` in [`cic_report`](#fn-cic_report), or this falls back to the measures.
+
+**Related.** Uses [`cic_report_range`](#fn-cic_report_range), [`cic_report`](#fn-cic_report) and `cic_admin_url` in `inc/admin-menu.php`. Called through `cic_reports_hub` in `inc/admin-menu.php`.
+</Function>

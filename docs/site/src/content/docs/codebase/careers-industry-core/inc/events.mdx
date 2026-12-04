@@ -84,7 +84,7 @@ These parts sit outside the functions. They ask <Term k="wordpress">WordPress</T
 <Function file="careers-industry-core/inc/events.php" name="cic_events_for_site" hash="90fc619f5a">
 <Summary>Hands out the list of upcoming Events, one entry per Event, from the saved copy when there is one.</Summary>
 
-**When it runs.** When [`cic_events_for_lists`](#fn-cic_events_for_lists) builds the site's lists. Sign-ups use it too, to find an Event by its key and start (`cic_signup_event` in `careers-industry-core/inc/accounts/signups.php`), and so does a person's account page, for the Events they can sign up for. Staff's Sign-ups and check-in screen asks for it with `$staff` true.
+**When it runs.** When [`cic_events_for_lists`](#fn-cic_events_for_lists) builds the site's lists. Sign-ups use it too, to find an Event by its key and start (`cic_signup_event` in [`careers-industry-core/inc/accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/)), and so does a person's account page, for the Events they can sign up for. Staff's Sign-ups and check-in screen asks for it with `$staff` true.
 
 **What goes in / what comes out.** `$staff`, true to include Events with a password, for staff screens (false when left out). It hands back a list of entries, each shaped by [`cic_event_row`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_row).
 

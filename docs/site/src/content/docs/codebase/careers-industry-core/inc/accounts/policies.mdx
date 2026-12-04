@@ -1,0 +1,260 @@
+---
+title: policies.php
+description: The privacy notice and terms of use. Making them as ordinary pages with their first wording, finding their addresses, and recording who agreed to which version, so everyone can be asked to agree again after a change.
+source: careers-industry-core/inc/accounts/policies.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+Everyone with an account agrees to two pages: the privacy notice and the terms of use. This <Term k="file">file</Term> makes those pages, the first time the site runs, as ordinary <Term k="wordpress">WordPress</Term> pages that staff then edit under Pages. It gives their addresses to the rest of the site. And it keeps track of who agreed to which version.
+
+A version is a piece of text, usually a date. Each person's account remembers the version they agreed to. When staff change a page and press "Ask everyone to agree again", the version changes, so nobody's agreement matches it any more. The account page then asks each person to agree before it shows them anything else.
+
+The file ends with the list of things a student can choose to share with faculty, partners and alumni, and the version of that wording.
+
+## Where it fits
+
+- The account page's addresses in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) ask [`cic_user_needs_agreement`](#fn-cic_user_needs_agreement) and call [`cic_record_agreement`](#fn-cic_record_agreement) when someone ticks the box. [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) there sends the account page whether to ask, and the two pages' addresses.
+- Partners and alumni agree when they join: [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) in `external.php` calls [`cic_record_agreement`](#fn-cic_record_agreement).
+- The <Term k="theme">theme</Term>'s footer, `ci_render_footer` in `careers-industry/inc/chrome.php`, links both pages, when its setting to show them is on, with [`cic_policy_url`](#fn-cic_policy_url). So do the sign-in form's settings (`cic_acct_front` in `signin.php`) and staff's settings screen in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/).
+- Staff's button "Ask everyone to agree again" is handled in [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions). It writes a new version into the <Term k="option">option</Term> that [`cic_policy_version`](#fn-cic_policy_version) reads.
+- The sharing list, `CIC_SHARE_ITEMS`, is used by the `/me/share` address in `rest.php` (and `cic_me_data` sends it to the account page), by the student directory in [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/) and by an account's screen in `admin.php`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Two WordPress ideas come up here. An option is one named setting the site keeps in its <Term k="database">database</Term>, like `cic_policy_version`. And <Term k="user-meta">user meta</Term> is WordPress's store of small named facts about each account, like `cic_agreed`, the version a person agreed to.
+
+## What runs when the file loads
+
+The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordPress). Then it sets up these:
+
+- **`CIC_POLICY_EFFECTIVE`**, the date the first wording took effect, "November 11, 2026". It is a <Term k="constant">constant</Term>: a value given a name once that never changes while the site runs. It goes into each page's short summary, "Effective November 11, 2026.", when the page is made.
+- **An <Term k="anonymous-function">anonymous function</Term> on WordPress's `init` <Term k="action">action</Term>**, at priority 20, which runs early on every request. It checks the option `cic_policy_pages_v`. Until that is `1`, it runs [`cic_policy_pages_install`](#fn-cic_policy_pages_install) and then sets it to `1`. So the pages are made once, on the first request after the plugin is updated, and never again from here. The plugin's activation code, `cic_activate` in `careers-industry-core.php`, also runs `cic_policy_pages_install` each time someone switches the plugin on.
+- **`CIC_CONSENT_VERSION`**, "2026-11-24": the version of the sharing wording. Each time a student changes what they share, `rest.php` saves it with their choice and in the consents <Term k="table">table</Term>, so staff can tell which wording the student saw. `convert.php` saves it too, when a student's account becomes an Alumni account and their sharing ends.
+- **`CIC_SHARE_ITEMS`**, the five things a student can share, each with the words the student sees: their resume, their portfolio and work samples, their contact information, their profile details, and their [Career Interests](/domain-words/#career-interests). `dev/checks.php` <Term k="test">tests</Term> that Career Interests stays the fifth and last item, and that the consent version is still `2026-11-24`.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_url" hash="89819f6919">
+<Summary>Gives the web address of the privacy notice or the terms of use.</Summary>
+
+**When it runs.** Whenever a page or screen links to them: the theme's footer (`ci_render_footer` in `careers-industry/inc/chrome.php`), the settings the sign-in form receives (`cic_acct_front` in `signin.php`), the account page's data ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php`), and staff's settings screen in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/).
+
+**What goes in / what comes out.** Which page: the text `privacy` or `terms`. It hands back the page's <Term k="url">address</Term> as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_url">
+  <Step lines="1">The function's name and the page it is asked for.</Step>
+  <Step lines="2-3">It reads the option `cic_policy_pages`, which holds the two pages' IDs, and picks the one asked for. `(int)` turns it into a whole <Term k="number">number</Term>, and `?? 0` gives 0 when it is missing.</Step>
+  <Step lines="4-6">If there is an ID and that page is published (its <Term k="post-status">post status</Term> is `publish`), it hands back the page's own address from WordPress's `get_permalink`.</Step>
+  <Step lines="7-8">Otherwise it hands back the address the page would usually have: `/privacy-notice/` for `privacy`, and `/terms-of-use/` for anything else.</Step>
+</Walkthrough>
+
+**If you changed this.** Every link to the two pages would change at once: the footer, the account page and the sign-in form. If staff unpublish or delete a page, the links fall back to the usual address. Nothing checks that a page is there, so a visitor following one could find "Page not found".
+
+**Related.** Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) and the functions named under "When it runs". [`cic_policy_pages_install`](#fn-cic_policy_pages_install) saves the IDs it reads.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_version" hash="42af611359">
+<Summary>Gives the current version of the privacy notice and terms: the one everyone must have agreed to.</Summary>
+
+**When it runs.** Each time the site asks whether someone has agreed ([`cic_user_needs_agreement`](#fn-cic_user_needs_agreement)) or records that they did ([`cic_record_agreement`](#fn-cic_record_agreement)). The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, calls it when it makes a temporary test account, to mark the account as having agreed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the version as text.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_version">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">It reads the option `cic_policy_version`. When there is none, it uses `2026-11-11`, the first version. When staff press "Ask everyone to agree again", [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) saves today's date and time there, like `2027-01-05-143000`.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing the version in any way asks everyone to agree again at their next visit to their account, because each person's saved version is compared with this text exactly. `dev/checks.php` checks that the starting version is still `2026-11-11`, so that an update to the code doesn't ask everyone again by accident.
+
+**Related.** Called by [`cic_user_needs_agreement`](#fn-cic_user_needs_agreement) and [`cic_record_agreement`](#fn-cic_record_agreement). [`cic_policy_pages_install`](#fn-cic_policy_pages_install) saves the first version.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_user_needs_agreement" hash="8329579142">
+<Summary>Says whether a person still has to agree to the current privacy notice and terms.</Summary>
+
+**When it runs.** When [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) builds the account page's data: the page shows nothing but the agreement until it says no. In [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), the first sign-in address `/me/onboard` asks it twice, and the address `/me/agree` asks it before recording.
+
+**What goes in / what comes out.** The account's ID. It hands back `true` when the version they agreed to isn't the current one, or they never agreed.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_user_needs_agreement">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2-3">It reads the user meta `cic_agreed` and compares it with [`cic_policy_version`](#fn-cic_policy_version). `!==` means "not exactly the same", so a missing agreement counts too.</Step>
+</Walkthrough>
+
+**If you changed this.** You would change who sees the "agree" screen on the account page. That screen is the only thing that asks: the site's other addresses don't check this, so a person can still use the rest of the site, like signing up for [Events](/domain-words/#event), before they agree again. An Administrator is never asked, because `cic_me_data` leaves them out itself.
+
+**Related.** Uses [`cic_policy_version`](#fn-cic_policy_version). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) and the two addresses in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_record_agreement" hash="f09bee3db1">
+<Summary>Records that a person agreed to the current privacy notice and terms, and when, and writes it in the activity log.</Summary>
+
+**When it runs.** When a NetID account sends the first sign-in form with the box ticked (`/me/onboard` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/)), when anyone presses Agree on the account page (`/me/agree`), and when a partner or alum joins ([`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) in `external.php`, where the join form has its own box).
+
+**What goes in / what comes out.** The account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_record_agreement">
+  <Step lines="1">The function's name and the account's ID.</Step>
+  <Step lines="2-3">It saves the current version in the user meta `cic_agreed`, and the time in `cic_agreed_at` as a <Term k="timestamp">timestamp</Term>.</Step>
+  <Step lines="4-5">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) in `core.php` writes an `agreed` line, like "Version 2026-11-11", with the person as both the one it is about and the one who did it. While an Administrator acts on the person's behalf, `cic_log` names the Administrator as the one who did it.</Step>
+</Walkthrough>
+
+**If you changed this.** The account page decides whether to ask again by reading `cic_agreed`, so storing anything else there would ask the person again at once. Staff see each agreement in the Activity log. It doesn't check anything itself: `/me/onboard` calls it only when the box was ticked, and `/me/agree` whenever the person still needs to agree.
+
+**Related.** Uses [`cic_policy_version`](#fn-cic_policy_version) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) and the two addresses in `rest.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_pages_install" hash="126f3eaf9d">
+<Summary>Makes the Privacy Notice and Terms of Use pages if they don't exist yet, remembers their IDs, and points WordPress's own privacy setting at the notice. It never changes a page that is already there.</Summary>
+
+**When it runs.** Once, on the first request after the plugin is installed or updated, through the anonymous function on `init` described above. And each time someone switches the plugin on, from `cic_activate` in `careers-industry-core.php`.
+
+**What goes in / what comes out.** Nothing goes in, and it hands back nothing. It works through options and pages.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_pages_install">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">It reads the IDs it saved before, from the option `cic_policy_pages`. `(array)` makes sure it is an <Term k="array">array</Term> even when the option is empty.</Step>
+  <Step lines="3-6">A <Term k="loop">loop</Term> over the two pages. For each it has a key (`privacy` or `terms`), a title, the page's <Term k="slug">slug</Term> (the last part of its address) and the name of the function that writes its first wording.</Step>
+  <Step lines="7-9">If an ID is saved, the page still exists, and it isn't in the Trash, `continue` skips to the next page. This is what keeps staff's edits safe.</Step>
+  <Step lines="10-13">Otherwise it looks for a page at that address with WordPress's `get_page_by_path`. If one is there, perhaps made by hand, it keeps that page's ID and moves on.</Step>
+  <Step lines="14-23">Only then does it make the page with WordPress's `wp_insert_post`: a published page with the title and address, the first wording from `$fn()`, and a short summary, "Effective November 11, 2026.". `$fn()` calls the function whose name `$fn` holds: [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) or [`cic_policy_terms_html`](#fn-cic_policy_terms_html).</Step>
+  <Step lines="24-26">If that worked, it keeps the new ID. If it failed, the key stays empty.</Step>
+  <Step lines="27-28">After the loop, it saves the IDs in the option `cic_policy_pages`.</Step>
+  <Step lines="29-31">If no version is saved yet, it saves the first one, `2026-11-11`. A version staff chose is kept.</Step>
+  <Step lines="32-36">WordPress has a setting of its own for the privacy policy page, the option `wp_page_for_privacy_policy`. It points that at the privacy notice, so WordPress's own links agree with the site's.</Step>
+</Walkthrough>
+
+**If you changed this.** Changes reach only a site where the pages don't exist yet: an existing page is never rewritten, and the anonymous function on `init` doesn't run this again once `cic_policy_pages_v` is `1`. So if you want this to run again on every site, you would also change that check. If a page is deleted later, it comes back only when someone switches the plugin off and on.
+
+**Related.** Uses [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) and [`cic_policy_terms_html`](#fn-cic_policy_terms_html). Called by `cic_activate` in `careers-industry-core.php`. [`cic_policy_url`](#fn-cic_policy_url) reads the IDs it saves.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_h" hash="a55f757736">
+<Summary>Wraps a heading's text in the <Term k="html">HTML</Term> of a WordPress heading <Term k="block">block</Term>.</Summary>
+
+**When it runs.** While [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) and [`cic_policy_terms_html`](#fn-cic_policy_terms_html) write the pages' first wording.
+
+**What goes in / what comes out.** The heading's text, which may hold HTML. It hands back the block as text.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_h">
+  <Step lines="1">The function's name and the heading's text.</Step>
+  <Step lines="2">It puts the text inside an `<h2>`, between the comments `<!-- wp:heading -->` and `<!-- /wp:heading -->`. Those comments are how the block editor knows where a block starts and ends, so staff can edit the page as blocks. `\n` is a line break.</Step>
+</Walkthrough>
+
+**If you changed this.** Only pages made after your change would look different. The text isn't <Term k="escape">escaped</Term>, which is safe only because every caller passes its own fixed words.
+
+**Related.** Called by [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) and [`cic_policy_terms_html`](#fn-cic_policy_terms_html).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_p" hash="65f3147992">
+<Summary>Wraps a paragraph's text in the HTML of a WordPress paragraph block.</Summary>
+
+**When it runs.** While the two pages' first wording is written.
+
+**What goes in / what comes out.** The paragraph's text, which may hold HTML such as links. It hands back the block as text.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_p">
+  <Step lines="1">The function's name and the paragraph's text.</Step>
+  <Step lines="2">It puts the text in a `<p>` between the comments `<!-- wp:paragraph -->` and `<!-- /wp:paragraph -->`.</Step>
+</Walkthrough>
+
+**If you changed this.** As for [`cic_policy_h`](#fn-cic_policy_h): only new pages change, and the text isn't escaped.
+
+**Related.** Called by [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) and [`cic_policy_terms_html`](#fn-cic_policy_terms_html).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_ul" hash="9c26e16084">
+<Summary>Turns a list of items into the HTML of a WordPress list block.</Summary>
+
+**When it runs.** While the two pages' first wording is written.
+
+**What goes in / what comes out.** An array of items, each a piece of text that may hold HTML. It hands back the block as text.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_ul">
+  <Step lines="1">The function's name and the list of items.</Step>
+  <Step lines="2">Read it from the inside out. `array_map` runs a short function, written `fn( $i ) => …`, on each item, wrapping it in an `<li>` between list-item block comments. `implode( '', … )` joins the results into one string. That goes inside a `<ul>` between the comments `<!-- wp:list -->` and `<!-- /wp:list -->`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** As for [`cic_policy_h`](#fn-cic_policy_h): only new pages change, and the items aren't escaped.
+
+**Related.** Called by [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) and [`cic_policy_terms_html`](#fn-cic_policy_terms_html).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_table" hash="80bb8b8b9d">
+<Summary>Turns a row of headings and a list of rows into the HTML of a WordPress table block.</Summary>
+
+**When it runs.** While [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html) writes the privacy notice, for its two tables. The terms have no table.
+
+**What goes in / what comes out.** An array of column headings, and an array of rows, each an array of cells. It hands back the block as text.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_table">
+  <Step lines="1">The function's name, the headings and the rows.</Step>
+  <Step lines="2">The table's head: each heading in a `<th>`, all inside `<thead><tr>…</tr></thead>`.</Step>
+  <Step lines="3">The table's body. For each row, each cell goes in a `<td>`, and the cells go in a `<tr>`. All the rows go inside `<tbody>`. It is two `array_map`s, one inside the other: the outer one for the rows, the inner one for each row's cells.</Step>
+  <Step lines="4-5">The head and body go inside a `<table>` in a `<figure>`, between the comments `<!-- wp:table -->` and `<!-- /wp:table -->`.</Step>
+</Walkthrough>
+
+**If you changed this.** As for [`cic_policy_h`](#fn-cic_policy_h): only new pages change, and nothing is escaped.
+
+**Related.** Called by [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_privacy_html" hash="a895bb4695">
+<Summary>Writes the privacy notice's first wording, as WordPress blocks: what the site collects, who can see it, the services it uses, cookies, how long it keeps things, the choices people have, and who to ask.</Summary>
+
+**When it runs.** Only when [`cic_policy_pages_install`](#fn-cic_policy_pages_install) makes the Privacy Notice page, which happens once on each site. After that, staff edit the page under Pages and this text isn't used.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the whole page's content as one string.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_privacy_html">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">The opening paragraph: who runs the site, what the notice covers, and a link to the University of Illinois System's own privacy statement, which also applies. `&amp;` is how HTML writes `&`. Each part that follows is joined on with `.`, PHP's way of joining strings.</Step>
+  <Step lines="3-13">"What we collect": a table with a row for each kind of account (everyone, students, faculty, employer and community partners, alumni) and what is kept about them.</Step>
+  <Step lines="14">How NetID sign-in works: Illinois Login tells the site a person's name, NetID and university email, and the site never sees the NetID password.</Step>
+  <Step lines="15-25">"Who can see it": staff see everything; a student's profile is private unless they share; their Career Interests likewise; alumni choose what is shown; partners' profiles are never public; and nothing is sold.</Step>
+  <Step lines="26-34">"Services we use": the university's hosting and mail, Cloudflare Turnstile on the sign-up and sign-in forms, and Google Fonts for the site's typeface, each with a link to that company's privacy policy.</Step>
+  <Step lines="35-36">"Cookies": what the site's <Term k="cookie">cookies</Term> are for.</Step>
+  <Step lines="37-48">"How long we keep it": a table of what is kept for how long, like 90 days for the activity log.</Step>
+  <Step lines="49-58">"Your choices": changing a profile, sharing, alumni's public details, deleting an account, and students' rights under FERPA, the US law about student records.</Step>
+  <Step lines="59-60">"Graduating students": how a student's account becomes an Alumni account in June if they add a personal email.</Step>
+  <Step lines="61-63">"Changes and questions": people will be asked to agree again when the notice changes, and a contact name and email address for questions. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change on a site that already has the page. To change what visitors read, staff edit the page under Pages, then press "Ask everyone to agree again". `dev/checks.php` checks that the sentence about who sees Career Interests is still here, word for word, along with "the Pathways and Industries you tick as career interests".
+
+**Related.** Uses [`cic_policy_p`](#fn-cic_policy_p), [`cic_policy_h`](#fn-cic_policy_h), [`cic_policy_table`](#fn-cic_policy_table) and [`cic_policy_ul`](#fn-cic_policy_ul). Called by [`cic_policy_pages_install`](#fn-cic_policy_pages_install), through `$fn()`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_terms_html" hash="bbef35b8ac">
+<Summary>Writes the terms of use's first wording, as WordPress blocks: who accounts are for, what people may not do, what happens to what they submit, how [Partner Organizations](/domain-words/#partner-organization) share their accounts, and how access ends.</Summary>
+
+**When it runs.** Only when [`cic_policy_pages_install`](#fn-cic_policy_pages_install) makes the Terms of Use page, once on each site.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the whole page's content as one string.
+
+<Walkthrough file="careers-industry-core/inc/accounts/policies.php" name="cic_policy_terms_html">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">The opening paragraph: who the terms apply to, a link to the University of Illinois System's own terms, and that creating an account means agreeing to both.</Step>
+  <Step lines="3-12">"Accounts": who may have one, that Industry Relations reviews each new account, one person per account, and that partners sign up with their organization's own email.</Step>
+  <Step lines="13-24">"Acceptable use": a list of what not to do, like posting false job ads or collecting other people's information. It ends by pointing to the student information terms for anyone who sees students' details.</Step>
+  <Step lines="25-34">"What you submit": people are responsible for what they send, staff review it first and may edit or decline it, and job postings must follow equal opportunity laws.</Step>
+  <Step lines="35-41">"Organizations": every [Member](/domain-words/#member) can manage their Partner Organization's jobs, proposals and inquiries, and what the organization sent stays with it when a Member leaves.</Step>
+  <Step lines="42-43">"Ending access": Industry Relations may suspend or remove an account, and people can delete their own.</Step>
+  <Step lines="44-46">"Changes": people will be asked to agree again, and who to ask. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** As for [`cic_policy_privacy_html`](#fn-cic_policy_privacy_html): only a site without the page would see it. Staff change the live wording under Pages.
+
+**Related.** Uses [`cic_policy_p`](#fn-cic_policy_p), [`cic_policy_h`](#fn-cic_policy_h) and [`cic_policy_ul`](#fn-cic_policy_ul). Called by [`cic_policy_pages_install`](#fn-cic_policy_pages_install), through `$fn()`.
+</Function>

@@ -96,6 +96,7 @@ Says whether a person still wants Return Invitations: yes, unless they opted out
 - Runs when:
   - rest `POST /ci/v1/me/expo-invites`: for the `out` it answers
 - Called by:
+  - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_optout_view`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/expo/returns.php#cic_expo_set_invites`

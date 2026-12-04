@@ -8,6 +8,8 @@ Documented: 0. With facts: 0.
 - Page: not documented yet.
 
 - Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_bot_check`
+  - `careers-industry-core/inc/accounts/invites.php#cic_invite_send`
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_check`
   - `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`
   - `careers-industry-core/inc/expo/rest.php#cic_expo_rest_rate`

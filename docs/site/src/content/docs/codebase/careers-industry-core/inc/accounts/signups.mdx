@@ -1,0 +1,612 @@
+---
+title: signups.php
+description: Signing up for Events on the site. Sign-up limits and waitlists, the emails that confirm, promote, remind and tell people of changes, check-in, and a test Event staff can try it all with.
+source: careers-industry-core/inc/accounts/signups.php
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+An approved account can sign up for an upcoming [Event](/domain-words/#event) on the site. Each sign-up is one row in a <Term k="table">table</Term> of the <Term k="database">database</Term>, `wp_cic_signups`: one person, one Event, one start time. An Event can have a sign-up limit. When it is full, people join a waitlist, and the first in line moves up when a place opens.
+
+This <Term k="file">file</Term> holds everything about those rows: taking a sign-up, cancelling one, moving people off the waitlist, moving the rows when staff change an Event's time, the <Term k="email">emails</Term> that tell people what happened, the reminder the day before, and check-in at the door. It also holds a pretend Event that only staff and test accounts can see, so staff can try sign-ups when the real calendar is quiet.
+
+Two people can press Sign up at the same moment for the last place. So every change to one Event's sign-ups at one start happens under a <Term k="lock">lock</Term>, a "one at a time" sign: the second <Term k="request">request</Term> waits until the first lets go.
+
+## Where it fits
+
+<Flow title="A student signs up for a full Event">
+  <Stage label="Press" who="browser">The student presses Sign up on an Event's page or in their account. The page's <Term k="javascript">JavaScript</Term> sends the Event's key and start time to the address `POST /ci/v1/signups`.</Stage>
+  <Stage label="Route" who="plugin">The route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls [`cic_signup_add`](#fn-cic_signup_add), which takes the lock for that Event and start.</Stage>
+  <Stage label="Decide" who="plugin">[`cic_signup_add_locked`](#fn-cic_signup_add_locked) checks the account, asks [`cic_signup_open_copy`](#fn-cic_signup_open_copy) whether the Event takes sign-ups, counts the places and finds the Event full.</Stage>
+  <Stage label="Save" who="database">It saves a row with the status `waitlist`, and writes to the activity log.</Stage>
+  <Stage label="Email" who="plugin">The lock is let go. Then [`cic_signup_mail`](#fn-cic_signup_mail) sends the "On the waitlist" email with the student's place in line.</Stage>
+  <Stage label="Answer" who="browser">The route answers with the student's sign-ups, and the page shows them on the waitlist.</Stage>
+</Flow>
+
+- The route `POST /ci/v1/signups` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls [`cic_signup_add`](#fn-cic_signup_add) or [`cic_signup_cancel`](#fn-cic_signup_cancel), then answers with [`cic_signup_map`](#fn-cic_signup_map) and [`cic_signup_list`](#fn-cic_signup_list).
+- The Event code calls in when staff change or cancel an Event: [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) moves the rows with [`cic_signup_move`](#fn-cic_signup_move) and moves people up with [`cic_signup_promote_now`](#fn-cic_signup_promote_now). [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) and `cic_event_after_save` make their emails with [`cic_signup_mail_args`](#fn-cic_signup_mail_args).
+- To know about an Event, this file asks [`store.php`](/codebase/careers-industry-core/inc/events/store/) ([`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts)) and [`rules.php`](/codebase/careers-industry-core/inc/events/rules/).
+- Staff's Events › Sign-ups and check-in screen, [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page) in `admin.php`, lists the people and checks them in with [`cic_signup_people`](#fn-cic_signup_people) and [`cic_signup_checkin`](#fn-cic_signup_checkin).
+- Each morning, the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) calls [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders). Deleting an account calls [`cic_signup_promote_now`](#fn-cic_signup_promote_now) from [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data), and so does erasing a person's data in `inc/privacy.php`.
+- Its locks come from `cic_lock` and `cic_unlock` in `inc/helpers.php`, and its emails go through `cic_email` and `cic_email_queue` in `inc/emails.php`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. The [Events tour](/learn/05-features/01-events/) follows an Event from staff's screen to the site, and the page for [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) explains the activity log, the mail queue and the daily task. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Three ideas come up often here:
+
+- **An Event's key.** Every Event has a key, 32 letters and digits made from its ID (`cic_event_key` in `store.php`). A sign-up row names its Event by key and its start by a <Term k="timestamp">timestamp</Term>, a count of seconds. The test Event has a key of its own.
+- **<Term k="sql">SQL</Term>.** The language for asking a database for rows and changing them. `$wpdb` is WordPress's object for talking to the database, and `$wpdb->prepare` fills the values into an SQL <Term k="query">query</Term> safely.
+- **The copy.** Each row keeps a copy of its Event's title, time and place as they were when the person signed up (`event_title`, `event_when`, `event_loc`). The account page and the emails show the copy. When staff change the Event, [`cic_signup_move`](#fn-cic_signup_move) refreshes it.
+
+## What runs when the file loads
+
+The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every file in the <Term k="plugin">plugin</Term> does. Then it sets up:
+
+- **`CIC_TEST_EVENT_TITLE`**, a <Term k="constant">constant</Term>: "Test event (only you can see this)". `admin.php` shows it on the settings screen.
+- **An <Term k="anonymous-function">anonymous function</Term> on the <Term k="filter">filter</Term> `cic_events_for_site`.** [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) in `events.php` runs this filter on its list of upcoming Events. When [`cic_test_event_visible`](#fn-cic_test_event_visible) says yes for the person looking, the function adds the test Event to the list: on the day [`cic_test_event_ts`](#fn-cic_test_event_ts) gives, from 4 pm to 5 pm, at the Art & Design Building, as a workshop, with sign-up on unless staff turned it off ([`cic_signup_enabled`](#fn-cic_signup_enabled)). Then it sorts the list by start time again.
+- **Six emails**, defined with `cic_email_def` in `inc/emails.php` so staff can change their wording under Settings › Email, in the group Events. Each goes to one person, and each names the Event with a small card and links to their sign-ups in their account:
+  - "Signed up" (`event_confirmed`): their place is saved.
+  - "On the waitlist" (`event_waitlist`): the Event is full and they are number `{position}` in line.
+  - "Off the waitlist" (`event_promoted`): a place opened and they are in.
+  - "Reminder the day before" (`event_reminder`).
+  - "Time or place changed" (`event_changed`): the new details, and the time and place before. `cic_event_after_save` in the Events code sends it.
+  - "Event cancelled" (`event_cancelled`). [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) sends it.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_key" hash="fb24c899e5">
+<Summary>Gives the test Event's key, which stands in for an Event's key in sign-up rows.</Summary>
+
+**When it runs.** Wherever code needs to tell the test Event from a real one: the test Event's own list entry in this file, [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_enabled`](#fn-cic_signup_enabled), [`cic_signup_open_copy`](#fn-cic_signup_open_copy) and [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders). Also in `cic_dash_events` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), in [`cic_events_v2_clear`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_clear) in `store.php`, which keeps its rows, and in the test-only routes of `tests/e2e/mu-plugins/ci-e2e.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back 32 letters and digits, the same on every site.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_key">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">PHP's `md5` turns any text into a 32-character <Term k="hash">hash</Term>. Here the text never changes, so neither does the key. A real Event's key is made the same way from `ci_event:` and its ID, so the two can't clash.</Step>
+</Walkthrough>
+
+**If you changed this.** Every sign-up row for the test Event would stop matching it. Those rows would look like the rows of an Event that no longer exists, and `cic_events_v2_clear` would no longer keep them.
+
+**Related.** Called by [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_enabled`](#fn-cic_signup_enabled), [`cic_signup_open_copy`](#fn-cic_signup_open_copy), [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders) and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_ts" hash="7e38dc8f59">
+<Summary>Gives the test Event's start time, and moves it to three days from now, at 4 pm, once it has passed or when staff turn the test Event on.</Summary>
+
+**When it runs.** Each time the test Event is added to the list of Events, by this file's function on `cic_events_for_site`. And when staff save Settings › Accounts and sign-in with the test Event on: the settings' check in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/) calls it with `$renew` set to `true`.
+
+**What goes in / what comes out.** One optional <Term k="argument">argument</Term>, `$renew`: `true` to ask for a fresh date. It hands back the start as a timestamp.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_ts">
+  <Step lines="1">The function's name, and `$renew`, `false` unless the caller says otherwise.</Step>
+  <Step lines="2">Reads the saved start from the <Term k="option">option</Term> `cic_test_event_ts`, or 0 when there is none.</Step>
+  <Step lines="3-5">When staff renew it but the saved start is still more than a day away, it is kept. So saving the settings again doesn't keep moving the date.</Step>
+  <Step lines="6-11">When staff renew it, or the saved start has passed: today in the Events' <Term k="time-zone">time zone</Term> (Chicago, from [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz)), plus three days, at 4 pm. The new start is saved in the option.</Step>
+  <Step lines="12-13">The start is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The test Event would appear on another day or at another time. Its list entry says "4 pm–5 pm" in words, and that text doesn't follow this function, so change both together. When the date moves on, sign-ups at the old start stay in the table at the old time, and nothing moves them.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by this file's function on `cic_events_for_site` and by the settings' check in `admin.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_visible" hash="6742294d8b">
+<Summary>Says whether the person looking sees the test Event: only when staff turned it on, and only for Administrators and the site's own test accounts.</Summary>
+
+**When it runs.** Each time the list of Events is built for a page, by this file's function on `cic_events_for_site`.
+
+**What goes in / what comes out.** Nothing goes in: it looks at the signed-in person. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_visible">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">No when the `test` setting is off ([`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts)) or nobody is signed in.</Step>
+  <Step lines="5">The signed-in person's ID.</Step>
+  <Step lines="6-7">Yes for an Administrator ([`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user)). Yes too for an account that is neither a NetID account nor a partner's or alum's. The Shibboleth plugin, which runs NetID sign-in, marks its accounts with the <Term k="user-meta">user meta</Term> `shibboleth_account`, and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external) spots partners and alumni. What is left are accounts staff made by hand under Users › Add New.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Students and partners could start seeing a pretend Event in the site's lists of Events, or staff could lose it. Because the list is changed for each person after it is read from its <Term k="cache">cache</Term>, the change shows on the next page. `dev/checks.php` checks that the function still leaves partners and alumni out.
+
+**Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user) and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by this file's function on `cic_events_for_site`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_cap" hash="6da3c981fc">
+<Summary>Gives an Event's sign-up limit: how many people can be confirmed before the rest join the waitlist. 0 means no limit.</Summary>
+
+**When it runs.** When someone signs up ([`cic_signup_add_locked`](#fn-cic_signup_add_locked)) and when people move up ([`cic_signup_promote`](#fn-cic_signup_promote)). Also to show "3 of 20" and "full": the open Events in a person's account (`cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/)), staff's Sign-ups screen ([`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page)), and the Administrator's dashboard (`cic_dash_events` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/)).
+
+**What goes in / what comes out.** An Event's key. It hands back a whole <Term k="number">number</Term>.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_cap">
+  <Step lines="1">The function's name and the key.</Step>
+  <Step lines="2-4">The test Event's limit is the `test_cap` setting, never below 0 (`max( 0, … )`).</Step>
+  <Step lines="5-6">For a real Event: find it by key ([`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key)) and read its `cap` from [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), which staff set in the Event's Details box. No Event with that key: 0.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every limit on the site would follow, at once: nothing stores the answer. Rows already confirmed stay confirmed even if a new limit is lower.
+
+**Related.** Uses [`cic_test_event_key`](#fn-cic_test_event_key), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key) and [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts). Called by [`cic_signup_add_locked`](#fn-cic_signup_add_locked), [`cic_signup_promote`](#fn-cic_signup_promote) and the screens named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_enabled" hash="92848415fd">
+<Summary>Says whether sign-up is switched on for an Event. When it is off, the site shows no Sign up button.</Summary>
+
+**When it runs.** When this file's function on `cic_events_for_site` adds the test Event to the list. In [`cic_signup_open_copy`](#fn-cic_signup_open_copy), for the test Event. And on staff's Sign-ups screen, [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page), which marks an Event "(sign-up off)".
+
+**What goes in / what comes out.** An Event's key. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_enabled">
+  <Step lines="1">The function's name and the key.</Step>
+  <Step lines="2-4">For the test Event: on unless staff ticked "Sign-up off" (the `test_off` setting).</Step>
+  <Step lines="5-6">For a real Event: the Event exists and its `signup` fact is on. It doesn't look at whether the Event is [Published](/domain-words/#published) or [Past](/domain-words/#past): [`cic_signup_open_copy`](#fn-cic_signup_open_copy) asks that separately.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The "(sign-up off)" label on staff's screen and the test Event's button would follow. A real Event's sign-ups are decided by [`cic_signup_open_copy`](#fn-cic_signup_open_copy), which reads the Event's own `signup` fact, so this function alone can't open or close them.
+
+**Related.** Uses [`cic_test_event_key`](#fn-cic_test_event_key), [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key) and [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts). Called by [`cic_signup_open_copy`](#fn-cic_signup_open_copy) and [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_event" hash="9e816432e7">
+<Summary>Finds an upcoming Event in the site's list by its key and start time.</Summary>
+
+**When it runs.** In [`cic_signup_open_copy`](#fn-cic_signup_open_copy), for the test Event, which lives only in the list. And on staff's Sign-ups screen ([`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page)), for the title of the Event being looked at.
+
+**What goes in / what comes out.** An Event's key and a start timestamp. It hands back that Event's entry in the list, an <Term k="array">array</Term>, or `null` when no upcoming Event matches both.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_event">
+  <Step lines="1">The function's name, the key and the start.</Step>
+  <Step lines="2-6">Goes through every entry of [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), and hands back the first whose `id` is the key and whose `ts` is the start. `(int)` makes both starts whole numbers before they are compared.</Step>
+  <Step lines="7-8">Nothing matched: `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** The list it reads is kept for up to ten minutes (the <Term k="transient">transient</Term> `cic_ev_site`), so it can be a little behind a save. That is why a real Event's sign-up is decided from the Event itself, not from here.
+
+**Related.** Uses [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site). Called by [`cic_signup_open_copy`](#fn-cic_signup_open_copy) and [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_counts" hash="bf33d8a34d">
+<Summary>Counts how many people are confirmed and how many are on the waitlist for one Event at one start.</Summary>
+
+**When it runs.** When someone signs up ([`cic_signup_add_locked`](#fn-cic_signup_add_locked)) and when people move up ([`cic_signup_promote`](#fn-cic_signup_promote)). Also wherever the numbers are shown: `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/), staff's Sign-ups screen, and the All events list (`cic_events_admin_page` in [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/)).
+
+**What goes in / what comes out.** An Event's key and a start. It hands back an array with two numbers, `confirmed` and `waitlist`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_counts">
+  <Step lines="1">The function's name, the key and the start.</Step>
+  <Step lines="2-4">`global $wpdb` brings in WordPress's database object, and [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) gives the table's name. The query counts the rows of that Event and start, one count per status (`GROUP BY status`).</Step>
+  <Step lines="5-8">Both counts start at 0, so a status with no rows still has a number.</Step>
+  <Step lines="9-13">Each count the database gave is copied in, if it is `confirmed` or `waitlist`. Rows with the status `cancelled` are counted by the database but left out here.</Step>
+  <Step lines="14-15">The two counts are handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Whether a new sign-up is confirmed or waitlisted, and how many move up, depend on these numbers. So do "full" and "spots left" in people's accounts.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_signup_add_locked`](#fn-cic_signup_add_locked), [`cic_signup_promote`](#fn-cic_signup_promote) and the screens named under "When it runs".
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_get" hash="426dfa3c91">
+<Summary>Reads one person's sign-up row for one Event at one start, whatever its status.</Summary>
+
+**When it runs.** Before a sign-up ([`cic_signup_add_locked`](#fn-cic_signup_add_locked)) and a cancel ([`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked)), to see whether the person already has a row. And in [`cic_signup_move_locked`](#fn-cic_signup_move_locked), to find a person who already has a row at the new start. `dev/checks.php` runs it against a pretend table.
+
+**What goes in / what comes out.** An Event's key, a start and a person's ID. It hands back the row as an <Term k="object">object</Term>, or `null` when there is none.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_get">
+  <Step lines="1-3">The function's name, its three arguments, the database object and the table's name.</Step>
+  <Step lines="4-5">WordPress's `get_row` asks for the one row with that key, start and person. The table allows only one such row (its unique key `one_per_user`), so there is never more than one.</Step>
+</Walkthrough>
+
+**If you changed this.** A person could end up signed up twice, or be told they were signed up when they weren't. The checks in `dev/checks.php` use it while they test [`cic_signup_move`](#fn-cic_signup_move).
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_signup_add_locked`](#fn-cic_signup_add_locked), [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) and [`cic_signup_move_locked`](#fn-cic_signup_move_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_live" hash="af0ae808ee">
+<Summary>Counts the live sign-ups of an Event, confirmed or on the waitlist, at any start.</Summary>
+
+**When it runs.** When the Events code needs to know whether anyone is signed up: [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people) in `store.php`, and [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply) in `events/admin.php`, which refuses to turn sign-up off, to turn on booking, or to give a Past Event a date to come while people are signed up. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** An Event's key. It hands back a whole number.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_live">
+  <Step lines="1-3">The function's name, `string $key` and `: int` (it is given text and hands back a whole number), the database object and the table's name.</Step>
+  <Step lines="4-5">Counts the rows of that key whose status is `confirmed` or `waitlist`, at any start. Rows with the status `cancelled` don't count.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's guards against turning off sign-up, turning on booking, giving a Past Event a new date, or leaving Published while people are signed up would follow, and so would the number of people the Events screens say will be told. `dev/checks.php` checks that it counts confirmed and waitlisted rows of one key across starts, and 0 for a key with none.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_event_people`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_people) and [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_move" hash="9289afef82">
+<Summary>Moves an Event's sign-ups to its new start when staff change its time, and refreshes each row's copy of the title, time and place. It takes the locks, and hands the writing to `cic_signup_move_locked`.</Summary>
+
+**When it runs.** After staff save an Event that has sign-ups to move or refresh: [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) in `events/lifecycle.php` calls it, and once more if the first try fails. `dev/checks.php` tests it against a pretend table.
+
+**What goes in / what comes out.** The Event's key, the old start, the new start, the new copy (`title`, `when`, `loc`), and `$rearm`: whether to send the day-before reminder again. It hands back how many rows it touched, or -1 when it changed nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_move">
+  <Step lines="1">The function's name and its five arguments, each with its type, and `: int`.</Step>
+  <Step lines="2-3">The starts whose lock it needs, without repeats (`array_unique`), smallest first (`sort`). If two moves ran at once, both would take their locks in the same order, so neither could wait forever on the other.</Step>
+  <Step lines="4">`$held` will list the locks it has taken.</Step>
+  <Step lines="5-14">For each start, it takes the lock a sign-up for that start takes, named from the key and the start as in [`cic_signup_add`](#fn-cic_signup_add). `cic_lock` in `inc/helpers.php` waits up to 10 seconds for it. If one can't be had, it lets go of the ones it holds, newest first, and hands back -1.</Step>
+  <Step lines="15-20">With both locks held, [`cic_signup_move_locked`](#fn-cic_signup_move_locked) does the writing. When rows moved to a new start, [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust) clears the cached list of Events, so a sign-up waiting for the old start's lock finds no Event there.</Step>
+  <Step lines="21-26">`finally` runs whatever happened above, even an error: it lets go of every lock it holds.</Step>
+</Walkthrough>
+
+**If you changed this.** People signed up for an Event whose time changes could be left at the old time, where the Event no longer is, and miss their reminder and the "Time or place changed" email. On -1 the caller puts the Event's time back and tells staff, so the time and the rows always agree. The checks in `dev/checks.php` cover moving each kind of row, the lock order, a lock that can't be had, and a database error at each write.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_move_locked`](#fn-cic_signup_move_locked) and [`cic_ev_site_bust`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_site_bust). Called by [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_move_locked" hash="1be1707714">
+<Summary>Does the writing of a move, all in one <Term k="transaction">transaction</Term>: removes each person's second row, moves the rest to the new start, refreshes the copy, and sets the reminder to go again when asked.</Summary>
+
+**When it runs.** Only from [`cic_signup_move`](#fn-cic_signup_move), which holds the locks of both starts.
+
+**What goes in / what comes out.** The same five arguments as `cic_signup_move`. It hands back how many rows it touched: the rows now at the new start, plus the ones it deleted. Or -1 when something failed and everything was put back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_move_locked">
+  <Step lines="1">The function's name and its arguments.</Step>
+  <Step lines="2-4">The database object, the table's name and the time now in UTC, the clock the database rows use.</Step>
+  <Step lines="5-8">`$rank` is a small function that scores a row: 2 for confirmed, 1 for waitlist, 0 for anything else.</Step>
+  <Step lines="9-12">`$undo` is a small function that tells the database `ROLLBACK`, which throws away every change since the transaction began, and hands back -1.</Step>
+  <Step lines="13-15">`$gone` will count the rows deleted. A comment turns off two of the code style checker's warnings, and `START TRANSACTION` begins the transaction: from here, nothing is final until `COMMIT`.</Step>
+  <Step lines="16-28">Only when the start really changes. For each row at the old start, it asks [`cic_signup_get`](#fn-cic_signup_get) whether the same person already has a row at the new start. That happens when an Event was moved back to a time where the person signed up again. The table allows one row per person, Event and start, so one of the two must go: the old row stays only when it ranks higher (it is live and the other isn't, or it is confirmed and the other is on the waitlist). Otherwise the old row is the one deleted. Each delete is counted, and a failed one undoes everything.</Step>
+  <Step lines="29-33">One SQL statement moves every remaining row at the old start to the new start, whatever its status. With each person's second row gone, it can't break the one-row rule.</Step>
+  <Step lines="34-37">The copy is refreshed on every row at the new start: title and place cut to 255 characters, the time to 120, as the table's columns allow (`mb_substr`).</Step>
+  <Step lines="38-40">With `$rearm`, the live rows' `reminded` is set back to 0, so the day-before reminder goes out again for the new day.</Step>
+  <Step lines="41">Counts the rows now at the new start.</Step>
+  <Step lines="42-44">`COMMIT` makes the changes final. If even that fails, everything is undone.</Step>
+  <Step lines="45-47">The comment turns the style checker's warnings back on. It hands back the rows at the new start plus the ones deleted.</Step>
+</Walkthrough>
+
+**If you changed this.** Every step is checked in `dev/checks.php`, including a failure at each write, so run them. A person who was confirmed at both starts keeps one confirmed row, which can leave more people confirmed than the limit allows: the comment says that is accepted, and nobody is removed.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) and [`cic_signup_get`](#fn-cic_signup_get). Called by [`cic_signup_move`](#fn-cic_signup_move).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_map" hash="e5b348c7eb">
+<Summary>Lists a person's live sign-ups, as a lookup from "key:start" to `confirmed` or `waitlist`, for the site's scripts.</Summary>
+
+**When it runs.** In [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front) on every page, so Sign up buttons can show "You're signed up". In the answer of the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). And in `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/), to mark the Events the person already signed up for.
+
+**What goes in / what comes out.** A person's ID. It hands back an object such as `{ "a1b2…:1781280000": "confirmed" }`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_map">
+  <Step lines="1">The function's name and the person's ID.</Step>
+  <Step lines="2-4">Reads the person's confirmed and waitlisted rows whose start is later than a day ago.</Step>
+  <Step lines="5-8">Builds the lookup: the key and the start joined with `:`, pointing at the status.</Step>
+  <Step lines="9-10">`(object)` makes it an object, so it reaches the browser as `{}` even when empty, not as `[]`.</Step>
+</Walkthrough>
+
+**If you changed this.** The Sign up buttons all over the site would show the wrong state. It is read fresh on every page.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front), `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) and the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_list" hash="8a645c8878">
+<Summary>Lists a person's live sign-ups for their account page, soonest first, with their place on any waitlist.</Summary>
+
+**When it runs.** When the account page asks for its data: `cic_me_data` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). And in the answer of the sign-up route, after a sign-up or a cancel.
+
+**What goes in / what comes out.** A person's ID. It hands back a list, one entry per sign-up: the key and start, the copy (title, time, place), the status, the place in line, whether it is past, and whether they were checked in.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_list">
+  <Step lines="1">The function's name and the person's ID.</Step>
+  <Step lines="2-4">Reads every confirmed and waitlisted row of the person, earliest start first. Unlike [`cic_signup_map`](#fn-cic_signup_map), old ones are kept.</Step>
+  <Step lines="5">The list starts empty.</Step>
+  <Step lines="6-10">For a waitlisted row, its place in line: 1 plus the number of waitlisted rows of the same Event and start with a smaller ID, that is, made earlier.</Step>
+  <Step lines="11-21">The entry. `past` is true once the start is more than six hours ago. `checkedIn` is true when the row has a check-in time.</Step>
+  <Step lines="22-24">The list is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Events part of every person's account page would follow. The place in line counts by row ID, the same order [`cic_signup_promote`](#fn-cic_signup_promote) moves people up in, so the two always agree. The number in the "On the waitlist" email is worked out another way, in [`cic_signup_add_locked`](#fn-cic_signup_add_locked), so for someone who signs up again the two can differ.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by `cic_me_data` and the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_when" hash="d1bffe5f5f">
+<Summary>Writes when an Event is, as people read it in their account and emails: "Tuesday, March 16 · 6–8 pm".</Summary>
+
+**When it runs.** When a sign-up keeps its copy of the test Event ([`cic_signup_open_copy`](#fn-cic_signup_open_copy)) or of a real Event ([`cic_event_signup_copy`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy) in `events/lifecycle.php`), and in `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/). `dev/checks.php` tests it through `cic_event_signup_copy`.
+
+**What goes in / what comes out.** An Event's list entry, with its start `ts` and its time of day in words, `time`. It hands back the text.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_when">
+  <Step lines="1">The function's name and the entry.</Step>
+  <Step lines="2-3">WordPress's `wp_date` writes the start's date in Chicago as the day and month in full (`l, F j`, like "Tuesday, March 16"). When the entry has a time, ` · ` and the time follow.</Step>
+</Walkthrough>
+
+**If you changed this.** New sign-ups and refreshed copies would be written your new way. Copies already in the table stay as they are until the Event is saved again, and emails already sent keep the old wording. `dev/checks.php` expects "Tuesday, March 16 · 6–8 pm" for an Event from 6 to 8 pm.
+
+**Related.** Uses [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_signup_open_copy`](#fn-cic_signup_open_copy), [`cic_event_signup_copy`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy) and `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add" hash="a53b90de61">
+<Summary>Signs a person up for an Event at one start: takes the lock, lets `cic_signup_add_locked` decide and save, lets go, then sends the email.</Summary>
+
+**When it runs.** When someone presses Sign up on an Event's page or in their account: the route `POST /ci/v1/signups` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it when the request has no `cancel`.
+
+**What goes in / what comes out.** The person's ID, the Event's key and the start. It hands back an array with `status` (`confirmed` or `waitlist`) and `position` (their place in line, or 0), or a `WP_Error`, WordPress's way of saying no with a message and an <Term k="status-code">HTTP status code</Term>. The route sends that message to the page.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-6">The comment says why: counting the places and writing the row must not overlap with another sign-up for the same Event. The lock's name is made from the key and the start. If it can't be had in 10 seconds, the person is told "Lots of sign-ups right now. Please try again in a moment." with code 503, "busy".</Step>
+  <Step lines="7-11">[`cic_signup_add_locked`](#fn-cic_signup_add_locked) does the work. `finally` lets go of the lock whatever happened.</Step>
+  <Step lines="12-16">If the answer carries an email, [`cic_signup_mail`](#fn-cic_signup_mail) sends it now, after the lock. The comment explains: others signing up for the same Event shouldn't wait on the mail server. The email part is then removed from the answer (`unset`).</Step>
+  <Step lines="17-18">The answer is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending the email inside the lock would make a busy Event slow for everyone. `dev/checks.php` checks that the email is sent after the lock is let go. The end-to-end test `tests/e2e/specs/34-event-sign-ups.spec.js` signs a student up from an Event's page.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_add_locked`](#fn-cic_signup_add_locked) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_open_copy" hash="e2455f43d7">
+<Summary>Decides whether an Event takes a sign-up for a given start right now, and gives the copy of its title, time and place the row will keep. Or the reason it refuses.</Summary>
+
+**When it runs.** Only from [`cic_signup_add_locked`](#fn-cic_signup_add_locked), under the sign-up lock, before anything is written.
+
+**What goes in / what comes out.** The key and the start. It hands back an array with `title`, `when` and `loc`, or a `WP_Error` with one of three messages: "That event isn’t open for sign-up." (404, "not found"), "That event has already started." (409, "conflict") or "Sign-ups aren’t open for this event." (409).
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_open_copy">
+  <Step lines="1">The function's name, `string $key`, `int $ts`.</Step>
+  <Step lines="2">The most common refusal, made once to use below.</Step>
+  <Step lines="3-7">For the test Event, which exists only in the list: find it with [`cic_signup_event`](#fn-cic_signup_event). Not there, or not at that start: refused.</Step>
+  <Step lines="8">`$why` is the reason to refuse: `started` if it began, `off` if staff turned its sign-up off, or `''` (no reason) when it is open.</Step>
+  <Step lines="9-13">The copy for the test Event, from its list entry, with the time from [`cic_signup_when`](#fn-cic_signup_when).</Step>
+  <Step lines="14-18">For a real Event: find it by key. No Event, or an Event with a password: refused. The comment marks this rule S2: an Event with a password takes no sign-ups, whoever asks.</Step>
+  <Step lines="19-23">The Event's facts are read from the Event itself, never from the cached list, which can be ten minutes behind a save. [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state) works out whether it is Published, Past or [Cancelled](/domain-words/#cancelled), and [`cic_event_signup_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_refusal) turns that, the `signup` fact and the start into a reason: `closed` when it isn't Published or the start isn't the Event's own. [`cic_event_signup_copy`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy) makes the copy.</Step>
+  <Step lines="24-29">`started` and `off` each get their own message.</Step>
+  <Step lines="30-31">No reason: the copy is handed back. Any other reason (`closed`): the "isn't open" refusal.</Step>
+</Walkthrough>
+
+**If you changed this.** This is the gate for every sign-up, so a mistake here lets people sign up for [Draft](/domain-words/#draft), Past or Cancelled Events, or shuts everyone out. `dev/checks.php` checks that a real Event is read from the Event and the test Event from its list, and that an Event with a password is refused. The end-to-end tests in `33-site-events.spec.js` and `34-event-sign-ups.spec.js` sign up for an Event that was cancelled or moved after the list was cached, and expect the refusal.
+
+**Related.** Uses [`cic_test_event_key`](#fn-cic_test_event_key), [`cic_signup_event`](#fn-cic_signup_event), [`cic_signup_enabled`](#fn-cic_signup_enabled), [`cic_signup_when`](#fn-cic_signup_when), [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state), [`cic_event_signup_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_refusal), [`cic_event_signup_copy`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_signup_add_locked`](#fn-cic_signup_add_locked).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add_locked" hash="675a586cd8">
+<Summary>Takes a sign-up under the lock: checks the account and the Event, decides confirmed or waitlist, saves the row, logs it, and hands back the email for the caller to send.</Summary>
+
+**When it runs.** Only from [`cic_signup_add`](#fn-cic_signup_add), which holds the lock for that Event and start.
+
+**What goes in / what comes out.** The person's ID, the key and the start. It hands back an array with `status`, `position` and, for a new sign-up, `mail`: what [`cic_signup_mail`](#fn-cic_signup_mail) needs. Or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_add_locked">
+  <Step lines="1-3">The function's name, its arguments, the database object and the table's name.</Step>
+  <Step lines="4-6">An account that isn't approved ([`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status)) is refused with 403, "forbidden".</Step>
+  <Step lines="7-9">So is an account whose permissions don't include Events ([`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can) in `perms.php`, when that file is loaded).</Step>
+  <Step lines="10-13">[`cic_signup_open_copy`](#fn-cic_signup_open_copy) decides whether the Event is open, and gives the copy. A refusal is handed straight back.</Step>
+  <Step lines="14-20">If the person already has a live row here, nothing changes: it hands back their status, with position 0 and no email.</Step>
+  <Step lines="21-23">The limit ([`cic_signup_cap`](#fn-cic_signup_cap)) and the counts ([`cic_signup_counts`](#fn-cic_signup_counts)). With a limit and at least that many confirmed, the new sign-up is `waitlist`. Otherwise `confirmed`.</Step>
+  <Step lines="24-35">The row to save: the key, the start, the copy cut to fit the columns, the person, the status, `reminded` at 0 and the time.</Step>
+  <Step lines="36-47">If the person had a row here before (one they cancelled), that row is reused: updated with the new status, a new `created` time and no check-in. Otherwise a new row is inserted. The table's one-row rule leaves no other choice. The reused row keeps its old ID, though, and the waitlist is ordered by ID, so someone who signs up again goes ahead of people who joined the waitlist after their first sign-up.</Step>
+  <Step lines="48-50">If the database refused the write, the person is told to try again, with 500, "server error".</Step>
+  <Step lines="51">The activity log gets `signup`, with the Event's title and time, and ", waitlist" when it is one ([`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log)).</Step>
+  <Step lines="52-58">On the waitlist, the place in line is the number already waiting plus one. It hands back the status, the place and the email to send: "confirmed" or "waitlist", with the row and the place.</Step>
+</Walkthrough>
+
+**If you changed this.** This decides who gets a place, so a change here changes who comes to the Event. `dev/checks.php` checks that the decision comes before anything is written, and that the email is handed back rather than sent here.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status), [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can), [`cic_signup_open_copy`](#fn-cic_signup_open_copy), [`cic_signup_get`](#fn-cic_signup_get), [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_counts`](#fn-cic_signup_counts) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_signup_add`](#fn-cic_signup_add).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_cancel" hash="199ac42297">
+<Summary>Cancels a person's sign-up: takes the lock, lets `cic_signup_cancel_locked` cancel and move the next person up, lets go, then emails whoever moved up.</Summary>
+
+**When it runs.** When someone cancels on an Event's page or in their account: the route `POST /ci/v1/signups` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it when the request has `cancel`.
+
+**What goes in / what comes out.** The person's ID, the key and the start. It hands back `true`, or a `WP_Error`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_cancel">
+  <Step lines="1">The function's name and its three arguments.</Step>
+  <Step lines="2-6">The same lock as a sign-up, with the same "Lots of sign-ups right now" refusal when it can't be had.</Step>
+  <Step lines="7-12">`$mails` starts empty. [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) adds an email to it for each person who moves up. `&$mails` in that function's first line lets it change this list. The lock is let go whatever happened.</Step>
+  <Step lines="13-15">Now the "Off the waitlist" emails go, one per person, through [`cic_signup_mail`](#fn-cic_signup_mail). `...$m` spreads each saved list of arguments into the call.</Step>
+  <Step lines="16-17">The answer is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Cancelling is what frees places for the waitlist. `dev/checks.php` checks that whoever moves up is emailed after the lock, and that the route hands back a cancel's error too.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_cancel_locked" hash="a5ce8aecf9">
+<Summary>Cancels under the lock: marks the row cancelled, logs it and, if it was confirmed, moves people up from the waitlist.</Summary>
+
+**When it runs.** Only from [`cic_signup_cancel`](#fn-cic_signup_cancel), which holds the lock.
+
+**What goes in / what comes out.** The person's ID, the key, the start and the list `$mails` to add emails to. It hands back `true`, or a `WP_Error` when the database refused.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_cancel_locked">
+  <Step lines="1-4">The function's name and arguments, the database object, the table's name, and the person's row from [`cic_signup_get`](#fn-cic_signup_get).</Step>
+  <Step lines="5-7">No row, or one already cancelled: there is nothing to do, and it says `true`, as if it had worked.</Step>
+  <Step lines="8-15">Sets the row's status to `cancelled` and its `updated` time. The row stays, so it can be reused if the person signs up again.</Step>
+  <Step lines="16-18">If the database refused, the person is told to try again, before anyone moves up.</Step>
+  <Step lines="19">The activity log gets `signup_cancel` with the Event's title.</Step>
+  <Step lines="20-22">Only a confirmed place frees a place: [`cic_signup_promote`](#fn-cic_signup_promote) moves people up and adds their emails to `$mails`.</Step>
+  <Step lines="23-24">`true`.</Step>
+</Walkthrough>
+
+**If you changed this.** Leaving the waitlist doesn't move anyone up, because it frees no confirmed place. `dev/checks.php` checks that a failed write is refused before the promotion.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_signup_get`](#fn-cic_signup_get), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_signup_promote`](#fn-cic_signup_promote). Called by [`cic_signup_cancel`](#fn-cic_signup_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_promote_now" hash="a160c60997">
+<Summary>Moves people up from an Event's waitlist when a place was freed outside a sign-up or a cancel, under the same lock, and emails them after.</Summary>
+
+**When it runs.** After staff save an upcoming Published Event, for example with a higher limit ([`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save)). When an account is deleted ([`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) in `core.php`), for each upcoming Event where it held a confirmed place. And when a person's data is erased under Tools › Erase Personal Data, by the sign-ups eraser in `inc/privacy.php`.
+
+**What goes in / what comes out.** The key and the start. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_promote_now">
+  <Step lines="1">The function's name, the key and the start.</Step>
+  <Step lines="2-5">Takes the sign-up lock, waiting up to 10 seconds. If it can't, nobody moves up now. The comment above the function says the next cancel or save of the Event will do it.</Step>
+  <Step lines="6-11">[`cic_signup_promote`](#fn-cic_signup_promote) moves people up and collects their emails in `$mails`. The lock is let go whatever happened.</Step>
+  <Step lines="12-14">The emails go, through [`cic_signup_mail`](#fn-cic_signup_mail).</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Raising a limit, deleting an account and erasing someone's data would stop, or start, moving people up. `dev/checks.php` checks that it takes the lock, promotes, lets go, then emails, and that deleting and erasing go through it.
+
+**Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_promote`](#fn-cic_signup_promote) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) and the eraser in `inc/privacy.php`.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_promote" hash="117bc59363">
+<Summary>Moves people from the waitlist to confirmed, first in line first, while there is room.</Summary>
+
+**When it runs.** Under the sign-up lock, from [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) and [`cic_signup_promote_now`](#fn-cic_signup_promote_now).
+
+**What goes in / what comes out.** The key, the start, and optionally the list `$mails`. With `$mails`, each "Off the waitlist" email is added to it for the caller to send after the lock. Without it, each one is sent at once. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_promote">
+  <Step lines="1">The function's name. `?array &$mails = null` means: a list the function may change, or nothing.</Step>
+  <Step lines="2-6">The database object and table's name. An Event that has already started moves nobody up.</Step>
+  <Step lines="7-8">The limit and the counts.</Step>
+  <Step lines="9-13">A <Term k="loop">loop</Term>: while there is no limit or fewer confirmed than the limit, and someone is waiting, it reads the waitlisted row with the smallest ID. None found: it stops.</Step>
+  <Step lines="14-24">That row becomes `confirmed`. If the database refuses, it stops, and the comment explains: nobody is told they moved up when they didn't.</Step>
+  <Step lines="25">The activity log gets `waitlist_promoted` for that person.</Step>
+  <Step lines="26-30">The "promoted" email: sent at once through [`cic_signup_mail`](#fn-cic_signup_mail) when there is no `$mails` list, otherwise added to it.</Step>
+  <Step lines="31-32">The counts are changed by hand, one more confirmed and one fewer waiting, so the loop knows when to stop without asking the database again.</Step>
+  <Step lines="33-34">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The order people move up in would change. That order is by row ID, which is also the order [`cic_signup_list`](#fn-cic_signup_list) shows as each person's place in line. Every caller passes `$mails`, so the send-at-once path is not used today.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_counts`](#fn-cic_signup_counts), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) and [`cic_signup_promote_now`](#fn-cic_signup_promote_now).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_mail_args" hash="eff34cfae1">
+<Summary>Prepares one of the six sign-up emails for one person: which email, to which address, and the words to fill its placeholders with.</Summary>
+
+**When it runs.** In [`cic_signup_mail`](#fn-cic_signup_mail), for emails sent at once. In [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders), for reminders. And in the Events code: [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) for "Time or place changed", and [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel) for "Event cancelled". `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The person's ID, their sign-up row as an array, the kind of email (`confirmed`, `waitlist`, `promoted`, `reminder`, `changed` or `cancelled`), their place in line, and `$extra`, more placeholders (the old time and place, for `changed`). It hands back a list of three things, the email's ID, the address and the placeholders, or `null` when the account no longer exists.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_mail_args">
+  <Step lines="1">The function's name and its five arguments. `$pos` and `$extra` have defaults.</Step>
+  <Step lines="2-5">Reads the account. No account: `null`, so no email.</Step>
+  <Step lines="6-8">The Event's card: a small table with an orange line down its left, holding the title in bold, the time, and the place in blue when there is one. `esc_html` makes each copy safe to put in <Term k="html">HTML</Term>.</Step>
+  <Step lines="9-11">The email's ID is `event_` and the kind, like `event_promoted`. The address is the account's email.</Step>
+  <Step lines="12-21">The placeholders: their first name (or the first word of their display name, or "there"), their place, the card (wrapped by `cic_email_block` in `inc/emails.php` so it goes in as HTML), the copy's title, time and place, and the link to their sign-ups on the account page.</Step>
+  <Step lines="22-25">`array_merge` adds `$extra` last, so it can add placeholders or replace ones above.</Step>
+</Walkthrough>
+
+**If you changed this.** All six sign-up emails made from then on would change. Emails already in the mail queue keep the words they were made with. Staff edit the wording under Settings › Email, but the placeholders come from here, so a placeholder removed here shows up empty in the email. `dev/checks.php` checks the `changed` email's placeholders, the list of placeholders without extras, and `null` for an account that doesn't exist.
+
+**Related.** Uses [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) and `cic_email_block` in `inc/emails.php`. Called by [`cic_signup_mail`](#fn-cic_signup_mail), [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders), [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) and [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_mail" hash="89784c0ef2">
+<Summary>Sends one sign-up email to one person straight away.</Summary>
+
+**When it runs.** After a sign-up ([`cic_signup_add`](#fn-cic_signup_add)), and for each person who moves up ([`cic_signup_cancel`](#fn-cic_signup_cancel), [`cic_signup_promote_now`](#fn-cic_signup_promote_now), and [`cic_signup_promote`](#fn-cic_signup_promote) when it has no list to add to).
+
+**What goes in / what comes out.** The person's ID, the row, the kind of email and the place in line. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_mail">
+  <Step lines="1-2">The function's name, and the email made by [`cic_signup_mail_args`](#fn-cic_signup_mail_args).</Step>
+  <Step lines="3-6">If there is one and its address looks like an email (`is_email`), `cic_email` in `inc/emails.php` sends it now, not through the mail queue.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending through the queue instead would make people wait up to a few minutes for their confirmation. A failed send is not retried: `cic_email`'s answer isn't looked at.
+
+**Related.** Uses [`cic_signup_mail_args`](#fn-cic_signup_mail_args) and `cic_email` in `inc/emails.php`. Called by [`cic_signup_add`](#fn-cic_signup_add), [`cic_signup_cancel`](#fn-cic_signup_cancel), [`cic_signup_promote_now`](#fn-cic_signup_promote_now) and [`cic_signup_promote`](#fn-cic_signup_promote).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_reminder_wanted" hash="c7de5950cd">
+<Summary>Says whether a sign-up should get its day-before reminder: always for the test Event, and for a real Event only while it is Published, not Cancelled, and still at the row's start.</Summary>
+
+**When it runs.** In [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders), for each row due tomorrow. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** Four answers about the row's Event: whether it is the test Event, its WordPress status (`publish` for Published, `''` when the key is no Event's), whether it is Cancelled, and whether the row is at the Event's own start. It hands back `true` or `false`. It is a <Term k="pure-function">pure function</Term>: it only looks at what it is given.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_reminder_wanted">
+  <Step lines="1">The function's name and its four true-or-false and text arguments, and `: bool`.</Step>
+  <Step lines="2-3">Yes for the test Event. Otherwise yes only when all three hold: Published, not Cancelled, at its start. `&&` means "and", `||` means "or".</Step>
+</Walkthrough>
+
+**If you changed this.** People could be reminded of a Cancelled or Draft Event, or of a time the Event has moved away from. `dev/checks.php` checks each case: Published, Cancelled, each other status, the test Event, and a row left at an old start. The end-to-end test "The day before" in `34-event-sign-ups.spec.js` checks the same on a running site.
+
+**Related.** Called by [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_queue_reminders" hash="ac95ea1a08">
+<Summary>Each morning, puts a reminder in the mail queue for everyone confirmed for an Event tomorrow, if the Event is still on.</Summary>
+
+**When it runs.** Each morning, from the daily task (the <Term k="cron">cron</Term> event `cic_acct_daily`) in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/). The end-to-end tests also run it on demand, through the test-only route `/ci-e2e/v1/signup-reminders` in `tests/e2e/mu-plugins/ci-e2e.php`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Its work is the queued emails and the rows marked as reminded.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_queue_reminders">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-4">If staff turned off Event reminders (the `reminders` setting), it stops.</Step>
+  <Step lines="5-6">The database object and the table's name.</Step>
+  <Step lines="7-10">Tomorrow, in Chicago: from midnight at its start to midnight at its end.</Step>
+  <Step lines="11">Reads the confirmed rows not yet reminded (`reminded = 0`) whose start falls tomorrow. Waitlisted people get no reminder.</Step>
+  <Step lines="12">`$evs` will remember what it learned about each Event, so each Event is read once however many people signed up.</Step>
+  <Step lines="13-19">For each row: the first time it meets an Event's key, it notes whether it is the test Event, the real Event's status, whether it is Cancelled, and its stored start. In the Trash, [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key) finds nothing, so the status is `''`.</Step>
+  <Step lines="20-23">[`cic_signup_reminder_wanted`](#fn-cic_signup_reminder_wanted) decides. A no skips the row and leaves it unmarked, so, as the comment says, an Event Published again before its day still reminds.</Step>
+  <Step lines="24-27">The reminder email from [`cic_signup_mail_args`](#fn-cic_signup_mail_args) goes into the mail queue (`cic_email_queue` in `inc/emails.php`), when there is a valid address. The queue sends it a few at a time.</Step>
+  <Step lines="28">The row is marked `reminded`, so it is never reminded twice. This happens even when no email was queued: for an account that is gone, an address that isn't valid, or a queue that refused it.</Step>
+  <Step lines="29-30">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reminders would follow on the next morning's run. [`cic_signup_move_locked`](#fn-cic_signup_move_locked) sets `reminded` back to 0 when an Event moves to another day, so those people are reminded again for the new day. `dev/checks.php` checks that each row asks `cic_signup_reminder_wanted` before anything is queued.
+
+**Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_test_event_key`](#fn-cic_test_event_key), [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_signup_reminder_wanted`](#fn-cic_signup_reminder_wanted), [`cic_signup_mail_args`](#fn-cic_signup_mail_args) and `cic_email_queue` in `inc/emails.php`. Called by the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_people" hash="7d89c21eeb">
+<Summary>Lists everyone signed up for one Event at one start: confirmed first, then the waitlist, each in the order they signed up.</Summary>
+
+**When it runs.** On staff's Sign-ups and check-in screen ([`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page)) and its <Term k="csv">CSV</Term> download (the `admin_post_cic_signups_csv` action in `admin.php`). And in [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), to email everyone about a change of time or place.
+
+**What goes in / what comes out.** The key and the start. It hands back a list of rows.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_people">
+  <Step lines="1-3">The function's name, the database object and the table's name.</Step>
+  <Step lines="4-6">The comment explains the order: the word `confirmed` sorts before `waitlist`, then rows go by ID, first come, first served. Cancelled rows are left out.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff's check-in list, the download and the change emails would all follow.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page), the CSV download in `admin.php` and [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_checkin" hash="6921cc11c8">
+<Summary>Checks a person in at the door, or undoes it.</Summary>
+
+**When it runs.** When staff press Check in or Undo on the Sign-ups and check-in screen: [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page) checks they are an Administrator and checks the form's <Term k="nonce">nonce</Term>, then calls it.
+
+**What goes in / what comes out.** The row's ID, and `$on`: `true` to check in, `false` to undo. Nothing comes back.
+
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_checkin">
+  <Step lines="1">The function's name, the row's ID and `$on`, `true` unless the caller says otherwise.</Step>
+  <Step lines="2-4">Reads the row by its ID.</Step>
+  <Step lines="5-7">No such row: nothing happens.</Step>
+  <Step lines="8">Saves the time now in UTC as `checked_in`, or clears it for Undo.</Step>
+  <Step lines="9-11">A check-in, not an Undo, is written to the activity log as `checked_in`, with the Event's title.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The ✓ and time on staff's screen, the "Checked in" column of the download, and `checkedIn` in the person's account follow the column this writes. The function doesn't check who is asking, so any new caller must check that itself, as `cic_signups_page` does.
+
+**Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by [`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page).
+</Function>

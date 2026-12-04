@@ -292,7 +292,7 @@ By link, a row that changed gets the 403 from [`cic_expo_invite_bad`](#fn-cic_ex
 <Walkthrough file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_mine">
   <Step lines="1-3">It reads the account and, if there is one and the ID is real, the row.</Step>
   <Step lines="4-6">No row, or one that isn't a Panelist or moderator: `null`.</Step>
-  <Step lines="7-9">A row with an account is theirs only if it is this account. A row without one is theirs if its address is the account's address and `cic_email_verified`, in `careers-industry-core/inc/accounts/manage.php`, says the account has proved it owns that address.</Step>
+  <Step lines="7-9">A row with an account is theirs only if it is this account. A row without one is theirs if its address is the account's address and `cic_email_verified`, in [`careers-industry-core/inc/accounts/manage.php`](/codebase/careers-industry-core/inc/accounts/manage/), says the account has proved it owns that address.</Step>
 </Walkthrough>
 
 **If you changed this.** Someone could answer an invitation that isn't theirs. The verified check stops a person who signs up with someone else's address from answering for them.

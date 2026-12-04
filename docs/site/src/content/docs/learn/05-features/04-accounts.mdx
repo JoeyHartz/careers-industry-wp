@@ -1,0 +1,172 @@
+---
+title: Accounts, a guided tour
+description: Follow accounts through the code, from a student's first NetID sign-in and a partner's sign-up with two-step verification to staff approval, Partner Organizations, permissions and the account page, and know where to read each part in full.
+---
+
+import Term from '../../../../components/Term.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import Playground from '../../../../components/Playground.astro';
+
+The earlier tours kept meeting people who were "signed in" or "approved". This tour shows where those accounts come from: a student's first sign-in, a partner's sign-up, the staff decision, and what an account can do afterwards. Each stop names the real <Term k="function">functions</Term> and links to their entries in the Codebase section.
+
+## What you'll learn
+
+- Say which kinds of account the site has, and how the code tells whether one is approved.
+- Follow a student's first sign-in and a partner's or alum's sign-up through the <Term k="plugin">plugin</Term>, naming the function at each step.
+- Explain how two-step sign-in, lockouts and invitations keep accounts safe.
+- Find the account page, [Partner Organizations](/domain-words/#partner-organization), permissions and the June change from student to alum in the Codebase section.
+
+## Who has an account
+
+Every account on a <Term k="wordpress">WordPress</Term> site has a <Term k="role">role</Term>: a named group that decides what it may do. The plugin adds six roles of its own in [`cic_acct_install_roles`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_roles): Pending, Student, Faculty, Employer Partner, Community Partner and Alumni. Staff are WordPress Administrators.
+
+There are two doors in. Students and faculty sign in with their Illinois NetID, the university's own login. Partners and alumni make their own login with an <Term k="email">email</Term> address and a password: the plugin calls those **external** accounts.
+
+[`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) turns an account's role into one word, like `student` or `pending`. One more function answers the question the code asks most: is this person approved? Choose each step in turn and watch which lines light up.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_status">
+  <Step lines="1">The function is given an account, as its number or as the account itself.</Step>
+  <Step lines="2-5">A number is looked up. If there is no such account, it hands back an empty <Term k="string">string</Term>.</Step>
+  <Step lines="6">It asks `cic_user_kind` which kind of account this is.</Step>
+  <Step lines="7-9">Any of the six approved kinds, Administrators included, is `approved`. The role alone decides this.</Step>
+  <Step lines="10-11">Anyone else, usually someone in the Pending role, gets a closer look. It reads `cic_status`, a <Term k="user-meta">fact stored on the account</Term>, to say why they aren't approved.</Step>
+  <Step lines="12">`declined`, `unverified`, `suspended` or `removed` are handed back as they are. Anything else counts as `pending`.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+Suspending an account, or removing someone from their organization, moves them to the Pending role, so they lose every permission at once: [`cic_user_status`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_status) no longer says `approved`.
+
+## A student signs in for the first time
+
+The Sign In page has a card for students and faculty with a Sign in with Illinois NetID button, whose address comes from [`cic_netid_login_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_netid_login_url). A separate WordPress plugin, Shibboleth, sends the person to the university's Illinois Login page and makes a WordPress account the first time they come back.
+
+1. **Pending.** A <Term k="filter">filter</Term> in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/) on `shibboleth_user_role` gives every new NetID account the Pending role. An account that already exists keeps its role, so a sign-in never undoes an approval. Two <Term k="hook">hooks</Term> mark the new account `pending` and log it.
+2. **The account page.** Everyone but Administrators lands on their account page. Someone in one of the plugin's roles who opens the <Term k="dashboard">dashboard</Term> is sent back there.
+3. **Set-up.** A Pending account's page asks the person to choose Student or Faculty. A student also gives their major and the year they expect to graduate, and anyone who hasn't yet agreed to the privacy notice and terms of use agrees now. The page sends this to `ci/v1/me/onboard`, part of the plugin's <Term k="rest-api">REST API</Term>, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). A suspended or removed account is refused, so no one can put themselves back in the queue.
+4. **Staff are told.** The first time someone sends their details, [`cic_acct_mail_new_request`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_new_request) emails Industry Relations a "New account to approve" message.
+5. **The decision.** Staff open Careers & Industry › Accounts in the dashboard, drawn by [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). Its Review queue tab lists everyone waiting. Approving or declining calls [`cic_acct_decide`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_decide), which sets the role, records the decision and emails the person through [`cic_acct_mail_decision`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_mail_decision). Staff can approve many students at once, but the bulk button skips faculty: they can see the student directory, so each is approved one at a time.
+
+## A partner or alum creates an account
+
+Partners and alumni start on the Join page. Until staff tick "Partner and alumni sign-up: Open to anyone" under Settings › Accounts and sign-in, the page works only from an invitation link. Choose Next to follow one sign-up from the <Term k="form">form</Term> to the review queue.
+
+<Flow title="A partner creates an account">
+  <Stage label="Fill in" who="browser">The person chooses Employer Partner, Community Partner or Alumni, and gives a name, an email, a password and a few details about their work or degree. The <Term k="theme">theme</Term>'s `account.js` sends it all to `ci/v1/auth/join`.</Stage>
+  <Stage label="Guard" who="plugin">[`cic_bot_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_bot_check) quietly refuses a form that fills in a hidden trap field, allows eight tries an hour from one connection, and, once set up, asks for a check that the person isn't a robot.</Stage>
+  <Stage label="Check" who="plugin">Each field is checked. An `illinois.edu` address is refused: university staff and faculty sign in with a NetID, and an alum's university address stops working after they graduate. [`cic_password_problem`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_password_problem) asks for at least 12 characters with a capital, a lowercase letter, a number and a symbol, and refuses a password that contains the part of the email address before the `@`.</Stage>
+  <Stage label="Already there?" who="plugin">If the email already has an account, nothing is made. The owner is emailed instead, and the form gets the same answer as a new sign-up, so it can't reveal who has an account.</Stage>
+  <Stage label="Create" who="database">[`cic_ext_create`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_create) makes the account in the Pending role, marks it external and `unverified`, and remembers any invitation.</Stage>
+  <Stage label="Confirm" who="plugin">[`cic_send_verify_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_send_verify_email) sends a link with a <Term k="token">token</Term> that works once, for 24 hours. Opening it marks the email confirmed.</Stage>
+  <Stage label="Two steps" who="browser">At their first sign-in the person sets up two-step verification (the next section). Only then does [`cic_ext_ready_for_review`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_ext_ready_for_review) move the account from `unverified` to `pending`.</Stage>
+  <Stage label="Tell" who="plugin">Industry Relations gets a "New account to approve" email. If someone invited the person, the inviter is told the invitation was accepted.</Stage>
+</Flow>
+
+Staff then decide in the same review queue. For a partner, `cic_acct_decide` also needs the Partner Organization they belong to: one staff choose, or a new one made from the name the person typed. A partner who signed up with a free personal address, such as a Gmail one, is flagged in the email, so staff link them to the right organization by hand.
+
+## Signing in with two steps
+
+Partners and alumni sign in on the site's Sign In page. A filter on WordPress's own `authenticate` step refuses them on WordPress's login screen, so the second step can't be skipped.
+
+**Step one: the password.** The form goes to `ci/v1/auth/signin`, which counts wrong tries with [`cic_fails_next`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_fails_next), a <Term k="pure-function">pure function</Term>. `dev/checks.php` checks that a fifth wrong try within 15 minutes of the last locks the account for 15 minutes, and that after 16 quiet minutes the count starts again. An email with no account gets the same answer, takes the same time to check and locks the same way, so no answer gives away who has an account.
+
+**Step two: the code.** A right password doesn't sign anyone in yet. The plugin keeps a note of the half-finished sign-in for 15 minutes, found by a <Term k="cookie">cookie</Term>. Then it asks for a six-digit code. They chose how to get it at their first sign-in:
+
+- **An authenticator app**, a phone app that shows a new code every 30 seconds. The plugin gives the app a secret key and stores it encrypted: scrambled with a key only the site has. Each code is accepted once, and only for the current 30 seconds or the ones on either side.
+- **A code by email**, which works for 10 minutes and five tries.
+
+When the code is right, [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) signs them in and sends them to their account page. Someone who lost their phone can, after their password, ask for a reset link that works once for 30 minutes. Opening it only shows a button, so an email scanner that follows links can't reset anything.
+
+## Partner Organizations and their Members
+
+A Partner Organization is one record for a company or community group, whether or not anyone from it has an account. In the code it is a <Term k="post">post</Term> of the <Term k="post-type">post type</Term> `ci_org`, which only Administrators edit in the dashboard, set up in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). Each one keeps a list of its email domains, the part of an address after the `@`.
+
+- **Linking.** [`cic_org_link`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link) stores the organization's number on the person's account, and every [Member](/domain-words/#member) manages it equally.
+- **Inviting colleagues.** A Member can invite a colleague, but [`cic_invite_send`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_send) only accepts an address at one of the organization's domains. [`cic_invite_allows`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_allows) checks the same when the colleague signs up. An invitation works for 30 days and one account, and never skips confirmation or approval.
+- **Leaving.** When staff remove a Member, [`cic_org_remove_member`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_remove_member) unlinks them, moves them to Pending as `removed`, and signs them out on every device. What the organization submitted stays with it.
+- **Being [Listed](/domain-words/#listed).** A Member asks with [`cic_org_list_ask`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_ask), and staff decide with [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide). Taking it off the page needs no decision: [`cic_org_unlist`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_unlist) does it at once and tells staff.
+
+## What each account can do
+
+Staff decide what each group can do under Settings › Permissions, and can change it for one person on their account. One function answers every "may they?" question. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_can">
+  <Step lines="1">It is given an account and the name of a feature, like `events` (sign up for Events) or `directory` (see the students who chose to share).</Step>
+  <Step lines="2-5">The account is looked up. No account, no permission: it hands back `false`.</Step>
+  <Step lines="6-8">Administrators can always.</Step>
+  <Step lines="9-11">Nobody can before they are approved. This is `cic_user_status` again.</Step>
+  <Step lines="12-15">The account's group is its kind. A feature that can never be given to that group is refused here, whatever staff set: students can never see the student directory.</Step>
+  <Step lines="16-19">A setting made for this one person wins over the group's.</Step>
+  <Step lines="20">The group settings: what staff saved, laid over the starting values in [`cic_perm_features`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_perm_features).</Step>
+  <Step lines="21-23">An alum whom staff have also approved as an Employer Partner follows the Employer Partners' setting for posting jobs, proposing sponsored projects and inviting employer partners.</Step>
+  <Step lines="24-25">Otherwise, the group's setting decides.</Step>
+</Walkthrough>
+
+Most permission checks go through [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can): Event sign-up, the job tracker, invitations and the tabs of the account page.
+
+## The account page
+
+The theme's `account.js` draws the account page in the <Term k="browser">browser</Term>. It asks the plugin for `ci/v1/me`, which only answers someone signed in, and [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) gathers what that person may see.
+
+[`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs) decides the tabs, and the menu in the site's header uses the same list, so the two always agree. A Pending account has one tab, Your account. A student has Overview, Profile and Advising, plus Saved jobs, Events and others where `cic_can` allows. Partners get an Organization tab, as do alumni who belong to one, and every external account gets a Security tab for its password and two-step verification.
+
+An Administrator's Overview tab is the staff dashboard, from `ci/v1/me/admin` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/). [`cic_dash_queue`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_queue) lists everything waiting for a decision, oldest first: new accounts, alumni asking to be Employer Partners, requests to be Listed, jobs and proposals. Beside it are advising, inquiries, Event sign-ups, account totals, recent activity and the school year's measures of success, counted from August 1, which [`cic_dash_measures`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_measures) keeps as a <Term k="transient">saved copy</Term> for an hour.
+
+One name here can mislead: [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/) holds sign-ups for an [Event](/domain-words/#event), not for an account.
+
+## From student to alum
+
+Each June the plugin turns graduating students into Alumni accounts. A daily <Term k="cron">cron</Term> job at 7 am, `cic_acct_daily`, runs [`cic_convert_run`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_run) once a year, on or after the June day staff set, unless staff switched it off.
+
+[`cic_convert_to_alumni`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_to_alumni) changes each student expected to graduate this year who has added and confirmed a personal email. They become Alumni and sign in with that email from now on, keeping their profile, files and saved jobs. Sharing with partners stops, and they get a link, good for 14 days, to choose a password. A senior with no confirmed personal email stays a student.
+
+An alum can then show a [Public Alumni Profile](/domain-words/#public-alumni-profile) on the Alumni page. [`cic_alum_is_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alum_is_public) allows it only once they have a name, program, graduation year and photo, and staff don't review it.
+
+## Housekeeping
+
+The daily job also tidies up. [`cic_acct_retention`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_retention) deletes activity log rows and sent emails after 90 days, and deletes a declined account once it was declined more than 90 days ago. It looks at no more than 200 declined accounts a day, so on a site with more than that, some can wait longer.
+
+Emails that needn't go at once, such as reminders, wait in the mail queue. Every five minutes [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run) sends a small batch, sign-in emails first. `dev/checks.php` checks that a failed email is tried again after 5, 30, 120 and 120 minutes, then given up.
+
+## Try it: the Sign In page
+
+Press the button to start the real site in your browser. It opens on the Sign In page.
+
+<Playground land="/sign-in/" caption="The Sign In page, in a fresh copy of the site." />
+
+Things to try:
+
+- Read the note at the top: Illinois Login isn't set up yet. This copy has no Shibboleth plugin, so NetID sign-in can't work.
+- In the card for partners and alumni, type a made-up email address and password and press Sign in. The answer is "That email and password don't match." There is no such account, but the answer is the one a wrong password gets.
+- Press Sign in four more times with the same address. The next try says "Too many tries", the lock an unknown email gets after five tries.
+- Follow Create an account. The Join page says accounts are opening soon and are by invitation only, because the Open to anyone setting starts off.
+
+If the page greets you as signed in instead, this copy has signed you in as its own site account, and the steps above won't match what you see. If the box says the site couldn't start, you haven't missed anything: this page has described what it would show.
+
+## Check your understanding
+
+<Quiz question="Staff suspend an approved Employer Partner. What happens the next time that person tries to post a job?">
+  <Choice>They can still post, because their organization is still approved<span slot="why">The organization stays, but permissions belong to the person. Suspending moves them to the Pending role, so cic_user_status no longer says approved.</span></Choice>
+  <Choice correct>They can't: cic_can refuses, because they are no longer approved<span slot="why">Yes. Suspending sets the Pending role and signs them out everywhere. Even if they signed in again, cic_can stops at the approval check before it reads any permission.</span></Choice>
+  <Choice>They can, until staff also change the Permissions settings<span slot="why">Permissions are only read for approved accounts. cic_can checks approval first, so no setting has to change.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone tries to join with an email address that already has an account. What does the Join page show them?">
+  <Choice>An error saying the email is already taken<span slot="why">That would tell a stranger which addresses have accounts. The plugin avoids that answer on purpose.</span></Choice>
+  <Choice correct>The same "Check your email" message a new sign-up gets<span slot="why">Yes. No account is made, and the owner of the address is emailed that they already have one. The person at the form can't tell the two cases apart.</span></Choice>
+  <Choice>A second account is made with the same email<span slot="why">WordPress keeps one account per email address. The join route looks for an existing account first and makes nothing when it finds one.</span></Choice>
+</Quiz>
+
+<Quiz question="A senior added a personal email to their profile but never opened the confirmation link. What happens to their account in June?">
+  <Choice>It becomes an Alumni account, and the welcome link goes to the personal email<span slot="why">That needs a confirmed personal email. cic_seniors counts an unconfirmed one as missing, so the change skips them.</span></Choice>
+  <Choice correct>It stays a student account<span slot="why">Yes. Only seniors with a confirmed personal email are changed. The others stay students, and the Graduating tab of the Accounts screen lists them so staff can reach them later.</span></Choice>
+  <Choice>It is deleted, because their NetID will stop working<span slot="why">Nothing is deleted. The only accounts the daily job deletes are ones declined more than 90 days ago.</span></Choice>
+</Quiz>
+
+## Next
+
+This is the end of the accounts tour. To read any part in full, start with the [accounts folder](/codebase/careers-industry-core/inc/accounts/), then [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) and the [external accounts pages](/codebase/careers-industry-core/inc/accounts/external/). The [Events tour](/learn/05-features/01-events/) shows what approved accounts sign up for.

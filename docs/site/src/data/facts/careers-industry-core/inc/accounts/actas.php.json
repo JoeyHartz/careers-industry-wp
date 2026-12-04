@@ -1,0 +1,120 @@
+{
+ "cic_acting_admin": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "the Switch back closure in this file (priority 1), to find the Administrator to return to"
+   },
+   {
+    "kind": "hook",
+    "name": "wp_footer",
+    "note": "the banner closure in this file (priority 99)"
+   },
+   {
+    "kind": "filter",
+    "name": "rest_pre_dispatch",
+    "note": "the closure in this file that refuses five `ci/v1` routes while acting"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the S5 \"acting\" checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "\"acting on someone’s behalf\": the banner, the refused routes, and that a `cic_actas` cookie changes nothing"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "cookie",
+    "name": "wordpress_logged_in_*",
+    "note": "the session token, through `wp_get_session_token`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "session_tokens",
+    "note": "the signed-in session's `cic_actas` key, through `WP_Session_Tokens`"
+   }
+  ],
+  "assumes": [
+   "Returns the Administrator's user ID only when the current sign-in session carries `cic_actas`, that ID is not the signed-in user, and that user still has `manage_options`; otherwise 0.",
+   "It never reads a cookie or user meta named `cic_actas`: the tag lives in the session record, so it ends when the session ends."
+  ]
+ },
+ "cic_actas_start": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the closure in this file, when an Administrator sends `cic_actas_start` with a valid `cic_actas` nonce"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "its source is read by the S5 \"acting\" checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "\"acting on someone’s behalf\""
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/22-portfolio-reviews.spec.js",
+    "note": "\"an Administrator acting as the student doesn’t see the Review Notes\""
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `acting_start` line about the person, with the Administrator as actor"
+   },
+   {
+    "kind": "user-meta",
+    "name": "session_tokens",
+    "note": "the person's new session, with `cic_actas` set to the Administrator's ID and a 4-hour life (`CIC_ACTAS_HOURS`)"
+   },
+   {
+    "kind": "global",
+    "name": "CIC_EXT_LOGIN",
+    "note": "defined as `true` if not yet defined"
+   },
+   {
+    "kind": "global",
+    "name": "current user",
+    "note": "`wp_set_current_user` to the person, for the rest of the request"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "header",
+    "name": "Set-Cookie",
+    "note": "the Administrator's sign-in cookies cleared, then the person's set (not \"remember me\")"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce. It refuses with a `WP_Error` (`cic_actas`) when the one asking lacks `manage_options`, the account doesn't exist, is an Administrator, or is the one asking.",
+   "It does not look at the account's status: a declined or suspended account is accepted if asked for directly.",
+   "The Administrator's own session record is not destroyed, only its cookies cleared."
+  ]
+ },
+ "cic_actas_button": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "Act on their behalf",
+    "note": "a heading, a description and a form with the `cic_actas` nonce and the button `cic_actas_start`"
+   }
+  ],
+  "assumes": [
+   "Prints nothing for a missing account or an Administrator. Its caller shows it only for an approved or pending account."
+  ]
+ }
+}

@@ -210,7 +210,7 @@ Read [Sending](/codebase/careers-industry-core/inc/expo/survey/sending/) first: 
   <Step lines="16-18">Closed: 410.</Step>
   <Step lines="19-20">`$keep` will hold the answers to write, and `$fields` the required questions left out.</Step>
   <Step lines="21-30">For each of the person's questions, [`cic_rev_survey_value`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_value) checks the answer against the question's type, and gives `null` for no answer or one that doesn't fit. A missing required one is noted with "Please answer this one.". A good one is kept with the question's ID, its wording and type as they are now, and item 0.</Step>
-  <Step lines="31-33">Any required question missing: `cic_bad` in `accounts/rest.php` makes the 400, and nothing is written.</Step>
+  <Step lines="31-33">Any required question missing: `cic_bad` in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) makes the 400, and nothing is written.</Step>
   <Step lines="34-39">For each item the row rates, the rating is checked as a `rating` question, 1 to 5. A good one is kept with `item` as its question ID, the item's title as its wording, and the item's ID. Ratings of other items are never looked at.</Step>
   <Step lines="40-41">A note: all or nothing.</Step>
   <Step lines="42-45">The table names, the time now in UTC, a note for the code checker, and `START TRANSACTION`.</Step>

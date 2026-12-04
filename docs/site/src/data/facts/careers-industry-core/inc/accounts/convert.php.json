@@ -1,0 +1,396 @@
+{
+ "cic_seniors": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "cic_pemail_confirmed"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "users with the role ci_student",
+    "note": "`get_users` with `cic_grad_year` equal to the year, all of them, sorted by display name"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_grad_year",
+    "note": "the query's filter"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "`personal_email`, through `cic_profile`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_pemail_ok",
+    "note": "through `cic_pemail_confirmed`"
+   }
+  ],
+  "assumes": [
+   "`$year` 0 means this year by `wp_date( 'Y' )` (the site's time zone).",
+   "`ready` needs a valid personal email that `cic_pemail_confirmed` accepts; `missing` holds everyone else, including those with an unconfirmed address."
+  ]
+ },
+ "cic_convert_to_alumni": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the e2e helper route that makes a test account an alum (`as` = `alumni`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/core.php#cic_profile",
+   "cic_pemail_confirmed",
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/external.php#cic_link_make",
+   "careers-industry-core/inc/accounts/signin.php#cic_signin_url",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "`personal_email`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_pemail_ok",
+    "note": "through `cic_pemail_confirmed`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_major, cic_grad_year, cic_share"
+   },
+   {
+    "kind": "other",
+    "name": "the account",
+    "note": "`get_userdata` (role, `user_email`, first and display name) and `get_user_by( 'email' )` for another account with the personal email"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "wp_users.user_email",
+    "note": "`wp_update_user`: the personal email becomes the account's email"
+   },
+   {
+    "kind": "other",
+    "name": "the account's role",
+    "note": "`set_role( 'ci_alumni' )`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_ext, cic_status, cic_req_role, cic_alum_program, cic_alum_year, cic_netid_email, cic_converted, cic_approved_at",
+    "note": "1, `approved`, `alumni`, the major or `other`, the graduation year, the old email, and the time twice"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_email_ok, cic_2fa, cic_2fa_secret",
+    "note": "deleted"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_share",
+    "note": "only when it was not empty: `items` [], `at` now, `version` `CIC_CONSENT_VERSION` or ''"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "`personal_email` cleared"
+   },
+   {
+    "kind": "other",
+    "name": "the account's password",
+    "note": "`wp_set_password` with a random 32-character one, which also ends existing sign-ins"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_link_welcome",
+    "note": "through `cic_link_make`: the welcome link, 14 days"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "through `cic_email_queue`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`converted`, through `cic_log`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Alumni account ready (choose a password)",
+    "note": "`alumni_welcome`, queued, to the personal email, with the sign-in page `?m=welcome&u=…&t=…`"
+   },
+   {
+    "kind": "email",
+    "name": "WordPress's email-changed notice",
+    "note": "sent by WordPress's `wp_update_user` to the old (NetID) address, directly, not through the queue; nothing in the plugin turns it off"
+   }
+  ],
+  "assumes": [
+   "Only a `student` by `cic_user_kind` converts; the grad year is not checked, so staff's Convert now works on any student.",
+   "The personal email must be valid, confirmed, and not another account's email.",
+   "The caller decided it should happen: nothing in the site undoes it."
+  ]
+ },
+ "cic_convert_run": {
+  "calls": [
+   "cic_seniors",
+   "cic_convert_to_alumni",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data"
+  ],
+  "triggers": [
+   {
+    "kind": "cron",
+    "name": "cic_acct_daily",
+    "note": "through a closure in this file at priority 20: in June, on or after `convert_day`, when `convert` is on and `cic_convert_last.year` is not this year"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_convert_last",
+    "note": "`year`, `at`, `done`, `skipped`, `missing`; not autoloaded"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`conversion_run`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted through `cic_bust_site_data`"
+   }
+  ],
+  "assumes": [
+   "Records the year even when nobody converted, and whoever started it (the daily code or staff's Convert all), so the daily code runs at most once a year and not at all after an earlier staff run; later-confirmed seniors need staff.",
+   "The log's \"without a personal email\" count also includes unconfirmed addresses."
+  ]
+ },
+ "cic_convert_actions": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry-core/inc/admin-menu.php",
+    "note": "the `admin_init` code, for any form sent by someone with `manage_options`; it flashes the answer and redirects back"
+   }
+  ],
+  "calls": [
+   "cic_convert_to_alumni",
+   "cic_convert_run",
+   "cic_seniors",
+   "careers-industry-core/inc/accounts/signin.php#cic_account_url",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "cic_conv_do",
+    "note": "`one`, `all` or `remind`"
+   },
+   {
+    "kind": "request",
+    "name": "_wpnonce",
+    "note": "checked against `cic_conv_do`"
+   },
+   {
+    "kind": "request",
+    "name": "user",
+    "note": "for `one`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "`remind`: one reminder per missing senior"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`conversion_reminder`, and what the conversion functions log"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Add a personal email (seniors)",
+    "note": "`alumni_add_personal_email`, queued to each missing senior's NetID email on `remind`; no cap and `cic_senior_mailed` is not set"
+   },
+   {
+    "kind": "response",
+    "name": "a sentence for staff",
+    "note": "or '' when the form isn't `cic_conv_do` or the person lacks `manage_options`"
+   }
+  ],
+  "assumes": [
+   "`check_admin_referer` stops the request on a bad nonce."
+  ]
+ },
+ "cic_accounts_graduating": {
+  "calls": [
+   "cic_seniors",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_opts",
+   "careers-industry-core/inc/accounts/admin.php#cic_fmt_time",
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "careers-industry-core/inc/accounts/core.php#cic_user_netid",
+   "careers-industry-core/inc/accounts/core.php#cic_user_major_label",
+   "careers-industry-core/inc/accounts/core.php#cic_profile"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "`convert` and `convert_day`, through `cic_acct_opts`"
+   },
+   {
+    "kind": "option",
+    "name": "cic_convert_last"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "Accounts › Graduating",
+    "note": "the intro, the last run, the Ready to convert table with Convert now forms, the missing list with the reminder form, and the Convert all form"
+   }
+  ],
+  "assumes": [
+   "The caller (`cic_accounts_page`) has checked `manage_options`."
+  ]
+ },
+ "cic_pemail_confirmed": {
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_profile"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "`personal_email`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_pemail_ok",
+    "note": "missing altogether means confirmed (saved before 1.18.2)"
+   }
+  ],
+  "assumes": [
+   "Compares in lowercase; an empty personal email is never confirmed."
+  ]
+ },
+ "cic_pemail_request": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/me/profile",
+    "note": "from the route callback in `rest.php`, when the personal email changed"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "reads its body: the link keeps its address, and a refused send removes the old link"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/04-accounts.spec.js",
+    "note": "\"a student confirms their personal email\""
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_send_cap",
+   "careers-industry-core/inc/accounts/external.php#cic_link_make",
+   "careers-industry-core/inc/emails.php#cic_email_queue",
+   "careers-industry-core/inc/accounts/core.php#cic_log"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_sc_pemail_…",
+    "note": "the per-address and site-wide daily counts, through `cic_send_cap` (3 and 300)"
+   },
+   {
+    "kind": "other",
+    "name": "the account",
+    "note": "`get_userdata`: the display name for the email"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "user-meta",
+    "name": "cic_pemail_ok",
+    "note": "set to ''"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_link_pemail",
+    "note": "deleted when capped; otherwise a 7-day link with `email` kept, through `cic_link_make`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_sc_pemail_…",
+    "note": "counted, through `cic_send_cap`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_mailq",
+    "note": "through `cic_email_queue`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "`pemail_sent`, with the student as actor"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "email",
+    "name": "Confirm personal email",
+    "note": "`alumni_confirm_personal_email`, queued, to the new address, with `/?cic_pemail=<id>&t=<token>`; not sent when capped, and nothing tells the student"
+   }
+  ]
+ },
+ "cic_pemail_link_matches": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "through a closure in this file, when the address has `cic_pemail`: on opening and on Confirm"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "checks the closure asks it twice"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/core.php#cic_umeta_arr",
+   "careers-industry-core/inc/accounts/core.php#cic_profile"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "cic_link_pemail",
+    "note": "its `email`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_profile",
+    "note": "`personal_email`"
+   }
+  ],
+  "assumes": [
+   "A link stored without an `email` never matches."
+  ]
+ }
+}

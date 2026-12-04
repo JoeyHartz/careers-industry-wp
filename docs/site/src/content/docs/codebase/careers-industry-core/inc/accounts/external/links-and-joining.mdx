@@ -1,0 +1,241 @@
+---
+title: One-time links and joining
+description: The third part of external.php. Links that work once, making a partner's or alum's account, moving it into the review queue, and the two links that open a page on the site.
+source: careers-industry-core/inc/accounts/external.php
+sidebar:
+  label: One-time links and joining
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It holds three things.
+
+**Links that work once.** Confirming an email, resetting a password and resetting two-step verification all happen through a link in an email. Each link carries a <Term k="token">token</Term>, a long random code. The site keeps only a <Term k="hash">hash</Term> of it, with the time it stops working, in the <Term k="user-meta">user meta</Term> `cic_link_` and the link's purpose (`cic_link_verify`, `cic_link_pw`, `cic_link_2fa`). Someone who reads the <Term k="database">database</Term> sees the hash, which can't be turned back into a working link.
+
+**Joining.** [`cic_ext_create`](#fn-cic_ext_create) makes the account from the Join form, and [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review) moves it into the review queue once its email is confirmed and two-step verification is set up.
+
+**Two links that open a page**: the email confirmation link and the two-step reset link. Their code waits at <Term k="wordpress">WordPress</Term>'s `template_redirect` <Term k="action">action</Term>, which runs before WordPress draws any page of the site.
+
+An external account moves through these statuses, kept in the user meta `cic_status`:
+
+| `cic_status` | Means | Set by |
+|---|---|---|
+| `unverified` | Joined, but the email isn't confirmed or two-step verification isn't set up. | [`cic_ext_create`](#fn-cic_ext_create) |
+| `pending` | Waiting for an Administrator. | [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review) |
+| `approved`, `declined` | Decided by staff. | `cic_acct_decide` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) |
+
+Other code can change it later, for example to `suspended` with `cic_acct_suspend` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+
+## Where it fits
+
+- The Join route on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#join-make-an-account) calls [`cic_ext_create`](#fn-cic_ext_create). The routes for resending the confirmation, forgot password, reset password and a lost phone make and use links with the functions here.
+- [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) uses the same links for an alum's welcome link and their personal email, and [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) for confirming a work email.
+- Accounts are checked against an invitation, and the invitation is marked used, by [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/). The agreement to the privacy notice and terms is recorded by `cic_record_agreement` in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/).
+- Every step is written to the accounts log by `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), which staff read on Accounts.
+
+## Before reading this
+
+Read [About external.php](/codebase/careers-industry-core/inc/accounts/external/) first. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+## The emails in this part
+
+Three calls to `cic_email_def`, in `careers-industry-core/inc/emails.php`, add these emails to the list staff can edit under Settings › Email:
+
+- `signin_confirm_email`, "Confirm email (new account)": "Confirm your email", with a button and the line that the link works once, for 24 hours.
+- `partner_new_request`, "New partner or alum account to approve (to you)": to Industry Relations, with the person's name, email, the kind of account they asked for, their organization, and a button to the Accounts review queue.
+- `signin_2fa_was_reset`, "Two-step verification was reset": to the account's owner after they use a reset link. It asks them to contact Industry Relations if it wasn't them.
+
+## The email confirmation link
+
+The link in `signin_confirm_email` is the site's home address with `cic_verify` (the account's ID) and `t` (the token). Code at the action `template_redirect` answers it:
+
+1. It does nothing unless the address has `cic_verify`.
+2. It reads the ID and the token, and calls `cic_no_store` from `careers-industry-core/inc/helpers.php`. That sends <Term k="header">headers</Term> telling the <Term k="browser">browser</Term> and anything in between never to keep a copy, because the address carries a token.
+3. If the ID is 0, the account isn't external, or [`cic_link_use`](#fn-cic_link_use) says the token is wrong or expired, it sends the browser to the Sign in page with `m=link-expired`. The comment says why every bad link gets the same answer: a link can't then be used to find out which accounts are confirmed.
+4. Otherwise it saves the time in the user meta `cic_email_ok`, writes "email_confirmed" to the log, and calls [`cic_ext_ready_for_review`](#fn-cic_ext_ready_for_review). That does nothing yet for someone who joined moments ago, because two-step verification isn't set up.
+5. It sends the browser to the Sign in page with `m=verified` and the email, so the page can say the email is confirmed and fill in the address.
+
+`cic_link_use` deletes the stored link, so the link works once. A second click gets "link-expired".
+
+## The link that resets two-step verification
+
+The link in the "Lost your phone?" email has `cic_2fa_reset` (the account's ID) and `t`. Code at `template_redirect` answers it in two steps, because email programs and virus scanners sometimes open links by themselves:
+
+1. **Opening the link** (any request that isn't a POST, checked by `cic_is_post` in `helpers.php`) only asks. It checks the link without using it up (`cic_link_use` with `false`), sends the browser to Sign in with `link-expired` if it's bad, and otherwise answers with a small page: "Reset two-step verification?", and a button. `wp_die` draws that page, with the <Term k="status-code">status code</Term> 200.
+2. **Pressing the button** sends a POST to the same address. Now the link is checked again and used up. The user meta `cic_2fa`, `cic_2fa_secret` and `cic_2fa_step` are deleted, so the next sign-in sets two-step verification up again. The owner gets `signin_2fa_was_reset`, with Industry Relations' address from `cic_adv_opts` in `advising.php` (or the site's admin email). The log gets "2fa_reset". The browser goes to Sign in with `m=2fa-reset` and the email.
+
+Both links' code calls `cic_no_store` first, which `dev/checks.php` checks.
+
+## Functions
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_link_make" hash="f71a0a0da0">
+<Summary>Makes a new one-time link's token, stores its hash and when it stops working, and hands the token back to go in an email.</Summary>
+
+**When it runs.** In [`cic_send_verify_email`](#fn-cic_send_verify_email) (purpose `verify`, 24 hours), in the routes `/auth/lost-2fa` (`2fa`, 30 minutes) and `/auth/forgot` (`pw`, 2 hours). In other files: an alum's welcome link (`welcome`, 14 days) and personal email link (`pemail`, 7 days) in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/), and the route `/me/emp-request` (`empmail`, a day) in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/).
+
+**What goes in / what comes out.** The account's ID, the purpose, how many seconds the link lasts, and an <Term k="array">array</Term> of anything else to keep with it, like the address the link was sent to. It hands back the token.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_link_make">
+  <Step lines="1">The function's name and its four arguments.</Step>
+  <Step lines="2">`wp_generate_password( 32, false )` makes 32 random letters and digits, with no symbols, so the token sits in an address without changes.</Step>
+  <Step lines="3-10">The user meta `cic_link_` and the purpose keeps `h`, the token's hash (`hash_hmac` with SHA-256 and WordPress's secret `auth` salt), and `exp`, the time it stops working. `+ (array) $more` adds the extra values. A new link of the same purpose replaces the old one, so the old one stops working.</Step>
+  <Step lines="11">The token itself goes back to the caller, the only place it ever exists in full.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every emailed link would change, including those in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) and [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/). Links already sent would stop working if the hash changed, because [`cic_link_use`](#fn-cic_link_use) must work it out the same way.
+
+**Related.** [`cic_link_use`](#fn-cic_link_use) checks the token. [`cic_pw_link_keep`](#fn-cic_pw_link_keep) decides whether a new password link is made at all.
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_pw_link_keep" hash="baa3628bdc">
+<Summary>Decides whether asking for a password reset again keeps the link already sent, rather than sending a new one: only when that link was made under 10 minutes ago.</Summary>
+
+**When it runs.** In the route `/auth/forgot`, before a link is made. `dev/checks.php` tests it.
+
+**What goes in / what comes out.** The stored link (`[]` when there is none) and the time now. It hands back `true` to keep the link and send nothing, or `false` to make and send a new one.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_pw_link_keep">
+  <Step lines="1">The function's name. Its comment calls it PURE: a <Term k="pure-function">pure function</Term>, whose answer depends only on what it is given.</Step>
+  <Step lines="2">When the link stops working, or 0 when there is none.</Step>
+  <Step lines="3">Keep it only while it still works and it was made under 10 minutes ago. A link lasts `CIC_PW_LINK_TTL`, the <Term k="constant">constant</Term> right above it (2 hours), so it was made at `exp` minus 2 hours.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+The comment says why. Reset emails go through the mail queue, so one can take a few minutes. Someone who asks again while it is on its way would otherwise make the first link stop working before it arrives. After 10 minutes, a link that never came is replaced.
+
+**If you changed this.** People who press Forgot password twice would get one email or two, and the first link would or wouldn't keep working. `dev/checks.php` checks that the link lasts 2 hours, that no link or a used one gets a new one, that a link made 9 minutes ago is kept, and that one made 10 minutes ago, or expired, is replaced.
+
+**Related.** The route `/auth/forgot` on [The sign-in routes](/codebase/careers-industry-core/inc/accounts/external/routes/#forgot-password-and-reset) calls it, then [`cic_link_make`](#fn-cic_link_make).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_link_use" hash="148b3a561d">
+<Summary>Checks a one-time link's token, and uses it up unless asked only to check.</Summary>
+
+**When it runs.** In both links that open a page (above), and in the route `/auth/reset`, twice: once to check and once to use up. In other files: code at `template_redirect` in [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) (a work email) and [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/) (a personal email).
+
+**What goes in / what comes out.** The account's ID, the purpose, the token from the link, and whether to use it up (`true` unless the caller says otherwise). It hands back `true` when the token is right and still working.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_link_use">
+  <Step lines="1">The function's name and its four arguments.</Step>
+  <Step lines="2">The stored link, or `[]`, through `cic_umeta_arr` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).</Step>
+  <Step lines="3-5">No link, a link past its time, or a token whose hash doesn't match: `false`. `hash_equals` compares in the same time whatever the values, so the time taken gives nothing away.</Step>
+  <Step lines="6-8">Using it up deletes the stored link.</Step>
+  <Step lines="9-10">`true`, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every one-time link on the site would change how it is checked. If using up stopped deleting the link, links would work more than once. The end-to-end test `04-accounts`, "a used confirmation link doesn’t work twice", opens an alum's personal email link a second time and gets 403. That link is checked here too, by code in [`convert.php`](/codebase/careers-industry-core/inc/accounts/convert/).
+
+**Related.** Checks what [`cic_link_make`](#fn-cic_link_make) stored. Uses `cic_umeta_arr` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_send_verify_email" hash="d3d80f63d0">
+<Summary>Emails a new account its confirmation link: at once, or through the mail queue.</Summary>
+
+**When it runs.** At the end of [`cic_ext_create`](#fn-cic_ext_create), at once. In the route `/auth/resend`, through the queue.
+
+**What goes in / what comes out.** The account's ID, and whether to queue the email (`false` unless the caller says otherwise). It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_send_verify_email">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2">The account. The function doesn't check that it exists: its callers have made it or found it a moment before.</Step>
+  <Step lines="3">A new `verify` link that lasts a day, from [`cic_link_make`](#fn-cic_link_make). It replaces any earlier one.</Step>
+  <Step lines="4-10">The link: the home address with `cic_verify` set to the ID and `t` to the token.</Step>
+  <Step lines="11-20">`call_user_func` calls a function chosen by name: `cic_email_queue` when queuing, `cic_email` otherwise, both in `emails.php`. Either sends `signin_confirm_email` to the account's address, with their first name (or their display name if it is empty) and the link, as a `system` email.</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+The comment above it explains the queue: the resend route answers the same whether or not the email has an account, and queuing keeps it from taking longer when it does.
+
+**If you changed this.** New partners and alumni would get a different confirmation email. A link sent before still works until it is replaced or a day passes. The end-to-end tests that sign up a partner find this email by `cic_verify=` in its text.
+
+**Related.** Uses [`cic_link_make`](#fn-cic_link_make), and `cic_email` and `cic_email_queue` in `emails.php`. Called by [`cic_ext_create`](#fn-cic_ext_create).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_email_domain" hash="56a3d8a47b">
+<Summary>Takes the part of an email address after the `@`, in lowercase.</Summary>
+
+**When it runs.** In [`cic_is_free_email`](#fn-cic_is_free_email), and in many places that match an address to a [Partner Organization](/domain-words/#partner-organization) by its domains: `cic_invite_allows` and `cic_invite_send` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/) and the Accounts screens in [`admin.php`](/codebase/careers-industry-core/inc/accounts/admin/). `dev/checks.php` runs it as part of the invitation checks.
+
+**What goes in / what comes out.** An email address. It hands back the domain, like `example.com`, or `''` when there is no `@`.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_email_domain">
+  <Step lines="1-2">`strrchr` finds the last `@` and everything after it, `substr` drops the `@`, then `trim` and `strtolower` tidy it. With no `@`, `strrchr` gives `false`, which ends up as `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** Which organization an address is matched to would change, and so would which addresses count as personal.
+
+**Related.** Called by [`cic_is_free_email`](#fn-cic_is_free_email).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_is_free_email" hash="8d03c8d3bb">
+<Summary>Says whether an address is a personal one from a free email service, like Gmail, rather than a company's own.</Summary>
+
+**When it runs.** In [`cic_ext_create`](#fn-cic_ext_create), to mark a partner who joined with a personal address. In [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/): when a domain is cleaned for an organization, when an address is matched to one, and in the route `/me/emp-request`, which refuses a personal address.
+
+**What goes in / what comes out.** An email address. It hands back `true` when its domain is on the list.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_is_free_email">
+  <Step lines="1-2">The domain, from [`cic_email_domain`](#fn-cic_email_domain), is looked for in `CIC_FREE_DOMAINS`, the constant right above it, a list of free email services' domains such as `gmail.com`, `outlook.com` and `icloud.com`. The list passes through the <Term k="filter">filter</Term> `cic_free_domains` first, which nothing in the repository uses.</Step>
+</Walkthrough>
+
+**If you changed this.** Which partners Industry Relations is told joined with a personal email would change, and so would the organizations suggested to staff. The mark already stored on an account (`cic_personal_email`) wouldn't change.
+
+**Related.** Uses [`cic_email_domain`](#fn-cic_email_domain). Called by [`cic_ext_create`](#fn-cic_ext_create).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_create" hash="d3b6fe710c">
+<Summary>Makes a partner's or alum's account from the Join form, with the role Pending and the status `unverified`, and emails them the link to confirm their address.</Summary>
+
+**When it runs.** Only in the Join route, `/auth/join`, after the form is checked, no account has the address, and any invitation has been claimed.
+
+**What goes in / what comes out.** An array of the form's values: `email`, `password`, `role` (`employer`, `community` or `alumni`), `first`, `last`, and as they apply `title`, `org`, `program`, `year` and `invite`. It hands back the new account's ID, or a `WP_Error` when WordPress couldn't make it.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_create">
+  <Step lines="1">The function's name and the array it is given, `$d`.</Step>
+  <Step lines="2-3">The address is cleaned with `sanitize_email`. `$GLOBALS['cic_ext_creating']` is a global flag that tells code in [`signin.php`](/codebase/careers-industry-core/inc/accounts/signin/), waiting for new accounts, to leave this one alone: that code is for new NetID accounts.</Step>
+  <Step lines="4-15">`wp_insert_user` makes the account. The email is both its login name and its address. WordPress stores the password scrambled. The role is `ci_pending`, which can do nothing but read. The display name is the first and last names joined.</Step>
+  <Step lines="16">The flag is removed again.</Step>
+  <Step lines="17-19">If WordPress refused, the refusal goes back to the route.</Step>
+  <Step lines="20-31">A <Term k="loop">loop</Term> saves eight user meta values: `cic_ext` 1 (the mark [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external) reads), the kind of account asked for, the status `unverified`, the job title, the organization's name, an alum's program and year, and `cic_personal_email`: 1 when a partner (not an alum) used a free email address.</Step>
+  <Step lines="32-34">`cic_record_agreement`, in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/), records which version of the privacy notice and terms they agreed to.</Step>
+  <Step lines="35-37">With an invitation, `cic_invite_attach` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/) ties it to the new account.</Step>
+  <Step lines="38">The log gets "account_created", like "Employer Partner sign-up (invited)".</Step>
+  <Step lines="39">[`cic_send_verify_email`](#fn-cic_send_verify_email) sends the confirmation link at once.</Step>
+  <Step lines="40-41">The new ID, and the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new partner and alum account would start differently, and staff would see different details in the review queue. Accounts made before keep what they were given. The end-to-end test `08-security`, "a partner signs up…", checks that the new account is Pending with `requestedRole` `employer` until staff approve it.
+
+**Related.** Uses [`cic_is_free_email`](#fn-cic_is_free_email), [`cic_send_verify_email`](#fn-cic_send_verify_email), `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/), `cic_record_agreement` in [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/) and `cic_invite_attach` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/).
+</Function>
+
+<Function file="careers-industry-core/inc/accounts/external.php" name="cic_ext_ready_for_review" hash="8cf418c666">
+<Summary>Once a new account's email is confirmed and two-step verification is set up, moves it into the review queue and emails Industry Relations.</Summary>
+
+**When it runs.** In the email confirmation link (above), and in [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done) whenever an `unverified` account finishes signing in. Usually the second is the one that does the work, because people confirm their email before they set up two-step verification.
+
+**What goes in / what comes out.** The account's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry-core/inc/accounts/external.php" name="cic_ext_ready_for_review">
+  <Step lines="1">The function's name and the ID.</Step>
+  <Step lines="2-4">It stops unless all three hold: the status is `unverified`, the user meta `cic_email_ok` is set, and [`cic_2fa_method`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_2fa_method) names a method. So it can be called any number of times, and acts once.</Step>
+  <Step lines="5-6">The status becomes `pending`, and `cic_onboarded` keeps the time.</Step>
+  <Step lines="7-9">The account, the kind it asked for (written out, like "Employer Partner", or "Partner" if unknown), and its organization's name.</Step>
+  <Step lines="10-22">`cic_email` in `emails.php` sends `partner_new_request` to the address `cic_notify_to( 'accounts' )` gives: the one set under Notifications › New accounts, or Industry Relations' usual one. If the partner used a personal email, a line from [`cic_mail_p`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_p) asks staff to link them to an organization. This email isn't marked `system`, so it goes through `cic_mail` in `helpers.php`, with the sender staff set for personal emails.</Step>
+  <Step lines="23-25">`cic_invite_event` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/) marks their invitation, if any, as accepted, emails "Invitation accepted" to the person who sent it, and writes "invite_accepted" to the log.</Step>
+  <Step lines="26">The log gets "ready_for_review".</Step>
+  <Step lines="27">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** New accounts would reach the review queue at a different moment, and Industry Relations would be told differently. The end-to-end test `10-emails`, "alerts about new partner accounts go to the address set for them", sets a notification address, signs a partner up and checks that the email reaches it.
+
+**Related.** Uses [`cic_2fa_method`](/codebase/careers-industry-core/inc/accounts/external/two-step/#fn-cic_2fa_method), [`cic_mail_p`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_p), `cic_email`, `cic_notify_to` and `cic_email_block` in `emails.php`, `cic_invite_event` in [`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/), and `cic_log` in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/). Called by [`cic_ext_signin_done`](/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_ext_signin_done).
+</Function>

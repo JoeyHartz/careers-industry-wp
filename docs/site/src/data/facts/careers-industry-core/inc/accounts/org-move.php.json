@@ -1,0 +1,400 @@
+{
+ "cic_org_move_plan": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks (`move: …`)"
+   }
+  ],
+  "assumes": [
+   "PURE. Reads `CIC_ORG_LEVELS` and `CIC_ORG_TICKS` from `org-public.php`.",
+   "A detail is filled only when the organization's is empty (`''`, `[]` or missing) and the entry's is not. A community entry fills site, location, summary and focus; an employer entry fills site, location, summary, industries and majors.",
+   "The level is compared whatever the entry's kind; an unknown level counts as none."
+  ]
+ },
+ "cic_org_move_cuts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the checks (`move cuts: …`)"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details"
+  ],
+  "assumes": [
+   "The lengths are measured on the entry's trimmed text, before `cic_org_clean_details` removes HTML tags and extra spaces, so an entry with tags can be flagged as cut when it fits.",
+   "Only the website, location, summary, focus (community entries) and semesters are looked at: Industries that aren't published, which the move also drops, are not reported."
+  ]
+ },
+ "cic_org_legacy_posts": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the `?cic_orgs_alumni_csv=1` download, in this file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community, ci_alumni",
+    "note": "the types asked for, published, draft, pending or private, by title A to Z; all of them unless `$limit` is given"
+   }
+  ]
+ },
+ "cic_org_legacy_left": {
+  "calls": [
+   "cic_org_legacy_posts"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "cic_org_legacy_left",
+    "note": "`y` or `n`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community, ci_alumni",
+    "note": "at most one, only when the transient has no answer"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_org_legacy_left",
+    "note": "`y` or `n`, for 10 minutes"
+   }
+  ]
+ },
+ "cic_org_legacy_forget": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "after a test puts old entries back"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "cic_org_legacy_left",
+    "note": "deleted"
+   }
+  ]
+ },
+ "cic_org_move_pending": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices",
+    "note": "the \"Move the old partner lists\" notice, in this file"
+   }
+  ],
+  "calls": [
+   "cic_org_legacy_left"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_orgs_moved"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_org_legacy_left",
+    "note": "through `cic_org_legacy_left`, only while the option is empty"
+   }
+  ]
+ },
+ "cic_org_legacy_entries": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "the `?cic_orgs_entries_csv=1` download, in this file"
+   }
+  ],
+  "calls": [
+   "cic_org_legacy_posts",
+   "careers-industry-core/inc/site-data.php#cic_majors_of"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community",
+    "note": "every one, through `cic_org_legacy_posts`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "ci_website, ci_location, ci_summary, ci_focus, ci_semesters, ci_level, ci_marquee, ci_engaged, ci_industries, _thumbnail_id"
+   },
+   {
+    "kind": "other",
+    "name": "ci_major terms",
+    "note": "an employer entry's majors, through `cic_majors_of`"
+   }
+  ],
+  "assumes": [
+   "`strip` is true only for an employer entry whose `ci_marquee` is 1; `majors` is empty for a community entry."
+  ]
+ },
+ "cic_org_move_orgs": {
+  "calls": [
+   "careers-industry-core/inc/accounts/orgs.php#cic_orgs_all"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every one, through `cic_orgs_all`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_employer",
+    "note": "the old entry an Expo linked the organization to, as `linked`"
+   }
+  ]
+ },
+ "cic_org_legacy_delete": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "ci_major term relationships",
+    "note": "the entry's links to Majors, deleted"
+   },
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community, ci_alumni",
+    "note": "the one post, deleted for good (not to the Trash), with its meta; its pictures stay in the media library"
+   }
+  ]
+ },
+ "cic_org_move_apply": {
+  "calls": [
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_details",
+   "cic_org_move_plan",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_clean_details",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_get",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_save_details"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors, cic_org_level, cic_org_strip, cic_org_ticks",
+    "note": "through `cic_org_details`, which also reads `cic_org_list_req` and the logo"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed, _thumbnail_id",
+    "note": "on the organization"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_type",
+    "note": "through `cic_org_get`"
+   },
+   {
+    "kind": "post",
+    "name": "attachment",
+    "note": "the entry's picture: whether it is an image, and its `post_parent`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post-meta",
+    "name": "cic_org_site, cic_org_loc, cic_org_summary, cic_org_focus, cic_org_industries, cic_org_majors",
+    "note": "only the details the organization lacked, cleaned, through `cic_org_save_details`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_level",
+    "note": "when the plan has a level"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_listed",
+    "note": "the move's time, when it wasn't Listed and the entry is published"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_list_req",
+    "note": "deleted when it becomes Listed"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_strip",
+    "note": "1, when either had it"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_ticks",
+    "note": "when there are any"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_thumbnail_id",
+    "note": "the entry's picture as the logo, when the organization has none"
+   },
+   {
+    "kind": "post",
+    "name": "attachment",
+    "note": "`post_parent` becomes the organization, when it was the entry"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted, through `cic_org_save_details`"
+   }
+  ],
+  "assumes": [
+   "`$industry_ids` are the published Industries: an entry's link to any other is dropped.",
+   "Nothing is ever cleared on the organization."
+  ]
+ },
+ "cic_org_move_run": {
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_lock",
+   "careers-industry-core/inc/helpers.php#cic_unlock",
+   "cic_org_legacy_entries",
+   "cic_org_legacy_posts",
+   "cic_org_move_orgs",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_match",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_industry_choices",
+   "careers-industry-core/inc/accounts/orgs.php#cic_org_create",
+   "cic_org_move_apply",
+   "cic_org_move_cuts",
+   "careers-industry-core/inc/accounts/core.php#cic_log",
+   "cic_org_legacy_delete",
+   "careers-industry-core/inc/site-data.php#cic_bust_site_data",
+   "cic_org_legacy_forget"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_options",
+    "note": "the `cic_orgs_moved` row, read with SQL so the option cache can't hide a move another request just finished"
+   },
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community, ci_alumni",
+    "note": "every old entry"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every organization, through `cic_org_move_orgs`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_industry",
+    "note": "the published IDs, through `cic_org_industry_choices`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "orgs_move",
+    "note": "the lock, through `cic_lock` (up to 30 seconds' wait); let go in `finally`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "a new organization for each entry set to Create new (with its `cic_type` and an empty `cic_domains`, through `cic_org_create`), and every detail `cic_org_move_apply` writes"
+   },
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community, ci_alumni",
+    "note": "every old entry deleted for good, each employer or community entry right after it is moved"
+   },
+   {
+    "kind": "post-meta",
+    "name": "cic_org_employer",
+    "note": "deleted from every post"
+   },
+   {
+    "kind": "option",
+    "name": "cic_orgs_moved",
+    "note": "the move's time, not autoloaded, only once everything is moved"
+   },
+   {
+    "kind": "table",
+    "name": "wp_cic_log",
+    "note": "an `org_created` line for each organization made (through `cic_org_create`), an `org_move_cut` line for each entry that lost something (subject: the organization's post ID), and one `orgs_moved` line"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_site_data",
+    "note": "deleted"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_org_legacy_left",
+    "note": "deleted"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "cic_snapshots_stale",
+    "note": "with `employers`, `community` and `alumni`, so the theme marks those page snapshots out of date"
+   }
+  ],
+  "assumes": [
+   "The caller has checked the nonce and that the person is an Administrator.",
+   "`$to` maps an entry ID to an organization ID or `new`; an organization of the other type stops the whole move before anything changes.",
+   "A move that stops partway leaves `cic_orgs_moved` unset, so pressing Move again carries on with the entries left.",
+   "The message's first number is the count of entries moved, though it says \"organizations\": several entries moved onto one organization each count."
+  ]
+ },
+ "cic_org_alumni_csv_url": {
+  "assumes": [
+   "The address only works for an Administrator: the `admin_init` handler in this file checks `manage_options` and the nonce before it sends the file."
+  ]
+ },
+ "cic_org_entries_csv_url": {
+  "assumes": [
+   "The address only works for an Administrator: the `admin_init` handler in this file checks `manage_options` and the nonce before it sends the file."
+  ]
+ },
+ "cic_org_move_page": {
+  "calls": [
+   "careers-industry-core/inc/accounts/admin.php#cic_acct_url",
+   "careers-industry-core/inc/accounts/admin.php#cic_fmt_time",
+   "cic_org_legacy_entries",
+   "cic_org_legacy_posts",
+   "cic_org_move_orgs",
+   "careers-industry-core/inc/accounts/org-public.php#cic_org_match",
+   "cic_org_move_cuts",
+   "cic_org_entries_csv_url",
+   "cic_org_alumni_csv_url"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "cic_orgs_moved"
+   },
+   {
+    "kind": "post",
+    "name": "ci_employer, ci_community, ci_alumni",
+    "note": "every old entry"
+   },
+   {
+    "kind": "post",
+    "name": "ci_org",
+    "note": "every organization, through `cic_org_move_orgs`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Move the old partner lists screen",
+    "note": "the date of the move once done; otherwise the table `#cic-move-orgs` with a `to[<entry id>]` choice per entry, the two CSV links, the alumni box `alumni_ok`, and the form `#cic-move-form` posting `cic_acct_do` `orgs_move`"
+   }
+  ],
+  "assumes": [
+   "The caller (`cic_accounts_orgs`, on a screen only Administrators can open) has checked the person may see it."
+  ]
+ }
+}
