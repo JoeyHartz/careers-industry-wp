@@ -73,7 +73,7 @@ function cic_orgs_all() {
 function cic_clean_domains( $list ) {
 	$out = [];
 	foreach ( (array) $list as $d ) {
-		$d = strtolower( trim( preg_replace( '#^(https?://)?(www\.)?|/.*$|^@#', '', (string) $d ) ) );
+		$d = preg_replace( '#^(https?://)?(www\.)?|/.*$|^@#', '', strtolower( trim( (string) $d ) ) ); // trimmed and lowercased first, so ", https://x.com" and "HTTPS://x.com" lose their start too
 		if ( preg_match( '/^[a-z0-9-]+(\.[a-z0-9-]+)+$/', $d ) && ! cic_is_free_email( 'x@' . $d ) ) {
 			$out[] = $d;
 		}
@@ -332,7 +332,10 @@ function cic_org_save_public_fields( int $id, string $type ): void {
 		if ( $waiting && cic_org_list_blocked( $id ) ) { // not published: approving would tell the Member "listed" untruly
 			cic_flash( 'warning', 'Not Listed: ' . cic_org_list_blocked( $id ) . ' The Member’s request is still waiting.' );
 		} elseif ( $waiting ) {
-			cic_org_list_decide( $id, true ); // Listed answers a waiting request: it's approved, and the Member is told
+			$res = cic_org_list_decide( $id, true ); // Listed answers a waiting request: it's approved, and the Member is told
+			if ( is_wp_error( $res ) ) {
+				cic_flash( 'warning', 'Not Listed: ' . $res->get_error_message() );
+			}
 		} else {
 			if ( ! (int) get_post_meta( $id, 'cic_org_listed', true ) ) {
 				update_post_meta( $id, 'cic_org_listed', time() );
@@ -504,6 +507,13 @@ add_action(
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) );
 		cic_no_store();
 		$r = cic_emp_req( $uid );
+		// opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own (as the personal email link)
+		if ( ! cic_is_post() ) {
+			if ( ! $uid || ( $r['status'] ?? '' ) !== 'confirm' || ! cic_link_use( $uid, 'empmail', $t, false ) ) {
+				wp_safe_redirect( add_query_arg( 'm', 'link-expired', cic_account_url() ) );
+				exit; }
+			wp_die( '<h1>Confirm your work email?</h1><p>Confirm <b>' . esc_html( (string) ( $r['email'] ?? '' ) ) . '</b> as your work email at ' . esc_html( (string) ( $r['company'] ?? '' ) ) . ', and send your Employer Partner request to Industry Relations.</p><form method="post"><p><button type="submit" class="button button-primary">Confirm</button></p></form>', 'Careers & Industry', [ 'response' => 200 ] );
+		}
 		if ( ! $uid || ( $r['status'] ?? '' ) !== 'confirm' || ! cic_link_use( $uid, 'empmail', $t ) ) {
 			wp_safe_redirect( add_query_arg( 'm', 'link-expired', cic_account_url() ) );
 			exit; }
@@ -569,26 +579,35 @@ cic_email_def(
 );
 /** Administrator decision on an alum's Employer Partner request. */
 function cic_emp_decide( $uid, $approve, $org = 0, $note = '' ) {
-	$r = cic_emp_req( $uid );
-	if ( ( $r['status'] ?? '' ) !== 'pending' ) {
-		return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+	// read, decide and write under one lock, so two presses at once (a double click) decide it once: one organization, one email
+	$lock = 'emp_req_' . (int) $uid;
+	if ( ! cic_lock( $lock, 5 ) ) {
+		return new WP_Error( 'cic_acct', 'Lots of requests right now. Please try again in a moment.' );
+	}
+	try {
+		$r = cic_emp_req( $uid );
+		if ( ( $r['status'] ?? '' ) !== 'pending' ) {
+			return new WP_Error( 'cic_acct', 'There’s no request waiting.' );
+		}
+		if ( $approve ) {
+			$oid = $org === 'new' ? cic_org_create( $r['company'], 'employer', cic_email_domain( $r['email'] ) ) : (int) $org;
+			if ( is_wp_error( $oid ) ) {
+				return $oid;
+			}
+			if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) {
+				return new WP_Error( 'cic_acct', 'Choose their organization.' );
+			}
+			cic_org_link( $uid, $oid );
+			update_user_meta( $uid, 'cic_title', $r['title'] ?? '' );
+		}
+		$r['status']  = $approve ? 'approved' : 'declined';
+		$r['note']    = $note;
+		$r['decided'] = time();
+		update_user_meta( $uid, 'cic_emp_req', $r );
+	} finally {
+		cic_unlock( $lock );
 	}
 	$u = get_userdata( $uid );
-	if ( $approve ) {
-		$oid = $org === 'new' ? cic_org_create( $r['company'], 'employer', cic_email_domain( $r['email'] ) ) : (int) $org;
-		if ( is_wp_error( $oid ) ) {
-			return $oid;
-		}
-		if ( ! $oid || get_post_type( $oid ) !== 'ci_org' ) {
-			return new WP_Error( 'cic_acct', 'Choose their organization.' );
-		}
-		cic_org_link( $uid, $oid );
-		update_user_meta( $uid, 'cic_title', $r['title'] ?? '' );
-	}
-	$r['status']  = $approve ? 'approved' : 'declined';
-	$r['note']    = $note;
-	$r['decided'] = time();
-	update_user_meta( $uid, 'cic_emp_req', $r );
 	cic_log( 'emp_decided', $uid, ( $approve ? 'Approved' : 'Declined' ) . ( $note ? '. Note: ' . $note : '' ) );
 	$first = $u->first_name ?: $u->display_name;
 	cic_email(
