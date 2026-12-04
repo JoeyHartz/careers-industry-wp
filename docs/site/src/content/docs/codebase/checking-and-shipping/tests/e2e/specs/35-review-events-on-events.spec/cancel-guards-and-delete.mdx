@@ -35,7 +35,7 @@ Above this group the file declares [`GUARD`](#fn-GUARD), the <Term k="constant">
 
 ## The tests
 
-### Cancelling says who it emails, cancels the Review Event first, and emails the student and the Reviewer once each through the reviews code
+### Cancelling says who it emails, cancels the Review Event before the Event, and emails the student and the Reviewer once each through the reviews code
 
 1. It seeds the scene: a [Reviewer](/domain-words/#reviewer) and a booked [Review Session](/domain-words/#review-session) for `student`. Signed in as `admin`, the cancel confirmation screen says "Cancelling emails 2 people who are booked, reviewing or on the waitlist."
 2. Cancelling answers `{ mailed: 2 }`. The Review Event and the session are `cancelled`, and the Event is Cancelled.

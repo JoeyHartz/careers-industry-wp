@@ -2043,11 +2043,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### tests/e2e/specs/35-review-events-on-events.spec.js
 
-- `cancelEvent`, **question, open** (`spec35-cancel-order-unobserved`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "cancelling … cancels the Review Event first …" only checks the end state (Review Event, session and Event all Cancelled), so it cannot tell whether the Review Event was cancelled before the sign-ups were closed.
+- `cancelEvent`, **question, open** (`spec35-cancel-order-unobserved`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "cancelling … cancels the Review Event before the Event …" only checks the end state (Review Event, session and Event all Cancelled), so it cannot tell in what order those happened.
 
-  `cic_event_cancel` does ask for the `event_cancelled` Session Change before closing sign-ups, and refuses the whole cancel when that fails (the busy-cancel test proves the refusal). The ordering claim in the title is not observed by any check; the page describes what the test proves.
+  `cic_event_cancel` closes the sign-ups first, then asks for the `event_cancelled` Session Change, and only then marks the Event Cancelled; when the Review Event is busy it reopens the sign-ups and refuses the whole cancel (the busy-cancel test proves the refusal). The ordering in the title is not observed by any check; the page describes what the test proves.
 
-  Evidence: tests/e2e/specs/35-review-events-on-events.spec.js:342 (title), :352-356 (end-state checks only); careers-industry-core/inc/events/lifecycle.php cic_event_cancel: `cic_rev_change( 'event_cancelled', … )` before the `UPDATE … SET status = 'closed'`.
+  Evidence: tests/e2e/specs/35-review-events-on-events.spec.js:342 (title), :352-356 (end-state checks only); careers-industry-core/inc/events/lifecycle.php cic_event_cancel.
 - `reviews`, **question, open** (`spec35-booking-replaces-signup-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "publishing with booking makes the Review Event, keyed by the Event; booking replaces sign-up" sends `signup: '1'` and `cap: '12'` but never checks that sign-up or the limit were turned off, so the "booking replaces sign-up" half of its title is untested there.
 
   The product does do it: `cic_event_clean` sets `signup` to 0 and `cap` to 0 whenever booking is on. Only the page test in the same file (no Sign up button on the Event's page) covers it indirectly. A check of the saved facts, or of the Details box, would pin the rule where the title claims it. The unit is the helper that builds the test's Event, since test bodies have no unit of their own.
