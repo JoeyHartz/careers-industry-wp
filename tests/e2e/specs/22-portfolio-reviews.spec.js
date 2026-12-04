@@ -34,17 +34,29 @@ test.describe('Review Event pages', () => {
     expect(await subLinks(page).count()).toBeGreaterThanOrEqual(3);
   });
 
-  test('a Review Event page shows its details, with no script errors', async ({ page }) => {
+  test('a Review Event page shows its details, with no script errors', async ({ page, request }) => {
     const errs = watchErrors(page);
     await page.goto(LIST);
     const href = await subLinks(page).evaluateAll((as) => as.map((a) => a.getAttribute('href')).find((h) => /portfolio-review-night/.test(h)));
     expect(href).toBeTruthy();
-    const res = await page.goto(href);
-    expect(res.status()).toBe(200);
-    await expect(page.locator('h1')).toContainText('Portfolio Review Night');
-    await expect(page.locator('.rev-format')).toHaveText(/In person/);
-    await expect(page.locator('.rev-open')).toBeVisible();
-    expect(await res.text()).not.toContain('ci-snapshot');
+    // the Reviews page gets a snapshot that is printed on the Reviews page itself, and never on a Review Event's page
+    const SNAP = '/wp-json/ci-e2e/v1/snap-fake';
+    try {
+      expect(await (await request.post(SNAP, { params: { views: 'reviews' } })).json()).toEqual({ reviews: 'fresh' });
+      const list = await (await request.get(LIST)).text();
+      expect(list).toContain('data-snapshot="1"');
+      expect(list).toContain('Old cards');
+      const res = await page.goto(href);
+      expect(res.status()).toBe(200);
+      const html = await res.text();
+      expect(html).not.toContain('data-snapshot');
+      expect(html).not.toContain('Old cards');
+      await expect(page.locator('h1')).toContainText('Portfolio Review Night');
+      await expect(page.locator('.rev-format')).toHaveText(/In person/);
+      await expect(page.locator('.rev-open')).toBeVisible();
+    } finally {
+      await request.post(SNAP, { params: { views: 'reviews', restore: 1 } });
+    }
     expect(errs).toEqual([]);
   });
 

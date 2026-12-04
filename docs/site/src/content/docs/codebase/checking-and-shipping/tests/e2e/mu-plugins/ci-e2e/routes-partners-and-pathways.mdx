@@ -39,6 +39,7 @@ The address of each is `/wp-json/ci-e2e/v1` and the path shown. Organizations ar
 | `/org-reset` | POST | Clears every `cic_org_` detail and the logo from the organization, and deletes what `org-activity` made for it. Answers its ID. |
 | `/org-status` | POST | Sets the organization's post status to `?status=` (`publish`, `draft`, `private` or `pending`), then forgets the cached public data. With `?quiet=1` it leaves the cache alone, as <Term k="wordpress">WordPress</Term>'s Quick Edit does, so the test sees whether the plugin's own hooks clear it. |
 | `/org-request` | GET, POST | An organization's waiting request to be [Listed](/domain-words/#listed). POST saves one by the user `?uid=`, dated now. GET hands back what it holds (`null` for none). |
+| `/org-site` | POST | Writes the organization's website (`cic_org_site`) exactly as `?site=` gives it, without the plugin's cleaning, or removes it when `site` is empty, then forgets the cached public data. Answers `{ site }`. Spec 32 uses it to put a `javascript:` address into the site data. |
 | `/org-meta` | GET | Every `cic_org_` detail and the logo of the organization (the first, if several share the name). |
 | `/org-find` | GET | The IDs of every organization with exactly that name, in any status. |
 | `/org-activity` | POST | Adds one dated piece of activity for the organization, `?days_ago=` days ago. See below. |

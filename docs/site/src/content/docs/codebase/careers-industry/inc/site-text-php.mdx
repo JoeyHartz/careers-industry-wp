@@ -172,7 +172,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **Related.** Called by [`ci_text_clean`](#fn-ci_text_clean).
 </Function>
 
-<Function file="careers-industry/inc/site-text.php" name="ci_text_clean" hash="9c32e457b4">
+<Function file="careers-industry/inc/site-text.php" name="ci_text_clean" hash="d6f5e557d3">
 <Summary>Cleans one value the way its field takes it: links, simple HTML or plain words, and lists and objects item by item. It hands back `null` for a value it can't use.</Summary>
 
 **When it runs.** Whenever wording is saved or drawn from a page. [`ci_text_save`](#fn-ci_text_save) calls it for each change on the Site messages screen. [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) in `sections.php` calls it for each piece of a section's wording, and [`ci_clean_step`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_step) for each part of a guide step. It calls itself for each item of a list or object.
@@ -188,7 +188,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="12-17">True or false and numbers are kept as they are. `null` stays `null`.</Step>
   <Step lines="18-20">For an array, it starts a new one. `$list` is true when the keys are 0, 1, 2 and so on in order: a list rather than an object with names.</Step>
   <Step lines="21-24">For an object, each name must start with a letter or `_` and be at most 31 letters, digits or `_`. Others are skipped.</Step>
-  <Step lines="25">Finds the default for this item: the default's item with the same key. For a list longer than its default, the default's first item stands in.</Step>
+  <Step lines="25">Finds the default for this item: the default's item with the same key. For a list longer than its default, the default's first item stands in, or nothing when the default has no first item (an object with names). Both reads use `??`, so a missing key gives `null` without a PHP warning.</Step>
   <Step lines="26-29">Cleans the item with the same rules, one level deeper. An item that comes back `null` is left out.</Step>
   <Step lines="30-34">A list gets the item added at its end, so the numbering stays 0, 1, 2. An object keeps the item under its name.</Step>
   <Step lines="35-37">Hands back the cleaned array.</Step>
@@ -200,7 +200,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **Related.** Uses [`ci_text_allowed_html`](#fn-ci_text_allowed_html) and [`ci_text_plain`](#fn-ci_text_plain). Called by [`ci_text_save`](#fn-ci_text_save), [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t), [`ci_clean_step`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_step), and itself.
 </Function>
 
-<Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="9debd58980">
+<Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="17953d2b9a">
 <Summary>Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps the last five versions of each changed field. It hands back how many fields changed.</Summary>
 
 **When it runs.** Only from this file's `admin_init` code, when staff press Save or "Back to the original" on the Site messages screen. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) saves wording there and checks it shows on the site.
@@ -218,11 +218,11 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="25-27">Anything else is saved under the key.</Step>
   <Step lines="28-37">Adds the wording shown before to the front of the field's history, with the time and the person's name, and keeps only the newest five.</Step>
   <Step lines="38-39">Counts the change.</Step>
-  <Step lines="40-42">If anything changed, it writes both options. `ci_site_text` is autoloaded (`true`): WordPress reads it with its other settings at the start of every request, because every page view needs the messages. The history is not.</Step>
-  <Step lines="43-44">Hands back the count.</Step>
+  <Step lines="40-45">If anything changed, it writes both options. Into `ci_site_text` go the saved wording and, read again from the option, the old `Header & footer|…` keys that are not in the list of wording: header and footer blocks placed straight in a template customized before 1.24 still read them, through `ci_part_text` in [`parts.php`](/codebase/careers-industry/inc/parts/). `ci_site_text` is autoloaded (`true`): WordPress reads it with its other settings at the start of every request, because every page view needs the messages. The history is not.</Step>
+  <Step lines="46-47">Hands back the count.</Step>
 </Walkthrough>
 
-**If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field also drops the saved keys that are not in the list of wording, such as the old `Header & footer|…` wording `parts.php` still reads. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
+**If you changed this.** Visitors see the new messages on their next page view: `sections.php` puts the saved `Messages|…` wording into `window.CI.text` on every page, and `site.js` uses it over the defaults. The page-not-found page reads it through [`ci_t`](#fn-ci_t). Because it starts from [`ci_text_saved`](#fn-ci_text_saved), every save that changes a field drops the saved keys that are not in the list of wording, except the old `Header & footer|…` wording, which it puts back. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks both. The history in `ci_site_text_hist` is written here but nothing in the theme or plugin reads it or shows it. This function does no checks of its own: the `admin_init` code checks the capability and the nonce before it calls it.
 
 **Related.** Uses [`ci_text_fields`](#fn-ci_text_fields), [`ci_text_saved`](#fn-ci_text_saved) and [`ci_text_clean`](#fn-ci_text_clean). Called only by this file's `admin_init` code.
 </Function>
@@ -244,7 +244,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 **Related.** Called by this file's `admin_init` code and the block editor's code in [`sections.php`](/codebase/careers-industry/inc/sections/).
 </Function>
 
-<Function file="careers-industry/inc/site-text.php" name="ci_footer_page" hash="0a029f3373">
+<Function file="careers-industry/inc/site-text.php" name="ci_footer_page" hash="0fbed9762c">
 <Summary>Draws the Site messages screen: a search box, and one box for each piece of the page-not-found page's and the messages' wording, with a Save button.</Summary>
 
 **When it runs.** When someone with `edit_theme_options` opens Site messages in the dashboard (`admin.php?page=ci-footer`). This file's `admin_menu` code names it as the screen's function. The end-to-end test `09-editing.spec.js` opens it, searches, saves two changes, then empties both boxes and saves again to go back to the original wording.
@@ -258,18 +258,19 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
   <Step lines="8-9">Two paragraphs: what this screen edits, and links to edit the header and footer in the Site Editor and their links in Menus.</Step>
   <Step lines="10">The search box, outside the form, so it is never saved.</Step>
   <Step lines="11-13">Starts the form, with its nonce and the hidden `ci_footer_save` that tells the `admin_init` code to save.</Step>
-  <Step lines="14-16">For each group in `CI_SITEWIDE_TEXT`, a heading and a <Term k="table">table</Term>.</Step>
-  <Step lines="17-20">Goes through every field and keeps those whose key starts with the group and `|`.</Step>
-  <Step lines="21-24">The value shown is the saved one or the default. The box's id is the `md5` of the key. An HTML field shows `&amp;` as `&`. The label is the key without its group, with ` › ` shown as `: `.</Step>
-  <Step lines="25-26">The row, with its label and its search text in `data-q` (the label and the wording without tags, in lowercase), then the box itself. Everything is escaped.</Step>
-  <Step lines="27-36">A note under the box: for an HTML field, that italic and bold work. For a default with placeholders like `{count}`, which ones to keep, because they are filled in when the message is shown.</Step>
-  <Step lines="37-39">For saved wording, a "Back to the original" button. It sends `ci_reset` with the box's id.</Step>
-  <Step lines="40-43">Closes the row, the table and the loops.</Step>
-  <Step lines="44-45">The Save button, and the end of the form and the screen.</Step>
-  <Step lines="46-47">The search script. As someone types, it hides each row whose `data-q` doesn't contain the words, hides a group with no rows left, and says how many match.</Step>
+  <Step lines="14-15">A Save button placed off the screen, the form's first submit button. Pressing Enter in a box sends the form with its first submit button, so Enter saves, rather than pressing the first "Back to the original" and resetting that field. `tabindex="-1"` and `aria-hidden` keep it out of the keyboard's order and away from screen readers.</Step>
+  <Step lines="16-18">For each group in `CI_SITEWIDE_TEXT`, a heading and a <Term k="table">table</Term>.</Step>
+  <Step lines="19-22">Goes through every field and keeps those whose key starts with the group and `|`.</Step>
+  <Step lines="23-26">The value shown is the saved one or the default. The box's id is the `md5` of the key. An HTML field shows `&amp;` as `&`. The label is the key without its group, with ` › ` shown as `: `.</Step>
+  <Step lines="27-28">The row, with its label and its search text in `data-q` (the label and the wording without tags, in lowercase), then the box itself. Everything is escaped.</Step>
+  <Step lines="29-38">A note under the box: for an HTML field, that italic and bold work. For a default with placeholders like `{count}`, which ones to keep, because they are filled in when the message is shown.</Step>
+  <Step lines="39-41">For saved wording, a "Back to the original" button (a submit button). It sends `ci_reset` with the box's id.</Step>
+  <Step lines="42-45">Closes the row, the table and the loops.</Step>
+  <Step lines="46-47">The Save button, and the end of the form and the screen.</Step>
+  <Step lines="48-49">The search script. As someone types, it hides each row whose `data-q` doesn't contain the words, hides a group with no rows left, and says how many match.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the change the next time they open the screen. Keep each box's name as `ci_f[` and the `md5` of its key, and the reset button's value the same `md5`, because the `admin_init` code finds the boxes that way. The end-to-end test `09-editing.spec.js` finds the boxes by their labels and the search box by `#ci-sw-q`.
+**If you changed this.** Staff would see the change the next time they open the screen. Keep each box's name as `ci_f[` and the `md5` of its key, and the reset button's value the same `md5`, because the `admin_init` code finds the boxes that way. Keep the hidden Save button before the first "Back to the original": [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that order. The end-to-end test `09-editing.spec.js` finds the boxes by their labels and the search box by `#ci-sw-q`.
 
 **Related.** Uses [`ci_text_saved`](#fn-ci_text_saved) and [`ci_text_fields`](#fn-ci_text_fields). Drawn by WordPress for the menu item this file's `admin_menu` code adds. The plugin's [`cic_content_page`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_content_page) links to it.
 </Function>

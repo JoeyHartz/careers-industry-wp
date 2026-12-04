@@ -39,9 +39,9 @@ Acme Labs is set In the Strip only. On the home page, the first `.marquee` must 
 
 ### The Employers page never draws a `javascript:` link
 
-Beta Co is Listed, and staff then save its website as `javascript:alert(1)`. The Employers page must show Beta Co's card, and the page's whole <Term k="html">HTML</Term> must not hold `javascript:` anywhere.
+Beta Co is Listed, and staff then save its website as `javascript:alert(1)`. The save refuses it, as [the first part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) shows: `org-meta` must show no `cic_org_site`.
 
-The save refuses that website, as [the first part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) shows, and Beta Co had none after its reset. So the site data never holds a `javascript:` address, and this test passes whatever the theme would do with one. The theme does guard against it: `partnerCards` only makes a link of an address that `safeUrl` lets through, and `safeUrl` gives back nothing for a `javascript:` address. Nothing in this test reaches that guard.
+To reach the theme's own guard, the test then writes `javascript:alert(1)` straight into Beta Co's website with the helper route `org-site`, which skips the plugin's cleaning. On the Employers page, the site data (`window.CI.site.employers`) must hold that address for Beta Co, Beta Co's card must be a `div`, not a link, and no element may have an `href`, `src` or `action` starting `javascript:`. That is the theme's guard at work: `partnerCards` only makes a link of an address that `safeUrl` lets through, and `safeUrl` gives back nothing for a `javascript:` address. In a `finally`, `org-site` with an empty `site` removes the website again.
 
 ### An alum who is a Member shows the organization's name, and can't change it
 

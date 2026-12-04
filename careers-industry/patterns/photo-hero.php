@@ -18,9 +18,9 @@
 <p class="is-style-lede">Saturday, April 18, 2026 · Illini Union</p>
 <!-- /wp:paragraph --><!-- wp:buttons -->
 <div class="wp-block-buttons"><!-- wp:button {"className":"is-style-hot"} -->
-<div class="wp-block-button is-style-hot"><a class="wp-block-button__link wp-element-button" href="/expo/">Register a table</a></div>
+<div class="wp-block-button is-style-hot"><a class="wp-block-button__link wp-element-button" href="/events/illinois-design-expo/">Register a table</a></div>
 <!-- /wp:button --><!-- wp:button {"className":"is-style-light"} -->
-<div class="wp-block-button is-style-light"><a class="wp-block-button__link wp-element-button" href="/expo/">Attend the Expo</a></div>
+<div class="wp-block-button is-style-light"><a class="wp-block-button__link wp-element-button" href="/events/illinois-design-expo/">Attend the Expo</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons --></div></div>
 <!-- /wp:cover -->

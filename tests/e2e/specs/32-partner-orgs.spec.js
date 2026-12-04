@@ -350,13 +350,24 @@ test('the strip lists In the Strip organizations, Listed or not', async ({ brows
 test('the Employers page never draws a javascript: link', async ({ browser, request, page }) => {
   const beta = await reset(request, 'Beta Co');
   await staffSet(browser, beta, { listed: true });
+  // staff can't save one: the save leaves the website out
   const admin = await signedIn(browser, 'admin');
   await admin.goto(`/wp-admin/post.php?post=${beta}&action=edit`);
   await admin.fill('[name="cic_pub[site]"]', 'javascript:alert(1)');
   await Promise.all([admin.waitForNavigation(), admin.click('#publish, #save-post')]);
-  await page.goto('/employers/');
-  await expect(page.locator('.pt-card', { hasText: 'Beta Co' })).toBeVisible();
-  expect(await page.content()).not.toContain('javascript:');
+  expect((await (await request.get(R + 'org-meta', { params: { name: 'Beta Co' } })).json()).cic_org_site || []).toEqual([]);
+  // one that is in the site data all the same (saved some other way): the theme draws the card with no link
+  try {
+    expect((await (await request.post(R + 'org-site', { params: { name: 'Beta Co', site: 'javascript:alert(1)' } })).json()).site).toBe('javascript:alert(1)');
+    await page.goto('/employers/');
+    const card = page.locator('.pt-card', { hasText: 'Beta Co' });
+    await expect(card).toBeVisible();
+    expect(await page.evaluate(() => ((window.CI.site || {}).employers || []).find((e) => e.name === 'Beta Co').url)).toBe('javascript:alert(1)');
+    expect(await card.evaluate((el) => el.tagName)).toBe('DIV');
+    expect(await page.locator('[href^="javascript:" i], [src^="javascript:" i], [action^="javascript:" i]').count()).toBe(0);
+  } finally {
+    await request.post(R + 'org-site', { params: { name: 'Beta Co', site: '' } });
+  }
 });
 
 test('an alum who is a Member shows the organization’s name, and can’t change it', async ({ browser, request }) => {

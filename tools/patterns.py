@@ -110,7 +110,7 @@ pattern('page-heading','Page heading','Breadcrumbs, an eyebrow, the page title (
 SPLIT=split('2.1','A clear <em>heading</em>',[p('Write a few sentences here. The heading on the left stays pinned while this side scrolls, which keeps long sections easy to follow.','lede'), p('Add paragraphs, lists, buttons, images or any other block on this side.'), btns(btn('A next step','#','solid'))])
 pattern('split-section','Section with pinned heading','A two-part section: a label and heading on the left that stay put, and the content on the right.','careers-industry',SPLIT,'split, section, two columns, aside')
 
-TEXTBTN=group([p('Get started','eyebrow',{'align':'center'}), h('Ready when <em>you</em> are',2,'section'), p('A short line about what happens next.','lede',{'align':'center'}), btns(btn('Book career advising','/career-advising/','hot'), btn('Browse jobs','/jobs/'))], align='wide', style='section')
+TEXTBTN=group([p('Get started','eyebrow',{'align':'center'}), h('Ready when <em>you</em> are',2,'section'), p('A short line about what happens next.','lede',{'align':'center'}), btns(btn('Book career advising','/advising/','hot'), btn('Browse jobs','/jobs/'))], align='wide', style='section')
 TEXTBTN=TEXTBTN.replace('<!-- wp:heading {"className":"is-style-section"} -->\n<h2 class="wp-block-heading is-style-section">','<!-- wp:heading {"textAlign":"center","className":"is-style-section"} -->\n<h2 class="wp-block-heading has-text-align-center is-style-section">').replace('<!-- wp:buttons -->\n<div class="wp-block-buttons">','<!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->\n<div class="wp-block-buttons">')
 pattern('text-with-buttons','Heading, text and buttons','A centered call to action: label, big heading, a line of text and buttons.','careers-industry',TEXTBTN,'cta, call to action, buttons, center')
 
@@ -124,7 +124,7 @@ def tile(k, title, text, style='tile'):
 TILES=grid([tile('01','Recruit','Post roles and meet candidates.'), tile('02','Teach','Bring a brief to a studio course.'), tile('03','Mentor','Review portfolios and resumes.'), tile('04','Host','Welcome a class on a field trip.')], extra_class='ci-tiles')
 pattern('tiles','Tiles','A ruled grid of tiles: number, title and a line each.','careers-industry',TILES,'tiles, grid, ways')
 
-BAND=group([group([p('For industry partners','eyebrow'), h('Start small.<br>Stay for <em>years</em>.',2,'section'), p('Every way to work with our students, smallest commitment first.','lede'), btns(btn('Partner with us','/partner-with-us/','hot'), btn('Talk to us','/contact/'))], align='wide')], align='full', style='band-navy', layout={'type':'constrained'})
+BAND=group([group([p('For industry partners','eyebrow'), h('Start small.<br>Stay for <em>years</em>.',2,'section'), p('Every way to work with our students, smallest commitment first.','lede'), btns(btn('Partner with us','/partners/','hot'), btn('Talk to us','/contact/'))], align='wide')], align='full', style='band-navy', layout={'type':'constrained'})
 pattern('navy-band','Navy band','A full-width navy band with a label, big heading, text and buttons.','careers-industry',BAND,'band, banner, navy, dark, cta')
 
 FAQ=split('2.6','Questions',[details('Who can apply?','Any School of Art & Design student who has finished their first year.'), details('Does it cost anything?','No. Ask your adviser how credit hours count toward your degree.'), details('How long does it take?','Most students hear back within two weeks.')])
@@ -140,7 +140,7 @@ pattern('steps','Numbered steps','A pinned heading beside a numbered list of ste
 ROWS=split('2.4','The <em>details</em>',[lst(['<strong>When</strong> Every spring, in March','<strong>Where</strong> Illini Union Ballroom','<strong>Who</strong> All students and recent graduates','<strong>Cost</strong> Free'], 'rows')])
 pattern('rows','Details in rows','Label and value rows under a strong rule, beside a pinned heading.','careers-industry',ROWS,'rows, details, list, definition')
 
-PROMO=cols([[h('Get a <em>second look</em>',3,'card-title'), p('Bring your resume and portfolio to a review night, or book advising.','lede')],[group([p('Next review night','eyebrow'), h('Thursday, 5 pm',3), btns(btn('Book a time','/career-advising/'))], style='promo', layout={'type':'flex','orientation':'vertical'})]], align='wide')
+PROMO=cols([[h('Get a <em>second look</em>',3,'card-title'), p('Bring your resume and portfolio to a review night, or book advising.','lede')],[group([p('Next review night','eyebrow'), h('Thursday, 5 pm',3), btns(btn('Book a time','/advising/'))], style='promo', layout={'type':'flex','orientation':'vertical'})]], align='wide')
 pattern('promo','Promo box','Text beside an orange box with a date and a button.','careers-industry',PROMO,'promo, highlight, orange, callout')
 
 def tier(name, items, style):
@@ -164,7 +164,7 @@ BASIC=PH+'\n\n'+SPLIT+'\n\n'+FAQ
 pattern('page-basic','Simple page','A page heading, one section and questions.','careers-industry-pages',BASIC,'page, basic, template','core/post-content')
 # Expo photo patterns
 def alts(n): return ['Describe photo %d' % i for i in range(1, n+1)]
-HERO=cover([p('Illinois Design Expo','eyebrow'), h('Where design <em>meets</em> industry',2,'display'), p('Saturday, April 18, 2026 · Illini Union','lede'), btns(btn('Register a table','/expo/','hot'), btn('Attend the Expo','/expo/','light'))], 'photo-hero')
+HERO=cover([p('Illinois Design Expo','eyebrow'), h('Where design <em>meets</em> industry',2,'display'), p('Saturday, April 18, 2026 · Illini Union','lede'), btns(btn('Register a table','/events/illinois-design-expo/','hot'), btn('Attend the Expo','/events/illinois-design-expo/','light'))], 'photo-hero')
 pattern('photo-hero','Photo hero','A full-width photo with a navy overlay, an eyebrow, big heading, date line and two buttons.','careers-industry',HERO,'photo, expo, hero, cover, banner','core/post-content')
 STRIP=group([h('Around the <em>Expo</em>',2,'section'), gallery(alts(5),'strip')], align='wide', style='section')
 pattern('photo-strip','Photo strip','A heading and a row of five photos that scrolls sideways.','careers-industry',STRIP,'photo, expo, gallery, strip, scroll')

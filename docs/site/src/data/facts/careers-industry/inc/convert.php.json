@@ -248,7 +248,7 @@
    "Saves nothing: it returns `[ content, converted, kept ]`.",
    "Only top-level blocks are looked at: a section block inside a group or columns is copied with its parent, unconverted, and listed in neither `converted` nor `kept`.",
    "A section with `h` set, or without a generator, or whose generator returns a non-string or `''`, is kept, with its number in the attribute `num`.",
-   "Section numbers count only `ci/section` blocks still on the page that aren't features; a `num` the block already has is ignored."
+   "Section numbers count only `ci/section` blocks still on the page that aren't features. A section that already has a `num` (`2.2`, or `02` on the home page) keeps it, and the count goes on from it; one without gets the next count."
   ]
  },
  "ci_conv_generators": {

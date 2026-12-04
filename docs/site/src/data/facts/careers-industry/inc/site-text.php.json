@@ -104,7 +104,7 @@
   "assumes": [
    "PURE. Returns `null` for anything it can't use: more than 12 levels deep, `null`, an object, or a link that `esc_url_raw` empties.",
    "A string is a link when the default starts `http://`, `https://` or `mailto:`; an unsafe link gives `null` so the caller keeps the old one. Other strings go through `wp_kses` with `ci_text_allowed_html` (HTML) or `ci_text_plain`; neither trims.",
-   "In an object, keys must match `^[A-Za-z_][A-Za-z0-9_]{0,30}$`; others are dropped. A list item past the default's length is cleaned against the default's first item. Items that clean to `null` are dropped.",
+   "In an object, keys must match `^[A-Za-z_][A-Za-z0-9_]{0,30}$`; others are dropped. A list item past the default's length is cleaned against the default's first item, or `null` when the default has none (an object default: no warning). Items that clean to `null` are dropped.",
    "The type of the result is not checked against the default; the callers do that."
   ]
  },
@@ -129,6 +129,11 @@
   "reads": [
    {
     "kind": "option",
+    "name": "ci_site_text",
+    "note": "through `ci_text_saved`, and again when writing, for the `Header & footer|…` keys it keeps"
+   },
+   {
+    "kind": "option",
     "name": "ci_site_text_hist"
    },
    {
@@ -141,7 +146,7 @@
    {
     "kind": "option",
     "name": "ci_site_text",
-    "note": "autoloaded; rewritten from `ci_text_saved`, so keys not in the field list are dropped"
+    "note": "autoloaded; rewritten from `ci_text_saved` (keys not in the field list are dropped) plus the old `Header & footer|…` keys read again from the option, which `parts.php` still reads"
    },
    {
     "kind": "option",
@@ -210,7 +215,7 @@
    {
     "kind": "output",
     "name": "the Site messages screen",
-    "note": "a form posting `ci_f[<md5 of key>]`, `ci_footer_save`, the nonce `ci_footer_save` and, from a \"Back to the original\" button, `ci_reset`; plus an inline script that filters rows as `#ci-sw-q` is typed in"
+    "note": "a form posting `ci_f[<md5 of key>]`, `ci_footer_save`, the nonce `ci_footer_save` and, from a \"Back to the original\" button, `ci_reset`; its first submit button is a hidden Save, so Enter saves; plus an inline script that filters rows as `#ci-sw-q` is typed in"
    }
   ],
   "assumes": [

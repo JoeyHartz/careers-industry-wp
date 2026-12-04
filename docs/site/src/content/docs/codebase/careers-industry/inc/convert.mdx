@@ -411,7 +411,7 @@ Everything else is a function, run when other code calls it.
 **Related.** Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles) and [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list).
 </Function>
 
-<Function file="careers-industry/inc/convert.php" name="ci_conv_page" hash="ded0bc7d89">
+<Function file="careers-industry/inc/convert.php" name="ci_conv_page" hash="173383d17d">
 <Summary>Writes a whole page as blocks: each section with a generator becomes ordinary blocks, and the rest stay section blocks. It saves nothing.</Summary>
 
 **When it runs.** Only from the converter. In [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/): [`ci_conv_can`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_can) asks it whether a page has anything to convert, [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply) saves what it gives, [`ci_conv_screen`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen) lists what each page would become, and the Preview, at the `wp` <Term k="action">action</Term>, shows it without saving. The end-to-end tests read its result for every page through a test-only address.
@@ -429,15 +429,16 @@ Everything else is a function, run when other code calls it.
   <Step lines="14-20">A block that isn't a section block is kept as it is. `serialize_block` writes it back as markup. Blocks that are only blank space are dropped.</Step>
   <Step lines="21-25">A section block that is already a feature (`c`) is kept too. It is noted as coming from its section with a `*` after the name, like `expo.when*`.</Step>
   <Step lines="26">The section's name from `s`, or `any.text` when it has none. That is the block's default.</Step>
-  <Step lines="27-32">Its number. A section in `CI_CONV_SN` on a numbered page gets the page's number, a dot, and the next count: `2.1`, `2.2`. A home page section in `CI_CONV_HN` gets `01`, `02`, `03`. The counts include only section blocks still on the page.</Step>
-  <Step lines="33">The section's own wording edits, cleaned.</Step>
-  <Step lines="34-40">The reader this section's generator gets, `$wb`: the section's own edit first, else the page's reader.</Step>
-  <Step lines="41">If the section has a generator, and isn't drawn without its own heading (`h`), the generator runs with the reader, the number, the page and the block. `call_user_func` calls a function kept in a <Term k="variable">variable</Term>. Otherwise there is no result.</Step>
-  <Step lines="42">The section is noted as the source of this part.</Step>
-  <Step lines="43-52">A result that is a string with something in it goes in, and the section is converted. Anything else keeps the section block, with its number saved in the attribute `num` so it shows the same number on a page built from blocks, and the section is kept.</Step>
-  <Step lines="53">The end of the loop.</Step>
-  <Step lines="54-56">On the Expo page, when anything was converted, `ci_conv_expo_landing` in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing) puts the parts in the landing page's own order.</Step>
-  <Step lines="57-62">The markup, parts a blank line apart, and the two lists. Then the end of the function.</Step>
+  <Step lines="27-28">The number starts empty. `$had` is the number the block already carries in `num`, which an earlier conversion saved on a section it kept.</Step>
+  <Step lines="29-43">Its number. A section in `CI_CONV_SN` on a numbered page keeps a number it already has, like `2.2`, and the count goes on from it. Otherwise it gets the page's number, a dot, and the next count: `2.1`, `2.2`. A home page section in `CI_CONV_HN` likewise keeps a number like `02`, or gets the next of `01`, `02`, `03`. The counts include only section blocks still on the page; a section turned into blocks earlier is counted only through the number a later kept section carries.</Step>
+  <Step lines="44">The section's own wording edits, cleaned.</Step>
+  <Step lines="45-51">The reader this section's generator gets, `$wb`: the section's own edit first, else the page's reader.</Step>
+  <Step lines="52">If the section has a generator, and isn't drawn without its own heading (`h`), the generator runs with the reader, the number, the page and the block. `call_user_func` calls a function kept in a <Term k="variable">variable</Term>. Otherwise there is no result.</Step>
+  <Step lines="53">The section is noted as the source of this part.</Step>
+  <Step lines="54-63">A result that is a string with something in it goes in, and the section is converted. Anything else keeps the section block, with its number saved in the attribute `num` so it shows the same number on a page built from blocks, and the section is kept.</Step>
+  <Step lines="64">The end of the loop.</Step>
+  <Step lines="65-67">On the Expo page, when anything was converted, `ci_conv_expo_landing` in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing) puts the parts in the landing page's own order.</Step>
+  <Step lines="68-73">The markup, parts a blank line apart, and the two lists. Then the end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** What every page becomes on Convert would change, and so would the Preview and the lists on Appearance › Convert pages. Pages converted already keep their blocks until someone presses Restore and converts again. The end-to-end test `15-convert.spec.js` checks that every page converts with nothing kept, that every block is valid, and that the credit page's eligibility check comes after an eyebrow with the number `2.2`.

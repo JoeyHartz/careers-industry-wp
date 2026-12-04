@@ -42,7 +42,7 @@ The four font <Term k="file">files</Term> are not text, so this site can't show 
 
 - [`theme.json`](/codebase/careers-industry/theme/) names both fonts in the <Term k="block-editor">block editor</Term>'s font list, pointing at the same two tokens. It doesn't load the files.
 - [`ci_has_local_inter`](/codebase/careers-industry/inc/setup/#fn-ci_has_local_inter) checks that the upright Inter Tight file is in this folder. If it weren't, the theme would load Inter Tight from Google Fonts instead. It is here, so it never does.
-- The block editor's canvas gets `fonts.css`, so it has Fraunces, from `setup.php` and from [`inc/sections.php`](/codebase/careers-industry/inc/sections/). Nothing gives the canvas Inter Tight's rules, though: `sections.php` hands them only to the resume layout window, which draws its previews outside the canvas. So the canvas shows text in the next font in `--font-sans`, Helvetica Neue or Arial, unless the computer has Inter Tight installed.
+- The block editor's canvas gets `fonts.css`, so it has Fraunces, from `setup.php` and from [`inc/sections.php`](/codebase/careers-industry/inc/sections/). At `enqueue_block_assets`, `sections.php` also adds Inter Tight's rules from `ci_local_inter_css` after `fonts.css` when the files are there, as `setup.php` does on the site, so the canvas draws text in Inter Tight too. It hands the same rules to the resume layout window, which draws its previews outside the canvas.
 - This site you are reading copies the four files when it is built (`docs/site/scripts/copy-brand.mjs`), so its headings are in Fraunces too.
 
 ## Where the files come from

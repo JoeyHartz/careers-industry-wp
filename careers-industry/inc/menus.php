@@ -112,7 +112,15 @@ function ci_header_groups() {
 					$items[] = [ $k['url'], $k['label'], $k['sub'], $k['view'] ];
 				}
 			}
-			$out[] = [ sanitize_title( $t['label'] ) ?: 'g' . count( $out ), $t['label'], $t['sub'] ?: $t['label'], $items, $all ];
+			$g = sanitize_title( $t['label'] ) ?: 'g' . count( $out );
+			if ( in_array( $g, array_column( $out, 0 ), true ) ) { // two labels with the same slug: each panel's id stays its own
+				$i = 2;
+				while ( in_array( $g . '-' . $i, array_column( $out, 0 ), true ) ) {
+					++$i;
+				}
+				$g .= '-' . $i;
+			}
+			$out[] = [ $g, $t['label'], $t['sub'] ?: $t['label'], $items, $all ];
 		}
 		return $out;
 	}
