@@ -493,37 +493,49 @@ function cic_expo_day_before_for( array $p, array $expo ): ?array {
 
 /**
  * Send the day-before email (R1), once: day_before_sent is claimed under the Expo's lock (unset, and the rule due, both
- * read again inside it); after the lock each person taking part gets one expo_day_before through the mail queue, with the
- * calendar file of their day. Returns how many were queued (0 when another run had claimed it, or it isn't due).
+ * read again inside it); in the same locked step, and the claim's transaction, each person taking part gets one
+ * expo_day_before through the mail queue, with the calendar file of their day. If an email can't be queued, the ones
+ * queued are taken back and nothing is claimed (the next hourly run tries again). Returns how many were queued (0 when
+ * another run had claimed it, it isn't due, or it failed).
  */
 function cic_expo_day_before_send( array $expo, int $now ): int {
-	$e = cic_expo_milestone_claim(
+	$n    = 0;
+	$fail = false;
+	$e    = cic_expo_milestone_claim(
 		(int) $expo['id'],
 		'day_before_sent',
 		$now,
-		fn( $x ) => cic_expo_day_before_due( $now, (int) $x['start_ts'], cic_ev_tz() )
+		fn( $x ) => cic_expo_day_before_due( $now, (int) $x['start_ts'], cic_ev_tz() ),
+		function ( $x ) use ( &$n, &$fail ) {
+			foreach ( cic_expo_people( (int) $x['id'] ) as $p ) {
+				$what = cic_expo_day_before_for( $p, $x );
+				if ( ! $what ) {
+					continue;
+				}
+				[ $url, $rep_url, $ics ] = $what;
+				$vars                    = [
+					'first'   => '' !== (string) $p['first'] ? (string) $p['first'] : 'there',
+					'my_url'  => $url,
+					'rep_url' => $rep_url,
+				] + cic_expo_attend_vars( $x, '', cic_expo_page_url() );
+				$args                    = [
+					'ical'        => $ics,
+					'ical_method' => 'PUBLISH',
+				];
+				if ( ! cic_email_queue( 'expo_day_before', $p['email'], $vars, $args ) ) { // the transaction takes back the ones queued
+					$fail = true;
+					return new WP_Error( 'cic_expo_day_before_failed', 'an email couldn’t be queued' );
+				}
+				++$n;
+			}
+			return [];
+		}
 	);
 	if ( ! $e ) {
-		return 0;
-	}
-	$n = 0;
-	foreach ( cic_expo_people( (int) $e['id'] ) as $p ) {
-		$what = cic_expo_day_before_for( $p, $e );
-		if ( ! $what ) {
-			continue;
+		if ( $fail ) {
+			cic_log( 'expo_day_before_failed', 0, 'Expo #' . (int) $expo['id'] . ': an email couldn’t be queued' );
 		}
-		[ $url, $rep_url, $ics ] = $what;
-		$vars                    = [
-			'first'   => '' !== (string) $p['first'] ? (string) $p['first'] : 'there',
-			'my_url'  => $url,
-			'rep_url' => $rep_url,
-		] + cic_expo_attend_vars( $e, '', cic_expo_page_url() );
-		$args                    = [
-			'ical'        => $ics,
-			'ical_method' => 'PUBLISH',
-		];
-		cic_email_queue( 'expo_day_before', $p['email'], $vars, $args );
-		++$n;
+		return 0;
 	}
 	cic_log( 'expo_day_before', 0, $e['title'] . ' (Expo #' . $e['id'] . '): ' . $n . ' emailed' );
 	return $n;

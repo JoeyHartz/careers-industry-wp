@@ -1049,8 +1049,8 @@ function cic_expo_invite_vars( array $p, array $item, array $expo ): array {
 
 /**
  * Email a Panelist their invitation (expo_panel_invite) or its reminder (expo_panel_reminder, through the queue), with
- * Accept and Decline links. False when there's nothing to send: not an invitation waiting for an answer, a cancelled
- * Panel, or no Expo page to link to.
+ * Accept and Decline links. False when there's nothing to send (not an invitation waiting for an answer, a cancelled
+ * Panel, or no Expo page to link to), or when the email couldn't be sent or queued.
  */
 function cic_expo_invite_send( int $person_id, bool $reminder = false ): bool {
 	$p    = cic_expo_person_get( $person_id );
@@ -1066,8 +1066,7 @@ function cic_expo_invite_send( int $person_id, bool $reminder = false ): bool {
 	}
 	$vars = cic_expo_invite_vars( $p, $item, $expo );
 	if ( $reminder ) {
-		cic_email_queue( 'expo_panel_reminder', $to, $vars ); // queued: it says nothing back
-		return true;
+		return (bool) cic_email_queue( 'expo_panel_reminder', $to, $vars ); // false when it couldn't be queued
 	}
 	return (bool) cic_email( 'expo_panel_invite', $to, $vars );
 }
@@ -1128,7 +1127,7 @@ function cic_expo_invite_remind(): int {
 		}
 		if ( cic_expo_invite_send( $id, true ) ) {
 			++$sent;
-		} else { // nothing went (no Expo page to link to): try again tomorrow
+		} else { // nothing went (no Expo page to link to, or it couldn't be queued): try again tomorrow
 			$wpdb->update( $t['people'], [ 'reminded' => 0 ], [ 'id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 		}
 	}
