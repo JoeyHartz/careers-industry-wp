@@ -37,7 +37,7 @@ function cic_dash_queue() {
 		$out[] = [
 			'type'   => 'Employer Partner request',
 			'name'   => $u->display_name,
-			'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' ),
+			'detail' => ( '' !== (string) ( $r['company'] ?? '' ) ? $r['company'] . ' · ' : '' ) . 'alum', // built, not trimmed: trim() works byte by byte, and the middle dot is two bytes
 			'since'  => (int) ( $r['at'] ?? 0 ),
 			'url'    => cic_acct_url( [ 'user' => $u->ID ] ),
 		];
@@ -169,12 +169,12 @@ function cic_dash_inquiries() {
 /** Upcoming events that have sign-ups, with counts. */
 function cic_dash_events() {
 	global $wpdb;
-	$t    = cic_acct_tables()['signups'];
-	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, MAX(event_title) title, MAX(event_loc) loc, SUM(status='confirmed') c, SUM(status='waitlist') w FROM $t WHERE event_ts >= %d GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12", time() - 6 * HOUR_IN_SECONDS ) );
-	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts and sign-in › Test event).
+	$t = cic_acct_tables()['signups'];
+	// The test event only counts while it's switched on with sign-ups open (Settings › Accounts and sign-in › Test event):
+	// left out in the query, so it doesn't take one of the 12.
 	$o    = cic_acct_opts();
-	$test = cic_test_event_key();
-	$rows = array_filter( (array) $rows, fn( $r ) => $r->event_key !== $test || ( ! empty( $o['test'] ) && empty( $o['test_off'] ) ) );
+	$test = ! empty( $o['test'] ) && empty( $o['test_off'] ) ? 1 : 0;
+	$rows = $wpdb->get_results( $wpdb->prepare( "SELECT event_key, event_ts, MAX(event_title) title, MAX(event_loc) loc, SUM(status='confirmed') c, SUM(status='waitlist') w FROM $t WHERE event_ts >= %d AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12", time() - 6 * HOUR_IN_SECONDS, $test, cic_test_event_key() ) );
 	return array_values(
 		array_map(
 			function ( $r ) {
@@ -196,7 +196,7 @@ function cic_dash_events() {
 					),
 				];
 			},
-			$rows
+			(array) $rows
 		)
 	);
 }

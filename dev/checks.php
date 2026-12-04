@@ -2494,6 +2494,45 @@ foreach ( glob( "$core/accounts/org*.php" ) as $f ) {
 }
 check( 'activity log: every action logged with an organization as subject is listed in CIC_LOG_ORG_ACTIONS', count( $org_subj ) >= 7 && ! array_diff( $org_subj, $org_log ) );
 check( 'activity log: an account\'s Activity, the log table, the dashboard and personal data leave organization rows out', false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_accounts_one' ), "WHERE subject_id = %d AND \" . cic_log_acct_sql()" ) && false !== strpos( fn_body( "$core/accounts/admin.php", 'cic_log_table' ), 'cic_log_subject( $r )' ) && false !== strpos( fn_body( "$core/accounts/dashboard.php", 'cic_dash_activity' ), 'cic_log_subject( $r )' ) && 2 === substr_count( (string) file_get_contents( "$core/privacy.php" ), '( subject_id = %d AND " . cic_log_acct_sql()' ) );
+// A1: the daily clean-up asks only for accounts declined over 90 days ago, so 200 recent ones can't hold older ones back
+$rt1 = fn_body( "$core/accounts/core.php", 'cic_acct_retention' );
+check( 'retention: declined accounts are picked by cic_declined_at in the query', false !== strpos( $rt1, "'key'     => 'cic_declined_at'," ) && false !== strpos( $rt1, "'value'   => time() - 90 * DAY_IN_SECONDS," ) && false !== strpos( $rt1, "'type'    => 'NUMERIC'," ) && false === strpos( $rt1, "'meta_value' => 'declined'," ) );
+// A1: "outside the web root" also compares with the server's document root (WordPress in a subfolder)
+if ( ! function_exists( 'wp_normalize_path' ) ) { function wp_normalize_path( $p ) { return preg_replace( '|(?<=.)/+|', '/', str_replace( '\\', '/', (string) $p ) ); } }
+if ( ! function_exists( 'untrailingslashit' ) ) { function untrailingslashit( $s ) { return rtrim( (string) $s, '/\\' ); } }
+if ( ! function_exists( 'cic_private_dir' ) ) { function cic_private_dir() { return $GLOBALS['__pdir']; } }
+lift( "$core/accounts/files.php", 'cic_private_dir_outside_web' );
+$doc_was = $_SERVER['DOCUMENT_ROOT'] ?? null;
+$_SERVER['DOCUMENT_ROOT'] = $ROOT; // ABSPATH is dev/, a subfolder of it, as WordPress in public_html/wp/
+$GLOBALS['__pdir'] = "$ROOT/cic-private";
+$pd_beside = cic_private_dir_outside_web();
+$GLOBALS['__pdir'] = __DIR__ . '/cic-private';
+$pd_in_wp = cic_private_dir_outside_web();
+$GLOBALS['__pdir'] = dirname( $ROOT ) . '/cic-private';
+$pd_out = cic_private_dir_outside_web();
+$GLOBALS['__pdir'] = $ROOT . '-other/cic-private'; // a name that starts like the web root's is still outside it
+$pd_like = cic_private_dir_outside_web();
+$_SERVER['DOCUMENT_ROOT'] = '';
+$GLOBALS['__pdir'] = "$ROOT/cic-private";
+$pd_nodoc = cic_private_dir_outside_web();
+if ( null === $doc_was ) unset( $_SERVER['DOCUMENT_ROOT'] ); else $_SERVER['DOCUMENT_ROOT'] = $doc_was;
+check( 'private folder: beside WordPress in a subfolder of the web root is inside it', false === $pd_beside && false === $pd_in_wp );
+check( 'private folder: above the web root, or beside it with a longer name, is outside it', true === $pd_out && true === $pd_like );
+check( 'private folder: with no document root known, WordPress\'s folder is the web root', true === $pd_nodoc );
+// A1: a first save of an alum's public detail adds the row, so the Alumni page's cache is cleared on added_user_meta too
+$al1 = (string) file_get_contents( "$core/accounts/alumni.php" );
+check( 'alumni: a public detail added or updated clears the cached site data', 2 === substr_count( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {" ) && before( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {", "'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ]" ) && false === strpos( $al1, "add_action(\n\t'updated_user_meta'," ) );
+// A1: the dashboard's Employer Partner request detail isn't trimmed by bytes; the test Event is left out before the 12 are taken
+$dq1 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_queue' );
+check( 'dashboard queue: the request detail is built, not trimmed byte by byte', false === strpos( $dq1, "' ·' )" ) && false !== strpos( $dq1, "'detail' => ( '' !== (string) ( \$r['company'] ?? '' ) ? \$r['company'] . ' · ' : '' ) . 'alum'," ) );
+$co1 = '©Acme'; $de1 = ( '' !== (string) $co1 ? $co1 . ' · ' : '' ) . 'alum';
+check( 'dashboard queue: a company starting with © stays valid UTF-8 (trim would have cut a byte)', '©Acme · alum' === $de1 && 1 === preg_match( '//u', $de1 ) && 1 !== preg_match( '//u', trim( $co1 . ' · alum', ' ·' ) ) );
+$de2 = fn_body( "$core/accounts/dashboard.php", 'cic_dash_events' );
+check( 'dashboard events: the test Event is left out in the query, before LIMIT 12', false !== strpos( $de2, "AND ( %d = 1 OR event_key <> %s ) GROUP BY event_key, event_ts ORDER BY event_ts ASC LIMIT 12" ) && false === strpos( $de2, 'array_filter(' ) );
+// A1: when the day's cap stops the personal email link, the save says so, and saving again asks again
+check( 'personal email: the request answers whether it sent the link', false !== strpos( $pr15, "return false;\n\t}" ) && false !== strpos( $pr15, "cic_log( 'pemail_sent', \$uid, \$email, \$uid );\n\treturn true;" ) );
+$rp1 = (string) file_get_contents( "$core/accounts/rest.php" );
+check( 'profile save: a capped link is reported, and an unconfirmed address with no link asks again', false !== strpos( $rp1, "if ( ! cic_pemail_request( \$uid, \$pemail_new ) ) {" ) && false !== strpos( $rp1, "\$res['pemailUnsent'] = true;" ) && false !== strpos( $rp1, "! cic_pemail_confirmed( \$uid ) && ! cic_umeta_arr( \$uid, 'cic_link_pemail' )" ) && false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/account.js" ), 'd.pemailUnsent' ) );
 // P21: the account's event list reads limits and counts only for the 30 it shows
 $oe21 = fn_body( "$core/accounts/manage.php", 'cic_me_open_events' );
 check( 'open events: stops at 30 before reading a limit or count', false !== strpos( $oe21, 'if ( count( $out ) >= 30 ) {' ) && false !== strpos( $oe21, 'cic_signup_counts(' ) && before( $oe21, 'if ( count( $out ) >= 30 ) {', 'cic_signup_counts(' ) && false === strpos( $oe21, 'array_slice(' ) );

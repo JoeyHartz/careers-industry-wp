@@ -510,7 +510,11 @@ add_action(
 						} else {
 							$was                 = strtolower( (string) $p['personal_email'] );
 							$p['personal_email'] = sanitize_email( $e );
-							$pemail_new          = strtolower( $p['personal_email'] ) !== $was ? $p['personal_email'] : null; }
+							$pemail_new          = strtolower( $p['personal_email'] ) !== $was ? $p['personal_email'] : null;
+							if ( null === $pemail_new && '' !== $p['personal_email'] && ! cic_pemail_confirmed( $uid ) && ! cic_umeta_arr( $uid, 'cic_link_pemail' ) ) {
+								$pemail_new = $p['personal_email']; // unconfirmed with no link waiting (the cap stopped it): saving again asks again
+							}
+						}
 					}
 					if ( $kind === 'student' ) {
 						if ( $q->has_param( 'major' ) ) {
@@ -539,7 +543,11 @@ add_action(
 					}
 					update_user_meta( $uid, 'cic_profile', $p );
 					if ( ! empty( $pemail_new ) ) {
-						cic_pemail_request( $uid, $pemail_new ); // a new personal email counts once its owner confirms it
+						if ( ! cic_pemail_request( $uid, $pemail_new ) ) { // a new personal email counts once its owner confirms it
+							$res                 = cic_me_data( $uid );
+							$res['pemailUnsent'] = true; // the day's cap stopped the link: the page says so rather than that it was emailed
+							return new WP_REST_Response( $res, 200 );
+						}
 					} elseif ( isset( $pemail_new ) && $p['personal_email'] === '' ) {
 						update_user_meta( $uid, 'cic_pemail_ok', '' );
 					}

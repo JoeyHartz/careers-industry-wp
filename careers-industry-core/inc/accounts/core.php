@@ -544,11 +544,22 @@ function cic_acct_retention() {
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['log']} WHERE at < %s", $cut ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['mailq']} WHERE sent_at IS NOT NULL AND sent_at < %s", $cut ) );
 	$wpdb->query( $wpdb->prepare( "DELETE FROM {$t['mailq']} WHERE sent_at IS NULL AND tries >= %d AND next_try < %s", CIC_MAILQ_TRIES, $cut ) ); // gave up: 90 days after the last try
+	// only those declined over 90 days ago, so 200 recent ones can't keep older ones waiting
 	$declined = get_users(
 		[
 			'role'       => 'ci_pending',
-			'meta_key'   => 'cic_status',
-			'meta_value' => 'declined',
+			'meta_query' => [
+				[
+					'key'   => 'cic_status',
+					'value' => 'declined',
+				],
+				[
+					'key'     => 'cic_declined_at',
+					'value'   => time() - 90 * DAY_IN_SECONDS,
+					'compare' => '<',
+					'type'    => 'NUMERIC',
+				],
+			],
 			'fields'     => 'ID',
 			'number'     => 200,
 		]
