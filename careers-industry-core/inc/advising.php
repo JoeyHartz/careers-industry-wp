@@ -675,6 +675,11 @@ return new WP_Error( 'cic_none', 'Request not found.' );
 	if ( ! in_array( $r['status'], $allowed[ $status ] ?? [], true ) ) {
 return new WP_Error( 'cic_state', 'This request is already ' . $r['status'] . '.' );
 	}
+	// past its release, its time no longer holds (cic_adv_holds()) and may be someone else's: it expires now, as cron would
+	if ( 'confirmed' === $status && cic_adv_past_release( $r['created'], $r['start'], cic_adv_opts(), time() ) ) {
+		cic_adv_set_status_locked( $id, 'expired' );
+		return new WP_Error( 'cic_state', 'This request is already expired.' );
+	}
 	update_post_meta( $id, 'ci_status', $status );
 	update_post_meta( $id, 'ci_decided', time() );
 	if ( $reply !== '' ) {
@@ -873,7 +878,7 @@ $h .= '<tr><td style="padding:8px 12px 8px 0;font-size:12px;letter-spacing:.1em;
 /** Placeholders every advising email can use. */
 /** The details table as it looks in a real email, for the preview on Settings › Email. */
 function cic_adv_sample_details() {
-	$start = strtotime( 'next tuesday 9:00', time() );
+	$start = ( new DateTime( 'next tuesday 9:00', cic_adv_tz() ) )->getTimestamp(); // 9 am in the advising zone, as {when} says
 	return cic_email_block(
 		cic_adv_details_html(
 			[
@@ -986,7 +991,7 @@ cic_email_def(
 		'label'    => 'Booked (to the student, with the invite)',
 		'to'       => 'The student',
 		'subject'  => 'Confirmed: career advising {start}',
-		'body'     => "# You’re booked.\n\nAccept the attached invite to add it to your calendar.\n\n{details}\n\n{join}\n\n~ Need to cancel? [Cancel this appointment]({cancel_url}).",
+		'body'     => "# You’re booked.\n\nAccept the attached invite to add it to your calendar.\n\n{reply}\n\n{details}\n\n{join}\n\n~ Need to cancel? [Cancel this appointment]({cancel_url}).",
 		'vars'     => [
 			'first'      => 'The student’s first name',
 			'name'       => 'The student’s name',
@@ -995,6 +1000,7 @@ cic_email_def(
 			'when'       => 'The day and time (Tuesday, December 1, 9–9:30 am (Central))',
 			'details'    => 'The appointment’s details (when, student, major, topic, format, notes)',
 			'join'       => 'The video call link, for virtual appointments (Settings › Advising)',
+			'reply'      => 'The adviser’s note, if they wrote one when confirming',
 			'cancel_url' => 'Cancels the appointment',
 		],
 		'required' => [ 'cancel_url' ],
@@ -1006,6 +1012,7 @@ cic_email_def(
 			'when'       => 'Tuesday, December 1, 9 am–9:30 am (Central)',
 			'details'    => 'cic_adv_sample_details',
 			'join'       => 'Join: https://illinois.zoom.us/j/123456789',
+			'reply'      => 'Bring two or three pieces you’d like to talk about.',
 			'cancel_url' => home_url( '/?cic_adv=cancel' ),
 		],
 	]
@@ -1064,6 +1071,7 @@ function cic_adv_mail_confirmed( $r ) {
 		$r['email'],
 		$vars + [
 			'join'       => cic_email_block( $join ),
+			'reply'      => cic_email_note( $r['reply'], true ),
 			'cancel_url' => cic_adv_link( $r['id'], 'cancel' ),
 		],
 		[
@@ -1282,7 +1290,7 @@ function cic_adv_mail_cancelled( $r, $was ) {
  * "meeting" and speak to a partner or alum. The placeholders are the advising email's, plus {organization}.
  */
 function cic_mtg_sample_details() {
-	$start = strtotime( 'next tuesday 9:00', time() );
+	$start = ( new DateTime( 'next tuesday 9:00', cic_adv_tz() ) )->getTimestamp(); // 9 am in the advising zone, as {when} says
 	return cic_email_block(
 		cic_adv_details_html(
 			[
@@ -1302,7 +1310,7 @@ function cic_mtg_sample_details() {
 foreach ( [
 	'new_adviser'            => [ 'New request (to the adviser)', 'Meeting request: {name}, {start}', "# New meeting request\n\nThe time is held as pending until you answer. It’s released automatically after {expiry} hours.\n\n{details}\n\n[Confirm and send invite]({confirm_url}) [Decline]({decline_url})\n\n~ Or manage it in [Advising requests]({requests_url})." ],
 	'new_student'            => [ 'Request received (to the person)', 'We got your meeting request', "# Request received, {first}.\n\nYour time is held while {adviser} confirms it. **It isn’t confirmed yet.** You’ll get a calendar invite once it is.\n\n{details}\n\n~ Can’t make it? [Cancel this request]({cancel_url})." ],
-	'confirmed_student'      => [ 'Booked (to the person, with the invite)', 'Confirmed: meeting with Careers & Industry {start}', "# You’re booked.\n\nAccept the attached invite to add it to your calendar.\n\n{details}\n\n{join}\n\n~ Need to cancel? [Cancel this meeting]({cancel_url})." ],
+	'confirmed_student'      => [ 'Booked (to the person, with the invite)', 'Confirmed: meeting with Careers & Industry {start}', "# You’re booked.\n\nAccept the attached invite to add it to your calendar.\n\n{reply}\n\n{details}\n\n{join}\n\n~ Need to cancel? [Cancel this meeting]({cancel_url})." ],
 	'confirmed_adviser_self' => [ 'Booked: add to your calendar (to the adviser)', 'Add to calendar: {name}, {start}', "# Confirmed\n\nThe invite went to {name} from you. Open the attached event and add it to your calendar so the time shows as busy.\n\n{details}" ],
 	'confirmed_adviser'      => [ 'Booked: invite (to the adviser)', 'Invite: {name}, {start}', "# Confirmed\n\nAccept the attached invite so the time shows as busy on your calendar.\n\n{details}" ],
 	'declined'               => [ 'Request declined (to the person)', 'About your meeting request', "# That time didn’t work.\n\nSorry, {adviser} can’t meet at {when}.\n\n{reply}\n\n[Pick another time]({booking_url})" ],
@@ -1509,7 +1517,7 @@ add_action(
 // $body is HTML each caller builds from escaped parts (cic_adv_details_html, esc_html), never raw input.
 // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped
 function cic_adv_page( $title, $body, $code = 200 ) {
-	nocache_headers();
+	cic_no_store(); // the details of a request, shown to someone usually signed out
 	status_header( $code );
 	echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>' . esc_html( $title ) . ' · Careers & Industry</title></head>'
 		. '<body style="margin:0;background:#F8F6F2;color:#13294B;font:17px/1.55 Arial,Helvetica,sans-serif"><main style="max-width:620px;margin:0 auto;padding:48px 20px">'
