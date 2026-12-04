@@ -220,7 +220,7 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 					]
 				);
 				if ( ! $put ) { // saving it again tries again: a published item with no entry gets one
-					return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but it couldn’t be added to the Expo Schedule. Please save it again.', [ 'status' => 500 ] );
+					return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but it couldn’t be added to the Expo Schedule. Open it from the Program and save it again.', [ 'status' => 500 ] );
 				}
 			}
 			return $id;
