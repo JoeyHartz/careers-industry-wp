@@ -313,7 +313,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal" hash="c7ac0e423e">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal" hash="b6663755f6">
 <Summary>Draws Quick find's results for what's typed, in four groups: things to do, pages, roles and Events.</Summary>
 
 **When it runs.** From [`openPal`](#fn-window-CI_SITE-openPal), and each time someone types in `#pal-q`.
@@ -330,8 +330,8 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
   <Step lines="7">The groups:</Step>
   <Step lines="8">"Do something": the home page's suggestions ([`matchIntents`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-matchIntents)), five before typing, six after. Each goes to its page with [`go`](#fn-window-CI_SITE-renderPal-go).</Step>
   <Step lines="9">"Pages": up to five matching pages, only once something is typed. Each goes to its page ([`go`](#fn-window-CI_SITE-renderPal-go~2)).</Step>
-  <Step lines="10">"Open roles": up to four matching roles. Each opens the drawer on the jobs page, or goes there with the title as the search ([`go`](#fn-window-CI_SITE-renderPal-go~3)).</Step>
-  <Step lines="11">"Events": up to three matching Events. Each goes to the Fairs & Events page ([`go`](#fn-window-CI_SITE-renderPal-go~4)).</Step>
+  <Step lines="10">"Open roles": up to four matching roles. Each opens the drawer on a page with the job list, or goes to the job board with the title as the search ([`go`](#fn-window-CI_SITE-renderPal-go~3)).</Step>
+  <Step lines="11">"Events": up to three matching Events. Each goes to the Fairs & Events page ([`go`](#fn-window-CI_SITE-renderPal-go~4)). The group searches `EVENTS` only when the page's facts carry the Events list (`CI.events`) or this is the preview (`CI.demo`); on any other page `EVENTS` holds the ten sample Events, so the group stays empty there.</Step>
   <Step lines="12">The end of the groups.</Step>
   <Step lines="13">The HTML.</Step>
   <Step lines="14">For each group:</Step>
@@ -344,7 +344,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
   <Step lines="21">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The results are options in a listbox, and focus stays in the search box; keep `role="option"` and the IDs [`markPal`](#fn-window-CI_SITE-markPal) points to. The theme sends the Events list (`CI.events`) only to pages that show Events; on any other page `EVENTS` holds the ten sample Events, so the Events group searches those. A code note records this.
+**If you changed this.** The results are options in a listbox, and focus stays in the search box; keep `role="option"` and the IDs [`markPal`](#fn-window-CI_SITE-markPal) points to. The theme sends the Events list (`CI.events`) only to pages that show Events, so on the job board, Internship credit or Career advising pages Quick find finds no Events. Without the `CI.events` check it would search the ten sample Events there, which don't exist.
 
 **Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`matchIntents`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-matchIntents), [`has`](#fn-window-CI_SITE-renderPal-has), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`markPal`](#fn-window-CI_SITE-markPal).
 </Function>
@@ -397,7 +397,7 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **Related.** Calls [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~3" hash="99a6ec44d6">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~3" hash="9eaba8f178">
 <Summary>An "Open roles" result: opens the role's drawer on the job board page, or goes to the job board searching for its title.</Summary>
 
 **When it runs.** When that result is chosen.
@@ -405,15 +405,15 @@ Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~3">
-  <Step lines="1">When the open page (`current`) is the job board, [`openDrawer`](#fn-window-CI_SITE-openDrawer). Otherwise the job board's address with `?q=` and the title, which [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) puts in the search.</Step>
+  <Step lines="1">When the page drawn whole (`current`) is the job board, or the page has a job list (`#job-list`, as on a job board built from blocks), [`openDrawer`](#fn-window-CI_SITE-openDrawer). Otherwise the job board's address with `?q=` and the title, which [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) puts in the search, on a job board drawn whole or built from blocks.</Step>
 </Walkthrough>
 
-**If you changed this.** `current` is set only on pages made only of sections. On a job board built from blocks it is empty, so this goes to the address instead, and that page doesn't read `?q=`. A code note records this.
+**If you changed this.** `current` is set only on pages made only of sections, so the `#job-list` check is what opens the drawer on a job board built from blocks. Without it, choosing a role there would reload the page with `?q=`.
 
-**Related.** Calls [`openDrawer`](#fn-window-CI_SITE-openDrawer) and [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl).
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`openDrawer`](#fn-window-CI_SITE-openDrawer) and [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~4" hash="ac1576bfcd">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~4" hash="4215a52b7d">
 <Summary>An "Events" result: goes to the Fairs & Events page.</Summary>
 
 **When it runs.** When that result is chosen.

@@ -341,8 +341,8 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 **Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`trackHref`](#fn-window-CI_SITE-trackHref). Called by [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer) and [`trackJob`](#fn-window-CI_SITE-trackJob).
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackJob" hash="871d3f57bd">
-<Summary>Adds a role to the signed-in person's application tracker as "applied", unless it is there already.</Summary>
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trackJob" hash="0f7bc660a2">
+<Summary>Adds a role to the signed-in person's application tracker as "applied", unless it is there already; either way the button becomes a link to it.</Summary>
 
 **When it runs.** When someone presses Track application in the drawer (`data-action="track"`).
 
@@ -354,16 +354,17 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
   <Step lines="3">The button is turned off so it can't be pressed twice.</Step>
   <Step lines="4">`GET me` fetches the account as the server has it now.</Step>
   <Step lines="5">Its tracked applications, or an empty list.</Step>
-  <Step lines="6">Already there: a toast says so, and it stops. The button stays turned off: nothing turns it back on on this path.</Step>
-  <Step lines="7">A new ID: `a` and the time in base 36, short and different each time.</Step>
-  <Step lines="8">The application goes first in the list, at stage `applied`, dated today by [`isoDay`](#fn-window-CI_SITE-isoDay).</Step>
-  <Step lines="9">`POST me/apps` saves the whole list.</Step>
-  <Step lines="10">Once saved, the page's copy of `ME` learns the role is tracked, and its ID.</Step>
-  <Step lines="11">The button is replaced by [`trackBtn`](#fn-window-CI_SITE-trackBtn)'s link.</Step>
-  <Step lines="12">A toast: "Added to your tracker." with a link to it.</Step>
-  <Step lines="13">The end of the inner steps.</Step>
-  <Step lines="14">On any error, the button comes back on, and a toast shows the server's message, escaped.</Step>
-  <Step lines="15">The end of the function.</Step>
+  <Step lines="6">The role's application, if the tracker has it already (added in another tab, say).</Step>
+  <Step lines="7-12">Already there: the page's copy of `ME` learns it is tracked, and its ID; the button is replaced by [`trackBtn`](#fn-window-CI_SITE-trackBtn)'s link, as after adding; a toast says so, and it stops.</Step>
+  <Step lines="13">A new ID: `a` and the time in base 36, short and different each time.</Step>
+  <Step lines="14">The application goes first in the list, at stage `applied`, dated today by [`isoDay`](#fn-window-CI_SITE-isoDay).</Step>
+  <Step lines="15">`POST me/apps` saves the whole list.</Step>
+  <Step lines="16">Once saved, the page's copy of `ME` learns the role is tracked, and its ID.</Step>
+  <Step lines="17">The button is replaced by [`trackBtn`](#fn-window-CI_SITE-trackBtn)'s link.</Step>
+  <Step lines="18">A toast: "Added to your tracker." with a link to it.</Step>
+  <Step lines="19">The end of the inner steps.</Step>
+  <Step lines="20">On any error, the button comes back on, and a toast shows the server's message, escaped.</Step>
+  <Step lines="21">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** It saves the whole list it read. If the account page in another tab saved a change in between, that change would be lost; asking for the list first keeps this rare.

@@ -259,6 +259,11 @@
    },
    {
     "kind": "global",
+    "name": "X.failed",
+    "note": "a failed answer stops it asking again until a change clears it"
+   },
+   {
+    "kind": "global",
     "name": "X.again"
    },
    {
@@ -299,7 +304,7 @@
    }
   ],
   "assumes": [
-   "It does not look at `X.failed`: after a failed answer, the next `drawAll` calls it again (see the code note)."
+   "After a failed answer it does not ask again until [`refresh`](#fn-refresh) or the sign-up's click clears `X.failed`, so it and `drawAll` can't call each other without end."
   ]
  },
  "refresh": {
@@ -333,6 +338,10 @@
    },
    {
     "kind": "global",
+    "name": "X.failed"
+   },
+   {
+    "kind": "global",
     "name": "X.again"
    }
   ],
@@ -352,7 +361,7 @@
    }
   ],
   "assumes": [
-   "It records the field's `id`, `name`, value (for a choice), `data-action`, `data-id` and caret; other `data-` attributes are not recorded."
+   "It records the field's `id`, `name`, value (for a choice), `data-action`, the attributes in `FOCUS_KEYS` (`data-id`, `data-pkg`, `data-i`, `data-v`, `data-item`, `data-do`) and caret."
   ]
  },
  "focusBack": {
@@ -2758,7 +2767,7 @@
    {
     "kind": "dom",
     "name": "focus",
-    "note": "the first refused field, or the line that took the form's place; `tabindex=\"-1\"` on a line"
+    "note": "the first refused field, else the error message when there is one, else the line that took the form's place; `tabindex=\"-1\"` on a line"
    }
   ],
   "sends": [

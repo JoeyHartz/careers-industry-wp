@@ -107,7 +107,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Called by [`studentHtml`](#fn-studentHtml) and the section's drawing function.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="fresh" hash="748c58c9cb">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="fresh" hash="c1176a3f32">
 <Summary>Makes an empty memory for one Review Event's booking area.</Summary>
 
 **When it runs.** Once when the file loads, for `RS`, and in [`scope`](#fn-scope) whenever another Review Event is drawn.
@@ -115,7 +115,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **What goes in / what comes out.** `id`, the Review Event's ID. It hands back an <Term k="object">object</Term> with every part at its starting value.
 
 <Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="fresh">
-  <Step lines="1">One line of parts. `data` is the API's answer. `form` is whether the volunteer form is open, `done` the thanks after signing up, `loading` and `failed` the state of the request, and `err`, `saved` and `bad` messages. `areas` is the student's filter, `pick` the chosen time, `draft` what the student typed, `bookErr` and `bookFields` the booking's errors, `booking` whether it is being sent, and `ticks` the times ticked since the last save.</Step>
+  <Step lines="1">One line of parts. `data` is the API's answer. `form` is whether the volunteer form is open, `done` the thanks after signing up, `loading` and `failed` the state of the request, and `err`, `saved` and `bad` messages. `areas` is the student's filter, `pick` the chosen time, `draft` what the student typed, `bookErr` and `bookFields` the booking's errors, `booking` whether it is being sent, and `ticks` the times ticked since the last save, and `seq` counts the loads, so [`load`](#fn-load) can tell the latest one.</Step>
 </Walkthrough>
 
 **If you changed this.** A part left out here would carry over from one Review Event's page to the next one drawn. The end-to-end test `35-review-events-on-events` visits two Review Events' pages one after the other and checks each shows its own Reviewers and Slots.
@@ -637,7 +637,7 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 **Related.** Uses [`keepDraft`](#fn-keepDraft), [`formState`](#fn-formState), [`peopleHtml`](#fn-peopleHtml), [`putFormState`](#fn-putFormState) and `tsMount` from `site.js`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/review-event.js" name="load" hash="9b07f3e126">
+<Function file="careers-industry/assets/js/sections/review-event.js" name="load" hash="c00ce479aa">
 <Summary>Asks the API for the people: the Reviewers and the viewer's own part for someone signed in, and the sign-up for someone with a Reviewer's link. Then it draws the area.</Summary>
 
 **When it runs.** Once the page has drawn ([`bookingParts`](#fn-bookingParts)), and again after a filter, a booking (sent or refused), a signed-in sign-up, a withdrawal, a waitlist change or a cancelled session.
@@ -647,10 +647,14 @@ Its `core` version is for an Event's page. `b.rev` is the ID the empty place on 
 <Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="load">
   <Step lines="1-2">The name, and the Review Event.</Step>
   <Step lines="3-4">It stops with no Review Event, while a request is already out, in the <Term k="block-editor">block editor</Term>, or for someone signed out with no Reviewer's link, who has nothing personal to ask for.</Step>
-  <Step lines="5-7">`st` is `RS` as it is now. If another Review Event is drawn before the answers arrive, `RS` will be a new object and the answers go to the old one. `jobs` will hold the requests.</Step>
-  <Step lines="8">Signed in: `GET reviews/<slug>`, with `areas[]=…` for each area in the filter. The answer becomes `st.data`. A failure sets `failed`.</Step>
-  <Step lines="9-12">With a Reviewer's link: `GET reviews/reviewer/<r>?t=<token>`. When the sign-up isn't for this Review Event (a link for another date), it counts as a failure, and `bad` is set. Otherwise its `mine` is kept.</Step>
-  <Step lines="13-14">`Promise.all` waits for the requests sent, one or both. Then `loading` ends, and the area is drawn if `RS` is still this Review Event's. A caller that sets `loading` back to `false` first, like a filter click, can start a second request while one is still out, and whichever answer lands last is the one kept.</Step>
+  <Step lines="5-6">`st` is `RS` as it is now. If another Review Event is drawn before the answers arrive, `RS` will be a new object and the answers go to the old one. `n` numbers this load (`st.seq`): a caller that sets `loading` back to `false` first, like a filter click, can start a second load while one is still out, and only the latest load's answers are used.</Step>
+  <Step lines="7-8">`loading` is set, and the booking box is marked `aria-busy="true"` straight away, since most callers draw it before calling `load`.</Step>
+  <Step lines="9">`jobs` will hold the requests; `got` and `tmine` the answers, kept aside until both are in.</Step>
+  <Step lines="10">Signed in: `GET reviews/<slug>`, with `areas[]=…` for each area in the filter. The answer is kept in `got`. A failure sets `failed`, unless a newer load has started.</Step>
+  <Step lines="11-14">With a Reviewer's link: `GET reviews/reviewer/<r>?t=<token>`. When the sign-up isn't for this Review Event (a link for another date), it counts as a failure, and `bad` is set (again only for the latest load). Otherwise its `mine` is kept in `tmine`.</Step>
+  <Step lines="15-16">`Promise.all` waits for the requests sent, one or both. An older load stops here.</Step>
+  <Step lines="17-18">The signed-in answer becomes `st.data`. Then the link's sign-up goes into `st.data.mine`, after it, so it is the one shown even when the signed-in account has its own (or none), whichever answer arrived last.</Step>
+  <Step lines="19-21">`loading` ends, and the area is drawn if `RS` is still this Review Event's, which also takes `aria-busy` off.</Step>
 </Walkthrough>
 
 **If you changed this.** What people see after the page loads would change. The answer to `GET reviews/<slug>` is personal for someone signed in, so the plugin sends it with `Cache-Control: no-store, private`. The end-to-end tests `22-portfolio-reviews` and `35-review-events-on-events` check booking, the filter, and a Reviewer's link on both kinds of page.

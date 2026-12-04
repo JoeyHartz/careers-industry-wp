@@ -196,16 +196,16 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) for [`esc
 **Related.** Called by [`nextUp`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-nextUp) and `home.js`.
 </Function>
 
-<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.art" hash="c7ca00838b">
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.art" hash="3a094840cc">
 <Summary>Draws one of three simple pictures, made of colored shapes, that stand in for a photo.</Summary>
 
 **When it runs.** From the partners, community and Event pages' project galleries in the section files; from [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) for an Image block still showing the theme's placeholder image. (The guide editor's `art` in [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-art) draws `guides.js`'s pictures, not this one.)
 
-**What goes in / what comes out.** `0`, `1` or `2`. It hands back a `<div class="art">` with the picture and the words "IMAGE PLACEHOLDER". Any other number throws an error, because `sets[i]` is then missing.
+**What goes in / what comes out.** `0`, `1` or `2`. It hands back a `<div class="art">` with the picture and the words "IMAGE PLACEHOLDER". Any other value draws the first picture, so staff's "Picture style" column can't stop a section drawing.
 
 <Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.art">
   <Step lines="1">The name.</Step>
-  <Step lines="2-6">The three pictures. Each has a background color, two shapes placed with `style`, and the color of its words. The colors are the theme's own (`var(--navy)` and others), so they follow dark mode.</Step>
+  <Step lines="2-6">The three pictures (`all`). Each has a background color, two shapes placed with `style`, and the color of its words. The colors are the theme's own (`var(--navy)` and others), so they follow dark mode. `sets` is the one asked for, or the first when `i` isn't 0, 1 or 2.</Step>
   <Step lines="7">The picture, with the words over it.</Step>
   <Step lines="8">The end of the function.</Step>
 </Walkthrough>

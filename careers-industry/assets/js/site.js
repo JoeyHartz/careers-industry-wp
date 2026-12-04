@@ -269,7 +269,13 @@ window.CI_SITE = function (CI_IN) {
     if (btn) btn.disabled = true;
     api('me').then(function (d) {
       var apps = d.apps || [];
-      if (apps.some(function (a) { return a.key === j.key; })) { toast(TR('Messages|Tracker › Already there', 'Already in your tracker.')); return; }
+      var had = apps.filter(function (a) { return a.key === j.key; })[0];
+      if (had) { // tracked already (in another tab, say): the button becomes the link to it, as after adding
+        if (ME.tracked.indexOf(j.key) < 0) ME.tracked.push(j.key);
+        ME.trackedIds = ME.trackedIds || {}; ME.trackedIds[j.key] = had.id;
+        if (btn) btn.outerHTML = trackBtn(j, btn.dataset.id);
+        toast(TR('Messages|Tracker › Already there', 'Already in your tracker.')); return;
+      }
       var nid = 'a' + Date.now().toString(36);
       apps.unshift({ id: nid, key: j.key, title: j.title, company: j.company, link: j.link || '', stage: 'applied', date: isoDay(0), notes: '' });
       return api('me/apps', { method: 'POST', body: { apps: apps } }).then(function () {
@@ -356,11 +362,11 @@ window.CI_SITE = function (CI_IN) {
   }
   function countdownDays(dt) { var d = Math.max(0, Math.round((new Date(dt).setHours(0, 0, 0, 0) - today) / DAY)); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : 'In ' + d + ' days'; }
   function art(i) {
-    var sets = [
+    var all = [
       ['var(--navy)', '<span style="left:12%;top:16%;width:46%;aspect-ratio:1;border-radius:50%;background:var(--orange)"></span><span style="right:8%;bottom:10%;width:38%;aspect-ratio:1;background:var(--mist);border-radius:0 0 0 100%"></span>', '#fff'],
       ['var(--orange)', '<span style="left:10%;bottom:12%;width:52%;height:22%;background:var(--on-bright)"></span><span style="right:12%;top:14%;width:30%;aspect-ratio:1;border:10px solid var(--on-bright);border-radius:50%"></span>', 'var(--on-bright)'],
       ['var(--mist)', '<span style="left:16%;top:12%;width:40%;aspect-ratio:1;background:var(--on-bright);border-radius:0 100% 0 0"></span><span style="right:14%;bottom:14%;width:34%;aspect-ratio:1;border-radius:50%;background:var(--orange)"></span>', 'var(--on-bright)']
-    ][i];
+    ], sets = all[i] || all[0]; // staff's 'Picture style' can be any number: one that isn't 0, 1 or 2 draws the first
     return '<div class="art" style="background:' + sets[0] + '">' + sets[1] + '<em style="color:' + sets[2] + '">IMAGE PLACEHOLDER</em></div>';
   }
 
@@ -974,6 +980,7 @@ window.CI_SITE = function (CI_IN) {
     var input = $('#home-find'); if (!input) return;
     clearTimeout(typeT); typeT = null; typeGo = null;
     if (typeIO) { typeIO.disconnect(); typeIO = null; }
+    if (TR('Home|Hero › Finder placeholder', 'Try “credit”') !== 'Try “credit”') return; // staff's own wording (home.js) stays as it is
     if (RM) { input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'; return; }
     var phrases = ['Try “internship credit”', 'Try “portfolio review”', 'Try “sponsor a studio”', 'Try “career fair”', 'Try “post a job”'];
     var pi = 0, ci = 0, del = false, seen = true;
@@ -1383,6 +1390,7 @@ window.CI_SITE = function (CI_IN) {
       first = false;
       // sections placed among the blocks: each fills its place, in page order (CI.blocks)
       PAGE_NUM = PAGE_NUMS[el.getAttribute('data-view')] || ''; SEC_N = 0; HOME_N = 0;
+      if (QS.get('q') && el.getAttribute('data-view') === 'jobs') S.jq = QS.get('q'); // Quick find's role, as on a page made only of sections
       $$('.ci-mount[data-ci-sec]', el).forEach(mountSection);
       setupMotion(el);
       if (QS.get('interest')) S.interest = QS.get('interest');
@@ -1609,8 +1617,8 @@ window.CI_SITE = function (CI_IN) {
     var groups = [
       ['Do something', matchIntents(q).slice(0, q ? 6 : 5).map(function (it) { return { t: it[0], k: it[2].toUpperCase(), go: function () { go(it[1], it[3] || ''); } }; })],
       ['Pages', pages.filter(function (p) { return has(p[0]); }).slice(0, q ? 5 : 0).map(function (p) { return { t: p[0], k: 'PAGE', go: function () { if (p[1]) go(p[1]); else location.href = p[2]; } }; })],
-      ['Open roles', q ? JOBS.filter(function (j) { return has(j.title + ' ' + j.company + ' ' + j.location); }).slice(0, 4).map(function (j) { return { t: j.title + ' · ' + j.company, k: TAGL[j.disc], go: function () { if (current === 'jobs') openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); } }; }) : []],
-      ['Events', q ? EVENTS.filter(function (e) { return has(e.t + ' ' + e.loc); }).slice(0, 3).map(function (e) { return { t: e.t, k: e.mon + ' ' + e.day, go: function () { go('events'); } }; }) : []]
+      ['Open roles', q ? JOBS.filter(function (j) { return has(j.title + ' ' + j.company + ' ' + j.location); }).slice(0, 4).map(function (j) { return { t: j.title + ' · ' + j.company, k: TAGL[j.disc], go: function () { if (current === 'jobs' || $('#job-list')) openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); } }; }) : []],
+      ['Events', q && (CI.events || CI.demo) ? EVENTS.filter(function (e) { return has(e.t + ' ' + e.loc); }).slice(0, 3).map(function (e) { return { t: e.t, k: e.mon + ' ' + e.day, go: function () { go('events'); } }; }) : []] // only a page whose data lists the Events (or the preview) searches them, never the samples
     ];
     var html = '';
     groups.forEach(function (g) {
