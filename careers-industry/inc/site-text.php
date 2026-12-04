@@ -147,7 +147,7 @@ function ci_text_clean( $v, $html, $default, $depth = 0 ) {
 			if ( ! $list && ! preg_match( '/^[A-Za-z_][A-Za-z0-9_]{0,30}$/', (string) $k ) ) {
 				continue;
 			}
-			$d = is_array( $default ) ? ( $default[ $k ] ?? ( $list && $default ? $default[0] : null ) ) : null;
+			$d = is_array( $default ) ? ( $default[ $k ] ?? ( $list && $default ? ( $default[0] ?? null ) : null ) ) : null;
 			$c = ci_text_clean( $x, $html, $d, $depth + 1 );
 			if ( $c === null ) {
 				continue;
@@ -203,7 +203,10 @@ function ci_text_save( array $changes ) {
 		$n++;
 	}
 	if ( $n ) {
-		update_option( CI_TEXT_OPT, $saved, true );
+		// keep the old Header & footer wording: header and footer blocks placed straight in a template customized before 1.24 read it (parts.php)
+		$all = get_option( CI_TEXT_OPT, [] );
+		$old = is_array( $all ) ? array_filter( $all, fn( $k ) => strpos( (string) $k, 'Header & footer|' ) === 0 && ! isset( $fields[ $k ] ), ARRAY_FILTER_USE_KEY ) : [];
+		update_option( CI_TEXT_OPT, $saved + $old, true );
 		update_option( CI_TEXT_HIST, $hist, false ); }
 	return $n;
 }
@@ -271,6 +274,8 @@ function ci_footer_page() {
 	echo '<form method="post">';
 	wp_nonce_field( 'ci_footer_save' );
 	echo '<input type="hidden" name="ci_footer_save" value="1">';
+	// the form's first submit button, so Enter in a box saves rather than pressing the first "Back to the original"
+	echo '<button type="submit" class="ci-sw-default" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Save</button>';
 	$fields = ci_text_fields();
 	foreach ( CI_SITEWIDE_TEXT as $group => $heading ) {
 		echo '<h2 class="ci-sw-g">' . esc_html( $heading ) . '</h2><table class="form-table" role="presentation"><tbody>';
@@ -295,7 +300,7 @@ function ci_footer_page() {
 				echo '<p class="description">' . implode( ' ', $notes ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from fixed text and escaped names above
 			}
 			if ( isset( $saved[ $k ] ) ) {
-				echo ' <button class="button-link" name="ci_reset" value="' . esc_attr( $id ) . '">Back to the original</button>';
+				echo ' <button type="submit" class="button-link" name="ci_reset" value="' . esc_attr( $id ) . '">Back to the original</button>';
 			}
 			echo '</td></tr>';
 		}
