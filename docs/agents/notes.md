@@ -604,12 +604,22 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `cic_adv_link`, **comment-mismatch, open** (`adv-link-docblock-names-who`, found batch 4 (rest of the plugin)): cic_adv_link's docblock says "$who = adviser | student", but the function has no $who argument. Its second argument is $action (confirm, decline or cancel).
 
   Evidence: advising.php:526-527 "/** Signed action link. $who = adviser | student. */ function cic_adv_link( $id, $action )".
+- `cic_adv_link`, **question, open** (`spec03-forged-advising-link-never-reaches-signature`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 03's "a forged advising link is refused" never reaches the signature check. It asks for request 1, which isn't an advising request, so the 403 comes from cic_adv_req finding nothing.
+
+  The test asks for `/?cic_adv=confirm&r=1&s=forged`. The template_redirect handler in careers-industry-core/inc/advising.php runs `$r = cic_adv_req( $id )` and refuses with 403 when `! $r || ! in_array( $action, … ) || ! cic_verify( … )`. On the test site, post 1 is WordPress's first post, not a `ci_adv_request`, so `cic_adv_req( 1 )` returns null and the condition is true before `cic_verify` runs. The test would still pass if the signature check were removed. A stronger test would tamper with the `s` of a real link from the adviser's email, as spec 08 does for resume links. The note is anchored to cic_adv_link because the spec has no named unit and cic_adv_link makes the signature the test means to check.
+
+  Evidence: tests/e2e/specs/03-forms.spec.js:49 `request.get('/?cic_adv=confirm&r=1&s=forged')`; careers-industry-core/inc/advising.php:1462-1463 (`$r = cic_adv_req( $id ); if ( ! $r || … || ! cic_verify(…) )`); cic_adv_req returns null unless post_type is ci_adv_request (advising.php:481-485)
 - `cic_adv_mail_confirmed`, **text-mismatch, open** (`adv-confirm-page-says-accept-invite`, found batch 4 (rest of the plugin)): After the adviser confirms from the email link, the page says "Calendar invites are on their way to you and NAME. Accept yours so the time shows as busy". But when the adviser is the organizer (cic_adv_self), they get a PUBLISH "add to calendar" copy with nothing to accept.
 
   Evidence: advising.php:1500 (the template_redirect success message); :1074-1085 the cic_adv_self() branch sends adv_confirmed_adviser_self with ical_method PUBLISH; :834-839 a PUBLISH file gets no ATTENDEE lines.
 - `cic_adv_page`, **security, open** (`adv-link-pages-not-no-store`, found batch 4 (rest of the plugin)): The email-link pages show the person's name, email and notes, usually to someone who isn't signed in. But cic_adv_page sends only nocache_headers(), not cic_no_store(), whose own comment says older supported WordPress (6.6) sends no-store and private only to signed-in users.
 
   Evidence: advising.php:1512 nocache_headers(); :1468, :1474, :1481, :1487, :1504 pass cic_adv_details_html( $r ); helpers.php:56-67 cic_no_store and its docblock.
+- `cic_adv_public`, **comment-mismatch, open** (`spec03-confirmed-time-withheld-comment-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 03's comment "the time is no longer offered to the next student" doesn't match the step under it. That step only opens the confirm link again and expects "Already confirmed".
+
+  The last step of "an advising request is held, then confirmed from the adviser's email" never reads the open times (`/ci/v1/advising`, which cic_adv_public answers, or the `.slot` buttons). So nothing here checks that a confirmed time is withheld from the next student. The note is anchored to cic_adv_public, the function that would withhold the time, because the spec has no named unit.
+
+  Evidence: tests/e2e/specs/03-forms.spec.js:43 `// the time is no longer offered to the next student`, then :44-45 `page.goto(link)` / `toContainText(/Already confirmed|already confirmed/)`
 - `cic_adv_sample_details`, **bug, open** (`adv-email-preview-time-in-utc`, found batch 4 (rest of the plugin)): The email previews' details table is built from `strtotime( 'next tuesday 9:00' )`, which WordPress reads in UTC. So the preview's When row shows about 3 or 4 am Central, while the sample {when} text says 9 am. cic_mtg_sample_details does the same.
 
   WordPress sets PHP's default time zone to UTC (wp-settings.php), and cic_adv_when formats in the advising zone (America/Chicago by default). This affects only the preview: real emails use the request's real start.
@@ -2152,6 +2162,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry/inc/snapshot.php
 
+- `ci_snapshot_can`, **question, open** (`snapshot-unfiltered-html-half-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): No test shows that storing a snapshot needs unfiltered_html. Spec 05 (Contributor) and spec 08 (student) both use a page the person can't edit, so the 403 would come from edit_post alone.
+
+  ci_snapshot_can is `current_user_can( 'unfiltered_html' ) && current_user_can( 'edit_post', $post_id )`. Spec 05's "people who can't post raw HTML can't store a page snapshot" posts for the Contact page as the Contributor, who can't edit pages at all. Spec 08 does the same as a student for the Portfolio page. If the unfiltered_html half were removed, both tests would still pass. Neither test covers the case it guards: someone who may edit the page but not post raw HTML, such as an Editor on a multisite network.
+
+  Evidence: careers-industry/inc/snapshot.php:68-69; tests/e2e/specs/05-permissions.spec.js:38-51; tests/e2e/specs/08-security.spec.js:76-92
 - `ci_snapshot_mount`, **dead-code, open** (`snapshot-stores-unnumbered-sections`, found batch 5 (theme PHP)): Sections that take no number (inside a synced pattern, or shown from another page) are still captured: site.js posts them under the key -1, the route stores them, and nothing ever prints them.
 
   `ci_section_mount` prints `data-ci-n="-1"` for such sections (sections.php:260-263). site.js collects every `.ci-mount[data-ci-n]` into `mounts` by that attribute, so all of them land on key `-1`, each one overwriting the last (site.js:1393-1394). The REST route keeps any numeric key, `-1` included (snapshot.php:270-273), and counts it toward the 2 MB limit (snapshot.php:279). `ci_snapshot_mount` is only ever asked for numbers from 0 up (sections.php:265-266). Nothing breaks, but the space is wasted.
@@ -2295,6 +2310,353 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   A local or development site whose home is localhost but which can be reached from outside (a tunnel, a reverse proxy, or a port bound beyond 127.0.0.1) would open all 102 routes to anyone. They could read every email, including reset and confirmation links (GET /mail), and read the debug log. They could change any account's role and set or return a password (ci-person, expo-kind, pending-account), delete accounts by email (privacy/run) and clear rate limits (/limits). They could also save unfiltered HTML (/event), get signed links (event-rev-seed, expo-surveys, expo-invite) and wipe the Expo tables (expo-seed). Mitigations today: tests/e2e/docker-compose.yml binds the port to 127.0.0.1 only and defines CI_E2E and WP_ENVIRONMENT_TYPE local, and release.yml (its Build zips step) and docs/site/scripts/build-zips.sh zip only careers-industry/ and careers-industry-core/. Nothing checks that the file stays out of a release, and the guard checks neither REMOTE_ADDR nor the request's Host.
 
   Evidence: tests/e2e/mu-plugins/ci-e2e.php: the guard reads get_option('home') and wp_get_environment_type(); `$open = '__return_true'` at the start of the rest_api_init closure; /debug-log; /limits; /privacy/run (what=delete runs wp_delete_user on any email); /event calls kses_remove_filters(); event-rev-seed returns cic_rev_manage_link; expo-surveys returns cic_sign('expo-survey|…'); /ci-person (as=alumni calls wp_set_password and returns the password); /expo-kind; expo-invite returns cic_sign(cic_expo_invite_data(…)); /pending-account; /expo-seed deletes from every cic_expo_tables() table.
+
+### tests/e2e/specs/02-snapshots.spec.js
+
+- `serverMain`, **question, open** (`spec02-contact-title-not-restored`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 02's "saving a page in the editor takes a new snapshot" renames the Contact page to "Contact us (e2e <time>)" and never changes it back. Later specs in shard 1 see the new title.
+
+  The test calls `editPost({ title })` and `savePost()` on the Contact page and has no finally or restore. Shard 1 then runs 03-forms, 07-accessibility and 08-security, among others, against /contact/ with that title. None of them checks the title today, so it is harmless now. It still leaks state between specs, which the suite's rule (every spec passes on a fresh site) is meant to avoid.
+
+  Evidence: tests/e2e/specs/02-snapshots.spec.js:59-63 (no restore); tests/e2e/shard.sh ONE list starts with 02-snapshots, then 03-forms, 07-accessibility, 08-security
+
+### tests/e2e/specs/08-security.spec.js
+
+- `nonceFor`, **text-mismatch, open** (`e2e-readme-spec08-resume-admins`, found batch 8b (Checking & shipping: the end-to-end test specs)): tests/e2e/README.md says spec 08 checks that a resume opens for "its owner and Administrators". The spec never opens one as an Administrator.
+
+  "a resume opens only for its owner, through a signed link, and must be a real PDF" tries the owner, a signed-out visitor, the Contributor, a tampered signature and a later expiry. cic_file_can_view does allow manage_options, but no test checks it. The note is anchored to nonceFor, the named helper that test uses, because the test itself has no unit.
+
+  Evidence: tests/e2e/README.md:18 (`08-security` row); tests/e2e/specs/08-security.spec.js:123-160; careers-industry-core/inc/accounts/files.php:165-176
+
+### tests/e2e/specs/09-editing.spec.js
+
+- `desc`, **text-mismatch, open** (`e2e-readme-spec09-intro-as-snippet`, found batch 8b (Checking & shipping: the end-to-end test specs)): tests/e2e/README.md says spec 09 checks that "a page's intro is its search snippet unless one is set". The spec checks the opposite, and the theme has worked that way since 1.46.0: the intro never stands in for the Search snippet.
+
+  The test "search results show the page's Search snippet, never its intro or excerpt" expects the description not to be the intro when the snippet is empty. ci_meta_description in careers-industry/inc/setup.php, and the header of careers-industry/inc/snippet.php, agree with the test. The README row is stale.
+
+  Evidence: tests/e2e/README.md:19 (`09-editing` row); tests/e2e/specs/09-editing.spec.js:105; careers-industry/inc/setup.php:326
+
+### tests/e2e/specs/10-emails.spec.js
+
+- `openEmail`, **question, open** (`spec10-edited-email-restore-not-in-finally`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 10's "an edited email is the one sent" puts "Request received (to the student)" back to the original only as its last step, outside any finally. A failure before that leaves the edited wording on the shard's site.
+
+  The test saves a new subject and body, books an advising request, then presses Back to the original. If any check before that fails (for example, when no advising time is open), the saved edit stays in the emails option. No later spec in shard 4 reads that email today: spec 23's meeting requests use their own email (`cic_adv_ek` turns `adv_new_student` into `mtg_new_student`, "We got your meeting request"). So the leak is harmless now, but a new spec that books advising in shard 4 would get "Thanks …, your request is in". The fourth test in the same file uses try/finally for its own setting.
+
+  Evidence: tests/e2e/specs/10-emails.spec.js:44 `act(page, 'save')` and :61-66 restore with no finally; compare :89-106; careers-industry-core/inc/advising.php:114-116 (cic_adv_ek)
+
+### tests/e2e/specs/11-admin-workflow.spec.js
+
+- `clearMailFor`, **question, open** (`spec11-clearmailfor-duplicates-clearmail`, found batch 8b (Checking & shipping: the end-to-end test specs)): clearMailFor duplicates the clearMail helper the file already imports.
+
+  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:3 imports clearMail from ../helpers; line 51 defines clearMailFor sending the same DELETE /wp-json/ci-e2e/v1/mail; it is used once, at line 46.
+- `readyPartner`, **question, open** (`spec11-dashboard-reviews-card-test-loose`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "the dashboard shows Review Events that need a look" only checks that the Portfolio reviews card is visible and links to the reviews tab; cic_dashboard_page draws that card whenever there is any Review Event, needing a look or not.
+
+  Anchored on readyPartner because the test itself has no named unit; the file's three units are all helpers for other tests.
+
+  Evidence: tests/e2e/specs/11-admin-workflow.spec.js:153 title; lines 159-161 check visibility and href only; careers-industry-core/inc/admin-menu.php:322-331 draws the card when $rv['events'] is non-zero, with $rv['need'] only as its count.
+
+### tests/e2e/specs/12-blocks.spec.js
+
+- `main`, **comment-mismatch, open** (`spec12-excerpt-snippet-comment-stale`, found batch 8b (Checking & shipping: the end-to-end test specs)): The comment says the excerpt is still the page's search snippet in <head>, but since 1.46.0 a page's meta description never uses its excerpt; the excerpt is outside <main> only in the window.CI page data.
+
+  The test's logic still holds (the excerpt is in the HTML outside <main>, so main() is needed), only the comment's reason is out of date.
+
+  Evidence: tests/e2e/specs/12-blocks.spec.js:101 comment "(the excerpt is still the page's search snippet in <head>; it just isn't drawn in the page)"; careers-industry/inc/setup.php:325-341 ci_meta_description uses the Search snippet, an Event's description, a news post's excerpt or the tagline, never a page's excerpt (comment at 326: "never its intro or excerpt (1.46.0)"); setup.php:268-273 puts `lede` (the excerpt) in ci_front_data's `page`, printed as `window.CI` before site.js in the footer (setup.php:125-135).
+- `patterns`, **comment-mismatch, open** (`spec12-navy-band-token-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): The comment says the navy band uses the navy token for its background, but the test only checks the background isn't transparent; the --navy value it reads is never compared.
+
+  Evidence: tests/e2e/specs/12-blocks.spec.js:50 comment; line 51 reads [backgroundColor, --navy] into band; line 52 only expects band[0] not to be 'rgba(0, 0, 0, 0)'. band[1] is unused.
+- `patterns`, **question, open** (`spec12-pattern-floor-counts-section-patterns`, found batch 8b (Checking & shipping: the end-to-end test specs)): The floor of 15 theme patterns is loose: the `careers-industry/` name filter also takes in the 80+ section patterns, so the check would still pass with most theme patterns gone.
+
+  Evidence: tests/e2e/specs/12-blocks.spec.js:15 filters on `careers-industry/`; line 21 `expect(list.length).toBeGreaterThanOrEqual(15)`; the section patterns are named careers-industry/section-* (careers-industry/inc/section-patterns.php:68); spec 20 line 24 expects at least 80 of them.
+
+### tests/e2e/specs/13-features-in-blocks.spec.js
+
+- `num`, **comment-mismatch, open** (`spec13-faq-first-answer-comment-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): The comment says the first FAQ answer starts open and opening another closes it, but the test only clicks the second question and checks it gets `open`.
+
+  Anchored on `num`, the only named unit inside that test.
+
+  Evidence: tests/e2e/specs/13-features-in-blocks.spec.js:40 comment "the first answer starts open; opening another closes it"; lines 41-42 click `.faq-q` nth(1) and expect `.faq-item` nth(1) toHaveClass(/open/). Nothing checks the first item before or after.
+- `num`, **question, open** (`spec13-section-number-check-compares-empty`, found batch 8b (Checking & shipping: the end-to-end test specs)): The check that the inquiry form's section "keeps its number when it's drawn again" compares an empty string with an empty string on a page made with makePage, so it can't fail.
+
+  The test page is a new page, not one of the site's views, and its section block has no kept number, so the number is never drawn and both reads are ''. A regression that renumbered or dropped the number on redraw (mountSection's data-sec-n restore, site.js:1172-1175) would still pass.
+
+  Evidence: tests/e2e/specs/13-features-in-blocks.spec.js:51-61 reads `[data-ci-sec="contact.form"] .eyebrow` before and after with num() and expects them equal; careers-industry/assets/js/sections/contact.js:21 draws that eyebrow from SN(); careers-industry/assets/js/site.js:381 SN() returns NUM_FIX or '' when PAGE_NUM is empty; site.js:1385 sets PAGE_NUM from PAGE_NUMS[data-view]; data-view is '' for a page a person made (ci_view_for_page, careers-industry/inc/menus.php:44-50); NUM_FIX comes from the block's `num`, which the test's sec() never sets (site.js:1176).
+
+### tests/e2e/specs/14-site-parts.spec.js
+
+- `revert`, **question, open** (`spec14-test4-depends-on-test3-wording`, found batch 8b (Checking & shipping: the end-to-end test specs)): Test 3 leaves the old 'Header & footer' wording in the theme's wording option for the rest of the run, and test 4 depends on it, so test 4 can't run alone.
+
+  Evidence: tests/e2e/specs/14-site-parts.spec.js:98-104 posts to /ci-e2e/v1/parts-migrate, which merges the body into CI_TEXT_OPT (tests/e2e/mu-plugins/ci-e2e.php:422); the finally (lines 117-120) only reverts the parts; line 136 expects '#menu-btn' to read 'Browse', which comes from that option through ci_part_text (careers-industry/inc/parts.php:83-85). The file runs in serial mode (line 19), so the order holds in a full run but not with a single-test filter.
+
+### tests/e2e/specs/16-privacy.spec.js
+
+- `register`, **question, open** (`spec16-erase-unlinks-registrant-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test title says erasing the only Representative "unlinks who registered", but nothing in the test checks that, and the person erased is a Representative, not employer4 who registered.
+
+  Evidence: tests/e2e/specs/16-privacy.spec.js:337 title; line 341 registers as employer4 with the throwaway person as the only Representative; lines 344-353 check items_removed, the staff alert's subject and message, and that a second erase removes nothing and sends no alert. The comment at lines 277-279 says erasing "unlinks the registrations" a person made, which this test never exercises.
+
+### tests/e2e/specs/21-motion.spec.js
+
+- `makePage`, **comment-mismatch, open** (`spec21-reduced-motion-at-once-waits`, found batch 8b (Checking & shipping: the end-to-end test specs)): With reduced motion the comment says figures show their values "at once", but toHaveText waits up to the 10-second expect timeout, so a count-up still running would pass.
+
+  Evidence: tests/e2e/specs/21-motion.spec.js:154 comment "figures show their values at once"; line 158 `await expect(...big-number).first()).toHaveText('30+')` with no timeout; tests/e2e/playwright.config.js:11 `expect: { timeout: 10000 }`. Test 3 (line 100) gives the animated count-up only 5000 ms, so the reduced-motion check is looser than the animated one.
+
+### tests/e2e/specs/22-portfolio-reviews.spec.js
+
+- `asUser`, **question, open** (`spec22-events-api-rev-loop-checks-nothing`, found batch 8b (Checking & shipping: the end-to-end test specs)): In "the events API lists no Review Event of its own", the check that every entry with `rev` has `rev === url` compares two values built from the same call, and on a fresh shard no listed Event has a Review Event when it runs, so it usually checks nothing.
+
+  Attached to `asUser`, the group's helper, because the test itself is not a unit. Making the booking Event first (or reusing the one from "the generic sign-up refuses") and asserting at least one entry has `rev` would make the loop meaningful.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:106 `for (const e of list.filter((x) => x.rev)) expect(e.rev).toBe(e.url);`; careers-industry-core/inc/events.php:71 `'url' => cic_event_url( $post )` and :81 `'rev' => cic_event_url( $post )`; neither cic_event_rows_folded nor cic_event_rows_with_expo (inc/events/rules.php) changes `url` or `rev`. The first Event with booking in this spec is made at line 130, in a later test; the shard-4 specs before 22 (10, 13, 15, 18, 21) make none.
+- `can`, **comment-mismatch, open** (`spec22-portfolio-no-session-comment-wrong`, found batch 8b (Checking & shipping: the end-to-end test specs)): The portfolio test's comment says Rae has no session with `student2`, but whichever of `student2` and `student3` won the race does hold a booked session with her; it is refused only because that booking shared no PDF.
+
+  The check passes for the wrong reason: if the race's body ever shared the PDF, the winner's `can` would turn true and the test would fail with a misleading comment. Line 805 also repeats line 801's check.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:803 `// a student they have no session with` (and 804); the race books Rae for the winner at 735-740 with `pdf: false`, and the winner only cancels later, at 885. careers-industry-core/inc/reviews/sessions.php:438 requires `s.pdf = 1` in cic_rev_can_view_portfolio.
+- `countOf`, **comment-mismatch, open** (`spec22-cancel-reopen-comment-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): "The student cancels and the time reopens" ends with a comment that booking again works and that a student can't cancel after booking closes ("see the window test"), but the test checks neither and no such window test exists in the file.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:900 `// booking again works, and a student's own cancel after booking closes isn't allowed (see the window test)` is followed only by closing the two contexts (901-902). No test in the file tries a student's cancel after booking closes.
+- `match`, **comment-mismatch, open** (`spec22-copy-again-comment-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): "Copy to the other dates in the series" ends with the comment "copying again adds nothing", but the test never presses Copy a second time.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:542-544: the comment is followed only by `page.goto(hrefs[0])` and a check that two boxes are ticked; `.rev-copy` is clicked once, at line 537.
+- `nightEvent`, **comment-mismatch, open** (`spec22-account-email-twice-comment-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): "The same email can't sign up twice" says "the account's own email is the same one, too", but it only loads the page as `reviewer`; it never tries a second sign-up with the account's address.
+
+  Attached to `nightEvent`, which the test calls, because tests are not units. A POST to the sign-up route as `reviewer` (or anonymously with the reviewer account's address) expecting 400 `cic_rev_dupe` would test what the comment claims.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:371-375: after the comment it only does `login(page, 'reviewer')`, `page.goto(ev.url)` and expects `.rev-mine` to say "You're reviewing". The sign-up route forces a signed-in person's address to the account's (careers-industry-core/inc/reviews/reviewers.php:912-913), so a POST as `reviewer` would be refused with `cic_rev_dupe`.
+- `nonceOf`, **comment-mismatch, open** (`spec22-edit-until-start-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test named "a student edits what they share, until the time starts" never tries an edit after the session starts, so the "until the time starts" part is untested here.
+
+  Attached to `nonceOf`, the helper the test calls, because tests are not units. Moving the session into the past with `rev-age` and expecting 400 would test the name's claim.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:771-787 sends two PATCHes and one edit through the form, all before the Slot; cic_rev_session_update refuses an edit once `time() >= slot_ts` (careers-industry-core/inc/reviews/sessions.php:242-243).
+- `qs`, **comment-mismatch, open** (`spec22-survey-first-answers-kept-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): "A survey link can't be reused or forged" says "the answers from the first submission are the ones kept", but it only checks `done` is true; it never compares the stored answers with the first ones.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:1755-1757: the comment is followed by `expect((await get.json()).done).toBe(true)` and a Cache-Control check. The first submission answered attend No and prepared 4 (1681-1682); the rejected one sent `prepared: '3'` (1753).
+- `screen`, **comment-mismatch, open** (`spec22-reviewer-mode-room-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "a Reviewer's mode, room and table are set on the screen" sets only the table; the Reviewer Mode and room are never touched.
+
+  Attached to `screen`, which builds the address the forged form is posted to.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:1293-1306 fills only `input[name=tbl]`. Its forged post (1303) sends `rid`, while cic_rev_admin_actions reads `id` from `$_POST` (careers-industry-core/inc/reviews/admin.php:423-425), so it is refused by check_admin_referer (admin.php:422) but would change nothing even with a good nonce; it doesn't prove the nonce is what stops a well-formed forgery.
+- `subLinks`, **bug, open** (`spec22-ci-snapshot-text-check-cannot-fail`, found batch 8b (Checking & shipping: the end-to-end test specs)): "A Review Event page shows its details" checks that the page's HTML doesn't contain `ci-snapshot`, but nothing the theme prints on a front-end page contains that text, so the check can't fail.
+
+  The check means to prove a Review Event's page is never served with the Reviews page's stored snapshot. Checking for `data-snapshot` (and for a filled `.ci-mount`) would test that.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:47 `expect(await res.text()).not.toContain('ci-snapshot')`; careers-industry/inc/blocks.php:119 marks a printed snapshot `data-snapshot="1"`; careers-industry/inc/sections.php:266-267 prints a section's snapshot inside `.ci-mount` with no marker; `grep -rn ci-snapshot careers-industry careers-industry-core` finds only the admin page slug `ci-snapshots` (snapshot.php, convert-admin.php), never printed on a signed-out front-end page. The real guard is `get_query_var( 'ci_rev' ) !== ''` in ci_snapshot_html and ci_snapshot_mount (careers-industry/inc/snapshot.php:192, 202).
+- `vbook`, **comment-mismatch, open** (`spec22-waitlist-copied-date-comment-wrong`, found batch 8b (Checking & shipping: the end-to-end test specs)): The waitlist test's comment says Rae signed up to the first virtual date "when times were copied to the series", but the copy test signed her up there directly and copied to the second date.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:1006; the copy test volunteers on `hrefs[0]` (511-526) and copies to `hrefs[1]` (537-541); the waitlist test's `vev` is the first virtual link (995), the same date as `hrefs[0]`.
+- `who`, **comment-mismatch, open** (`spec22-other-session-see-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "a student can't see, edit or cancel another student's session" tries PATCH and DELETE only; nothing tries to read another student's session.
+
+  Attached to `who`, which made the two students' windows used here.
+
+  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:761-769 sends only `PATCH`/`DELETE` to `reviews/session/<sid>`. That route registers only PATCH and DELETE (careers-industry-core/inc/reviews/rest.php:281-331), so "see" would mean checking that another student's session never appears in `GET /ci/v1/reviews/<slug>` or `/ci/v1/me`.
+
+### tests/e2e/specs/23-meetings.spec.js
+
+- `openSlots`, **question, open** (`spec23-signed-out-advising-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "signed out, meetings need an account; inquiries and advising stay open" never sends a career advising request, so nothing checks that advising stays open to signed-out visitors.
+
+  The test sends a meeting request (expects 401) and an inquiry (expects 201), and that is all. `cic_adv_can_book( 'advising' )` does let a signed-out caller book (an empty kind is not in `CIC_MEETING_KINDS` or `faculty`), but no test here proves it.
+
+  Evidence: tests/e2e/specs/23-meetings.spec.js:109-114; careers-industry-core/inc/advising.php:102-109
+
+### tests/e2e/specs/24-expo-registrations.spec.js
+
+- `addDays`, **comment-mismatch, open** (`spec24-last-years-packages-name-wrong`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test named "staff create an Expo, copying last year's packages, move its date and add a package" copies the packages of the seeded current Expo, "Illinois Design Expo (e2e)", 40 days ahead: the file's `expo-seed` call doesn't send `?last_year=1`, so no last year's Expo exists.
+
+  The test itself checks the label "Copy Sponsorship Packages from Illinois Design Expo (e2e)" and the notice "Copied 2 Sponsorship Packages from Illinois Design Expo (e2e)". The name describes what staff would do in real use, not what the test does. The page says so in its test list. Attached to `addDays`, the helper this test uses, because tests are not units.
+
+  Evidence: tests/e2e/specs/24-expo-registrations.spec.js:52,343-358; tests/e2e/mu-plugins/ci-e2e.php:1378-1380,1408-1420
+- `post`, **question, open** (`spec24-expo-over-text-check-passes-anyway`, found batch 8b (Checking & shipping: the end-to-end test specs)): In "an Expo that is over keeps its details and packages…", the checks that each hand-posted form's answer contains "This Expo is over; its details are kept for reports." pass whether or not the action was refused, because every screen of an Expo that is over prints that sentence in its `#expo-over` notice.
+
+  `cic_expo_admin_expo` echoes `CIC_EXPO_OVER` in `#expo-over` whenever `cic_expo_is_closed( $e )` and the Expo isn't cancelled, and the request follows `cic_expo_admin_actions`' redirect to that screen, so the answer always holds it. Only the checks after `admin.reload()` (no "Too late" package, the declined row still Declined) show that `cic_expo_do_package` and `cic_expo_do_act` refused the forms. Checking the error notice (`.notice-error`) would make the two text checks mean something.
+
+  Evidence: tests/e2e/specs/24-expo-registrations.spec.js:554-561; careers-industry-core/inc/expo/admin.php:989-992, 442-444, 512-514
+
+### tests/e2e/specs/25-expo-pages.spec.js
+
+- `end`, **question, open** (`spec25-contexts-left-open-on-failure`, found batch 8b (Checking & shipping: the end-to-end test specs)): 25-expo-pages opens browser contexts with `browser.newContext()` and closes each only after every step before its `close()` passes, so a failing check leaves the context open for the rest of the worker's life.
+
+  Contexts are opened in `test.beforeAll` (one), and in the tests "signed out…" (one), "waiting for approval…" (two) and "once the Expo is over…" (three inside its `try`, plus one after its `finally`). 24-expo-registrations keeps every context in a `contexts` list closed by `test.afterAll` for exactly this reason (its comment: "a context left open lives as long as the worker").
+
+  Evidence: tests/e2e/specs/25-expo-pages.spec.js:29,35,43,69,191,200,203,210,222,240,243,252,255,261,265-268; tests/e2e/specs/24-expo-registrations.spec.js:12-21
+
+### tests/e2e/specs/26-expo-attendees.spec.js
+
+- `shares`, **comment-mismatch, open** (`spec26-sue-comment-names-no-account`, found batch 8b (Checking & shipping: the end-to-end test specs)): The `attending students` group's comment says "Sue isn't attending", but the student who shares and isn't attending is `student3`, Sam student3. No test account is called Sue, so the later check `not.toMatch(/Sam student2|Sue|count|total/i)` can never catch `student3`'s name.
+
+  tests/e2e/setup.sh creates `student2` and `student3` both with the first name Sam (`--display_name="Sam $n"`). Test 17 still proves `student3` is left out, through `toEqual(['Ada Student'])` on the names. The "Sue" part of the regular expression checks nothing. The note sits on `shares` because the comment describes the `shares` calls in the group's `test.beforeAll`, which has no unit of its own.
+
+  Evidence: tests/e2e/specs/26-expo-attendees.spec.js:441-444 (comment "Sue isn't attending", `shares(... 'student3' ..., ['profile'])`), :467 (`not.toMatch(/Sam student2|Sue|count|total/i)`); tests/e2e/setup.sh:45-46 (`--first_name=Sam --last_name=$n --display_name="Sam $n"` for student2 and student3).
+
+### tests/e2e/specs/27-expo-site.spec.js
+
+- `axe`, **question, open** (`spec27-photo-axe-copies-helper`, found batch 8b (Checking & shipping: the end-to-end test specs)): The photo patterns' two "axe passes" tests repeat the body of `axe` line for line instead of calling it, so a change to `axe` (its rules, its wait, its scroll) doesn't reach them.
+
+  Evidence: tests/e2e/specs/27-expo-site.spec.js:29-35 (`axe`); :693-697 (the same scroll, 600 ms wait, `addScriptTag({ content: AXE })` and `axe.run('main', { runOnly: ['wcag2a', 'wcag2aa'] })` mapping, inline).
+- `shown`, **question, open** (`spec27-one-expo-me-call-not-from-attendees`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test 'a student sees "Everyone" and "Students"' says the "Expo Attendees" group is what asks GET /expo/me once, but the count of one would hold even if that group didn't need it.
+
+  For an approved student, site.js's `needs` returns true for both `attendees` and `presenters` ("any approved account (not staff) can be named a presenter"). `ciShow` puts every waiting group in `later` and calls `expoMe()` once for all of them. So `calls.length === 1` proves that at least one group waits for the answer and that one request serves them all, not that the "Expo Attendees" group is the one that asks. The note sits on `shown` because the test's callback has no unit.
+
+  Evidence: tests/e2e/specs/27-expo-site.spec.js:96-99 (comment and `expect(calls.length).toBe(1)`); careers-industry/assets/js/site.js:1361-1367 (`needs`: `attendees` for student/faculty/alumni, `presenters` returns true), 1368-1370 (`later`, one `expoMe()` call).
+- `signedIn`, **question, open** (`spec27-signedin-contexts-left-open`, found batch 8b (Checking & shipping: the end-to-end test specs)): This `signedIn` opens a browser context it never records, so a test that fails before its own `page.context().close()` leaves that context open for the rest of the worker's run. Spec 26 avoids this with `newContext`.
+
+  Spec 26 (and 24) keep every context in `contexts` and close them all in `test.afterAll`, with the comment "a context left open lives as long as the worker". Here most tests close their context on their last line (for example the student, partner, Exhibitor and staff tests), and only three use `finally`. With `mode: 'serial'`, a failure skips the rest of the file, but the open contexts stay until the worker ends.
+
+  Evidence: tests/e2e/specs/27-expo-site.spec.js:38-42 (`browser.newContext()` not recorded); :100, :112, :289, :303, :321, :331, :375 (close on the last line only); tests/e2e/specs/26-expo-attendees.spec.js:14-23 (`contexts`, `newContext`, `test.afterAll`).
+
+### tests/e2e/specs/28-expo-program.spec.js
+
+- `drop`, **question, open** (`spec28-review-entry-alone-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The last test's title says 'no career fair entry, or no review entry', but it never removes only the review entry; the review entry comes back only after every entry is dropped.
+
+  A `drop('review')` step, with the other entries present, would test the review branch of `cic_expo_schedule_heal` alone, as the title promises.
+
+  Evidence: tests/e2e/specs/28-expo-program.spec.js:828 (title), :837 `drop('fair')`, :846 `drop('')`; careers-industry-core/inc/expo/schedule.php:457-471 (the review branch of `cic_expo_schedule_heal` runs on its own when only the review entry is missing).
+- `look`, **question, open** (`spec28-aged-invite-links-void-by-seam`, found batch 8b (Checking & shipping: the end-to-end test specs)): The reminder test's 403 on the first invitation link comes from the helper route that aged the invitation, not from the reminder. On the real site the first email's links keep working after a reminder, so the check tests the seam, not product behavior.
+
+  The signature covers the invitation's `invited` time. `expo-invite-age` moves that time back 6 days, which voids the first links by itself. `cic_expo_invite_remind` never changes `invited`, so the reminder's links are signed with the same (aged) time, and without the seam the first email's links would still work. The comment is accurate about why the links are void, but read with the test's title ('reminded once, with links that work') it can suggest a reminder voids earlier links. Either say in the comment that the helper route voids them, or age the invitation in a way that leaves the signed time alone and check that the first links still work.
+
+  Evidence: tests/e2e/specs/28-expo-program.spec.js:789 (`expo-invite-age?...&days=6`) and :796-797 (comment 'the aged invitation's old links are void', then `look(request, inv.al.accept)` expects 403); tests/e2e/mu-plugins/ci-e2e.php:3797-3811 (the route rewrites `invited`, its comment: 'which voids its links'); careers-industry-core/inc/expo/program.php:849-851 (`cic_expo_invite_data` signs the `invited` time), :861 and :876 (link and check use it); program.php:1116-1134 (`cic_expo_invite_remind` only sets `reminded = 1` and sends links signed with the stored time).
+- `pitchRow`, **comment-mismatch, open** (`spec28-approved-pitch-change-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The comment says an approved pitch 'can't be withdrawn or changed any more', but the test only tries a withdrawal; no test sends a PATCH after approval.
+
+  The behavior is right (a change after approval is refused), but it is untested here. Adding a `PATCH expo/pitches/<id>` expecting 409 would match the comment.
+
+  Evidence: tests/e2e/specs/28-expo-program.spec.js:593-595 (comment, then only `POST expo/pitches/<id>/withdraw` expecting 409); careers-industry-core/inc/expo/pitches.php:242-296 (`cic_expo_pitch_update` refuses with 409 `cic_expo_bad_move` when `cic_expo_pitch_next( $status, 'resubmit', false )` is null); careers-industry-core/inc/expo/rules.php:577-597 (`cic_expo_pitch_next`: only `changes` + `resubmit` gives a status).
+
+### tests/e2e/specs/29-expo-day.spec.js
+
+- `sec`, **comment-mismatch, open** (`spec29-panel-sig-comment-says-s`, found batch 8b (Checking & shipping: the end-to-end test specs)): A comment in the Panel invitation test says 'panel, do and s are gone from the address'; the value is `sig`, not `s`.
+
+  Minor: the check itself (`search` is empty) is right.
+
+  Evidence: tests/e2e/specs/29-expo-day.spec.js:600; careers-industry/assets/js/sections/expo-live.js:800-807 (`dropPanelFromUrl` deletes `panel`, `do` and `sig`).
+
+### tests/e2e/specs/30-expo-after.spec.js
+
+- `as`, **comment-mismatch, open** (`spec30-header-says-later-tasks`, found batch 8b (Checking & shipping: the end-to-end test specs)): The file's header comment says the rest of the day and after it come "in later tasks", and doesn't mention the answering, results and My Expo parts the file now holds.
+
+  Evidence: tests/e2e/specs/30-expo-after.spec.js lines 1-8: "cancelling an Expo, check-in and the report, and (in later tasks) the rest of the day and after it", ending with the hourly job. The file goes on to test answering the survey and its results (section heading at line 736, R6, R8, R9) and the survey on My Expo (line 894, R15).
+- `q`, **question, open** (`spec30-signed-out-csv-checks-status-only`, found batch 8b (Checking & shipping: the end-to-end test specs)): The signed-out checks of the report CSV and the survey CSV only assert the answer isn't 200; they don't check the body holds no data.
+
+  A signed-out download that answered 302 or 500 with the CSV in the body would pass. In the code as it is now, both admin_post handlers (inc/expo/day.php `admin_post_cic_expo_report_csv`, inc/expo/survey.php `admin_post_cic_expo_survey_csv`) `wp_die` with 403 before the nonce, so nothing leaks; the test is only weaker than its student twin.
+
+  Evidence: tests/e2e/specs/30-expo-after.spec.js line 354 `expect((await request.get(href, { maxRedirects: 0 })).status()).not.toBe(200);` and line 887 the same for the survey CSV. The student checks after each (403, and the body without a name or address) are stricter.
+- `q~2`, **question, open** (`spec30-cancelled-expo-set-by-helper`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "a cancelled Expo gets none of the three emails" sets the status straight through a helper route, not the Cancel button, so it never runs the hourly job on an Expo cancelled the real way.
+
+  A cancel through `cic_expo_do_cancel` (inc/expo/day.php line 188) also sets `cancelled_from` and `cancelled_at`, cancels the Review Event and queues the cancel emails. `cic_expo_hourly_tick` (inc/expo/survey.php line 958) checks only the status, so the result is the same today, but a change that made the job look at those other settings would not be caught.
+
+  Evidence: tests/e2e/specs/30-expo-after.spec.js line 1046 `request.post(E2E + 'expo-status?id=' + PK.id + '&status=cancelled')`; the expo-status route (tests/e2e/mu-plugins/ci-e2e.php line 3460) calls `cic_expo_save( [ 'status' => ... ] )` directly.
+- `q~2`, **comment-mismatch, open** (`spec30-eight-days-test-uses-nine`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test named "an Expo that ended eight days ago is never surveyed" ends the Expo nine days ago.
+
+  `cic_expo_survey_due` (inc/expo/rules.php line 772) sends the survey from 9 am on the day after the Expo ends, for seven days. Nine days back is safely outside that window; eight would sit at its edge, due or not depending on the time of day the test runs. The name is what's off, not the check.
+
+  Evidence: tests/e2e/specs/30-expo-after.spec.js line 998, the test's name; line 1012 `expo-end?id=...&on=1&days_ago=9`.
+- `surveyUrl`, **question, open** (`spec30-bad-survey-link-post-skips-row`, found batch 8b (Checking & shipping: the end-to-end test specs)): The bad-link test only ever sends GET to Al Umna's row with the student's signature, so its check that that row has no answers can't catch anything.
+
+  A GET never stores answers, so the check that Al Umna's row has no answers passes whether or not `cic_expo_survey_find` (inc/expo/survey.php line 548) lets a mismatched signature through on POST. Posting to every link, or stepping through the links so each gets a POST, would make the check mean something.
+
+  Evidence: tests/e2e/specs/30-expo-after.spec.js lines 760-772: `i % 2 ? request.post(bad[i % bad.length], ...) : request.get(bad[i % bad.length])` over 4 links. POST goes only to odd i, where i % 4 is 1 or 3, so `bad[0]` (alum.id with st.sig) and `bad[2]` are only ever sent as GET. Line 771 `expect(await answersOf(request, alum.id)).toEqual([])` follows.
+
+### tests/e2e/specs/31-expo-return.spec.js
+
+- `out`, **question, open** (`spec31-opt-out-once-checks-answers-only`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "the account opt-out is saved once however often it is sent" checks only the answers, so it can't tell whether a repeat writes again.
+
+  If the early return were removed, both answers would be the same and the test would still pass, while the opt-out time moved and a second log line was written. Checking the meta's time or the log count would make the test's name true.
+
+  Evidence: tests/e2e/specs/31-expo-return.spec.js lines 348-355: two `POST me/expo-invites { out: true }` and `expoInvites` false. `cic_expo_set_invites` (careers-industry-core/inc/expo/returns.php lines 82-92) returns early when nothing changes, else rewrites the user meta `cic_expo_no_invites` with `time()` and logs `expo_optout`.
+- `to`, **comment-mismatch, open** (`spec31-send-later-comment-sends-nothing`, found batch 8b (Checking & shipping: the end-to-end test specs)): The comment "a Send later still sends nothing" is followed by no Send: the test only runs the mail queue again and counts the same four invitations.
+
+  What the lines prove is that nothing more was left queued. A Send after the invitations went out is not tried there; the screen has no Send button by then (line 271), and the stale-tab Send at line 248 is the closest the test comes.
+
+  Evidence: tests/e2e/specs/31-expo-return.spec.js lines 275-278: the tabs are closed, then `// a Send later still sends nothing`, `await flushQueue(request);`, `expect((await invites(request)).length).toBe(4);`. The stale tab's Send was at line 248, before the first flush.
+
+### tests/e2e/specs/32-partner-orgs.spec.js
+
+- `activity`, **question, open** (`spec32-ways-engaged-window-edge-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): 'Ways engaged counts the last two academic years' checks only activity 30 days ago and 900 days ago, so a window wrongly shrunk to the current academic year, or grown by a year, would still pass on most days of the year.
+
+  The real window starts between one and two years back, so 30 days is always inside and 900 days (about 2.46 years) always outside. A window of the current academic year alone would fail only from 1 to 30 August; a window one year longer would include 900 days only for part of the year. The edge itself, the start of the previous academic year, is never tested. Activity dated a day after and a day before that start would pin it.
+
+  Evidence: tests/e2e/specs/32-partner-orgs.spec.js:139-152; careers-industry-core/inc/accounts/org-public.php:75-80 (cic_org_ways_since: 1 August of the previous academic year)
+- `staffSet`, **bug, open** (`spec32-javascript-link-test-cannot-fail`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test 'the Employers page never draws a javascript: link' cannot fail. The javascript: website never reaches the site data, so the theme's safeUrl guard in partnerCards is never exercised.
+
+  Beta Co is reset (no website), set Listed with staffSet, and then staff save its website as javascript:alert(1). The save refuses that address, so Beta Co keeps no website and the site data never holds a javascript: address. partnerCards and safeUrl never see one, so the page has no 'javascript:' whatever the theme does. To test the theme's guard, the test would need to put a javascript: address into the site data directly, for example through a helper route that writes cic_org_site without the plugin's cleaning.
+
+  Evidence: tests/e2e/specs/32-partner-orgs.spec.js:350-360; careers-industry-core/inc/accounts/org-public.php:33-48 (cic_org_clean_details leaves a javascript: website out of the clean values); careers-industry-core/inc/accounts/orgs.php:305-321 (cic_org_save_public_fields saves only the clean values and flashes 'Website not saved'); careers-industry/assets/js/site.js:28-32,349-351 (safeUrl, partnerCards)
+
+### tests/e2e/specs/33-site-events.spec.js
+
+- `event`, **dead-code, open** (`spec33-draft-slug-guards-never-run`, found batch 8b (Checking & shipping: the end-to-end test specs)): The check guarded by `if (draft.slug)` in 'a Draft is not public', and the slug addresses guarded by `if (ev.slug)` for the never-Published Draft in 'a signed-in account that is not staff gets nothing of a Draft', never run: a Draft made by the helper has an empty slug.
+
+  So 'a Draft is not public' never checks /?ci_event=<slug> for a never-Published Draft, and the student test tries the slug addresses only for the once-Published Event. The guards make the test pass silently instead of checking anything. Either give the Draft a post_name in the helper, or drop the guarded lines.
+
+  Evidence: tests/e2e/specs/33-site-events.spec.js:274,307; tests/e2e/mu-plugins/ci-e2e.php:776-814 (wp_insert_post with status draft leaves post_name empty, and the route answers 'slug' => post_name); careers-industry-core/inc/events/store.php:251-256 (cic_event_upkeep_slug sets an address only for a Published Event)
+
+### tests/e2e/specs/34-event-sign-ups.spec.js
+
+- `target`, **question, open** (`spec34-restore-attempts-aimed-at-live-event`, found batch 8b (Checking & shipping: the end-to-end test specs)): In the nonce and permission test, the restore attempts are aimed at an Event that is not Cancelled. So `unchanged` can't catch a restore that got past the guards. Only the 403 and 500 status checks guard that part of the test.
+
+  Cancel a second Event first, with nobody signed up, and aim the restore attempts at it. Then a restore that got through would bring that Event back, and `unchanged` would fail.
+
+  Evidence: tests/e2e/specs/34-event-sign-ups.spec.js:129-167. `target` (line 138) sends Cancel and Restore to `e`, which is Published and never cancelled. careers-industry-core/inc/events/lifecycle.php `cic_event_restore` (line 320 onward) refuses an Event that is not Cancelled with "This Event is not Cancelled." and changes nothing. So `unchanged` (lines 140-146), which checks that `e` is not Cancelled and is still listed, passes whether the restore handler's nonce check and capability check held or not. A cancel or delete that got through would change `e` or `binned`. A restore that got through would change nothing.
+
+### tests/e2e/specs/35-review-events-on-events.spec.js
+
+- `cancelEvent`, **question, open** (`spec35-cancel-order-unobserved`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test titled "cancelling … cancels the Review Event first …" only checks the end state (Review Event, session and Event all Cancelled), so it cannot tell whether the Review Event was cancelled before the sign-ups were closed.
+
+  `cic_event_cancel` does ask for the `event_cancelled` Session Change before closing sign-ups, and refuses the whole cancel when that fails (the busy-cancel test proves the refusal). The ordering claim in the title is not observed by any check; the page describes what the test proves.
+
+  Evidence: tests/e2e/specs/35-review-events-on-events.spec.js:342 (title), :352-356 (end-state checks only); careers-industry-core/inc/events/lifecycle.php cic_event_cancel: `cic_rev_change( 'event_cancelled', … )` before the `UPDATE … SET status = 'closed'`.
+- `reviews`, **question, open** (`spec35-booking-replaces-signup-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "publishing with booking makes the Review Event, keyed by the Event; booking replaces sign-up" sends `signup: '1'` and `cap: '12'` but never checks that sign-up or the limit were turned off, so the "booking replaces sign-up" half of its title is untested there.
+
+  The product does do it: `cic_event_clean` sets `signup` to 0 and `cap` to 0 whenever booking is on. Only the page test in the same file (no Sign up button on the Event's page) covers it indirectly. A check of the saved facts, or of the Details box, would pin the rule where the title claims it. The unit is the helper that builds the test's Event, since test bodies have no unit of their own.
+
+  Evidence: tests/e2e/specs/35-review-events-on-events.spec.js:32 (title), :34 `reviews(t, { booking: '1', signup: '1', cap: '12' })`, :35-45 (no check of signup or cap); careers-industry-core/inc/events/rules.php:80-81 `'signup' => ! $book && …`, `'cap' => $book ? 0 : …`.
+
+### tests/e2e/specs/36-series-and-site-calendar.spec.js
+
+- `editing`, **dead-code, open** (`spec36-editing-helper-unused`, found batch 8b (Checking & shipping: the end-to-end test specs)): The helper `editing` is declared, but no test calls it.
+
+  Remove it, or use it in place of the URL parsing in `leaveFor`.
+
+  Evidence: tests/e2e/specs/36-series-and-site-calendar.spec.js:54 declares `editing`. `grep -n editing` on the file finds only that line. The tests get the ID of the Event that is open from the editor's address, in `leaveFor` (lines 62-68).
+
+### tests/e2e/specs/38-career-interests.spec.js
+
+- `count`, **question, open** (`spec38-count-escapes-only-ampersand`, found batch 8b (Checking & shipping: the end-to-end test specs)): `count` builds regular expressions from the kind and the Pathway's name but escapes only `&`. `&` has no special meaning in a regular expression, so a name with `(`, `+`, `.` or a similar character would be read as part of the pattern.
+
+  The names the test passes (Brand & identity, Type & lettering, and the empty name) contain none of those characters, so it works today. The escape changes nothing.
+
+  Evidence: tests/e2e/specs/38-career-interests.spec.js:510, `name.replace(/[&]/g, '\\&')`; spec 39 escapes every special character for the same job at tests/e2e/specs/39-pathway-pages.spec.js:195.
+- `setPerson`, **question, open** (`spec38-older-consent-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "someone already sharing does not start sharing Career Interests" sets up its sharing through `ci-person`, which stamps today's consent version. So it never tries a consent given before the fifth item existed, which is the case its name describes.
+
+  The test shows that opening the profile neither ticks the new box nor saves anything. It does not cover whether an account with an older consent record is treated differently.
+
+  Evidence: tests/e2e/specs/38-career-interests.spec.js:162-169; tests/e2e/mu-plugins/ci-e2e.php:2763-2772 writes `cic_share` with `'version' => CIC_CONSENT_VERSION` (2026-11-24, careers-industry-core/inc/accounts/policies.php:208).
+- `setPerson`, **question, open** (`spec38-student-major-not-restored`, found batch 8b (Checking & shipping: the end-to-end test specs)): The spec changes the fixture `student`'s major from Industrial Design (`id`) to Graphic Design (`gd`) and never changes it back. `ci-reset` and the afterAll clear only ticks, sharing and the asked mark.
+
+  Spec 39 is the only file after 38 in name order, and none of its tests depends on `student`'s major, so nothing fails today. A later spec that relied on the fixture `student` being Industrial Design would pass on its own and fail after spec 38 on the same site.
+
+  Evidence: tests/e2e/setup.sh:39 gives `student` `cic_major` = `id` (student2 and student3 are `gd`, :47); tests/e2e/specs/38-career-interests.spec.js:188 and :500 call `setPerson` with `major: 'gd'` for `student`. The class years set at :500-502 equal the fixtures' own (this year + 1). The afterAll at :32-36 and its comment at :31 promise only "nothing ticked and nothing shared, no throwaway accounts, and the 20 Pathways". tests/e2e/mu-plugins/ci-e2e.php:2811-2817 (`ci-reset`) deletes only `cic_career_interests`, `cic_ci_asked` and `cic_share`.
+- `signInAs`, **question, open** (`spec38-refused-save-any-failure-passes`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "a student awaiting approval can save; a declined or suspended account cannot" checks only that the declined and suspended saves did not succeed. Any failure (401, 403, 500) passes, not only the plugin's refusal.
+
+  Checking that `r.status()` is 400 and checking the message, as the test for staff does, would prove that the refusal comes from `cic_ci_can_edit` and not from an error somewhere else. The stored list is also checked, so a save that wrongly went through would still be caught.
+
+  Evidence: tests/e2e/specs/38-career-interests.spec.js:74 `expect(r.ok(), as).toBe(ok)`. Compare :60-61, which checks for status 400 and the message "Career interests are for student accounts." that the route returns at careers-industry-core/inc/accounts/career-interests.php:335 through `cic_bad` (careers-industry-core/inc/accounts/rest.php:330).
+- `tick`, **bug, open** (`spec38-ci-live-not-reset-in-finally`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks" turns accounts live with `ci-live?on=1`. It turns them off again only in its last line, which is not in a `finally`, so a failure in between leaves accounts live on that site for every test that follows.
+
+  The test itself has no name, so the note is filed under `tick`, the nearest named function: it sits in the "Ticking on the Pathways page" group that `tick` serves. Effects: (1) In a full local run (workers: 1, files in name order), spec 39 runs next, and its check at 39-pathway-pages.spec.js:351 that a signed-out visitor gets no `[data-ci-tick]` fails. (2) In CI (retries: 1), Playwright runs a serial file again from the start, and the beforeAll's `ci-reset` does not turn accounts back off, so the retry fails at :312 too. Moving the `?on=0` into a `finally`, as spec 39's snapshot and page-move tests do, or into the afterAll would keep the change inside this test.
+
+  Evidence: tests/e2e/specs/38-career-interests.spec.js:313 posts `ci-live?on=1`; :326 posts `ci-live?on=0` as the test's last line; the afterAll at :32-36 does not reset it; tests/e2e/mu-plugins/ci-e2e.php:2786-2800 (`ci-live`) writes `cic_acct['live']`, and `ci-reset` (:2804-2830) does not touch it. The only other spec that posts `ci-live` is spec 39 (:352 and :355, inside one test). setup.sh and global-setup.js never set `live`. While accounts are live, a signed-out page gets the sign-in link inside `[data-ci-tick]` (careers-industry/assets/js/site.js:493-494).
+
+### tests/e2e/specs/39-pathway-pages.spec.js
+
+- `part`, **question, open** (`spec39-page-off-skips-directory`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "turning the page off takes the links away everywhere" checks the Pathways page, My interests and the Industry page. It does not check the students directory card or the opened profile, which the test before it showed linking the same name.
+
+  The directory's links come from the same `url` in `cic_ci_options` (via `cic_pp_url`), so they very likely go too. The test's name promises more than the test checks.
+
+  Evidence: tests/e2e/specs/39-pathway-pages.spec.js:414-430 (no visit to `/account/#students`); :402-411 check that the directory card and `#ac-modal` link Brand & identity while its page is on.
+- `row`, **bug, open** (`spec39-ci-live-not-reset-in-finally`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "signed out, the page offers the sign-in only once accounts are live; nobody else sees a tick" turns accounts live with `ci-live?on=1` and turns them off again with no `finally`. If the check in between fails, accounts stay live on that site.
+
+  The test reads its address with `row`, the nearest named function. Only one check sits between the two posts, so the window is small. Spec 39 is the last file in a run, so the leftover reaches only a CI retry of this file (its check at :351 then fails as well) and any later run on the same site.
+
+  Evidence: tests/e2e/specs/39-pathway-pages.spec.js:352 posts `ci-live?on=1`, :354 checks the sign-in link, :355 posts `ci-live?on=0`; the afterAll at :25-28 runs `pp-reset` and `ci-reset`, and neither touches `cic_acct` (tests/e2e/mu-plugins/ci-e2e.php:2804-2830, :3044-3090).
 
 ### tools/fonts/brotli.py
 

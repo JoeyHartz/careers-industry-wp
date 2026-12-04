@@ -46,7 +46,35 @@ Signs a page in as a test person, using the sign-in saved before the specs when 
 - Calls:
   - `tests/e2e/helpers.js#formLogin`
   - `tests/e2e/helpers.js#saveLogin`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/09-editing.spec.js#admin`
+  - `tests/e2e/specs/12-blocks.spec.js#admin`
+  - `tests/e2e/specs/13-features-in-blocks.spec.js#admin`
+  - `tests/e2e/specs/14-site-parts.spec.js#admin`
+  - `tests/e2e/specs/16-privacy.spec.js#register`
+  - `tests/e2e/specs/19-features.spec.js#admin`
+  - `tests/e2e/specs/20-patterns.spec.js#editor`
+  - `tests/e2e/specs/21-motion.spec.js#admin`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#asUser`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp~2`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#visit`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#who`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#who~2`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#who~3`
+  - `tests/e2e/specs/24-expo-registrations.spec.js#signedIn`
+  - `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+  - `tests/e2e/specs/27-expo-site.spec.js#signedIn`
+  - `tests/e2e/specs/28-expo-program.spec.js#signedIn`
+  - `tests/e2e/specs/29-expo-day.spec.js#as`
+  - `tests/e2e/specs/30-expo-after.spec.js#as`
+  - `tests/e2e/specs/31-expo-return.spec.js#as`
+  - `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+  - `tests/e2e/specs/33-site-events.spec.js#as`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#as`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#as~2`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
+  - `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
+  - `tests/e2e/specs/38-career-interests.spec.js#cards`
 - Reads:
   - global `USERS`: only to refuse an unknown person
   - file `e2e-results/.auth/<who>.json`: the saved sign-in (the folder follows `site.results`)
@@ -103,6 +131,15 @@ Reads the email the test site caught instead of sending: every message, oldest f
   - test `tests/e2e/specs/*.spec.js`: specs that check what was emailed
 - Called by:
   - `tests/e2e/helpers.js#waitForMail`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#countOf~2`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#subjectCount`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#subjectCount~2`
+  - `tests/e2e/specs/30-expo-after.spec.js#cancelMails`
+  - `tests/e2e/specs/30-expo-after.spec.js#mailsOf`
+  - `tests/e2e/specs/31-expo-return.spec.js#invites`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#sent`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#told`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#about`
 - Sends:
   - http `GET /wp-json/ci-e2e/v1/mail`: with `?after=<i>` when `after` is given
 - Assumes:
@@ -134,7 +171,11 @@ Waits for an email that matches a test, checking every 300 milliseconds, and han
   - test `tests/e2e/specs/*.spec.js`
 - Calls:
   - `tests/e2e/helpers.js#mail`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/11-admin-workflow.spec.js#readyPartner`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+  - `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
+  - `tests/e2e/specs/28-expo-program.spec.js#mailBody`
 - Sends:
   - other `Error: No matching email arrived. Got: …`: after `timeout` (10 seconds by default), with every message's recipient and subject
 - Assumes:
@@ -150,7 +191,9 @@ Finds the first link in an email that matches a pattern, such as the confirmatio
 
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: to follow a link an email carries
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/11-admin-workflow.spec.js#readyPartner`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
 - Sends:
   - other `Error: No link matching <pattern> in: …`
 - Assumes:
@@ -209,7 +252,17 @@ Runs one of the site's background tasks now, such as the hourly Portfolio review
 
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: the site's WP-Cron is off (`DISABLE_WP_CRON`), so background tasks run only when a test asks
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+  - `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
+  - `tests/e2e/specs/26-expo-attendees.spec.js#flushQueue`
+  - `tests/e2e/specs/28-expo-program.spec.js#flushQueue`
+  - `tests/e2e/specs/29-expo-day.spec.js#flushQueue`
+  - `tests/e2e/specs/30-expo-after.spec.js#flushQueue`
+  - `tests/e2e/specs/31-expo-return.spec.js#flushQueue`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#sent`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#told`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#flushQueue`
 - Sends:
   - http `POST /wp-json/ci-e2e/v1/cron/<hook>`
 - Assumes:
@@ -242,7 +295,36 @@ Asks the site for the REST API nonce of whoever is signed in, the code the site'
 
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: for requests sent with an `X-WP-Nonce` header
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/08-security.spec.js#nonceFor`
+  - `tests/e2e/specs/09-editing.spec.js#admin`
+  - `tests/e2e/specs/12-blocks.spec.js#admin`
+  - `tests/e2e/specs/13-features-in-blocks.spec.js#admin`
+  - `tests/e2e/specs/14-site-parts.spec.js#admin`
+  - `tests/e2e/specs/16-privacy.spec.js#register`
+  - `tests/e2e/specs/19-features.spec.js#admin`
+  - `tests/e2e/specs/21-motion.spec.js#admin`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#nonceOf`
+  - `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp~2`
+  - `tests/e2e/specs/23-meetings.spec.js#nonceFor`
+  - `tests/e2e/specs/24-expo-registrations.spec.js#api`
+  - `tests/e2e/specs/24-expo-registrations.spec.js#postLogo`
+  - `tests/e2e/specs/25-expo-pages.spec.js#api`
+  - `tests/e2e/specs/26-expo-attendees.spec.js#api`
+  - `tests/e2e/specs/27-expo-site.spec.js#api`
+  - `tests/e2e/specs/28-expo-program.spec.js#api`
+  - `tests/e2e/specs/29-expo-day.spec.js#api`
+  - `tests/e2e/specs/30-expo-after.spec.js#api`
+  - `tests/e2e/specs/31-expo-return.spec.js#api`
+  - `tests/e2e/specs/32-partner-orgs.spec.js#api`
+  - `tests/e2e/specs/32-partner-orgs.spec.js#postLogo`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#nonceOf`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#rest`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
+  - `tests/e2e/specs/36-series-and-site-calendar.spec.js#rest`
+  - `tests/e2e/specs/38-career-interests.spec.js#cards`
+  - `tests/e2e/specs/38-career-interests.spec.js#me`
+  - `tests/e2e/specs/38-career-interests.spec.js#save`
 - Sends:
   - http `GET /wp-admin/admin-ajax.php?action=rest-nonce`
 - Assumes:
@@ -257,7 +339,17 @@ Gives the date a number of days from today in Chicago, written like `2027-02-09`
 
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: the Event specs (33 to 36) import it, to give Events dates relative to today; some other specs have a `day` of their own
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/33-site-events.spec.js#workshop`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#workshop`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~2`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~3`
+  - `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~4`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#reviews`
+  - `tests/e2e/specs/36-series-and-site-calendar.spec.js#label`
+  - `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+  - `tests/e2e/specs/36-series-and-site-calendar.spec.js#ymd`
 - Assumes:
   - Today is today in Chicago; the days are counted on the calendar in UTC, so a clock change never skips or repeats one.
 
@@ -270,7 +362,9 @@ Makes a short word no other run has used, to put in titles and addresses so each
 
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: for titles, names and addresses a run hasn't used
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+  - `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
 - Assumes:
   - The milliseconds since 1970 in base 36, then up to four random characters: unique in practice, not guaranteed.
 
@@ -283,7 +377,9 @@ Starts collecting every JavaScript error a page throws, and hands back the list,
 
 - Runs when:
   - test `tests/e2e/specs/*.spec.js`: the test checks the returned list is empty
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `tests/e2e/specs/27-expo-site.spec.js#open`
+  - `tests/e2e/specs/27-expo-site.spec.js#shown`
 - Reads:
   - other `pageerror`: Playwright's event for an error the page's own JavaScript threw and didn't catch
 - Assumes:

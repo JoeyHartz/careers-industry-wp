@@ -51,6 +51,14 @@ Says whether the person signed in may store a snapshot of a page: they must be a
 - Assumes:
   - On a single site WordPress gives `unfiltered_html` to Administrators and Editors; on a network, only to Super Admins. Nothing in the theme or plugin changes that.
 
+Known quirks:
+
+- **question, open** (`snapshot-unfiltered-html-half-untested`, found batch 8b (Checking & shipping: the end-to-end test specs)): No test shows that storing a snapshot needs unfiltered_html. Spec 05 (Contributor) and spec 08 (student) both use a page the person can't edit, so the 403 would come from edit_post alone.
+
+  ci_snapshot_can is `current_user_can( 'unfiltered_html' ) && current_user_can( 'edit_post', $post_id )`. Spec 05's "people who can't post raw HTML can't store a page snapshot" posts for the Contact page as the Contributor, who can't edit pages at all. Spec 08 does the same as a student for the Portfolio page. If the unfiltered_html half were removed, both tests would still pass. Neither test covers the case it guards: someone who may edit the page but not post raw HTML, such as an Editor on a multisite network.
+
+  Evidence: careers-industry/inc/snapshot.php:68-69; tests/e2e/specs/05-permissions.spec.js:38-51; tests/e2e/specs/08-security.spec.js:76-92
+
 ## `ci_snapshot_get`
 
 - Id: `careers-industry/inc/snapshot.php#ci_snapshot_get`

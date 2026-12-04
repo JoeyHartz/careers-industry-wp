@@ -16,7 +16,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `wordpress_*`
 
 - Read by: `tests/e2e/helpers.js#saveLogin`
-- Written by: `tests/e2e/helpers.js#formLogin`, `tests/e2e/helpers.js#login`
+- Written by: `tests/e2e/helpers.js#formLogin`, `tests/e2e/helpers.js#login`, `tests/e2e/specs/38-career-interests.spec.js#signInAs`
 
 ### `wordpress_logged_in_*`
 
@@ -55,6 +55,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `#ax-dir`
 
 - Written by: `careers-industry/assets/js/account.js#drawDir`
+
+### `#ax-dir .ac-item`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#item`
 
 ### `#ax-m-body`
 
@@ -98,6 +102,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/snapshot.php#ci_snapshots_page`
 
+### `#cic-ev-date`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#newEventEditor`, `tests/e2e/specs/34-event-sign-ups.spec.js#openDetails`, `tests/e2e/specs/35-review-events-on-events.spec.js#detailsBox`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`
+
+### `#cic-pathway_gd`
+
+- Written by: `tests/e2e/specs/37-pathways.spec.js#save`
+
+### `#cic_event_details`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
+
 ### `#confirm`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
@@ -118,9 +134,38 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
 
+### `#ev-list article.ev`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#onAll`
+
+### `#expo-attend-email`
+
+- Written by: `tests/e2e/specs/26-expo-attendees.spec.js#add`
+
+### `#expo-date`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#moveExpo`
+- Written by: `tests/e2e/specs/35-review-events-on-events.spec.js#moveExpo`
+
+### `#expo-early-from and #expo-early-to`
+
+- Written by: `tests/e2e/specs/31-expo-return.spec.js#setEarly`
+
+### `#expo-entries tbody tr`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#row`
+
+### `#expo-entries tr[data-kind="item"]`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#itemEntry`
+
 ### `#expo-find value`
 
 - Read by: `careers-industry-core/assets/admin.js#run`
+
+### `#expo-panel-pick optgroup`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#groups`
 
 ### `#expo-pitch-form`
 
@@ -130,9 +175,29 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#keepPitch.v`
 
+### `#expo-pitch-list tbody tr`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#pitchRow`
+
 ### `#expo-reg-form`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#keepDraft`
+
+### `#expo-regs tbody tr`
+
+- Read by: `tests/e2e/specs/24-expo-registrations.spec.js#acme`
+
+### `#expo-returns`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#send`
+
+### `#expo-returns [data-grp] label.cic-ret__who`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#names`
+
+### `#expo-survey-questions tr`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#q`
 
 ### `#expo-sv-form`
 
@@ -200,11 +265,15 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `#login_error`
 
-- Read by: `tests/e2e/helpers.js#formLogin`
+- Read by: `tests/e2e/helpers.js#formLogin`, `tests/e2e/specs/38-career-interests.spec.js#signInAs`
 
 ### `#menu-btn`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `#message`
+
+- Read by: `tests/e2e/specs/37-pathways.spec.js#save`
 
 ### `#nav .ng`
 
@@ -337,6 +406,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/review-event.js#q`
 
+### `#rev-grid tbody tr td[data-label]`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#cell`
+
+### `#rev-reviewers tbody tr`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#row`
+
 ### `#rev-survey`
 
 - Written by: `careers-industry/assets/js/sections/review-event.js#svDraw`
@@ -402,12 +479,48 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `#user_login, #user_pass`
 
 - Read by: `tests/e2e/helpers.js#formLogin`
-- Written by: `tests/e2e/helpers.js#formLogin`
+- Written by: `tests/e2e/helpers.js#formLogin`, `tests/e2e/specs/38-career-interests.spec.js#signInAs`
 
 ### `#view`
 
-- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `tests/e2e/specs/15-convert.spec.js#layout`
 - Written by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/account.js#renderAccount`, `careers-industry/assets/js/account.js#renderAgree`, `careers-industry/assets/js/account.js#renderBlocked`, `careers-industry/assets/js/account.js#renderInterestsAsk`, `careers-industry/assets/js/account.js#renderJoin`, `careers-industry/assets/js/account.js#renderSetup`, `careers-industry/assets/js/account.js#renderSignin`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `#view .ev-list article.ev`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#onType`
+
+### `#view .ev-others li a`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#othersOf`
+
+### `#view a[href*="/events/portfolio-reviews/"][href*="-20"]`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#firstSlug`, `tests/e2e/specs/22-portfolio-reviews.spec.js#subLinks`
+
+### `#view article.ev`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#nightRow`, `tests/e2e/specs/34-event-sign-ups.spec.js#inList`
+
+### `#view article.ev [data-action=ev-signup]`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#signUp`
+
+### `#view h1`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#visit`
+
+### `#view h2`
+
+- Read by: `tests/e2e/specs/15-convert.spec.js#layout`
+
+### `#view.ci-event [data-ev-signup]`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#mount`
+
+### `.ac-item`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#account`
 
 ### `.ac-tabs`
 
@@ -452,6 +565,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
 
+### `.ci-sw-row th, .ci-sw-row input`
+
+- Read by: `tests/e2e/specs/09-editing.spec.js#field`
+
+### `.cic-em-t a`
+
+- Read by: `tests/e2e/specs/10-emails.spec.js#openEmail`
+
 ### `.cic-hours-text`
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_admin_page`
@@ -459,6 +580,22 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `.cic-sv__opts hidden`
 
 - Written by: `careers-industry-core/assets/admin.js#sync`
+
+### `.editor-header, .edit-post-header`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#save`, `tests/e2e/specs/34-event-sign-ups.spec.js#save`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#publish`
+
+### `.editor-header, .edit-post-header, .editor-post-publish-panel`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#publish`
+
+### `.editor-post-publish-panel`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#publish`
+
+### `.ev-dates a`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#datesOf`
 
 ### `.expo-cd [data-at]`
 
@@ -488,6 +625,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupMagnetic`
 
+### `.notice-success`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#moveExpo`
+
+### `.notice-success, .notice-error`
+
+- Read by: `tests/e2e/specs/15-convert.spec.js#adminForm`
+
 ### `.pin`
 
 - Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
@@ -495,6 +640,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `.pin, .rd-tx, [data-ai], .mk, .hl`
 
 - Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear`
+
+### `.pt-card b`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#cardNames`
 
 ### `.pw li`
 
@@ -521,9 +670,17 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgFind`
 
+### `.rev-reviewer .rev-time`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#shown`
+
 ### `.stack .scard`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+
+### `.tablenav-pages a`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#titles`, `tests/e2e/specs/34-event-sign-ups.spec.js#rowIn`, `tests/e2e/specs/34-event-sign-ups.spec.js#titlesIn`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#rows`
 
 ### `.ticks button`
 
@@ -536,11 +693,20 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `.wp-block-group.is-style-section`
 
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#around`
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
 
 ### `.wp-block-group.is-style-section hidden`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+### `.wrap`
+
+- Read by: `tests/e2e/specs/18-layout.spec.js#content`
+
+### `<script>`
+
+- Written by: `tests/e2e/specs/15-convert.spec.js#axe`
 
 ### `[data-action="sp-f"]`
 
@@ -550,13 +716,41 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
 
+### `[data-ci-sec="contact.form"] .eyebrow`
+
+- Read by: `tests/e2e/specs/13-features-in-blocks.spec.js#num`
+
+### `[data-ci-sec="expo.<id>"]`
+
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#sec`, `tests/e2e/specs/27-expo-site.spec.js#sec~2`, `tests/e2e/specs/29-expo-day.spec.js#sec`
+
+### `[data-ci-sec="expo.menu"] a.chip`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#myLink`
+
+### `[data-ci-sec="expo.my"] .expo-day-e`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#dayRows`
+
+### `[data-ci-sec="expo.program"] .expo-item`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#card`
+
 ### `[data-ci-sec="expo.register"]`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`
 
+### `[data-ci-sec="expo.status"] .expo-line`
+
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#open`
+
+### `[data-ci-sec="expo.survey"] fieldset.rev-sq`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#q~2`
+
 ### `[data-ci-show]`
 
-- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`, `tests/e2e/specs/27-expo-site.spec.js#shown`
 
 ### `[data-ci-tick]`
 
@@ -567,9 +761,21 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/assets/admin.js#count`
 
+### `[data-cic-survey] [data-sv="label"]`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#labels`
+
+### `[data-cic-sv-add] and the last survey row`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#add`
+
 ### `[data-cic-sv-list] children`
 
 - Read by: `careers-industry-core/assets/admin.js#rows`
+
+### `[data-cic-sv-row]`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#rowOf`
 
 ### `[data-dirn]`
 
@@ -606,9 +812,25 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/admin.js#sync`
 
+### `[name="cic_org_level"], [name="cic_org_listed"], [name="cic_org_strip"], [name="cic_org_ticks[]"], #publish, #save-post`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#staffSet`
+
+### `[name="cic_org_listed"], #publish, #save-post`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#staffList`
+
+### `[name="cic_pub[site]"], #publish, #save-post`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#save`
+
 ### ``[data-k]` on the step's pages in the canvas`
 
 - Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rolesHere`
+
+### `a`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#signInLink`
 
 ### `a <script> in <head>`
 
@@ -650,6 +872,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/guide-editor.js#cleanInline.walk`
 
+### `a script tag`
+
+- Written by: `tests/e2e/specs/30-expo-after.spec.js#axe`
+
+### `a script tag holding axe-core`
+
+- Written by: `tests/e2e/specs/29-expo-day.spec.js#axe`
+
 ### `a toolbar button`
 
 - Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.btn`
@@ -669,6 +899,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `box.ciHtml`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+### `button named "Meta Boxes"`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#openDetails`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`
+
+### `button[data-action=ev-aud][data-v="<v>"]`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#chip`
+
+### `checkbox named exactly `name``
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#tick`
 
 ### `children`
 
@@ -698,6 +940,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `tests/e2e/helpers.js#watchQuiet.quiet`
 
+### `document.scripts`
+
+- Read by: `tests/e2e/specs/01-public.spec.js#scripts`
+
 ### `each box's innerHTML and hidden`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
@@ -726,6 +972,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.guides`
 
+### `h2`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#staffSees`
+
+### `h2.title`
+
+- Read by: `tests/e2e/specs/10-emails.spec.js#openEmail`
+
+### `heading "Your sign-ups"`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#account`
+
 ### `hidden on each card`
 
 - Written by: `careers-industry/assets/js/editor.js#FieldsPanel`
@@ -747,6 +1005,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#focusBack`
 
+### `input[data-sv="label"]`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#labels`
+
+### `input[name="cic_acct[live]"]`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#setLive`
+
+### `input[name="cic_adv[hours][n]"]`
+
+- Read by: `tests/e2e/specs/11-admin-workflow.spec.js#day`
+
 ### `input[name="q"] value`
 
 - Written by: `careers-industry-core/assets/admin.js#run`
@@ -759,9 +1029,29 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#ciAskPicked.ids`
 
+### `input[name=_wpnonce]`
+
+- Read by: `tests/e2e/specs/24-expo-registrations.spec.js#nonce`
+
 ### `lastFocus`
 
 - Written by: `careers-industry/assets/js/account.js#closeModal`
+
+### `link[rel=canonical], link[rel=shortlink], meta[name=description], meta[name=robots]`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#shape`
+
+### `main`
+
+- Read by: `tests/e2e/specs/15-convert.spec.js#axe`, `tests/e2e/specs/27-expo-site.spec.js#axe`, `tests/e2e/specs/29-expo-day.spec.js#axe`, `tests/e2e/specs/30-expo-after.spec.js#axe`
+
+### `main section.pp-part`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#part`
+
+### `meta[name=description]`
+
+- Read by: `tests/e2e/specs/09-editing.spec.js#desc`
 
 ### `p.ax-formerr`
 
@@ -770,6 +1060,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `script#cf-ts`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`
+
+### `script[src]`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#shape`
+
+### `select[name="over[directory]"]`
+
+- Written by: `tests/e2e/specs/26-expo-attendees.spec.js#setDir`
+
+### `select[name=pay]`
+
+- Written by: `tests/e2e/specs/24-expo-registrations.spec.js#pay`
 
 ### `span.particle`
 
@@ -787,9 +1089,33 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgFit`
 
+### `table.cic-people tbody tr .description`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#staffSees`
+
+### `table.widefat tbody tr`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#rows`, `tests/e2e/specs/34-event-sign-ups.spec.js#rowIn`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#rows`
+
+### `table.widefat tbody tr td:nth-child(2) strong`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#titlesIn`
+
+### `table.widefat tbody tr td:nth-child(5)`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#count`
+
 ### `tag name and class`
 
 - Read by: `tools/guide-capture.js#measure.kind`
+
+### `td:nth-child(2) strong`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#titles`
+
+### `td:nth-child(5) a`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#staffSees`
 
 ### `textContent`
 
@@ -798,6 +1124,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `textarea`
 
 - Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText.fb`
+
+### `the "Meta Boxes" button`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#detailsBox`
 
 ### `the Wording panel's box`
 
@@ -839,6 +1169,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/account.js#busy`, `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
 
+### `the button named exactly "Move"`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#moveButton`
+
 ### `the canvas and thumbnail iframes`
 
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
@@ -850,6 +1184,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the canvas's layer `#ly``
 
 - Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+### `the clicked button`
+
+- Written by: `tests/e2e/specs/28-expo-program.spec.js#submit`
 
 ### `the dragged blocks' inline styles and their boxes`
 
@@ -879,6 +1217,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the element's and `#wrap`'s rectangles`
 
 - Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rel`
+
+### `the element's bounding box`
+
+- Read by: `tests/e2e/specs/18-layout.spec.js#box`
+
+### `the element's position and the window's scrollY`
+
+- Read by: `tests/e2e/specs/21-motion.spec.js#scrollTo`
+
+### `the element's text`
+
+- Read by: `tests/e2e/specs/18-layout.spec.js#textCentre`
 
 ### `the entry toolbar and the entry's outline`
 
@@ -923,6 +1273,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the group`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.ciShow.set`
+
+### `the last survey row`
+
+- Written by: `tests/e2e/specs/30-expo-after.spec.js#add`
 
 ### `the matching fields`
 
@@ -1016,9 +1370,13 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.r.fit`
 
+### `tr`
+
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#convert`
+
 ### `tr[data-find]`
 
-- Read by: `careers-industry-core/assets/admin.js#run`
+- Read by: `careers-industry-core/assets/admin.js#run`, `tests/e2e/specs/30-expo-after.spec.js#findRow`
 
 ### `tr[data-find] hidden`
 
@@ -1027,6 +1385,22 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `whether the focus is in the box`
 
 - Read by: `careers-industry/assets/js/editor.js#FieldsCards`
+
+### `window scroll position`
+
+- Written by: `tests/e2e/specs/29-expo-day.spec.js#axe`
+
+### `window scroll position and a script tag`
+
+- Written by: `tests/e2e/specs/27-expo-site.spec.js#axe`
+
+### `window.CI.site.pathways`
+
+- Read by: `tests/e2e/specs/37-pathways.spec.js#pageGroups`
+
+### `window.wp.data`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#newEventEditor`, `tests/e2e/specs/33-site-events.spec.js#publish`, `tests/e2e/specs/33-site-events.spec.js#save`, `tests/e2e/specs/35-review-events-on-events.spec.js#detailsBox`
 
 ### `zoom on the example`
 
@@ -1235,7 +1609,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `careers-industry/inc/site-text.json`
 
-- Read by: `.github/workflows/ci.yml#jobs.site`, `.github/workflows/release.yml#jobs.release`, `careers-industry/inc/convert-admin.php#ci_conv_screen`, `careers-industry/inc/convert-features.php#ci_conv_feature_framing`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_page_blocks_for`, `careers-industry/inc/section-patterns.php#ci_section_patterns`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_sections`, `careers-industry/inc/sections.php#ci_section_keys`, `careers-industry/inc/sections.php#ci_sections_json`, `careers-industry/inc/site-text.php#ci_text_fields`
+- Read by: `.github/workflows/ci.yml#jobs.site`, `.github/workflows/release.yml#jobs.release`, `careers-industry/inc/convert-admin.php#ci_conv_screen`, `careers-industry/inc/convert-features.php#ci_conv_feature_framing`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_page_blocks_for`, `careers-industry/inc/section-patterns.php#ci_section_patterns`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_sections`, `careers-industry/inc/sections.php#ci_section_keys`, `careers-industry/inc/sections.php#ci_sections_json`, `careers-industry/inc/site-text.php#ci_text_fields`, `tests/e2e/specs/09-editing.spec.js#def`
 
 ### `careers-industry/inc/updater.php`
 
@@ -1244,6 +1618,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `careers-industry/patterns/*.php`
 
 - Read by: `.github/workflows/ci.yml#jobs.site`
+
+### `careers-industry/patterns/<n>.php`
+
+- Read by: `tests/e2e/specs/18-layout.spec.js#pattern`
 
 ### `careers-industry/patterns/<name>.php`
 
@@ -1693,6 +2071,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#loadAtt`
 
+### `AXE`
+
+- Read by: `tests/e2e/specs/15-convert.spec.js#axe`, `tests/e2e/specs/27-expo-site.spec.js#axe`, `tests/e2e/specs/29-expo-day.spec.js#axe`, `tests/e2e/specs/30-expo-after.spec.js#axe`
+
 ### `A_LOADING`
 
 - Read by: `careers-industry/assets/js/account.js#loadAdmin`
@@ -1706,6 +2088,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.split`
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+
+### `CANCELLED`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#cancelMails`
 
 ### `CI`
 
@@ -2267,6 +2653,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/account.js#dirCount`, `careers-industry/assets/js/account.js#loadDir`
 - Written by: `careers-industry/assets/js/account.js#loadDir`
 
+### `E2E`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#schedule`, `tests/e2e/specs/30-expo-after.spec.js#surveyData`, `tests/e2e/specs/30-expo-after.spec.js#surveyOf`, `tests/e2e/specs/30-expo-after.spec.js#surveyRows`, `tests/e2e/specs/30-expo-after.spec.js#tick`, `tests/e2e/specs/31-expo-return.spec.js#state`, `tests/e2e/specs/31-expo-return.spec.js#state~2`
+
 ### `EDIT_SETUP`
 
 - Read by: `careers-industry/assets/js/account.js#ciAskNow`, `careers-industry/assets/js/account.js#renderAccount`
@@ -2278,6 +2668,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `EVENTS`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.EVENTS`, `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`, `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`, `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+### `EXPO_ADMIN`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#checkinUrl`, `tests/e2e/specs/31-expo-return.spec.js#setEarly`
 
 ### `EXT_ROLES`
 
@@ -2299,7 +2693,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `FIELDS`
 
-- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`, `careers-industry/assets/js/editor.js#isHtml`
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`, `careers-industry/assets/js/editor.js#isHtml`, `tests/e2e/specs/09-editing.spec.js#def`
 
 ### `FIELD_LIST`
 
@@ -2389,6 +2783,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `INV_STATUS`
 
 - Read by: `careers-industry/assets/js/account.js#inviteTab`
+
+### `ITEM`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#itemEntry`
 
 ### `JF`
 
@@ -2559,6 +2957,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/qr.js#R`
 
+### `NEW_Q`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#add`
+
+### `NEXT`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#setEarly`, `tests/e2e/specs/31-expo-return.spec.js#state`, `tests/e2e/specs/31-expo-return.spec.js#state~2`
+
 ### `NUMBERED`
 
 - Read by: `careers-industry/assets/js/editor.js#isNumbered`
@@ -2605,6 +3011,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `P`
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+### `PAGE`
+
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#shown`
 
 ### `PAGE_NAMES`
 
@@ -2764,6 +3174,15 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#loadPitches`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#loadPitches`
 
+### `PITCH`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#pitchBody`
+
+### `PK`
+
+- Read by: `tests/e2e/specs/24-expo-registrations.spec.js#holdExpo`, `tests/e2e/specs/24-expo-registrations.spec.js#post`, `tests/e2e/specs/25-expo-pages.spec.js#active`, `tests/e2e/specs/25-expo-pages.spec.js#end`, `tests/e2e/specs/26-expo-attendees.spec.js#end`, `tests/e2e/specs/26-expo-attendees.spec.js#reg`, `tests/e2e/specs/28-expo-program.spec.js#drop`, `tests/e2e/specs/30-expo-after.spec.js#checkinUrl`, `tests/e2e/specs/30-expo-after.spec.js#rate`, `tests/e2e/specs/30-expo-after.spec.js#schedule`, `tests/e2e/specs/30-expo-after.spec.js#surveyData`, `tests/e2e/specs/30-expo-after.spec.js#surveyRows`
+- Written by: `tests/e2e/specs/26-expo-attendees.spec.js#seed`
+
 ### `PN`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#loadPanel`, `careers-industry/assets/js/sections/expo-live.js#panelLink`
@@ -2805,6 +3224,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#propsTab`
 - Written by: `careers-industry/assets/js/account.js#propsTab`
+
+### `PUBLIC`
+
+- Read by: `tests/e2e/specs/08-security.spec.js#isPublic`
 
 ### `PURE`
 
@@ -2848,6 +3271,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#repQuery`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#repQuery`
+
+### `REST`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#api`, `tests/e2e/specs/30-expo-after.spec.js#surveyUrl`, `tests/e2e/specs/31-expo-return.spec.js#api`, `tests/e2e/specs/31-expo-return.spec.js#out`
 
 ### `REVEDIT`
 
@@ -3161,6 +3588,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
 
+### `SUBJECT`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#invites`
+
 ### `SV`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#loadSurvey`, `careers-industry/assets/js/sections/expo-live.js#surveyInner`, `careers-industry/assets/js/sections/review-event.js#bookingParts`, `careers-industry/assets/js/sections/review-event.js#svPath`
@@ -3230,6 +3661,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#tag`, `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`, `careers-industry/assets/js/site.js#window.CI_SITE.tag`
 
+### `TALK_ID`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#rate`, `tests/e2e/specs/30-expo-after.spec.js#rate.send`
+
 ### `THIS_YEAR`
 
 - Read by: `careers-industry/assets/js/account.js#profile2`, `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#studentsTab`
@@ -3268,6 +3703,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.T`, `careers-industry/assets/js/site.js#window.CI_SITE.TD`, `careers-industry/assets/js/site.js#window.CI_SITE.TR`, `careers-industry/assets/js/site.js#window.CI_SITE.raw`
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSection`
 
+### `TZ`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#chicagoDay`
+
 ### `USERS`
 
 - Read by: `tests/e2e/helpers.js#formLogin`, `tests/e2e/helpers.js#login`, `tests/e2e/helpers.js#saveLogins`
@@ -3283,6 +3722,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `WAYS`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.WAYS`
+
+### `WHO`
+
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#shown`
 
 ### `X.GUIDE_SLOT`
 
@@ -3363,9 +3806,21 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`
 
+### `admin`
+
+- Read by: `tests/e2e/specs/24-expo-registrations.spec.js#acme`, `tests/e2e/specs/24-expo-registrations.spec.js#nonce`, `tests/e2e/specs/24-expo-registrations.spec.js#pay`, `tests/e2e/specs/24-expo-registrations.spec.js#post`, `tests/e2e/specs/27-expo-site.spec.js#convert`, `tests/e2e/specs/28-expo-program.spec.js#groups`
+
+### `book`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#cap`
+
 ### `btn`
 
 - Read by: `careers-industry/assets/js/account.js#done`, `careers-industry/assets/js/account.js#fail`
+
+### `c`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#f`
 
 ### `cdTimer`
 
@@ -3375,6 +3830,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `chain`
 
 - Written by: `careers-industry/assets/js/interests.js#sender.change`
+
+### `contexts`
+
+- Written by: `tests/e2e/specs/16-privacy.spec.js#register`, `tests/e2e/specs/24-expo-registrations.spec.js#newContext`, `tests/e2e/specs/26-expo-attendees.spec.js#newContext`, `tests/e2e/specs/28-expo-program.spec.js#newContext`, `tests/e2e/specs/32-partner-orgs.spec.js#newContext`
 
 ### `copyText`
 
@@ -3392,6 +3851,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
 
+### `f2`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#ratings`
+
 ### `fields`
 
 - Written by: `tools/site-text.js#add`
@@ -3399,6 +3862,15 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `first`
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `h`
+
+- Read by: `tests/e2e/specs/21-motion.spec.js#drop`, `tests/e2e/specs/21-motion.spec.js#makePage`
+- Written by: `tests/e2e/specs/21-motion.spec.js#admin`
+
+### `id, row, useful, stars`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#rate.send`
 
 ### `io`
 
@@ -3408,6 +3880,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#closeModal`
 - Written by: `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`
+
+### `ms`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#ics`, `tests/e2e/specs/30-expo-after.spec.js#to`, `tests/e2e/specs/31-expo-return.spec.js#to`
 
 ### `n`
 
@@ -3422,6 +3898,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/account.js#saveNotes`
 - Written by: `careers-industry/assets/js/account.js#saveNotes`
+
+### `pages`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#as`, `tests/e2e/specs/30-expo-after.spec.js#as`, `tests/e2e/specs/31-expo-return.spec.js#as`
+- Written by: `tests/e2e/specs/29-expo-day.spec.js#as`, `tests/e2e/specs/30-expo-after.spec.js#as`, `tests/e2e/specs/31-expo-return.spec.js#as`
 
 ### `palIdx`
 
@@ -3443,6 +3924,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `pfSmartDef`
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartDef~2`
+
+### `pg`
+
+- Read by: `tests/e2e/specs/27-expo-site.spec.js#open`, `tests/e2e/specs/29-expo-day.spec.js#asLanding`, `tests/e2e/specs/29-expo-day.spec.js#withMenu`
 
 ### `pgDocL`
 
@@ -3524,14 +4009,27 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml~2`
 
+### `routed`
+
+- Read by: `tests/e2e/specs/29-expo-day.spec.js#withMenu`
+- Written by: `tests/e2e/specs/29-expo-day.spec.js#withMenu`
+
 ### `rsLayout`
 
 - Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout~2`
+
+### `scrollY`
+
+- Read by: `tests/e2e/specs/15-convert.spec.js#layout.top`
 
 ### `seen`
 
 - Read by: `tools/site-text.js#add`
 - Written by: `tools/site-text.js#add`
+
+### `sig`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#out`
 
 ### `snapFrame`
 
@@ -3593,6 +4091,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `dev/wp_shim.php#wp_unique_id`
 - Written by: `dev/wp_shim.php#wp_unique_id`
 
+### `stu`
+
+- Read by: `tests/e2e/specs/28-expo-program.spec.js#mySession`
+
+### `t`
+
+- Read by: `tests/e2e/specs/30-expo-after.spec.js#dayBefore.hour`
+
 ### `toastT`
 
 - Written by: `careers-industry/assets/js/account.js#toast`
@@ -3605,6 +4111,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
 
+### `u`
+
+- Read by: `tests/e2e/specs/31-expo-return.spec.js#out`
+
 ### `upcoming`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE.upcoming`
@@ -3612,6 +4122,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `window.CI`
 
 - Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.CI.site.pathwayPick.pathways`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#pick`
 
 ### `window.CIGuideEditor`
 
@@ -3670,6 +4184,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `window.turnstile`
 
 - Read by: `careers-industry/assets/js/account.js#tsMount.go`, `careers-industry/assets/js/account.js#tsReset`, `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`, `careers-industry/assets/js/site.js#window.CI_SITE.tsReset`
+
+### `window.wp`
+
+- Read by: `tests/e2e/specs/20-patterns.spec.js#editor`
+
+### `wp.data`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#openDetails`, `tests/e2e/specs/34-event-sign-ups.spec.js#openEditor`, `tests/e2e/specs/34-event-sign-ups.spec.js#save`, `tests/e2e/specs/34-event-sign-ups.spec.js#saved`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#editing`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#publish`
 
 ### `wp.media`
 
@@ -3757,6 +4279,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `cic_acct`
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`, `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`, `careers-industry-core/inc/accounts/convert.php#cic_accounts_graduating`, `careers-industry-core/inc/accounts/core.php#cic_acct_opts`, `careers-industry-core/inc/accounts/core.php#cic_acct_visible`, `careers-industry-core/inc/accounts/core.php#cic_mailq_run`, `careers-industry-core/inc/accounts/dashboard.php#cic_dash_events`, `careers-industry-core/inc/accounts/external.php#cic_ext_open`, `careers-industry-core/inc/accounts/seniors.php#cic_seniors_daily`, `careers-industry-core/inc/accounts/signin.php#cic_acct_front`, `careers-industry-core/inc/accounts/signups.php#cic_signup_cap`, `careers-industry-core/inc/accounts/signups.php#cic_signup_enabled`, `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders`, `careers-industry-core/inc/accounts/signups.php#cic_test_event_visible`, `careers-industry-core/inc/reviews/notify.php#cic_rev_remind_run`
+- Written by: `tests/e2e/specs/34-event-sign-ups.spec.js#setLive`
 
 ### `cic_acct_db`
 
@@ -4260,6 +4783,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_link_make`, `careers-industry-core/inc/accounts/external.php#cic_link_use`
 
+### `bad`
+
+- Written by: `tests/e2e/specs/20-patterns.spec.js#walk`
+
 ### `block attribute `step``
 
 - Written by: `careers-industry/assets/js/editor.js#StepEdit`, `careers-industry/assets/js/editor.js#StepEdit.onEdit`
@@ -4346,6 +4873,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 
+### `form`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#post`
+
 ### `job outputs publish, tree, run`
 
 - Written by: `.github/workflows/release.yml#jobs.plan`
@@ -4390,6 +4921,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `orgs_move`
 
 - Written by: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
+
+### `out`
+
+- Written by: `tests/e2e/specs/12-blocks.spec.js#walk`, `tests/e2e/specs/15-convert.spec.js#walk`
+
+### `out.names, out.bad`
+
+- Written by: `tests/e2e/specs/14-site-parts.spec.js#walk`
+
+### `page.url()`
+
+- Read by: `tests/e2e/specs/14-site-parts.spec.js#fresh`
 
 ### `pageerror`
 
@@ -4564,6 +5107,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
 
+### `the block editor preference core/edit-post welcomeGuide`
+
+- Written by: `tests/e2e/specs/33-site-events.spec.js#newEventEditor`, `tests/e2e/specs/35-review-events-on-events.spec.js#detailsBox`
+
 ### `the block editor's undo history`
 
 - Written by: `careers-industry/assets/js/editor.js#useLive.input`
@@ -4682,6 +5229,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/reviews/notify.php#cic_rev_mail_ctx`
 
+### `the tab's address`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#leaveFor`
+
+### `the test mailbox`
+
+- Read by: `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+
+### `the test page's HTML, in the browser`
+
+- Written by: `tests/e2e/specs/29-expo-day.spec.js#asLanding`, `tests/e2e/specs/29-expo-day.spec.js#withMenu`
+
 ### `the user`
 
 - Read by: `careers-industry-core/inc/accounts/signups.php#cic_signup_mail_args`
@@ -4755,6 +5314,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `users with the role ci_student`
 
 - Read by: `careers-industry-core/inc/accounts/convert.php#cic_seniors`
+
+### `welcomeGuide`
+
+- Written by: `tests/e2e/specs/34-event-sign-ups.spec.js#openDetails`, `tests/e2e/specs/34-event-sign-ups.spec.js#openEditor`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`
 
 ### `what `cic_expo_front_build` reads`
 
@@ -4905,8 +5468,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `page`
 
-- Read by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/accounts/policies.php#cic_policy_url`, `careers-industry-core/inc/events/routes.php#cic_event_bases`, `careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url`, `careers-industry-core/inc/expo/notify.php#cic_expo_page`, `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`, `careers-industry-core/inc/expo/returns.php#cic_expo_view_url`, `careers-industry-core/inc/pathway-pages.php#cic_pp_base`, `careers-industry-core/inc/pathway-pages.php#cic_pp_view`, `careers-industry-core/inc/reviews/events.php#cic_rev_page`, `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/blocks.php#ci_render_view`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_can`, `careers-industry/inc/convert-admin.php#ci_conv_candidates`, `careers-industry/inc/convert-admin.php#ci_conv_preview_url`, `careers-industry/inc/convert.php#ci_conv_page`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/guide-layout.php#ci_gl_history`, `careers-industry/inc/menus.php#ci_expo_menu_seed`, `careers-industry/inc/menus.php#ci_expo_menu_v2`, `careers-industry/inc/menus.php#ci_menu_add_page_item`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/pages.php#ci_current_view`, `careers-industry/inc/pages.php#ci_page_url`, `careers-industry/inc/sections.php#ci_is_section_page`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_blocks_build`, `careers-industry/inc/sections.php#ci_page_intro`, `careers-industry/inc/sections.php#ci_parsed_blocks`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/setup.php#ci_front_data`, `careers-industry/inc/setup.php#ci_needs_guides`, `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`, `careers-industry/inc/shared-text.php#ci_shared_freeze`, `careers-industry/inc/shared-text.php#ci_shared_migrate`, `careers-industry/inc/shared-text.php#ci_shared_text`, `careers-industry/inc/snapshot.php#ci_snapshot_pages`, `careers-industry/inc/snapshot.php#ci_snapshot_sig`, `careers-industry/inc/snapshot.php#ci_snapshot_url`, `careers-industry/inc/snapshot.php#ci_snapshots_page`, `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
-- Written by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`, `careers-industry/assets/js/editor.js#SectionEdit.onEdit`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_restore`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/shared-text.php#ci_shared_migrate`
+- Read by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/accounts/policies.php#cic_policy_url`, `careers-industry-core/inc/events/routes.php#cic_event_bases`, `careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url`, `careers-industry-core/inc/expo/notify.php#cic_expo_page`, `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`, `careers-industry-core/inc/expo/returns.php#cic_expo_view_url`, `careers-industry-core/inc/pathway-pages.php#cic_pp_base`, `careers-industry-core/inc/pathway-pages.php#cic_pp_view`, `careers-industry-core/inc/reviews/events.php#cic_rev_page`, `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/blocks.php#ci_render_view`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_can`, `careers-industry/inc/convert-admin.php#ci_conv_candidates`, `careers-industry/inc/convert-admin.php#ci_conv_preview_url`, `careers-industry/inc/convert.php#ci_conv_page`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/guide-layout.php#ci_gl_history`, `careers-industry/inc/menus.php#ci_expo_menu_seed`, `careers-industry/inc/menus.php#ci_expo_menu_v2`, `careers-industry/inc/menus.php#ci_menu_add_page_item`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/pages.php#ci_current_view`, `careers-industry/inc/pages.php#ci_page_url`, `careers-industry/inc/sections.php#ci_is_section_page`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_blocks_build`, `careers-industry/inc/sections.php#ci_page_intro`, `careers-industry/inc/sections.php#ci_parsed_blocks`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/setup.php#ci_front_data`, `careers-industry/inc/setup.php#ci_needs_guides`, `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`, `careers-industry/inc/shared-text.php#ci_shared_freeze`, `careers-industry/inc/shared-text.php#ci_shared_migrate`, `careers-industry/inc/shared-text.php#ci_shared_text`, `careers-industry/inc/snapshot.php#ci_snapshot_pages`, `careers-industry/inc/snapshot.php#ci_snapshot_sig`, `careers-industry/inc/snapshot.php#ci_snapshot_url`, `careers-industry/inc/snapshot.php#ci_snapshots_page`, `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`, `tests/e2e/specs/09-editing.spec.js#setWording`
+- Written by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`, `careers-industry/assets/js/editor.js#SectionEdit.onEdit`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_restore`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/shared-text.php#ci_shared_migrate`, `tests/e2e/specs/09-editing.spec.js#mk`, `tests/e2e/specs/09-editing.spec.js#restore`, `tests/e2e/specs/09-editing.spec.js#setWording`, `tests/e2e/specs/12-blocks.spec.js#make`, `tests/e2e/specs/13-features-in-blocks.spec.js#makePage`, `tests/e2e/specs/19-features.spec.js#copyOf`, `tests/e2e/specs/21-motion.spec.js#drop`, `tests/e2e/specs/21-motion.spec.js#makePage`
 
 ### `page, ci_role, ci_industry and the collections' post types`
 
@@ -4941,7 +5504,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `wp_template_part`
 
 - Read by: `careers-industry/inc/parts.php#ci_parts_save`
-- Written by: `careers-industry/inc/parts.php#ci_parts_migrate`, `careers-industry/inc/parts.php#ci_parts_save`
+- Written by: `careers-industry/inc/parts.php#ci_parts_migrate`, `careers-industry/inc/parts.php#ci_parts_save`, `tests/e2e/specs/14-site-parts.spec.js#revert`
 
 ## post-meta
 
@@ -4986,8 +5549,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `_ci_snippet`
 
-- Read by: `careers-industry/inc/setup.php#ci_meta_description`, `careers-industry/inc/snippet.php#ci_snippet`, `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
-- Written by: `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
+- Read by: `careers-industry/inc/setup.php#ci_meta_description`, `careers-industry/inc/snippet.php#ci_snippet`, `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`, `tests/e2e/specs/09-editing.spec.js#meta`
+- Written by: `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`, `tests/e2e/specs/09-editing.spec.js#mk`, `tests/e2e/specs/09-editing.spec.js#restore`
 
 ### `_cic_ev_first`
 
@@ -5491,6 +6054,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/expo/expos.php#cic_expo_package_save`, `careers-industry-core/inc/expo/expos.php#cic_expo_save`, `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`, `careers-industry-core/inc/expo/schedule.php#cic_expo_space_save`
 
+### `Gamma Studio's saved fields`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#meta`
+
 ### `HTTP referer`
 
 - Read by: `careers-industry-core/inc/helpers.php#cic_flash_back`
@@ -5507,9 +6074,25 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/chrome.php#ci_render_header`, `careers-industry/inc/menus.php#ci_expo_menu_front`
 
+### `[{ id, kind, name, status, page, slug, old, url }]`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#state`
+
 ### `_wpnonce`
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`, `careers-industry-core/inc/accounts/convert.php#cic_convert_actions`, `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`, `careers-industry-core/inc/accounts/reports.php#cic_admins_actions`, `careers-industry-core/inc/expo/admin.php#cic_expo_admin_actions`, `careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions`
+
+### ``id`, the newest post of that type, or 0`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#latest`
+
+### ``ids`, every organization with that name`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#orgIds`
+
+### ``student2`'s card in the list and the full card`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#cards`
 
 ### `act, note, pay, tbl, space_id, email, q, u, rate, person`
 
@@ -5606,6 +6189,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `delete`
 
 - Read by: `careers-industry-core/inc/events/admin.php#cic_event_delete_screen`, `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+
+### `each Reviewer's `times` labels`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#timesOf`
+
+### `each answer's status, and the booking's message`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
 
 ### `email`
 
@@ -5743,6 +6334,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#panelQuery`
 
+### `pathways[].status`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#status`
+
 ### `perm`
 
 - Read by: `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
@@ -5803,6 +6398,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/advising.php#cic_adv_admin_page`
 
+### `shown`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#ticked`
+
 ### `sid`
 
 - Read by: `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_session_can`
@@ -5831,17 +6430,85 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page`
 
+### `the Expo's public start and end, and its Review Event row`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#moveExpo`
+
+### `the HTML it ends on`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#forge`
+
+### `the IDs of the old entries it made`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#legacySeed`
+
+### `the `event-rev` answer`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#rev`
+
+### `the account data`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#me`
+
+### `the final status and the answer's text`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#nothing`
+
+### `the list of Events`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#listed`, `tests/e2e/specs/34-event-sign-ups.spec.js#row`
+
+### `the list of upcoming Events`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#listed`
+
 ### `the main query`
 
 - Read by: `careers-industry/inc/blocks.php#ci_render_page_area`
+
+### `the organization's saved fields`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#meta~2`
 
 ### `the page address`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#dropAfterFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropPanelFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropRepFromUrl`, `careers-industry/assets/js/sections/expo-live.js#isMyExpo`, `careers-industry/assets/js/sections/expo-live.js#onLanding`, `careers-industry/assets/js/sections/expo-live.js#samePage`, `careers-industry/assets/js/sections/expo-live.js#signinHref`
 
+### `the public list of Events`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#kept`
+
 ### `the request's body`
 
 - Read by: `careers-industry-core/inc/expo/rest.php#cic_expo_rest_body`
+
+### `the reset organization's `id``
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#reset`
+
+### `the response and its text`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#calendar`
+
+### `the route's status and JSON body`
+
+- Read by: `tests/e2e/specs/32-partner-orgs.spec.js#api`, `tests/e2e/specs/32-partner-orgs.spec.js#postLogo`
+
+### `the status and the JSON answer`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#rest`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#rest`
+
+### `the status and the JSON body`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
+
+### `the status and the `Location` header`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#head`
+
+### `the status, the title and the `Cache-Control` header`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#shape`
 
 ### `title`
 
@@ -5895,9 +6562,85 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_bot_check`
 
+### `whether the answer was a success`
+
+- Read by: `tests/e2e/specs/37-pathways.spec.js#set`
+
 ### `wp`
 
 - Read by: `.github/workflows/e2e-suite.yml#jobs.shards`
+
+### `{ error }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#save~2`
+
+### `{ events, reviewers, sessions, waitlist, answers, all }`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#carried`
+
+### `{ exists }`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#exists`
+
+### `{ gone, cancelled, mailed, start, series, rows, all }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#signups`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#signups`
+
+### `{ id }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#userId`
+
+### `{ id, key } or { error }`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#duplicate`
+
+### `{ id, key, url, slug, thumb, error }`
+
+- Read by: `tests/e2e/specs/33-site-events.spec.js#event`, `tests/e2e/specs/34-event-sign-ups.spec.js#event`, `tests/e2e/specs/35-review-events-on-events.spec.js#save`, `tests/e2e/specs/36-series-and-site-calendar.spec.js#event`
+
+### `{ id, kind, name, status, page, slug, old, url }`
+
+- Read by: `tests/e2e/specs/39-pathway-pages.spec.js#set`
+
+### `{ id, login, kind, stored, shown, asked, share, options }`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#person`
+
+### `{ id, login, password }`
+
+- Read by: `tests/e2e/specs/38-career-interests.spec.js#setPerson`
+
+### `{ key, row, counts, reviewers, sessions, live, dates }`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#rev`
+
+### `{ mailed } or { error }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#cancel`, `tests/e2e/specs/35-review-events-on-events.spec.js#cancelEvent`
+
+### `{ nonce }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#nonceOf`
+
+### `{ ok } or { error }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#restore`
+
+### `{ ok: true } or { error }`
+
+- Read by: `tests/e2e/specs/35-review-events-on-events.spec.js#restoreEvent`
+
+### `{ series }`
+
+- Read by: `tests/e2e/specs/36-series-and-site-calendar.spec.js#seriesOf`
+
+### `{ v, similar, pathways, roles }`
+
+- Read by: `tests/e2e/specs/37-pathways.spec.js#state`
+
+### `{ was }`
+
+- Read by: `tests/e2e/specs/34-event-sign-ups.spec.js#remind`
 
 ## storage
 

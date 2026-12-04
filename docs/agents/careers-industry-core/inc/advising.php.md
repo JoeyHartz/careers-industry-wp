@@ -601,6 +601,14 @@ Builds what the booking page is sent: only the open times, plus the topics, form
 - Assumes:
   - Only open times leave the server, each as `{ ts, label, open }`; the route adds `Cache-Control: no-store`.
 
+Known quirks:
+
+- **comment-mismatch, open** (`spec03-confirmed-time-withheld-comment-unchecked`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 03's comment "the time is no longer offered to the next student" doesn't match the step under it. That step only opens the confirm link again and expects "Already confirmed".
+
+  The last step of "an advising request is held, then confirmed from the adviser's email" never reads the open times (`/ci/v1/advising`, which cic_adv_public answers, or the `.slot` buttons). So nothing here checks that a confirmed time is withheld from the next student. The note is anchored to cic_adv_public, the function that would withhold the time, because the spec has no named unit.
+
+  Evidence: tests/e2e/specs/03-forms.spec.js:43 `// the time is no longer offered to the next student`, then :44-45 `page.goto(link)` / `toContainText(/Already confirmed|already confirmed/)`
+
 ## `cic_adv_req`
 
 - Id: `careers-industry-core/inc/advising.php#cic_adv_req`
@@ -700,6 +708,11 @@ Known quirks:
 - **comment-mismatch, open** (`adv-link-docblock-names-who`, found batch 4 (rest of the plugin)): cic_adv_link's docblock says "$who = adviser | student", but the function has no $who argument. Its second argument is $action (confirm, decline or cancel).
 
   Evidence: advising.php:526-527 "/** Signed action link. $who = adviser | student. */ function cic_adv_link( $id, $action )".
+- **question, open** (`spec03-forged-advising-link-never-reaches-signature`, found batch 8b (Checking & shipping: the end-to-end test specs)): Spec 03's "a forged advising link is refused" never reaches the signature check. It asks for request 1, which isn't an advising request, so the 403 comes from cic_adv_req finding nothing.
+
+  The test asks for `/?cic_adv=confirm&r=1&s=forged`. The template_redirect handler in careers-industry-core/inc/advising.php runs `$r = cic_adv_req( $id )` and refuses with 403 when `! $r || ! in_array( $action, … ) || ! cic_verify( … )`. On the test site, post 1 is WordPress's first post, not a `ci_adv_request`, so `cic_adv_req( 1 )` returns null and the condition is true before `cic_verify` runs. The test would still pass if the signature check were removed. A stronger test would tamper with the `s` of a real link from the adviser's email, as spec 08 does for resume links. The note is anchored to cic_adv_link because the spec has no named unit and cic_adv_link makes the signature the test means to check.
+
+  Evidence: tests/e2e/specs/03-forms.spec.js:49 `request.get('/?cic_adv=confirm&r=1&s=forged')`; careers-industry-core/inc/advising.php:1462-1463 (`$r = cic_adv_req( $id ); if ( ! $r || … || ! cic_verify(…) )`); cic_adv_req returns null unless post_type is ci_adv_request (advising.php:481-485)
 
 ## `cic_adv_create`
 

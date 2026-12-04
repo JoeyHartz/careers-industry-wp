@@ -11947,14 +11947,117 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `dev/wp_shim.php#esc_url`
 - `dev/wp_shim.php#esc_url_raw`
 
+## `tests/e2e/helpers.js#day`
+
+- `tests/e2e/specs/33-site-events.spec.js#workshop`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~2`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~3`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#workshop~4`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#reviews`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#label`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#ymd`
+
 ## `tests/e2e/helpers.js#formLogin`
 
 - `tests/e2e/helpers.js#login`
 - `tests/e2e/helpers.js#saveLogins`
 
+## `tests/e2e/helpers.js#linkIn`
+
+- `tests/e2e/specs/11-admin-workflow.spec.js#readyPartner`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+
+## `tests/e2e/helpers.js#login`
+
+- `tests/e2e/specs/09-editing.spec.js#admin`
+- `tests/e2e/specs/12-blocks.spec.js#admin`
+- `tests/e2e/specs/13-features-in-blocks.spec.js#admin`
+- `tests/e2e/specs/14-site-parts.spec.js#admin`
+- `tests/e2e/specs/16-privacy.spec.js#register`
+- `tests/e2e/specs/19-features.spec.js#admin`
+- `tests/e2e/specs/20-patterns.spec.js#editor`
+- `tests/e2e/specs/21-motion.spec.js#admin`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#asUser`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#visit`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~3`
+- `tests/e2e/specs/24-expo-registrations.spec.js#signedIn`
+- `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+- `tests/e2e/specs/27-expo-site.spec.js#signedIn`
+- `tests/e2e/specs/28-expo-program.spec.js#signedIn`
+- `tests/e2e/specs/29-expo-day.spec.js#as`
+- `tests/e2e/specs/30-expo-after.spec.js#as`
+- `tests/e2e/specs/31-expo-return.spec.js#as`
+- `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+- `tests/e2e/specs/33-site-events.spec.js#as`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#as`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#as~2`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#signedIn`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#as`
+- `tests/e2e/specs/38-career-interests.spec.js#cards`
+
 ## `tests/e2e/helpers.js#mail`
 
 - `tests/e2e/helpers.js#waitForMail`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#countOf~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#subjectCount`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#subjectCount~2`
+- `tests/e2e/specs/30-expo-after.spec.js#cancelMails`
+- `tests/e2e/specs/30-expo-after.spec.js#mailsOf`
+- `tests/e2e/specs/31-expo-return.spec.js#invites`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#sent`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#told`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#about`
+
+## `tests/e2e/helpers.js#restNonce`
+
+- `tests/e2e/specs/08-security.spec.js#nonceFor`
+- `tests/e2e/specs/09-editing.spec.js#admin`
+- `tests/e2e/specs/12-blocks.spec.js#admin`
+- `tests/e2e/specs/13-features-in-blocks.spec.js#admin`
+- `tests/e2e/specs/14-site-parts.spec.js#admin`
+- `tests/e2e/specs/16-privacy.spec.js#register`
+- `tests/e2e/specs/19-features.spec.js#admin`
+- `tests/e2e/specs/21-motion.spec.js#admin`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#nonceOf`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp~2`
+- `tests/e2e/specs/23-meetings.spec.js#nonceFor`
+- `tests/e2e/specs/24-expo-registrations.spec.js#api`
+- `tests/e2e/specs/24-expo-registrations.spec.js#postLogo`
+- `tests/e2e/specs/25-expo-pages.spec.js#api`
+- `tests/e2e/specs/26-expo-attendees.spec.js#api`
+- `tests/e2e/specs/27-expo-site.spec.js#api`
+- `tests/e2e/specs/28-expo-program.spec.js#api`
+- `tests/e2e/specs/29-expo-day.spec.js#api`
+- `tests/e2e/specs/30-expo-after.spec.js#api`
+- `tests/e2e/specs/31-expo-return.spec.js#api`
+- `tests/e2e/specs/32-partner-orgs.spec.js#api`
+- `tests/e2e/specs/32-partner-orgs.spec.js#postLogo`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#nonceOf`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#rest`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#rest`
+- `tests/e2e/specs/38-career-interests.spec.js#cards`
+- `tests/e2e/specs/38-career-interests.spec.js#me`
+- `tests/e2e/specs/38-career-interests.spec.js#save`
+
+## `tests/e2e/helpers.js#runCron`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+- `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
+- `tests/e2e/specs/26-expo-attendees.spec.js#flushQueue`
+- `tests/e2e/specs/28-expo-program.spec.js#flushQueue`
+- `tests/e2e/specs/29-expo-day.spec.js#flushQueue`
+- `tests/e2e/specs/30-expo-after.spec.js#flushQueue`
+- `tests/e2e/specs/31-expo-return.spec.js#flushQueue`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#sent`
+- `tests/e2e/specs/34-event-sign-ups.spec.js#told`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#flushQueue`
 
 ## `tests/e2e/helpers.js#saveLogin`
 
@@ -11963,6 +12066,23 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `tests/e2e/helpers.js#saveLogins`
 
 - `tests/e2e/global-setup.js#module.exports`
+
+## `tests/e2e/helpers.js#uniq`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
+
+## `tests/e2e/helpers.js#waitForMail`
+
+- `tests/e2e/specs/11-admin-workflow.spec.js#readyPartner`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#signUp`
+- `tests/e2e/specs/24-expo-registrations.spec.js#bothAcme`
+- `tests/e2e/specs/28-expo-program.spec.js#mailBody`
+
+## `tests/e2e/helpers.js#watchErrors`
+
+- `tests/e2e/specs/27-expo-site.spec.js#open`
+- `tests/e2e/specs/27-expo-site.spec.js#shown`
 
 ## `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_db_error`
 
@@ -11999,6 +12119,282 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `.github/workflows/e2e-suite.yml#jobs.shards`
 - `tests/e2e/sites.sh#each`
+
+## `tests/e2e/specs/08-security.spec.js#attrs`
+
+- `tests/e2e/specs/08-security.spec.js#sec`
+
+## `tests/e2e/specs/09-editing.spec.js#attrs`
+
+- `tests/e2e/specs/09-editing.spec.js#setWording`
+
+## `tests/e2e/specs/12-blocks.spec.js#walk`
+
+- `tests/e2e/specs/12-blocks.spec.js#walk`
+
+## `tests/e2e/specs/14-site-parts.spec.js#PART`
+
+- `tests/e2e/specs/14-site-parts.spec.js#revert`
+
+## `tests/e2e/specs/14-site-parts.spec.js#walk`
+
+- `tests/e2e/specs/14-site-parts.spec.js#walk`
+
+## `tests/e2e/specs/15-convert.spec.js#layout.top`
+
+- `tests/e2e/specs/15-convert.spec.js#layout`
+
+## `tests/e2e/specs/15-convert.spec.js#walk`
+
+- `tests/e2e/specs/15-convert.spec.js#walk`
+
+## `tests/e2e/specs/16-privacy.spec.js#register.call`
+
+- `tests/e2e/specs/16-privacy.spec.js#register`
+
+## `tests/e2e/specs/19-features.spec.js#conv`
+
+- `tests/e2e/specs/19-features.spec.js#copyOf`
+
+## `tests/e2e/specs/20-patterns.spec.js#f`
+
+- `tests/e2e/specs/20-patterns.spec.js#f`
+
+## `tests/e2e/specs/20-patterns.spec.js#walk`
+
+- `tests/e2e/specs/20-patterns.spec.js#walk`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#again`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#match`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#chicagoAt.wall`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#chicagoAt`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#firstSlug`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#nightEvent`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#mine~2`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#countOf~2`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#nightEvent`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#visit`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#nonceOf`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~2`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#who~3`
+
+## `tests/e2e/specs/22-portfolio-reviews.spec.js#subLinks`
+
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#firstSlug`
+- `tests/e2e/specs/22-portfolio-reviews.spec.js#virtualEvent`
+
+## `tests/e2e/specs/24-expo-registrations.spec.js#acme`
+
+- `tests/e2e/specs/24-expo-registrations.spec.js#pay`
+
+## `tests/e2e/specs/24-expo-registrations.spec.js#newContext`
+
+- `tests/e2e/specs/24-expo-registrations.spec.js#signedIn`
+
+## `tests/e2e/specs/24-expo-registrations.spec.js#submit`
+
+- `tests/e2e/specs/24-expo-registrations.spec.js#pay`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#api`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#reg`
+- `tests/e2e/specs/26-expo-attendees.spec.js#shares`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#newContext`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#signedIn`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#reg`
+
+## `tests/e2e/specs/26-expo-attendees.spec.js#submit`
+
+- `tests/e2e/specs/26-expo-attendees.spec.js#add`
+- `tests/e2e/specs/26-expo-attendees.spec.js#setDir`
+
+## `tests/e2e/specs/27-expo-site.spec.js#sec`
+
+- `tests/e2e/specs/27-expo-site.spec.js#around`
+- `tests/e2e/specs/27-expo-site.spec.js#open`
+
+## `tests/e2e/specs/28-expo-program.spec.js#api`
+
+- `tests/e2e/specs/28-expo-program.spec.js#mySession`
+
+## `tests/e2e/specs/28-expo-program.spec.js#newContext`
+
+- `tests/e2e/specs/28-expo-program.spec.js#signedIn`
+
+## `tests/e2e/specs/29-expo-day.spec.js#api`
+
+- `tests/e2e/specs/29-expo-day.spec.js#my`
+
+## `tests/e2e/specs/29-expo-day.spec.js#sec`
+
+- `tests/e2e/specs/29-expo-day.spec.js#card`
+- `tests/e2e/specs/29-expo-day.spec.js#dayRows`
+- `tests/e2e/specs/29-expo-day.spec.js#myLink`
+
+## `tests/e2e/specs/30-expo-after.spec.js#answersOf`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate`
+
+## `tests/e2e/specs/30-expo-after.spec.js#api`
+
+- `tests/e2e/specs/30-expo-after.spec.js#ratings`
+
+## `tests/e2e/specs/30-expo-after.spec.js#dayBefore.hour`
+
+- `tests/e2e/specs/30-expo-after.spec.js#dayBefore`
+
+## `tests/e2e/specs/30-expo-after.spec.js#rate.send`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate`
+
+## `tests/e2e/specs/30-expo-after.spec.js#rowOf`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate`
+
+## `tests/e2e/specs/30-expo-after.spec.js#surveyData`
+
+- `tests/e2e/specs/30-expo-after.spec.js#answersOf`
+
+## `tests/e2e/specs/30-expo-after.spec.js#surveyRows`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rowOf`
+
+## `tests/e2e/specs/30-expo-after.spec.js#surveyUrl`
+
+- `tests/e2e/specs/30-expo-after.spec.js#rate.send`
+
+## `tests/e2e/specs/31-expo-return.spec.js#chicagoDay`
+
+- `tests/e2e/specs/31-expo-return.spec.js#monthDay`
+- `tests/e2e/specs/31-expo-return.spec.js#ymd`
+
+## `tests/e2e/specs/31-expo-return.spec.js#submit`
+
+- `tests/e2e/specs/31-expo-return.spec.js#send`
+- `tests/e2e/specs/31-expo-return.spec.js#setEarly`
+
+## `tests/e2e/specs/32-partner-orgs.spec.js#newContext`
+
+- `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+
+## `tests/e2e/specs/32-partner-orgs.spec.js#signedIn`
+
+- `tests/e2e/specs/32-partner-orgs.spec.js#staffList`
+- `tests/e2e/specs/32-partner-orgs.spec.js#staffSet`
+
+## `tests/e2e/specs/33-site-events.spec.js#as`
+
+- `tests/e2e/specs/33-site-events.spec.js#signUp`
+
+## `tests/e2e/specs/33-site-events.spec.js#rows`
+
+- `tests/e2e/specs/33-site-events.spec.js#titles`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#listed`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#unchanged`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#rowIn`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#staffSees`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#signups`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#unchanged`
+
+## `tests/e2e/specs/34-event-sign-ups.spec.js#target`
+
+- `tests/e2e/specs/34-event-sign-ups.spec.js#post`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#event`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#rest`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#timesOf`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#rev`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#kept`
+- `tests/e2e/specs/35-review-events-on-events.spec.js#publicly`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#reviews`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#make`
+
+## `tests/e2e/specs/35-review-events-on-events.spec.js#save`
+
+- `tests/e2e/specs/35-review-events-on-events.spec.js#event`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#clock`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#times`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#duplicate`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#editor`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#event`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#series`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#leaveFor`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#unlink`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#one`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#byUid`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#parseCal`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#calendar`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#rev`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#times`
+
+## `tests/e2e/specs/36-series-and-site-calendar.spec.js#rows`
+
+- `tests/e2e/specs/36-series-and-site-calendar.spec.js#drafts`
+
+## `tests/e2e/specs/37-pathways.spec.js#pageGroups`
+
+- `tests/e2e/specs/37-pathways.spec.js#names`
+
+## `tests/e2e/specs/37-pathways.spec.js#state`
+
+- `tests/e2e/specs/37-pathways.spec.js#pathwayId`
+- `tests/e2e/specs/37-pathways.spec.js#roleId`
+- `tests/e2e/specs/37-pathways.spec.js#save`
+
+## `tests/e2e/specs/39-pathway-pages.spec.js#state`
+
+- `tests/e2e/specs/39-pathway-pages.spec.js#firstIndustry`
+- `tests/e2e/specs/39-pathway-pages.spec.js#row`
 
 ## `tools/fonts/brotli.py#_run`
 
