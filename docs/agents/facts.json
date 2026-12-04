@@ -98637,6 +98637,16 @@
    "found": "batch 3 (Accounts)"
   },
   {
+   "id": "acct-daily-drifts-after-daylight-saving",
+   "unit": "careers-industry-core/inc/accounts/core.php#cic_acct_retention",
+   "hash": "7a6b37df64",
+   "kind": "question",
+   "status": "open",
+   "summary": "`cic_acct_daily` is first scheduled for 7:00 am Chicago time, then repeats on WordPress's fixed `daily` interval of 86,400 seconds. After a daylight-saving change, the daily task (Event reminders, senior reminders, `cic_rev_remind`, retention) runs at 6:00 or 8:00 am Central until it is scheduled again. Is the 7 am time meant to hold?",
+   "detail": "The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment (\"7:00 am Central tomorrow (or today if still before 7)\") describes only the first run. The Expo's daily task does the same, but its doc comment already says \"WordPress's daily interval can drift from it\".\n\nEvidence: careers-industry-core/inc/accounts/core.php:493-508 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 512-527 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1136, 1145-1157.",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
+  },
+  {
    "id": "actas-blocked-list-incomplete",
    "unit": "careers-industry-core/inc/accounts/actas.php#cic_actas_button",
    "hash": "9cf957ac79",
@@ -98897,6 +98907,16 @@
    "found": "batch 6 (theme JavaScript)"
   },
   {
+   "id": "block-styles-comment-misses-social-links",
+   "unit": "careers-industry/assets/js/block-options.js#showLabel",
+   "hash": "10dc9e2260",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "The comment in block-styles.php's init code says block-options.js removes WordPress's own button, separator, quote, image and table styles, but block-options.js also removes the social-links styles (logos-only, pill-shape, default).",
+   "detail": "Minor: the comment's list is incomplete. The codebase page for block-styles.php already lists social links correctly. Neither the comment (in an anonymous `init` function in block-styles.php, which has no units) nor the list (in an anonymous `wp.domReady` function) is in a named function, so the note sits on `showLabel`, the first named function in block-options.js.\n\nEvidence: careers-industry/inc/block-styles.php:100, in the anonymous `init` function after the register_block_style loop: `// core's own button, separator, quote, image and table styles are removed in assets/js/block-options.js (they're registered there)`. careers-industry/assets/js/block-options.js:13-17, inside `wp.domReady`, the list passed to `wp.blocks.unregisterBlockStyle` also holds `['core/social-links', ['logos-only', 'pill-shape', 'default']]`.",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
+  },
+  {
    "id": "booking-page-says-times-are-central",
    "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderAdv",
    "hash": "707f9760d1",
@@ -99035,6 +99055,16 @@
    "summary": "The comment on the `url` case says \"http(s) and mailto only\", but `esc_url_raw` called with no protocol list keeps every protocol WordPress allows (`ftp`, `tel`, `sms` and more), and adds `http://` to an address without one.",
    "detail": "`return esc_url_raw( (string) $v ); // http(s) and mailto only; javascript: and data: come back empty`. With no second argument, `esc_url_raw` uses `wp_allowed_protocols()`. So `javascript:` and `data:` do come back empty, but `ftp:`, `tel:`, `sms:`, `news:` and the rest are kept. Compare `cic_job_fields` in accounts/submissions.php, which passes `[ 'http', 'https', 'mailto' ]` explicitly.\n\nEvidence: careers-industry-core/inc/collections.php:359, cic_clean_field, case 'url': `esc_url_raw( (string) $v )` with no protocols argument; inc/accounts/submissions.php cic_job_fields: `esc_url_raw( $link, [ 'http', 'https', 'mailto' ] )`.",
    "found": "batch 4 (rest of the plugin)"
+  },
+  {
+   "id": "clearbad-leaves-review-pdf-error",
+   "unit": "careers-industry/assets/js/account.js#clearBad",
+   "hash": "6c8fbe4083",
+   "kind": "bug",
+   "status": "open",
+   "summary": "`clearBad` clears the `.err` lines of `.field.bad` boxes and every `.ac-err` place, but not the Review Session edit form's `data-err=\"pdf\"` place, which has the classes `err rev-err`. A PDF message `showBad` wrote there stays when the next save fails for another reason.",
+   "detail": "Evidence: careers-industry/assets/js/account.js:50 (`clearBad` selects only `.field.bad` and `.ac-err`); :541 (`<p class=\"err rev-err\" data-err=\"pdf\">` in `rev-edit-f`); :56 (`showBad` writes into any `[data-err]`); the `rev-edit-f` submit listener (:797-804) maps `fields.portfolio` to `pdf` and calls `clearBad(f)` before each try. The `input` listener (:788-795) clears only `.field.bad`. On success `renderTab` redraws the form, so only a second failure (another field's error, or a toast with no fields) shows the stale message.",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
   },
   {
    "id": "collections-checks-type-and-default-unused",
@@ -99527,6 +99557,16 @@
    "found": "batch 4 (rest of the plugin)"
   },
   {
+   "id": "email-required-placeholders-subject-counts",
+   "unit": "careers-industry-core/inc/emails.php#cic_email_check",
+   "hash": "b76b536d56",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "The file's header says required placeholders must stay in the body (a sign-in link or code), but cic_email_check also accepts one that appears only in the subject, and many required placeholders are neither links nor codes.",
+   "detail": "Either the comment should say \"in the subject or the body\" and drop or widen \"(a sign-in link or code)\", or the check should look in the body only.\n\nEvidence: emails.php header: \"required  placeholders that must stay in the body (a sign-in link or code), so an edit can't break it\". cic_email_check searches `strpos( $subject . \"\\n\" . $body, '{' . $v . '}' )`, so an edit that moves `{cancel_url}` (advising.php, required) or `{rebook_link}` (reviews/notify.php) from the body into the one-line plain-text subject passes the check, and the body loses its link. Also, required lists include non-link names such as `reviewer`, `when`, `where`, `event`, `schedule` (reviews/notify.php).",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
+  },
+  {
    "id": "email-save-strips-percent-encoding",
    "unit": "careers-industry-core/inc/emails.php#cic_email_save",
    "hash": "30ff52f6ad",
@@ -99605,6 +99645,16 @@
    "summary": "The Review Event is cancelled and its people emailed (`cic_rev_change( 'event_cancelled' )`) before the sign-ups' UPDATE runs, so if that UPDATE fails the function says the Event was not cancelled while its Review Event stays cancelled and its people stay told.",
    "detail": "At line 275 the Review Event is cancelled through a Session Change, which sends the reviews code's emails. At line 284 the UPDATE that closes the sign-ups can return false. The function then returns the WP_Error \"The sign-ups could not be closed, so the Event was not cancelled\" without setting `cic_ev_cancelled` or `cic_ev_cancel_mailed`. The Event is left Published, with a Cancelled Review Event whose people were told it was cancelled, and `cic_ev_cancel_mailed` records none of it, so Restore's check does not see them.\n\nEvidence: careers-industry-core/inc/events/lifecycle.php:272-290.",
    "found": "pilot (Events)"
+  },
+  {
+   "id": "event-crumbs-not-a-nav-landmark",
+   "unit": "careers-industry/inc/event-page.php#ci_event_html",
+   "hash": "d5f3608f96",
+   "kind": "question",
+   "status": "open",
+   "summary": "The breadcrumb trail on an Event's page (and on most other pages) is a plain `<div class=\"crumbs\">`, not a `<nav>` landmark, while the theme's own ci/breadcrumbs block writes `<nav class=\"crumbs\" aria-label=\"Breadcrumb\">`. So screen reader users can jump to the trail on some pages but not on others.",
+   "detail": "Possibly intended; ask the owner.\n\nEvidence: ci_event_html's first line: `$h = '<section class=\"wrap phead ev-head\"><div class=\"crumbs\">';`. The same `<div class=\"crumbs\">` is in ci_phead (careers-industry/inc/blocks.php), ci_pathway_page_html (careers-industry/inc/pathway-page.php), phead in careers-industry/assets/js/account.js and pageHead in careers-industry/assets/js/site.js. The ci/breadcrumbs render_callback in careers-industry/inc/block-styles.php writes `<nav class=\"crumbs\" aria-label=\"Breadcrumb\">`.",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
   },
   {
    "id": "event-default-img-ignores-earlier-filters",
@@ -101717,6 +101767,16 @@
    "found": "batch 3 (Accounts)"
   },
   {
+   "id": "reset-link-can-expire-in-mail-queue",
+   "unit": "careers-industry-core/inc/accounts/external.php#cic_link_make",
+   "hash": "f71a0a0da0",
+   "kind": "question",
+   "status": "open",
+   "summary": "A password reset link lasts 2 hours from when `/auth/forgot` makes it, but its email waits in the mail queue until WP-Cron runs. On a site with no visits and no server cron, the email can arrive after the link has expired.",
+   "detail": "`/auth/forgot` (an anonymous route callback) calls `cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL )`, which sets `exp` to time() + 2 hours, then queues `signin_password_reset` with `cic_email_queue`. The constant's comment says 2 hours is \"long enough to arrive through the mail queue behind other mail\", which holds only while WP-Cron runs. The plugin README calls a server cron optional unless `DISABLE_WP_CRON` is set (\"makes the timing exact on a site that gets very little traffic\"). Worth asking whether low-traffic hours (overnight) matter here.\n\nEvidence: careers-industry-core/inc/accounts/external.php:302-315 (cic_link_make, CIC_PW_LINK_TTL), 1329-1346 (/auth/forgot queues the email); careers-industry-core/inc/accounts/core.php:493-510 (cic_acct_mailq every 5 minutes via WP-Cron); careers-industry-core/README.md:251.",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
+  },
+  {
    "id": "reset-link-use-result-ignored",
    "unit": "careers-industry-core/inc/accounts/external.php#cic_link_use",
    "hash": "148b3a561d",
@@ -102485,6 +102545,16 @@
    "summary": "The `wp_kses` stand-in returns the HTML unchanged, so a check of code that relies on `wp_kses` to remove unsafe markup would pass whatever that code did.",
    "detail": "Not called by a full checks run today; worth a guard (or a comment) before any security check relies on it.\n\nEvidence: dev/wp_shim.php:122 (`function wp_kses( $s ) { return (string) $s; }`).",
    "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
+  },
+  {
+   "id": "showbad-focuses-wrong-input-for-form-level-errors",
+   "unit": "careers-industry/assets/js/account.js#showBad",
+   "hash": "448749b485",
+   "kind": "bug",
+   "status": "open",
+   "summary": "For a message written to a `data-err` place, `showBad` focuses the first `input` inside that place's parent. For the Review Session edit form's `pdf` place, the parent is the form itself, so when the PDF error is the first one the focus goes to the portfolio link box, not the Use my portfolio PDF tick box.",
+   "detail": "The same rule sends a `turnstile` error's focus to the form's first `input` (the email box on Sign In, Forgot password and Join), because the `data-err=\"turnstile\"` span that `tsBox` draws sits directly in the form and the widget has no `input` of its own. The `agree` places are wrapped in their own `<div>` with the tick box, so they get the right focus.\n\nEvidence: careers-industry/assets/js/account.js:56 (`first = first || $('input', e.parentNode)`); :537-541 (the `data-err=\"pdf\"` paragraph is a direct child of `form#rev-edit-f`, whose first `input` is the `url` field drawn by `field('url', …)`, before the `pdf` checkbox; `note` is a textarea); :900 (`tsBox` puts the turnstile span beside `.ax-ts`, inside the form); :307 and :1032 (agree span inside its own `<div>` with `#f-agree`); careers-industry-core/inc/accounts/external.php:73 (`fields: { turnstile: 'Complete the check.' }`).",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
   },
   {
    "id": "signed-in-password-check-not-limited",
@@ -103555,6 +103625,16 @@
    "summary": "The docblock says pending | approved | declined, but the function also returns unverified, suspended and removed from `cic_status`, and '' when there is no such account.",
    "detail": "Evidence: careers-industry-core/inc/accounts/core.php:275 (docblock) vs core.php:279 (return '') and core.php:287 (in_array( $s, [ 'declined', 'unverified', 'suspended', 'removed' ] )).",
    "found": "batch 3 (Accounts)"
+  },
+  {
+   "id": "waitformail-comment-says-recipient-or-subject",
+   "unit": "tests/e2e/helpers.js#waitForMail",
+   "hash": "596cd839a3",
+   "kind": "comment-mismatch",
+   "status": "open",
+   "summary": "The doc comment says waitForMail waits for an email \"whose recipient or subject matches\", but `match` is any predicate on the whole captured message, and specs match on the body.",
+   "detail": "Evidence: tests/e2e/helpers.js:106 `/** Wait for an email whose recipient or subject matches, and return it. */`; line 114 `more.find((x) => match(x))` passes the whole captured object (to, subject, message, headers, attachments); tests/e2e/specs/03-forms.spec.js:34 matches on `x.message` only (`/confirm/i.test(x.message) && /cic_adv=confirm/.test(x.message)`); tests/e2e/specs/08-security.spec.js:177 and :187 also test `x.message`.",
+   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
   },
   {
    "id": "wipe-clean-post-cache-zero-no-op",

@@ -417,6 +417,14 @@ Checks an edit before it is saved or tried: every placeholder the email needs is
 - Assumes:
   - PURE apart from the registry. A required placeholder counts when it appears in the subject or the body.
 
+Known quirks:
+
+- **comment-mismatch, open** (`email-required-placeholders-subject-counts`, found batch 9 (Learn lessons: parts 1–4 and 6)): The file's header says required placeholders must stay in the body (a sign-in link or code), but cic_email_check also accepts one that appears only in the subject, and many required placeholders are neither links nor codes.
+
+  Either the comment should say "in the subject or the body" and drop or widen "(a sign-in link or code)", or the check should look in the body only.
+
+  Evidence: emails.php header: "required  placeholders that must stay in the body (a sign-in link or code), so an edit can't break it". cic_email_check searches `strpos( $subject . "\n" . $body, '{' . $v . '}' )`, so an edit that moves `{cancel_url}` (advising.php, required) or `{rebook_link}` (reviews/notify.php) from the body into the one-line plain-text subject passes the check, and the body loses its link. Also, required lists include non-link names such as `reviewer`, `when`, `where`, `event`, `schedule` (reviews/notify.php).
+
 ## `cic_email_save`
 
 - Id: `careers-industry-core/inc/emails.php#cic_email_save`

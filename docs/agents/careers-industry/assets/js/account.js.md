@@ -2073,6 +2073,12 @@ Clears every error shown in a form before it is checked again.
 - Writes:
   - dom `.field.bad and .ac-err in the form`: marks and messages cleared
 
+Known quirks:
+
+- **bug, open** (`clearbad-leaves-review-pdf-error`, found batch 9 (Learn lessons: parts 1–4 and 6)): `clearBad` clears the `.err` lines of `.field.bad` boxes and every `.ac-err` place, but not the Review Session edit form's `data-err="pdf"` place, which has the classes `err rev-err`. A PDF message `showBad` wrote there stays when the next save fails for another reason.
+
+  Evidence: careers-industry/assets/js/account.js:50 (`clearBad` selects only `.field.bad` and `.ac-err`); :541 (`<p class="err rev-err" data-err="pdf">` in `rev-edit-f`); :56 (`showBad` writes into any `[data-err]`); the `rev-edit-f` submit listener (:797-804) maps `fields.portfolio` to `pdf` and calls `clearBad(f)` before each try. The `input` listener (:788-795) clears only `.field.bad`. On success `renderTab` redraws the form, so only a second failure (another field's error, or a toast with no fields) shows the stale message.
+
 ## `showBad`
 
 - Id: `careers-industry/assets/js/account.js#showBad`
@@ -2102,6 +2108,11 @@ Known quirks:
   The button turns back on, but nothing says why the save failed. The rev-edit-f listener and siErr check `Object.keys(fields).length` instead, so they do show the message.
 
   Evidence: careers-industry/assets/js/account.js:820 and 844 (`showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(...)`), and 877 (ac-del: showBad only, no toast in any case). careers-industry-core/inc/accounts/rest.php:330-338 (cic_bad sends `'fields' => (object) $fields`), rest.php:369 ("Your account is already set up."), rest.php:455 ("Your account needs approval first."), and the /me/delete route's Administrator refusal and its 500 WP_Error.
+- **bug, open** (`showbad-focuses-wrong-input-for-form-level-errors`, found batch 9 (Learn lessons: parts 1–4 and 6)): For a message written to a `data-err` place, `showBad` focuses the first `input` inside that place's parent. For the Review Session edit form's `pdf` place, the parent is the form itself, so when the PDF error is the first one the focus goes to the portfolio link box, not the Use my portfolio PDF tick box.
+
+  The same rule sends a `turnstile` error's focus to the form's first `input` (the email box on Sign In, Forgot password and Join), because the `data-err="turnstile"` span that `tsBox` draws sits directly in the form and the widget has no `input` of its own. The `agree` places are wrapped in their own `<div>` with the tick box, so they get the right focus.
+
+  Evidence: careers-industry/assets/js/account.js:56 (`first = first || $('input', e.parentNode)`); :537-541 (the `data-err="pdf"` paragraph is a direct child of `form#rev-edit-f`, whose first `input` is the `url` field drawn by `field('url', …)`, before the `pdf` checkbox; `note` is a textarea); :900 (`tsBox` puts the turnstile span beside `.ax-ts`, inside the form); :307 and :1032 (agree span inside its own `<div>` with `#f-agree`); careers-industry-core/inc/accounts/external.php:73 (`fields: { turnstile: 'Complete the check.' }`).
 
 ## `busy`
 

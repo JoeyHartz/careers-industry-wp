@@ -182,6 +182,12 @@ Waits for an email that matches a test, checking every 300 milliseconds, and han
   - The first check reads the whole mailbox, so an older matching email counts too; specs call `clearMail` first when that matters.
   - It asks every 300 milliseconds, each time only for what arrived since the last message it saw.
 
+Known quirks:
+
+- **comment-mismatch, open** (`waitformail-comment-says-recipient-or-subject`, found batch 9 (Learn lessons: parts 1–4 and 6)): The doc comment says waitForMail waits for an email "whose recipient or subject matches", but `match` is any predicate on the whole captured message, and specs match on the body.
+
+  Evidence: tests/e2e/helpers.js:106 `/** Wait for an email whose recipient or subject matches, and return it. */`; line 114 `more.find((x) => match(x))` passes the whole captured object (to, subject, message, headers, attachments); tests/e2e/specs/03-forms.spec.js:34 matches on `x.message` only (`/confirm/i.test(x.message) && /cic_adv=confirm/.test(x.message)`); tests/e2e/specs/08-security.spec.js:177 and :187 also test `x.message`.
+
 ## `linkIn`
 
 - Id: `tests/e2e/helpers.js#linkIn`

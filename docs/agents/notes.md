@@ -174,6 +174,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The kind of account comes from the role, through `cic_user_kind`. `cic_manage_accounts` is also in the uninstall list `CIC_WIPE_CAPS`, which removes it and does not check it. The other six capabilities (`cic_events`, `cic_track_jobs`, `cic_submit_jobs`, `cic_propose`, `cic_directory`, `cic_invite`) are checked in rest.php, perms.php, directory.php, invites.php, external.php and events/store.php.
 
   Evidence: Granted at careers-industry-core/inc/accounts/core.php:129, 137, 148, 159, 170 and 184. `grep -rn "'cic_student'\|'cic_faculty'\|'cic_partner'\|'cic_alumni'\|cic_manage_accounts" careers-industry careers-industry-core tests dev` finds cic_student, cic_faculty, cic_partner and cic_alumni only in core.php; cic_manage_accounts also in inc/uninstall-wipe.php:20.
+- `cic_acct_retention`, **question, open** (`acct-daily-drifts-after-daylight-saving`, found batch 9 (Learn lessons: parts 1–4 and 6)): `cic_acct_daily` is first scheduled for 7:00 am Chicago time, then repeats on WordPress's fixed `daily` interval of 86,400 seconds. After a daylight-saving change, the daily task (Event reminders, senior reminders, `cic_rev_remind`, retention) runs at 6:00 or 8:00 am Central until it is scheduled again. Is the 7 am time meant to hold?
+
+  The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment ("7:00 am Central tomorrow (or today if still before 7)") describes only the first run. The Expo's daily task does the same, but its doc comment already says "WordPress's daily interval can drift from it".
+
+  Evidence: careers-industry-core/inc/accounts/core.php:493-508 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 512-527 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1136, 1145-1157.
 - `cic_acct_retention`, **bug, open** (`declined-retention-checks-only-200`, found batch 3 (Accounts)): The clean-up loads at most 200 declined accounts of any age a day, in WordPress's default order (by sign-in name), then deletes those over 90 days old. While 200 or more declined accounts sort ahead, older ones further down that order are kept well past 90 days, although the privacy notice says declined requests are kept 90 days.
 
   `get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'fields' => 'ID', 'number' => 200 ] )` has no `orderby` and no date condition, so the default `login` order applies, and the age check `$at && $at < time() - 90 * DAY_IN_SECONDS` runs afterwards in PHP. The same 200 accounts (some still recent) can fill each daily run while newly declined accounts with early-sorting logins keep joining them. Filtering on `cic_declined_at` in the query (a NUMERIC meta_compare) would avoid it. It only matters with more than 200 declined accounts waiting.
@@ -251,6 +256,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The comment reads "One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min)". `/auth/forgot` calls `cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL )`, and `dev/checks.php` checks that `CIC_PW_LINK_TTL` is 7200. The `/auth/forgot` route's comment ("2 hours, works once") and the email `signin_password_reset` ("The link works once, for 2 hours.") agree with the constant, whose own comment explains the 2 hours (long enough to arrive through the mail queue). The 24 h and 2FA 30 min parts of the section comment are right.
 
   Evidence: careers-industry-core/inc/accounts/external.php:300 (comment), 315 (CIC_PW_LINK_TTL = 2 hours), 798 (email body), 1330 (cic_link_make with CIC_PW_LINK_TTL); dev/checks.php:2415.
+- `cic_link_make`, **question, open** (`reset-link-can-expire-in-mail-queue`, found batch 9 (Learn lessons: parts 1–4 and 6)): A password reset link lasts 2 hours from when `/auth/forgot` makes it, but its email waits in the mail queue until WP-Cron runs. On a site with no visits and no server cron, the email can arrive after the link has expired.
+
+  `/auth/forgot` (an anonymous route callback) calls `cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL )`, which sets `exp` to time() + 2 hours, then queues `signin_password_reset` with `cic_email_queue`. The constant's comment says 2 hours is "long enough to arrive through the mail queue behind other mail", which holds only while WP-Cron runs. The plugin README calls a server cron optional unless `DISABLE_WP_CRON` is set ("makes the timing exact on a site that gets very little traffic"). Worth asking whether low-traffic hours (overnight) matter here.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:302-315 (cic_link_make, CIC_PW_LINK_TTL), 1329-1346 (/auth/forgot queues the email); careers-industry-core/inc/accounts/core.php:493-510 (cic_acct_mailq every 5 minutes via WP-Cron); careers-industry-core/README.md:251.
 - `cic_link_use`, **bug, open** (`reset-link-use-result-ignored`, found batch 3 (Accounts)): `/auth/reset` ignores the result of the `cic_link_use` call that uses the link up. Two requests sent at the same moment with one reset link can both pass the earlier check and both set a password, so the link isn't strictly once-only.
 
   The route first checks with `cic_link_use( …, false )`, then checks the password, then calls `cic_link_use( $uid, $purpose, $t )` and calls `wp_set_password` whatever that returned. No lock covers the two calls.
@@ -694,6 +704,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry-core/inc/emails.php
 
+- `cic_email_check`, **comment-mismatch, open** (`email-required-placeholders-subject-counts`, found batch 9 (Learn lessons: parts 1–4 and 6)): The file's header says required placeholders must stay in the body (a sign-in link or code), but cic_email_check also accepts one that appears only in the subject, and many required placeholders are neither links nor codes.
+
+  Either the comment should say "in the subject or the body" and drop or widen "(a sign-in link or code)", or the check should look in the body only.
+
+  Evidence: emails.php header: "required  placeholders that must stay in the body (a sign-in link or code), so an edit can't break it". cic_email_check searches `strpos( $subject . "\n" . $body, '{' . $v . '}' )`, so an edit that moves `{cancel_url}` (advising.php, required) or `{rebook_link}` (reviews/notify.php) from the body into the one-line plain-text subject passes the check, and the body loses its link. Also, required lists include non-link names such as `reviewer`, `when`, `where`, `event`, `schedule` (reviews/notify.php).
 - `cic_email_edit_page`, **bug, open** (`email-editor-placeholder-at-start-goes-to-end`, found batch 4 (rest of the plugin)): Clicking a placeholder while the cursor is at the very start of the text box inserts the placeholder at the end instead.
 
   The fallback probably exists for a text box that was never clicked, where browsers also report 0. The script can't tell those two cases apart.
@@ -1439,6 +1454,9 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `appsTab`, **dead-code, open** (`account-apps-tab-order-unused`, found batch 6 (theme JavaScript)): appsTab builds `order`, the list of stage keys, and never uses it.
 
   Evidence: careers-industry/assets/js/account.js:486 (`var order = STAGES.map(...)`); nothing in appsTab (483-497) reads `order`.
+- `clearBad`, **bug, open** (`clearbad-leaves-review-pdf-error`, found batch 9 (Learn lessons: parts 1–4 and 6)): `clearBad` clears the `.err` lines of `.field.bad` boxes and every `.ac-err` place, but not the Review Session edit form's `data-err="pdf"` place, which has the classes `err rev-err`. A PDF message `showBad` wrote there stays when the next save fails for another reason.
+
+  Evidence: careers-industry/assets/js/account.js:50 (`clearBad` selects only `.field.bad` and `.ac-err`); :541 (`<p class="err rev-err" data-err="pdf">` in `rev-edit-f`); :56 (`showBad` writes into any `[data-err]`); the `rev-edit-f` submit listener (:797-804) maps `fields.portfolio` to `pdf` and calls `clearBad(f)` before each try. The `input` listener (:788-795) clears only `.field.bad`. On success `renderTab` redraws the form, so only a second failure (another field's error, or a toast with no fields) shows the stale message.
 - `jobsTab`, **question, open** (`account-opts-sub-labels-unguarded`, found batch 6 (theme JavaScript)): jobsTab and propsTab read `D.opts.subLabels` without checking D.opts, which cic_me_data sends as null when CIC_JOB_PROGRAMS isn't defined. The form lines guard with `D.opts || {}`.
 
   This only matters if submissions.php isn't loaded while the person still has a job or proposal. That is unlikely in practice, but the two guards disagree.
@@ -1473,6 +1491,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The button turns back on, but nothing says why the save failed. The rev-edit-f listener and siErr check `Object.keys(fields).length` instead, so they do show the message.
 
   Evidence: careers-industry/assets/js/account.js:820 and 844 (`showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(...)`), and 877 (ac-del: showBad only, no toast in any case). careers-industry-core/inc/accounts/rest.php:330-338 (cic_bad sends `'fields' => (object) $fields`), rest.php:369 ("Your account is already set up."), rest.php:455 ("Your account needs approval first."), and the /me/delete route's Administrator refusal and its 500 WP_Error.
+- `showBad`, **bug, open** (`showbad-focuses-wrong-input-for-form-level-errors`, found batch 9 (Learn lessons: parts 1–4 and 6)): For a message written to a `data-err` place, `showBad` focuses the first `input` inside that place's parent. For the Review Session edit form's `pdf` place, the parent is the form itself, so when the PDF error is the first one the focus goes to the portfolio link box, not the Use my portfolio PDF tick box.
+
+  The same rule sends a `turnstile` error's focus to the form's first `input` (the email box on Sign In, Forgot password and Join), because the `data-err="turnstile"` span that `tsBox` draws sits directly in the form and the widget has no `input` of its own. The `agree` places are wrapped in their own `<div>` with the tick box, so they get the right focus.
+
+  Evidence: careers-industry/assets/js/account.js:56 (`first = first || $('input', e.parentNode)`); :537-541 (the `data-err="pdf"` paragraph is a direct child of `form#rev-edit-f`, whose first `input` is the `url` field drawn by `field('url', …)`, before the `pdf` checkbox; `note` is a textarea); :900 (`tsBox` puts the turnstile span beside `.ax-ts`, inside the form); :307 and :1032 (agree span inside its own `<div>` with `#f-agree`); careers-industry-core/inc/accounts/external.php:73 (`fields: { turnstile: 'Complete the check.' }`).
 - `siRender`, **dead-code, open** (`account-si-render-focus-unused`, found batch 6 (theme JavaScript)): No caller ever passes siRender's `focus` parameter.
 
   Evidence: careers-industry/assets/js/account.js:982 and 986. All 11 calls in the file are `siRender()`.
@@ -1493,6 +1516,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 - `apply`, **question, open** (`block-options-dark-preview-new-iframe`, found batch 6 (theme JavaScript)): Preview in dark mode sets data-theme only on the documents present at the click; a canvas iframe made later (for example after switching device preview) lacks it while the switch stays on.
 
   Evidence: careers-industry/assets/js/block-options.js:100-105 - `apply` runs only from the toggle's onChange; nothing applies it again when the editor-canvas iframe is made again.
+- `showLabel`, **comment-mismatch, open** (`block-styles-comment-misses-social-links`, found batch 9 (Learn lessons: parts 1–4 and 6)): The comment in block-styles.php's init code says block-options.js removes WordPress's own button, separator, quote, image and table styles, but block-options.js also removes the social-links styles (logos-only, pill-shape, default).
+
+  Minor: the comment's list is incomplete. The codebase page for block-styles.php already lists social links correctly. Neither the comment (in an anonymous `init` function in block-styles.php, which has no units) nor the list (in an anonymous `wp.domReady` function) is in a named function, so the note sits on `showLabel`, the first named function in block-options.js.
+
+  Evidence: careers-industry/inc/block-styles.php:100, in the anonymous `init` function after the register_block_style loop: `// core's own button, separator, quote, image and table styles are removed in assets/js/block-options.js (they're registered there)`. careers-industry/assets/js/block-options.js:13-17, inside `wp.domReady`, the list passed to `wp.blocks.unregisterBlockStyle` also holds `['core/social-links', ['logos-only', 'pill-shape', 'default']]`.
 
 ### careers-industry/assets/js/editor.js
 
@@ -1941,6 +1969,11 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The plugin always starts the filter with `''`, so nothing breaks today. Returning `$img` when it is not empty would let other filters choose a picture.
 
   Evidence: careers-industry/inc/event-page.php:97-104; careers-industry-core/inc/events/store.php:112; careers-industry-core/inc/events.php:73.
+- `ci_event_html`, **question, open** (`event-crumbs-not-a-nav-landmark`, found batch 9 (Learn lessons: parts 1–4 and 6)): The breadcrumb trail on an Event's page (and on most other pages) is a plain `<div class="crumbs">`, not a `<nav>` landmark, while the theme's own ci/breadcrumbs block writes `<nav class="crumbs" aria-label="Breadcrumb">`. So screen reader users can jump to the trail on some pages but not on others.
+
+  Possibly intended; ask the owner.
+
+  Evidence: ci_event_html's first line: `$h = '<section class="wrap phead ev-head"><div class="crumbs">';`. The same `<div class="crumbs">` is in ci_phead (careers-industry/inc/blocks.php), ci_pathway_page_html (careers-industry/inc/pathway-page.php), phead in careers-industry/assets/js/account.js and pageHead in careers-industry/assets/js/site.js. The ci/breadcrumbs render_callback in careers-industry/inc/block-styles.php writes `<nav class="crumbs" aria-label="Breadcrumb">`.
 
 ### careers-industry/inc/expo-pages.php
 
@@ -2292,6 +2325,12 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
   The filter also catches every line from the test helpers themselves (`ci-e2e`) and any `PHP Fatal`/`PHP Parse` from anywhere, which neither the README nor the file's comment mentions. Whether WordPress-core notices caused by the plugin should fail the run is a question for the owner. The page describes the filter as it is.
 
   Evidence: tests/e2e/global-teardown.js:12 `log.split('\n').filter((l) => /careers-industry|ci-e2e|PHP (Fatal|Parse)/.test(l))`; the same pattern in tests/e2e/helpers.js:174 (`ourPhpErrors`). README.md:48 and global-teardown.js:1 say any PHP notice, warning or error from the theme or plugin fails the run.
+
+### tests/e2e/helpers.js
+
+- `waitForMail`, **comment-mismatch, open** (`waitformail-comment-says-recipient-or-subject`, found batch 9 (Learn lessons: parts 1–4 and 6)): The doc comment says waitForMail waits for an email "whose recipient or subject matches", but `match` is any predicate on the whole captured message, and specs match on the body.
+
+  Evidence: tests/e2e/helpers.js:106 `/** Wait for an email whose recipient or subject matches, and return it. */`; line 114 `more.find((x) => match(x))` passes the whole captured object (to, subject, message, headers, attachments); tests/e2e/specs/03-forms.spec.js:34 matches on `x.message` only (`/confirm/i.test(x.message) && /cic_adv=confirm/.test(x.message)`); tests/e2e/specs/08-security.spec.js:177 and :187 also test `x.message`.
 
 ### tests/e2e/mu-plugins/ci-e2e.php
 

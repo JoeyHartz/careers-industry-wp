@@ -633,6 +633,11 @@ Known quirks:
   `get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'fields' => 'ID', 'number' => 200 ] )` has no `orderby` and no date condition, so the default `login` order applies, and the age check `$at && $at < time() - 90 * DAY_IN_SECONDS` runs afterwards in PHP. The same 200 accounts (some still recent) can fill each daily run while newly declined accounts with early-sorting logins keep joining them. Filtering on `cic_declined_at` in the query (a NUMERIC meta_compare) would avoid it. It only matters with more than 200 declined accounts waiting.
 
   Evidence: careers-industry-core/inc/accounts/core.php:536-544 (the query) and core.php:547-551 (only those whose cic_declined_at is over 90 days old are deleted). The 90 days are promised in careers-industry-core/inc/accounts/policies.php.
+- **question, open** (`acct-daily-drifts-after-daylight-saving`, found batch 9 (Learn lessons: parts 1–4 and 6)): `cic_acct_daily` is first scheduled for 7:00 am Chicago time, then repeats on WordPress's fixed `daily` interval of 86,400 seconds. After a daylight-saving change, the daily task (Event reminders, senior reminders, `cic_rev_remind`, retention) runs at 6:00 or 8:00 am Central until it is scheduled again. Is the 7 am time meant to hold?
+
+  The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment ("7:00 am Central tomorrow (or today if still before 7)") describes only the first run. The Expo's daily task does the same, but its doc comment already says "WordPress's daily interval can drift from it".
+
+  Evidence: careers-industry-core/inc/accounts/core.php:493-508 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 512-527 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1136, 1145-1157.
 
 ## `cic_acct_delete_user_data`
 

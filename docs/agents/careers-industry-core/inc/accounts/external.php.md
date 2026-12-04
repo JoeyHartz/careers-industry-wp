@@ -259,6 +259,11 @@ Known quirks:
   The comment reads "One-time links (email verification 24 h, 2FA reset 30 min, password reset 30 min)". `/auth/forgot` calls `cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL )`, and `dev/checks.php` checks that `CIC_PW_LINK_TTL` is 7200. The `/auth/forgot` route's comment ("2 hours, works once") and the email `signin_password_reset` ("The link works once, for 2 hours.") agree with the constant, whose own comment explains the 2 hours (long enough to arrive through the mail queue). The 24 h and 2FA 30 min parts of the section comment are right.
 
   Evidence: careers-industry-core/inc/accounts/external.php:300 (comment), 315 (CIC_PW_LINK_TTL = 2 hours), 798 (email body), 1330 (cic_link_make with CIC_PW_LINK_TTL); dev/checks.php:2415.
+- **question, open** (`reset-link-can-expire-in-mail-queue`, found batch 9 (Learn lessons: parts 1–4 and 6)): A password reset link lasts 2 hours from when `/auth/forgot` makes it, but its email waits in the mail queue until WP-Cron runs. On a site with no visits and no server cron, the email can arrive after the link has expired.
+
+  `/auth/forgot` (an anonymous route callback) calls `cic_link_make( $u->ID, 'pw', CIC_PW_LINK_TTL )`, which sets `exp` to time() + 2 hours, then queues `signin_password_reset` with `cic_email_queue`. The constant's comment says 2 hours is "long enough to arrive through the mail queue behind other mail", which holds only while WP-Cron runs. The plugin README calls a server cron optional unless `DISABLE_WP_CRON` is set ("makes the timing exact on a site that gets very little traffic"). Worth asking whether low-traffic hours (overnight) matter here.
+
+  Evidence: careers-industry-core/inc/accounts/external.php:302-315 (cic_link_make, CIC_PW_LINK_TTL), 1329-1346 (/auth/forgot queues the email); careers-industry-core/inc/accounts/core.php:493-510 (cic_acct_mailq every 5 minutes via WP-Cron); careers-industry-core/README.md:251.
 
 ## `cic_pw_link_keep`
 

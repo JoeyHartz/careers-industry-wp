@@ -22,6 +22,14 @@ Gives the name to show for a group's Show to value, like "Students" for `student
 - Assumes:
   - PURE. `SHOW_TO` matches `CI_SHOW_TO` in `inc/block-styles.php`; an empty value (Everyone) and an unknown value both give `''`.
 
+Known quirks:
+
+- **comment-mismatch, open** (`block-styles-comment-misses-social-links`, found batch 9 (Learn lessons: parts 1–4 and 6)): The comment in block-styles.php's init code says block-options.js removes WordPress's own button, separator, quote, image and table styles, but block-options.js also removes the social-links styles (logos-only, pill-shape, default).
+
+  Minor: the comment's list is incomplete. The codebase page for block-styles.php already lists social links correctly. Neither the comment (in an anonymous `init` function in block-styles.php, which has no units) nor the list (in an anonymous `wp.domReady` function) is in a named function, so the note sits on `showLabel`, the first named function in block-options.js.
+
+  Evidence: careers-industry/inc/block-styles.php:100, in the anonymous `init` function after the register_block_style loop: `// core's own button, separator, quote, image and table styles are removed in assets/js/block-options.js (they're registered there)`. careers-industry/assets/js/block-options.js:13-17, inside `wp.domReady`, the list passed to `wp.blocks.unregisterBlockStyle` also holds `['core/social-links', ['logos-only', 'pill-shape', 'default']]`.
+
 ## `apply`
 
 - Id: `careers-industry/assets/js/block-options.js#apply`
