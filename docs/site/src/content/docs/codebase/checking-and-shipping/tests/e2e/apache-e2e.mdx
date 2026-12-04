@@ -1,0 +1,31 @@
+---
+title: apache-e2e.conf
+description: One setting for the test site's web server, Apache. Every request gets a new connection, because a test's request sent at the moment Apache closed an idle connection failed with "socket hang up".
+source: tests/e2e/apache-e2e.conf
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+When a <Term k="browser">browser</Term>, or a test, sends several <Term k="request">requests</Term> to one <Term k="server">server</Term>, it can keep the connection open and send the next request on it. That is called keep-alive. It saves the small cost of opening a new connection each time.
+
+Apache, the web server in the test site, closes a kept-alive connection after 5 seconds with nothing on it. If a test sends a request on that connection at the very moment Apache closes it, the request fails with "socket hang up", and the test fails for no fault of the code. This <Term k="file">file</Term> turns keep-alive off, so every request gets a new connection.
+
+<Code file="tests/e2e/apache-e2e.conf" />
+
+The <Term k="comment">comments</Term> name the run where it happened: spec 32, a request about 5 seconds after the test's last one. Lines starting with `#` are comments; `KeepAlive Off` is the one setting.
+
+## Where it fits
+
+- [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) mounts it, read-only, as `/etc/apache2/conf-enabled/zz-ci-e2e.conf` in the WordPress container. Apache reads every file in that <Term k="folder">folder</Term> when it starts, in name order, so the `zz-` start makes it come last and win over any earlier `KeepAlive` line.
+- It is for the test site only. The live site's web server is set up by its host, not by this <Term k="repository">repository</Term>.
+
+## Before reading this
+
+[Browser and server](/learn/00-foundations/02-browser-and-server/) explains requests and servers.
+
+## If you changed this
+
+Turning keep-alive back on would make each request a little faster, and bring back the rare "socket hang up" failures, which show in any spec at random. The comment says a new connection for each request costs nothing here, because the tests and the site are on the same computer. Apache reads the file only when it starts. `npm run e2e:start` leaves a running container as it is, so to try a change, stop the site with `npm run e2e:stop` first.

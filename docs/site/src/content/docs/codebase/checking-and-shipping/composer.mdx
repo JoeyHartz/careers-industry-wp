@@ -1,0 +1,65 @@
+---
+title: composer.json
+description: The PHP tools the checks use (WordPress's coding standards and PHP_CodeSniffer), for Composer to download, and the composer lint and composer format shortcuts.
+source: composer.json
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+
+## What this file is for
+
+Composer is a program that downloads <Term k="php">PHP</Term> tools and code written by other people, the way <Term k="npm">npm</Term> does for <Term k="javascript">JavaScript</Term>. This <Term k="file">file</Term> tells Composer what this <Term k="repository">repository</Term> needs: one tool, WordPress's <Term k="coding-standard">coding standards</Term>, and the tools that come with it. It also gives two short <Term k="command">commands</Term> for checking and fixing the PHP's layout.
+
+None of this is part of the site. Its description says so: the tools are for development and are "not shipped in the release zips". The <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> need nothing from Composer to run.
+
+It is a <Term k="json">JSON</Term> file: data, not code. It has no <Term k="function">functions</Term>, so this page walks through its parts.
+
+## Where it fits
+
+- `composer install` reads this file and `composer.lock`, and downloads the tools into `vendor/`. [`.gitignore`](/codebase/checking-and-shipping/gitignore/) keeps `vendor/` out of <Term k="git">Git</Term>.
+- `composer.lock` is the <Term k="lockfile">lockfile</Term>: it records the exact version of every tool Composer installed, so every computer gets the same ones. This file says which tools and which versions are acceptable; the lockfile says which ones are installed.
+- The Checks workflow, [`.github/workflows/ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), uses it twice. Its `phpcs` job runs `composer install`, then `vendor/bin/phpcs`. Its `audit` job runs `composer audit --no-interaction --locked`, which looks up every tool in `composer.lock` in a list of known security problems.
+- [`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/) holds the rules the installed tools check.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where this file sits.
+
+## The file
+
+<Code file="composer.json" />
+
+### Who the project is
+
+| Name | Value | What it means |
+|---|---|---|
+| `name` | an owner, `/`, and `careers-industry-wp` | The project's name. A name matters only if a project is published for others to install, and this one never is. |
+| `description` | Development tools … | What the file is for. |
+| `type` | `project` | This is a whole project, not a <Term k="library">library</Term> for other projects to use. |
+| `license` | `GPL-2.0-or-later` | The license, the same one WordPress uses. |
+
+### require-dev: the tools
+
+`require-dev` lists the tools needed only to work on the code, not to run it. There is one: `wp-coding-standards/wpcs`, WordPress's coding standards, at `^3.1`. The `^` means "3.1 or any later 3.x version", so a version 4 would not be taken. Composer also installs what that tool needs in turn: PHP_CodeSniffer itself (`squizlabs/php_codesniffer`), two packages of extra rules and helpers (`phpcsstandards/phpcsextra` and `phpcsstandards/phpcsutils`), and `dealerdirect/phpcodesniffer-composer-installer`, which tells PHP_CodeSniffer where the standards are. `composer.lock` records the exact version of each.
+
+### scripts: two shortcuts
+
+| Script | Runs | What it does |
+|---|---|---|
+| `lint` | `phpcs` | `composer lint` lists every place in the PHP that breaks a rule in `.phpcs.xml.dist`. |
+| `format` | `phpcbf` | `composer format` fixes the places that can be fixed without a person, mostly spaces and line breaks. |
+
+Composer finds `phpcs` and `phpcbf` in `vendor/bin/`, so they work only after `composer install`.
+
+### config: allow-plugins
+
+A Composer plugin is code that runs while Composer installs. Composer runs only the plugins this list allows. `allow-plugins` says yes to one, `dealerdirect/phpcodesniffer-composer-installer`, the one that registers the standards with PHP_CodeSniffer. Without it, Composer would not run that plugin without asking first, and the Checks workflow's install has nobody to answer.
+
+## If you changed this
+
+- **A tool or its version.** Run `composer update` to change `composer.lock` too, and commit both. The Checks workflow installs from the lockfile. A change here without a new lockfile makes Composer warn that the two disagree, and a tool the lockfile doesn't have at all makes `composer install` stop with an error.
+- **A newer major version of the standards.** New rules could flag code that passes today, and the `phpcs` job would fail until the code follows them or `.phpcs.xml.dist` leaves them out.
+- **The scripts.** Only the two shortcuts change; the workflow runs `vendor/bin/phpcs` directly.
+
+The site never changes: Composer's tools never reach it.

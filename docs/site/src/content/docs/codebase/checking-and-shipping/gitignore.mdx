@@ -1,0 +1,67 @@
+---
+title: .gitignore
+description: The files Git leaves out of the repository, line by line, and the tool or step that makes each one.
+source: .gitignore
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="git">Git</Term> keeps the history of every <Term k="file">file</Term> in the <Term k="repository">repository</Term>. Some files in the repository's <Term k="folder">folder</Term> shouldn't be kept: files a tool downloads, files a <Term k="build">build</Term> makes, and test results. They can be remade at any time, and keeping them would fill every change with noise.
+
+This file lists them. Git doesn't offer to save a file that matches a line here, and `git status` doesn't show it. A file Git already keeps stays kept, even if a line here matches it later.
+
+## Where it fits
+
+Git reads this file by itself, by its name, from the top of the repository. No code here reads it. The docs site's source index, the list of files these pages are made from, holds only files Git keeps, so nothing listed here gets a page.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where this file sits.
+
+## The file
+
+<Code file=".gitignore" />
+
+Each line is a <Term k="glob">glob</Term>: a pattern that matches file names, where `*` stands for any run of characters. A line ending in `/` matches a folder and everything in it. A line with a `/` before its end, like `dev/*.log`, matches from the top of the repository only. A line without one, like `*.zip`, matches in every folder. A line starting with `#` is a comment, and an empty line is skipped.
+
+### The repository's own files
+
+| Line | Matches | Made by |
+|---|---|---|
+| `.DS_Store` | A hidden file macOS's Finder leaves in folders it opens. | the Mac you work on |
+| `*.zip` | Every <Term k="zip">zip</Term> file, anywhere. | The release step zips the theme and plugin at the top of the repository; Playwright saves a test's trace as `trace.zip`; the docs site makes its own zips (see below). |
+| `dev/*.log` | Log files in `dev/`. | No script in the repository writes one. The line is there for a log you save yourself while running the checks. |
+| `node_modules/` | The JavaScript tools. | `npm ci`, from [`package.json`](/codebase/checking-and-shipping/package/) |
+| `*.min.js`, `*.min.css` | The smaller copies of the theme's scripts and stylesheets. The comment above says so. | [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) (`npm run build`) |
+| `__pycache__/` | Python's saved, ready-to-run copies of the code it imports. | Python, when a tool imports another Python file, as `tools/fonts/build.py` can |
+| `vendor/` | The PHP tools. | `composer install`, from [`composer.json`](/codebase/checking-and-shipping/composer/) |
+| `e2e-results*/`, `e2e-report*/` | The end-to-end tests' results, screenshots, traces and report. The `*` also matches the folders of a second test site, such as `e2e-results-8889`. | Playwright, through `tests/e2e/site.js` |
+| `e2e-parity/` | The visual parity tests' saved pictures and differences, when no other folder is given. | `tests/e2e/parity/parity.config.js` |
+
+Because `*.min.js` and `*.min.css` are never kept, the theme in the repository has no minified files. The theme uses its readable files when the minified ones are missing, and the release builds them before it zips the theme.
+
+### The docs site
+
+The comment `# Learn site (docs/site)` starts the lines for this site's own made files.
+
+| Line | Matches | Made by |
+|---|---|---|
+| `docs/site/dist/` | The finished site. | `npm run build` |
+| `docs/site/.astro/` | Astro's own working files. | Astro, the program that builds the site |
+| `docs/site/src/generated/` | The source index, the list of every file and function these pages read. | `npm run index` |
+| `docs/site/src/styles/tokens.generated.css` | A copy of the theme's `tokens.css`. | `docs/site/scripts/copy-brand.mjs` |
+| `docs/site/public/fonts/` | Copies of the theme's font files. | `docs/site/scripts/copy-brand.mjs` |
+| `docs/site/public/playground/*.zip` | The theme and plugin zips the live-site box installs. `*.zip` above matches them already. | `docs/site/scripts/build-zips.sh` |
+| `docs/site/public/playground/seed.php` | A copy of `docs/site/playground/seed.php`, which sets up the live site. | `docs/site/scripts/build-zips.sh` |
+| `docs/site/test-results/` | The docs site's own browser tests' results. | Playwright, from `docs/site/playwright.config.mjs` |
+
+## If you changed this
+
+- **Removing a line.** The files it matched show up in `git status`, and someone could commit them by mistake: thousands of tool files from `node_modules/` or `vendor/`, or a built zip.
+- **Adding a line.** Files it matches stop showing as new. If one should be kept, Git won't warn you. Files Git already keeps are not affected; take one out of Git with `git rm --cached`.
+- **Removing `*.min.js` or `*.min.css`.** After a local `npm run build`, the minified files could be committed, and the docs site's live-site zips, which hold only files Git keeps, would carry them.
+
+The release never reads this file. It zips its fresh copy of the repository, which holds only files Git keeps, plus the minified files it builds itself. So a line here changes what ships only by changing what gets committed.

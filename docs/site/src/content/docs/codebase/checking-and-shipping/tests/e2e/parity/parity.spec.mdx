@@ -1,0 +1,49 @@
+---
+title: parity.spec.js
+description: The visual parity tests. Each of the site's main pages, at desktop and phone size, in the light and dark themes, is screenshotted and compared with its saved baseline.
+source: tests/e2e/parity/parity.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the visual parity check's <Term k="test">tests</Term>. For each page, each size and each <Term k="theme">theme</Term>, it makes one test: open the page, settle it, take a full-page screenshot, and compare it with the baseline [`parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/) says where to keep. Run with `--update-snapshots`, the same tests save new baselines instead.
+
+All its code is at the top level, in three <Term k="loop">loops</Term> that each call Playwright's `test`. Each test runs a <Term k="function">function</Term> with no name, so the source index lists no functions here, and this page walks through the file.
+
+<Code file="tests/e2e/parity/parity.spec.js" />
+
+## Where it fits
+
+- [`parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/) runs it, and only it. The regular end-to-end suite never does.
+- It asks the test site's helper route `/wp-json/ci-e2e/v1/page/<view>` for each page's id. The route is added by the test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), and reads the theme's option `ci_pages`, which [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) fills.
+
+## Before reading this
+
+[`parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/) explains what the check is for. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+## What it does
+
+1. **`VIEWS`** lists the pages by their view names, the theme's names for its pages: `home`, `jobs`, `events`, `reviews`, `expo` and the rest.
+2. **`SIZES`** gives two window sizes: `desktop`, 1280 by 900 pixels, and `phone`, 390 by 844.
+3. **The loops** make one test for every view, size and theme (`light` and `dark`), named like `home desktop light`.
+4. **Each test:**
+   - asks the helper route for the page's id;
+   - sets the window size;
+   - before the page's own scripts run, saves the theme choice in the <Term k="browser">browser</Term>'s <Term k="local-storage">local storage</Term> under `ci-theme`, where the site keeps a visitor's light or dark choice;
+   - opens `/?page_id=<id>` and waits until the network has been quiet for a moment (`networkidle`);
+   - adds a style that shows every block waiting to be revealed by scrolling and stops every transition and animation, then waits for the fonts and another 400 milliseconds;
+   - takes a screenshot of the whole page and compares it with the baseline `<view>-<size>-<theme>.png`.
+5. **The mask** covers parts that change from moment to moment, so they never count as differences. Among them are the countdown (`#cd`, `.cd`), the job list and its pager (`#job-list`, `#job-pager`), the home page's job count (`#hj-n`), a scrolling `.marquee`, and the reading progress bar (`#progress`).
+
+## Which pages it covers
+
+The comment at the top says "every site page", and the README says it screenshots every site page. `VIEWS` holds the main pages, but not every page [`ci_page_defs`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs) defines: it leaves out Your Account, Sign In and Create an Account, and the five [Expo](/domain-words/#expo) pages built from blocks (Exhibitors, Program, For partners, For students and My Expo). A change that only affects those pages would pass this check unseen.
+
+## If you changed this
+
+- **A view.** Add or remove it in `VIEWS`, then take a new baseline before comparing. A name the theme doesn't have gets id `0` from the helper route, and the test would screenshot whatever `/?page_id=0` shows.
+- **The mask.** A part that changes on its own and isn't masked fails the comparison every time. A part masked by mistake is never compared.
+- **The settling steps.** Without them, a screenshot could catch a block half revealed or a font still loading, and the comparison would fail for no change at all.

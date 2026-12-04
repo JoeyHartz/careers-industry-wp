@@ -1,0 +1,85 @@
+---
+title: "Routes: accounts, the Expo Program and test pages"
+description: The seventh part of ci-e2e.php. The test routes that move people between organizations and kinds of account, move an Expo on a year or end it, act on the Expo Program as staff do, and make the menus and pages the Expo tests look at.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: "Routes: accounts, Program, pages"
+  order: 7
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the seventh part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. Its <Term k="route">routes</Term> do, in one request, what staff or a person would do on a screen, so the [Expo](/domain-words/#expo) tests can reach the case they check without clicking through it first:
+
+- **Accounts.** Take a partner out of their organization and put them back, change an account's kind, put it back to waiting for approval, agree to the student terms, or make an alum an employer.
+- **The Expo's year.** Move on to next year's Expo, set an Expo's status, end it, or change a Sponsorship Package.
+- **The Program.** Make someone a presenter, invite a [Panelist](/domain-words/#panelist), decide on a [Program Pitch](/domain-words/#program-pitch) or a [Table Registration](/domain-words/#table-registration), and age an invitation.
+- **Menus and pages.** Stage the Expo menu and the My Expo page as they were before two updates, and make two test pages full of Expo features.
+
+How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
+
+## Where it fits
+
+The Expo specs, `24-expo-registrations` to `31-expo-return`, and `32-partner-orgs` call most of these. Several call the <Term k="plugin">plugin</Term>'s own function for the action, the one the staff screens call: `cic_expo_pitch_act` in [`expo/pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), `cic_expo_reg_act` and `cic_expo_reg_set_table` in [`expo/registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/), and `cic_acct_suspend` in [`accounts/core.php`](/codebase/careers-industry-core/inc/accounts/core/). Others write the account or row straight.
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) and the [expo folder overview](/codebase/careers-industry-core/inc/expo/). An account's kind is its <Term k="role">role</Term>, like `ci_student` or `ci_employer`, and its status (approved, pending, suspended) is <Term k="user-meta">user meta</Term> named `cic_status`.
+
+## The routes
+
+The address of each is `/wp-json/ci-e2e/v1` and the path shown. People are named by login, `?login=` or `?user=`.
+
+### Accounts and organizations
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/expo-unlink` | POST | Takes a partner out of their organization, the way staff or a colleague does (`cic_org_remove_member`). |
+| `/expo-relink` | POST | Puts a removed partner back, approved, as an Employer: into the organization of the account `?to=`, or into the organization `?org=` (one whose only member was removed). |
+| `/expo-kind` | POST | Changes an account's kind. See below. |
+| `/expo-alum-employer` | POST | Makes an alum an employer in another's organization (`?to=`, `?status=approved`), or takes that away: `revoked` keeps the organization link, as a revoked alum's account does, and `off` removes both. Answers whether the alum now counts as an employer. |
+| `/pending-account` | POST | `?on=1` puts an approved account back to waiting for approval, the way a new sign-up waits: the Pending role, the role it had saved as the one it asked for, and the status `pending`. Its old role is kept in `ci_e2e_role`, and `?on=0` approves it again with that role. |
+| `/dir-terms` | POST | Agrees to the student information terms for the account (`?on=1`, the current version), or takes that away (`?on=0`). Answers whether it now counts as agreed. |
+
+**`/expo-kind` in detail.** `?kind=student`, `faculty`, `alumni` or `employer` sets the role `ci_` and that word. `?kind=suspended` suspends the account through `cic_acct_suspend`. The first change saves the role the account had in `ci_e2e_kind_role`. An empty `?kind=` reactivates a suspended account and puts that saved role back. With `?optout=1` or `0` instead, it only sets or clears the account's [Return Invitation](/domain-words/#return-invitation) opt-out. It answers the account's kind and status.
+
+### The Expo's year, packages and Attendees
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/snippet-migrate` | POST | Runs the <Term k="theme">theme</Term>'s one-time copy of page excerpts into Search snippets (`ci_snippet_from_excerpts` in [`careers-industry/inc/snippet.php`](/codebase/careers-industry/inc/snippet/)), as an update would. It first clears the flag that marks it done, unless `?again=1`, which shows that a second run changes nothing. |
+| `/expo-next` | POST | Moves on a year: the Expo `?id=` ended 30 days ago and is marked `past`, and a new Published Expo, 200 days from today, gets copies of its [Sponsorship Packages](/domain-words/#sponsorship-package). Answers the new Expo's ID and its Table and Sponsor packages, as `expo-seed` does. |
+| `/expo-status` | POST | Sets an Expo's status through `cic_expo_save`, to undo marking it past on the staff screens. |
+| `/expo-pkg-active` | POST | Ticks or unticks a Sponsorship Package's Active box, as staff do. |
+| `/expo-attendee` | GET, POST | POST adds the account with the address `?email=` to the Expo `?id=` as an attending student, written straight into the [Expo Attendees](/domain-words/#expo-attendee) <Term k="table">table</Term>, for the privacy tests' person who can't sign in. GET answers the Expo's counts and how many rows that account has. |
+| `/expo-end` | POST | `?on=1` ends the Expo now, as its day passing would: its day moves to between two hours and one hour ago, and it stays Published. `?days_ago=<n>` ends it n days ago. The day it had is kept in an <Term k="option">option</Term> (`ci_e2e_expo_day_` and its ID), and `?on=0` puts it back. |
+| `/expo-unmarked-thumb` | POST | Gives an organization (`?org=`, by name) a logo chosen from the Media Library: a new empty image entry, without the plugin's mark for logos it uploaded itself. |
+| `/expo-thumb` | GET | An organization's logo now, and whether the image entry `?att=` still exists. |
+
+### The Program
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/expo-presenter` | POST, DELETE | POST signs the person up for the current Expo and adds them, accepted, as a Panelist on a new Published Panel. It answers the item and their place. DELETE `?person=` removes that place. |
+| `/expo-invite` | POST | Makes a Published Panel (with a time and [Space](/domain-words/#space) if given, as `/expo-item` does) and invites the person as a Panelist, without emailing them. It answers the item, the invitation, and the query of its Accept and Decline links, each with its <Term k="signature">signature</Term>, so the test can open them as the <Term k="email">email</Term>'s links would be. |
+| `/expo-pitch-act` | POST | A staff decision on a Program Pitch: `?action=approve`, `decline` or `changes`, with a note. |
+| `/expo-invite-age` | POST | Moves an invitation's `invited` time `?days=` days back. Its comment says this voids the invitation's links, so a test can check that an old link is refused. |
+| `/expo-act` | POST | A staff action on a Table Registration, with a note. Its comment says "until the Expo admin screens exist", but they exist now, in `careers-industry-core/inc/expo/admin.php`, and call the same function. |
+| `/expo-table` | POST | Gives a Table Registration its table label, as staff do. |
+
+### Menus and test pages
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/expo-menu` | GET, POST | The menu in the theme's Expo menu location. GET answers its items' labels in order and whether the 1.44.0 update ran. POST `?do=reset` takes the Program and My Expo items out and forgets the update, as a menu made before them; `?do=remove&view=` removes one page's item, as an editor would; `?do=restore` rebuilds the menu as a new site has it. 404 when there is no Expo menu. |
+| `/expo-my-page` | GET, POST | The My Expo page and the 1.45.0 update that added the Expo Survey and opt-out features to it. GET answers whether each is on the page, whether the update ran, how many revisions the page has, and its content. POST `?do=reset` takes both out (all but `?keep=`) and forgets the update, keeping a copy of the page the first time; `?do=remove&s=` removes one, as an editor would; `?do=restore` puts back the copy. |
+| `/expo-page` | POST, DELETE | A Published page, "Expo features test", holding four Expo features (or the ones `?features=` names, lowercase letters only). It is made once and updated after that. DELETE removes it, so later specs that count pages don't see it. |
+| `/expo-page2` | POST, DELETE | A Published page, "Expo show-to test", of nine Group blocks, one for each "Show to" value, each saying who it is for ("Group for students only"; the first, with no value, "Group for everyone"). Made once and updated after; DELETE removes it. |
+
+## Things to notice
+
+- **Several routes keep the "before" in an option or user meta** (`ci_e2e_kind_role`, `ci_e2e_role`, `ci_e2e_expo_day_<id>`, the My Expo page's copy) so their "off" form can put it back. If a spec stops halfway, that saved state stays, and the next "off" puts back whatever it held.
+- **`expo-kind` and `pending-account` change any account's role**, the Administrator's included. On the test site every account is a test account.
+- **Updates replayed.** `expo-menu` and `expo-my-page` undo what an update did and forget that it ran, so a test can check the update on a site that hasn't had it yet. [`careers-industry/inc/menus.php`](/codebase/careers-industry/inc/menus/) holds the menu update.

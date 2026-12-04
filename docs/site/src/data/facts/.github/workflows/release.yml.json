@@ -1,0 +1,198 @@
+{
+ "jobs.plan": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: push",
+    "note": "to `main`"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: workflow_dispatch",
+    "note": "Run workflow, on any branch"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "VERSION",
+    "note": "spaces and line breaks removed; not checked for shape here"
+   },
+   {
+    "kind": "env",
+    "name": "GH_TOKEN",
+    "note": "the run's own token (`github.token`), with `contents: read` and `actions: read`"
+   },
+   {
+    "kind": "other",
+    "name": "GitHub release v<version>",
+    "note": "`gh release view`: does it exist"
+   },
+   {
+    "kind": "other",
+    "name": "artifacts wp-tested-<tree>-newest",
+    "note": "`GET repos/<repo>/actions/artifacts`, up to 30, not expired"
+   },
+   {
+    "kind": "other",
+    "name": "workflow runs",
+    "note": "`GET repos/<repo>/actions/runs/<id>`: kept only if `success`, from this repository (not a fork), and a run of e2e.yml or release.yml"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "job outputs publish, tree, run",
+    "note": "`publish` true or false; `tree` the commit's tree hash; `run` the id of an earlier passing run on this tree, or empty"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GitHub's REST API",
+    "note": "through `gh`"
+   },
+   {
+    "kind": "log",
+    "name": "v<version> is already released: nothing to test or publish.",
+    "note": "or whether this exact code already passed, with the run's address; on the run's summary page"
+   }
+  ]
+ },
+ "jobs.checks": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "needs: jobs.plan",
+    "note": "only when `publish` is `true`"
+   }
+  ],
+  "calls": [
+   ".github/workflows/ci.yml#jobs.php",
+   ".github/workflows/ci.yml#jobs.phpcs",
+   ".github/workflows/ci.yml#jobs.site",
+   ".github/workflows/ci.yml#jobs.audit",
+   ".github/workflows/ci.yml#jobs.docs"
+  ],
+  "assumes": [
+   "Passes no inputs, so ci.yml's `docs` input is false and its `docs` job is skipped."
+  ]
+ },
+ "jobs.e2e": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "needs: jobs.plan",
+    "note": "only when `publish` is `true` and `run` is empty"
+   }
+  ],
+  "calls": [
+   ".github/workflows/e2e.yml#jobs.newest",
+   ".github/workflows/e2e.yml#jobs.e2e"
+  ]
+ },
+ "jobs.release": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "needs: jobs.plan, jobs.checks, jobs.e2e",
+    "note": "`always()`, then: plan succeeded with `publish` true, checks succeeded, and e2e succeeded or was skipped with an earlier passing `run`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "VERSION",
+    "note": "must look like 1.2.3"
+   },
+   {
+    "kind": "env",
+    "name": "GH_TOKEN",
+    "note": "the run's own token, with `contents: write` and `actions: read`; given only to the version check and the publish step (and to the artifact download as `github-token`)"
+   },
+   {
+    "kind": "other",
+    "name": "artifact wp-tested-<tree>-newest",
+    "note": "from plan's `run`, or this run; its `wp-version.txt` must look like 7.1 or 7.1.4"
+   },
+   {
+    "kind": "other",
+    "name": "GitHub release v<version>",
+    "note": "`gh release view` again: every later step is skipped if it now exists"
+   },
+   {
+    "kind": "other",
+    "name": "needs.plan.outputs tree, run",
+    "note": "which artifact to download, and from which run"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/updater.php",
+    "note": "`diff` against `careers-industry-core/inc/updater.php`"
+   },
+   {
+    "kind": "file",
+    "name": "package-lock.json",
+    "note": "`npm ci --ignore-scripts`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "`node tools/site-text.js --check`; and `careers-industry/assets/data/pg-layout-*.json` for `tools/guide-capture.js --validate`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "careers-industry/style.css",
+    "note": "`Version:` and `Tested up to:`; on the runner only, never committed"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/functions.php",
+    "note": "`CI_THEME_VERSION`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry-core/careers-industry-core.php",
+    "note": "` * Version:`, `CIC_VERSION` and ` * Tested up to:`"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry.zip",
+    "note": "and `careers-industry-core.zip`, with `.min` files from `bash tools/build-assets.sh`, without `.DS_Store`"
+   },
+   {
+    "kind": "file",
+    "name": "SHA256SUMS"
+   },
+   {
+    "kind": "other",
+    "name": "GitHub release v<version>",
+    "note": "`gh release create`, which also makes the tag `v<version>` on `$GITHUB_SHA` (the commit this run is for); the two zips and SHA256SUMS, notes \"Tested with WordPress <version>.\" plus generated notes"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GitHub's REST API",
+    "note": "`gh release view`, the artifact download, `gh release create`"
+   },
+   {
+    "kind": "http",
+    "name": "the npm registry",
+    "note": "`npm ci --ignore-scripts --no-audit --no-fund`"
+   },
+   {
+    "kind": "log",
+    "name": "the stamped Tested up to and Version lines",
+    "note": "`grep -H`, so a person can see what was written"
+   }
+  ],
+  "assumes": [
+   "Before building it runs `node tools/site-text.js --check`, `node tools/guide-capture.js --validate`, a `diff` of the two `updater.php` copies and `php -l` on every PHP file, with the runner's preinstalled Node and PHP (Node 22 is set up only afterwards).",
+   "A `sed` line that no longer matches its file changes nothing and fails no step.",
+   "careers-industry/inc/updater.php (and its copy in the plugin) finds each zip by the name the theme's `functions.php` and the plugin's main file register, checks it against GitHub's SHA-256 digest of the asset, and reads `Tested with WordPress X` from the notes."
+  ]
+ }
+}

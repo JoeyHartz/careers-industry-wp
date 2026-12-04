@@ -1,0 +1,407 @@
+{
+ "formLogin": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "for a sign-in session of its own"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "USERS",
+    "note": "the person's username and password"
+   },
+   {
+    "kind": "dom",
+    "name": "#user_login, #user_pass",
+    "note": "read back to check the boxes hold what was typed"
+   },
+   {
+    "kind": "dom",
+    "name": "#login_error",
+    "note": "must not be on the page after the sign-in"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#user_login, #user_pass",
+    "note": "typed into, up to three times"
+   },
+   {
+    "kind": "cookie",
+    "name": "wordpress_*",
+    "note": "the sign-in cookies WordPress sets in the page's browser context"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-login.php",
+    "note": "then the form's own POST, by clicking `#wp-submit`"
+   },
+   {
+    "kind": "other",
+    "name": "Error: The sign-in form for <who> wouldn’t hold the username and password",
+    "note": "thrown after three tries"
+   }
+  ],
+  "assumes": [
+   "`who` is a key of `USERS`; an unknown one throws a JavaScript error when the pair is unpacked.",
+   "The test site turns off wp-login.php's own focus on the username box (`ci-e2e.php`), so a fill is not interrupted."
+  ]
+ },
+ "login": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "most specs sign people in with it"
+   }
+  ],
+  "calls": [
+   "formLogin",
+   "saveLogin"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "USERS",
+    "note": "only to refuse an unknown person"
+   },
+   {
+    "kind": "file",
+    "name": "e2e-results/.auth/<who>.json",
+    "note": "the saved sign-in (the folder follows `site.results`)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "cookie",
+    "name": "wordpress_*",
+    "note": "every one except `wordpress_test_cookie` is cleared, then the saved ones are added"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin-ajax.php?action=rest-nonce",
+    "note": "a 10-character nonce means the saved sign-in still works"
+   },
+   {
+    "kind": "redirect",
+    "name": "the saved landing page",
+    "note": "`page.goto(saved.landing)`: the dashboard or the account page"
+   },
+   {
+    "kind": "other",
+    "name": "Error: No test user <who>"
+   }
+  ],
+  "assumes": [
+   "Every `login()` of one person shares one WordPress session, so signing one page out signs out the others of that person.",
+   "A sign-in that no longer works falls back to `formLogin` and is saved in its place."
+  ]
+ },
+ "saveLogin": {
+  "reads": [
+   {
+    "kind": "cookie",
+    "name": "wordpress_*",
+    "note": "from the page's browser context (`storageState`); other cookies are dropped"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "e2e-results/.auth/<who>.json",
+    "note": "`{ landing, state }`; the folder is made if missing"
+   }
+  ]
+ },
+ "saveLogins": {
+  "calls": [
+   "formLogin"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "USERS",
+    "note": "every key, in order"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "e2e-results/.auth/<who>.json",
+    "note": "deleted first, then written with `{ landing, state }` for each person; `state` is the whole new context's storage, not only `wordpress_` cookies"
+   }
+  ],
+  "assumes": [
+   "Each person signs in in a fresh browser context, so nothing from another person's sign-in is saved."
+  ]
+ },
+ "mail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "specs that check what was emailed"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/mail",
+    "note": "with `?after=<i>` when `after` is given"
+   }
+  ],
+  "assumes": [
+   "The answer is not checked for success; a failed request's body is still read as JSON."
+  ]
+ },
+ "clearMail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "before an action whose emails a test then waits for"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "DELETE /wp-json/ci-e2e/v1/mail"
+   }
+  ],
+  "assumes": [
+   "The answer is not checked."
+  ]
+ },
+ "waitForMail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js"
+   }
+  ],
+  "calls": [
+   "mail"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "Error: No matching email arrived. Got: …",
+    "note": "after `timeout` (10 seconds by default), with every message's recipient and subject"
+   }
+  ],
+  "assumes": [
+   "The first check reads the whole mailbox, so an older matching email counts too; specs call `clearMail` first when that matters.",
+   "It asks every 300 milliseconds, each time only for what arrived since the last message it saw."
+  ]
+ },
+ "linkIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "to follow a link an email carries"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "Error: No link matching <pattern> in: …"
+   }
+  ],
+  "assumes": [
+   "PURE. Only `href=\"…\"` in double quotes counts; `&#038;`, `&#38;` and `&amp;` become `&`."
+  ]
+ },
+ "watchQuiet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "once per test, before the pages load"
+   }
+  ],
+  "assumes": [
+   "It calls neither inner function itself: it adds `watchQuiet.end` as the page's `requestfinished` and `requestfailed` listener, and hands back `watchQuiet.quiet` for the spec to call.",
+   "The listeners it adds to the page are never removed, so it is called once per page."
+  ]
+ },
+ "watchQuiet.end": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "requestfinished, requestfailed",
+    "note": "Playwright's events on the page, for every request it made"
+   }
+  ]
+ },
+ "watchQuiet.quiet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/07-accessibility.spec.js",
+    "note": "after each `goto` and after scrolling, as `quiet(1200)` and `quiet(900)`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "document.getAnimations()",
+    "note": "running animations and transitions that have an end"
+   },
+   {
+    "kind": "global",
+    "name": "window.ciE2eQuiet",
+    "note": "in the page: when it last changed"
+   },
+   {
+    "kind": "other",
+    "name": "open, net",
+    "note": "`watchQuiet`'s requests under way and the time one was last under way; a request still open sets `net` to now"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "window.ciE2eQuiet",
+    "note": "made on the first ask after each page load, with a `MutationObserver` on the whole page that watches added, removed and changed nodes, text, and the `class`, `style` and `hidden` attributes"
+   }
+  ],
+  "assumes": [
+   "A page that never goes quiet returns after `max` milliseconds without an error, as a fixed pause would."
+  ]
+ },
+ "runCron": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "the site's WP-Cron is off (`DISABLE_WP_CRON`), so background tasks run only when a test asks"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/cron/<hook>"
+   }
+  ],
+  "assumes": [
+   "A failed answer fails the test (`expect(r.ok()).toBeTruthy()`).",
+   "The route runs only `cic_acct_mailq`, `cic_cron_feeds`, `cic_cron_advising`, `cic_acct_daily`, `cic_rev_hourly` and `cic_expo_daily`; any other hook answers 400, which fails the test."
+  ]
+ },
+ "ourPhpErrors": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "specs that expect no PHP problem at one moment"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "wp-content/debug.log",
+    "note": "through `GET /wp-json/ci-e2e/v1/debug-log`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/debug-log"
+   }
+  ],
+  "assumes": [
+   "Uses the same pattern as `global-teardown.js`: `careers-industry`, `ci-e2e`, `PHP Fatal` or `PHP Parse`."
+  ]
+ },
+ "restNonce": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "for requests sent with an `X-WP-Nonce` header"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin-ajax.php?action=rest-nonce"
+   }
+  ],
+  "assumes": [
+   "`on` is a page or a browser context (both have `.request`) or a request context; signed out, the answer is `0`."
+  ]
+ },
+ "day": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "the Event specs (33 to 36) import it, to give Events dates relative to today; some other specs have a `day` of their own"
+   }
+  ],
+  "assumes": [
+   "Today is today in Chicago; the days are counted on the calendar in UTC, so a clock change never skips or repeats one."
+  ]
+ },
+ "uniq": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "for titles, names and addresses a run hasn't used"
+   }
+  ],
+  "assumes": [
+   "The milliseconds since 1970 in base 36, then up to four random characters: unique in practice, not guaranteed."
+  ]
+ },
+ "watchErrors": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/*.spec.js",
+    "note": "the test checks the returned list is empty"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "pageerror",
+    "note": "Playwright's event for an error the page's own JavaScript threw and didn't catch"
+   }
+  ],
+  "assumes": [
+   "It fails nothing itself: it hands back a list that fills as errors happen, and the test checks it."
+  ]
+ },
+ "leaveDashboard": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/27-expo-site.spec.js",
+    "note": "before checking an upgrade that only a dashboard visit runs"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/29-expo-day.spec.js",
+    "note": "the same"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "about:blank",
+    "note": "for every open page whose address is under `/wp-admin/`, in every browser context"
+   }
+  ]
+ }
+}

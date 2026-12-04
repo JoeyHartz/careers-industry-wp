@@ -1,0 +1,19 @@
+{
+ "module.exports": {
+  "triggers": [
+   { "kind": "test", "name": "Playwright's globalTeardown", "note": "named in `tests/e2e/playwright.config.js`; Playwright runs it once, after the specs" }
+  ],
+  "reads": [
+   { "kind": "file", "name": "wp-content/debug.log", "note": "the test site's PHP debug log, through `GET /wp-json/ci-e2e/v1/debug-log`" },
+   { "kind": "other", "name": "site.base", "note": "from `tests/e2e/site.js`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/debug-log" },
+   { "kind": "other", "name": "Error: PHP problems from the theme or plugin during the tests", "note": "thrown with every matching line, which fails the run" }
+  ],
+  "assumes": [
+   "A line belongs to the theme or plugin when it holds `careers-industry` or `ci-e2e` anywhere; any `PHP Fatal` or `PHP Parse` line counts wherever it comes from.",
+   "The route answers JSON with a `log` string; any other answer throws a different error, which also fails the run."
+  ]
+ }
+}

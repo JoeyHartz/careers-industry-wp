@@ -1,0 +1,142 @@
+---
+title: release.yml
+description: The Release workflow. When VERSION holds a number not yet released, runs the checks and, unless they already passed on this code, the end-to-end tests; then writes the version into the theme and plugin, builds the two zips and publishes the release the site updates from.
+source: .github/workflows/release.yml
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the <Term k="workflow">workflow</Term> GitHub calls **Release**. It is how a new version of the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> reaches the live site. A developer puts a new number in [`VERSION`](/codebase/checking-and-shipping/version/), such as `1.5.2`, and pushes to `main`. This workflow then tests the code, writes `1.5.2` into the theme and plugin, packs each into a <Term k="zip">zip file</Term>, and publishes them on GitHub as the <Term k="release">release</Term> `v1.5.2`.
+
+A push that doesn't change to a new version number publishes nothing and tests nothing: that code was already tested on its <Term k="pull-request">pull request</Term>.
+
+## Where it fits
+
+<Flow title="A push to main with a new version">
+  <Stage label="plan" who="server">Reads `VERSION`. If that version is already released, the run ends. Otherwise it looks for an earlier passing end-to-end run on exactly this code.</Stage>
+  <Stage label="checks" who="server">Runs [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), without its docs job.</Stage>
+  <Stage label="e2e" who="server">Runs [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/), only when `plan` found no earlier passing run. It runs side by side with `checks`.</Stage>
+  <Stage label="release" who="server">Once both passed (or `e2e` was rightly skipped), writes the version and the tested <Term k="wordpress">WordPress</Term> version into the files, checks them again, builds the zips and publishes the release.</Stage>
+  <Stage label="The site" who="wordpress">The site's update checker, [`updater.php`](/codebase/careers-industry/inc/updater/), reads the latest release, checks each zip against the SHA-256 <Term k="hash">hash</Term> GitHub records for it, and offers the update on the Updates screen.</Stage>
+</Flow>
+
+## Before reading this
+
+Read the [workflows folder overview](/codebase/checking-and-shipping/github/workflows/) first, then [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/), which explains the tree and the `wp-tested-<tree>-newest` <Term k="artifact">artifact</Term> this file looks for. The repository's `README.md` gives the same steps for the person releasing.
+
+## What GitHub reads before the jobs
+
+- `on:` lists `push` to `main`, and `workflow_dispatch`, the **Run workflow** button. That button lets a person run Release on any <Term k="branch">branch</Term>; nothing in the file checks that it is `main`.
+- `permissions: contents: read` for every job, unless the job asks for more. `plan` and `release` do.
+- There is no `concurrency`, so two pushes in a row each get a run of their own.
+
+## Functions
+
+<Function file=".github/workflows/release.yml" name="jobs.plan" hash="d5ccd7b881">
+<Summary>Decides what this push needs: nothing when its version is already released; otherwise the checks, and the end-to-end tests unless an earlier passing run already tested exactly this code.</Summary>
+
+**When it runs.** First, in every run: each push to `main` and each **Run workflow**.
+
+**What goes in / what comes out.** It reads `VERSION` and the <Term k="commit">commit</Term>'s tree. It asks GitHub whether the release `v<version>` exists, and searches the repository's artifacts. It hands three outputs to the later jobs: `publish` (`true` or `false`), `tree` (the tree hash), and `run` (the id of an earlier run that passed on this tree, or empty).
+
+<Walkthrough file=".github/workflows/release.yml" name="jobs.plan">
+  <Step lines="1-2">The job's id, `plan`, and its <Term k="runner">runner</Term>.</Step>
+  <Step lines="3-5">Its <Term k="token">token</Term> may read the code and, with `actions: read`, the repository's earlier runs and their artifacts.</Step>
+  <Step lines="6-9">The three outputs, each copied from the `p` step's outputs.</Step>
+  <Step lines="10-11">The steps begin, and the commit's files are copied onto the runner.</Step>
+  <Step lines="12-16">The `Plan` step, with id `p`. `GH_TOKEN` hands the run's token to `gh`, GitHub's own <Term k="command">command</Term>-line tool, and `R` is the repository's name, `owner/name`.</Step>
+  <Step lines="17-20">`V` is `VERSION` with spaces and line breaks taken out. `TREE` is the commit's tree, which becomes the `tree` output.</Step>
+  <Step lines="21-25">`gh release view` asks whether `v<version>` exists. If it does, `publish` is `false`, the summary page says there is nothing to do, and the step ends. Every later job is then skipped.</Step>
+  <Step lines="26">Otherwise `publish` is `true`.</Step>
+  <Step lines="27-28">Starts `RUN` empty. Then asks GitHub's <Term k="rest-api">REST API</Term> for up to 30 artifacts named `wp-tested-<tree>-newest`, keeps those not yet expired, and takes the id of the run that made each, newest run first.</Step>
+  <Step lines="29-32">For each run, asks GitHub for its details and keeps it only if it passed, came from this <Term k="repository">repository</Term> rather than a fork, and was a run of `e2e.yml` or of this file. The first that does is the one: the loop stops.</Step>
+  <Step lines="33">Writes its id, or nothing, as the `run` output.</Step>
+  <Step lines="34-38">Says on the summary page whether this exact code already passed, with a link to that run, or will be tested now.</Step>
+  <Step lines="39-41">A comment that introduces the next two jobs.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks in the search are what make skipping the tests safe. Without the fork check, a fork's pull request could leave an artifact with the right name; without the `success` check, a failed run could count. The tree must match exactly, so any change to any file, a workflow or a test included, means testing again. `VERSION` is not checked for shape here; [`jobs.release`](#fn-jobs-release) does that, after the tests have run.
+
+**Related.** Its outputs decide [`jobs.checks`](#fn-jobs-checks), [`jobs.e2e`](#fn-jobs-e2e) and [`jobs.release`](#fn-jobs-release). The artifact it looks for is written by [`e2e.yml`'s `e2e` job](/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e).
+</Function>
+
+<Function file=".github/workflows/release.yml" name="jobs.checks" hash="cf4685a88f">
+<Summary>Runs the Checks workflow, `ci.yml`, on the code being released.</Summary>
+
+**When it runs.** After [`jobs.plan`](#fn-jobs-plan), only when it says `publish` is `true`.
+
+**What goes in / what comes out.** It passes nothing, so `ci.yml`'s `docs` input stays off and its docs job is skipped. It passes when the `php`, `phpcs`, `site` and `audit` jobs there all pass.
+
+<Walkthrough file=".github/workflows/release.yml" name="jobs.checks">
+  <Step lines="1-2">The job's id, `checks`, and `needs: plan`: wait for `plan`.</Step>
+  <Step lines="3">Run only when there is something to publish.</Step>
+  <Step lines="4">Run [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/) from this repository as this job.</Step>
+</Walkthrough>
+
+**If you changed this.** Taking it out, along with its name in `jobs.release`'s `needs:` and condition, would let a release go out with code that fails the coding standards or `dev/checks.php`. Its result is one of the conditions of [`jobs.release`](#fn-jobs-release).
+
+**Related.** Calls `ci.yml`'s [`php`](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-php), [`phpcs`](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-phpcs), [`site`](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-site), [`audit`](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-audit) and [`docs`](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-docs) jobs (the last is skipped).
+</Function>
+
+<Function file=".github/workflows/release.yml" name="jobs.e2e" hash="d8b175eb13">
+<Summary>Runs the End-to-end workflow, `e2e.yml`, when no earlier run passed on exactly this code.</Summary>
+
+**When it runs.** After [`jobs.plan`](#fn-jobs-plan), when `publish` is `true` and `run` is empty. It runs at the same time as [`jobs.checks`](#fn-jobs-checks).
+
+**What goes in / what comes out.** It passes nothing. If the tests pass, `e2e.yml` leaves the artifact `wp-tested-<tree>-newest` in this run, which [`jobs.release`](#fn-jobs-release) reads.
+
+<Walkthrough file=".github/workflows/release.yml" name="jobs.e2e">
+  <Step lines="1-2">The job's id, `e2e`, and `needs: plan`.</Step>
+  <Step lines="3">Run only when there is something to publish and no earlier passing run was found.</Step>
+  <Step lines="4">Run [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) as this job.</Step>
+</Walkthrough>
+
+**If you changed this.** Dropping the `run == ''` part would test every release, even code that already passed: slower, but never less safe. Deleting the job alone would make the file invalid, since [`jobs.release`](#fn-jobs-release) names it in `needs:`, and GitHub would run nothing.
+
+**Related.** Calls `e2e.yml`'s [`newest`](/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-newest) and [`e2e`](/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e) jobs.
+</Function>
+
+<Function file=".github/workflows/release.yml" name="jobs.release" hash="704685a98d">
+<Summary>Writes the new version, and the WordPress version the tests passed on, into the theme and plugin; checks them again; builds the two zips; and publishes them as release `v<version>`.</Summary>
+
+**When it runs.** After `plan`, `checks` and `e2e`, when `plan` passed and said `publish`, `checks` passed, and `e2e` either passed or was skipped because `plan` found an earlier passing run.
+
+**What goes in / what comes out.** It reads `VERSION`, the `tree` and `run` outputs of `plan`, and the `wp-tested-<tree>-newest` artifact. It changes the version and "Tested up to" lines in `careers-industry/style.css`, `careers-industry/functions.php` and `careers-industry-core/careers-industry-core.php` on the runner only; the change is never committed. It publishes a GitHub release `v<version>`, with a new tag of that name on the commit this run is for, with `careers-industry.zip`, `careers-industry-core.zip` and `SHA256SUMS`, and notes that begin "Tested with WordPress …".
+
+<Walkthrough file=".github/workflows/release.yml" name="jobs.release">
+  <Step lines="1-2">The job's id, `release`, and the three jobs it waits for.</Step>
+  <Step lines="3-6">The condition. `always()` makes GitHub weigh it even when a job it needs was skipped, which it would otherwise treat as a reason to skip this one too. Then every part must hold: `plan` passed and said publish, `checks` passed, and `e2e` passed or was skipped with an earlier run to rely on.</Step>
+  <Step lines="7-10">Its runner, and its token: `contents: write` to publish the release, the only write in the file, and `actions: read` to fetch an earlier run's artifact.</Step>
+  <Step lines="11-14">The steps begin. `persist-credentials: false` stops the checkout from leaving the token in the copy's settings, since no step here uses <Term k="git">Git</Term> with it.</Step>
+  <Step lines="15-19">Reads `VERSION` again and stops with an error unless it looks like `1.2.3`: three numbers joined by dots.</Step>
+  <Step lines="20-23">Saves the version as an output. If `v<version>` was published in the meantime, it records `exists=true`, and every later step is skipped.</Step>
+  <Step lines="24-31">Downloads the `wp-tested-<tree>-newest` artifact, from the earlier run `plan` found, or from this run when `e2e` ran here.</Step>
+  <Step lines="32-39">Reads the WordPress version from it and stops unless it looks like `7.1` or `7.1.4`.</Step>
+  <Step lines="40-41">Saves it twice: `newest`, the whole version, and `tested`, its first two parts (`7.1`).</Step>
+  <Step lines="42-47">The `Stamp version` step, given `V` and `TESTED`.</Step>
+  <Step lines="48-51">`sed -i` rewrites lines in place: `Version:` in the theme's `style.css`, `CI_THEME_VERSION` in [`functions.php`](/codebase/careers-industry/functions/), and `Version:` and `CIC_VERSION` in the plugin's [main file](/codebase/careers-industry-core/careers-industry-core/).</Step>
+  <Step lines="52-54">A comment, then "Tested up to" set in the theme's and plugin's headers to `TESTED`, the WordPress the tests passed on. (The Updates screen's compatibility line doesn't come from here: the updater reads it from the release notes, the last step.)</Step>
+  <Step lines="55-56">Prints the changed lines to the log, so a person can see what was written.</Step>
+  <Step lines="57-62">Checks again, on the stamped files, that the list of the site's wording is up to date ([`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/)) and that the portfolio guide's layout files are well formed ([`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/)). Node isn't set up yet, so these use the runner's own.</Step>
+  <Step lines="63-65">Checks again that the two copies of `updater.php` match.</Step>
+  <Step lines="66-68">Checks again that every <Term k="php">PHP</Term> file can be read, with the PHP the runner comes with.</Step>
+  <Step lines="69-73">Installs Node 22.</Step>
+  <Step lines="74-76">Installs the build tools. The comment says why `--ignore-scripts` is here: no tool may run its own install code while this job can write releases.</Step>
+  <Step lines="77-79">[`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) makes the <Term k="minify">minified</Term> `.min.js` and `.min.css` copies that go into the theme's zip.</Step>
+  <Step lines="80-85">`zip` packs each <Term k="folder">folder</Term>, leaving out macOS's `.DS_Store` files. `sha256sum` works out each zip's SHA-256 hash and saves the two lines as `SHA256SUMS`.</Step>
+  <Step lines="86-93">The `Publish release` step, given the token, `V` and `NEW`. Its comment says the site checks each zip against the hash GitHub records for it, and reads "Tested with WordPress X" from the notes.</Step>
+  <Step lines="94">`gh release create` publishes `v<version>`, and makes a tag of that name on `$GITHUB_SHA`, the commit this run is for (the pushed commit, or the tip of the branch **Run workflow** ran on), with the two zips and `SHA256SUMS`. The notes start with "Tested with WordPress …", and `--generate-notes` adds GitHub's list of the changes since the last release.</Step>
+</Walkthrough>
+
+**If you changed this.** Every live site is offered what this job publishes the next time WordPress checks for updates (the updater keeps GitHub's answer for up to an hour), or at once with **Check again** on the Updates screen. Changing a zip's name breaks updates: the theme's `functions.php` and the plugin's main file each tell the updater their zip's name, and it looks for that name in the release. Changing the notes' first words breaks the compatibility line on the Updates screen, which looks for "Tested with WordPress". A `sed` line that stops matching, because its file's line changed shape, leaves the old number in that file of the zip and fails no step. The `grep` lines print what was written, so read them in the log when you change one of those lines.
+
+**Related.** Reads what [`jobs.plan`](#fn-jobs-plan) found and what [`e2e.yml`'s `e2e` job](/codebase/checking-and-shipping/github/workflows/e2e/#fn-jobs-e2e) recorded. The site side is [`careers-industry/inc/updater.php`](/codebase/careers-industry/inc/updater/).
+</Function>

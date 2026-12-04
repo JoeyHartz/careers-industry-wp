@@ -1,0 +1,47 @@
+---
+title: VERSION
+description: One line, the version number of the next release. The Release workflow reads it on every push to main, publishes that version once, and writes it into the theme and plugin it ships.
+source: VERSION
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds one thing: the version number the next release of the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term> will have. A version number here is three whole numbers joined by dots, like `1.53.0`. Changing it and pushing to the main <Term k="branch">branch</Term> is how a release is made: the repository's README gives those steps.
+
+The file has no name ending and no <Term k="function">functions</Term>. It is the whole page's subject:
+
+<Code file="VERSION" />
+
+## Where it fits
+
+Only the Release workflow, [`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/), reads the number. It runs on every push to `main`, or when someone starts it by hand, and reads the file twice, both times with `tr -d ' \n\r' < VERSION`, which drops any spaces and line endings.
+
+<Flow title="From a changed VERSION to a published release">
+  <Stage label="Plan" who="server">The `plan` job reads the number, say `1.53.0`, and asks GitHub whether a release named `v1.53.0` exists. If it does, this push is not a release, and nothing else runs.</Stage>
+  <Stage label="Test" who="server">Otherwise the checks run, and the end-to-end tests too, unless a passing run already tested exactly this code.</Stage>
+  <Stage label="Read again" who="server">The `release` job reads the number again and checks its shape: three whole numbers joined by dots. Anything else, like `1.53` or `v1.53.0`, stops the job with the error "VERSION must look like 1.2.3".</Stage>
+  <Stage label="Stamp" who="theme">It writes the number into the theme's `style.css` (`Version:`) and `functions.php` (`CI_THEME_VERSION`), and the plugin's `careers-industry-core.php` (`Version:` and `CIC_VERSION`).</Stage>
+  <Stage label="Publish" who="server">It builds the two <Term k="zip">zips</Term> and publishes them as the release `v1.53.0`. Sites with the theme and plugin find it through their update checker, [`inc/updater.php`](/codebase/careers-industry-core/inc/updater/).</Stage>
+</Flow>
+
+Three more things to know about where the number goes:
+
+- **The stamp is never saved back.** The release job writes the number into its own copy of the files, builds the zips from that copy, and makes no <Term k="commit">commit</Term>. So the theme's and plugin's files in the repository keep the version they were last given by hand: when this page was written, they said `1.5.1` while `VERSION` said `1.53.0`. The version a site shows comes from the zip, so it is the one in `VERSION`.
+- **Nothing else reads the number.** The build script, [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/), doesn't, and neither do the checks or the end-to-end tests.
+- **The end-to-end workflow uses the file, but not its number.** Its `e2e` job, which records a passing run, checks out the repository with `sparse-checkout: VERSION`, so as few files as possible are fetched. It needs the code's Git tree hash, which describes every file whether or not it is checked out. The hash records which code passed, so the Release workflow can skip testing the same code twice.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where this file sits.
+
+## If you changed this
+
+- **A higher number, pushed to `main`.** The Release workflow tests the code and, if every test passes, publishes a release with that number. Sites see it in their updates within about an hour, as the README says.
+- **The same number as the last release.** The push releases nothing: the `plan` job finds the release already there.
+- **A number that is not three whole numbers joined by dots.** The `plan` job carries on (it doesn't check the shape), the tests run, and then the `release` job stops with the error, so nothing is published.
+- **A lower number.** The workflow doesn't compare numbers, only whether a release of that name exists. A new release named with a lower number would be published, and the update checker on each site decides what to do with it.

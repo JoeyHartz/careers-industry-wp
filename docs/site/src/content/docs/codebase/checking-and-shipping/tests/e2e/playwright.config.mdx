@@ -1,0 +1,53 @@
+---
+title: playwright.config.js
+description: The settings Playwright reads for the end-to-end suite. Where the specs are, one test at a time, how long to wait, retries in CI, the reports, and the setup and teardown that run around the specs.
+source: tests/e2e/playwright.config.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="playwright">Playwright</Term> is the tool that runs the <Term k="end-to-end-test">end-to-end tests</Term>: it opens Chromium, the <Term k="browser">browser</Term> Google Chrome is built on, and does what each test says. This <Term k="file">file</Term> is its settings for this suite. Playwright reads it when the <Term k="command">command</Term> names it with `--config tests/e2e/playwright.config.js`, as `npm run e2e` and [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) do.
+
+It has no <Term k="function">functions</Term> of its own. It hands Playwright one <Term k="object">object</Term> of settings, made by Playwright's `defineConfig`.
+
+<Code file="tests/e2e/playwright.config.js" />
+
+## Where it fits
+
+- [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) gives it the site's address and the results and report <Term k="folder">folders</Term>.
+- It names [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) and [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/), which run once before and once after the specs.
+- The specs are in `tests/e2e/specs/`. Run alone, Playwright runs all of them in name order. [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) names one shard's specs after the config, so Playwright runs only those.
+- The visual check in `tests/e2e/parity/` has its own settings, [`parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/), and is never run with these.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs. `process.env.CI` is an <Term k="environment-variable">environment variable</Term> that GitHub's <Term k="runner">runners</Term> set, so these settings can differ between your computer and <Term k="ci">CI</Term>.
+
+## The settings
+
+| Setting | Value | What it means |
+|---|---|---|
+| `testDir` | `./specs` | The specs are in `tests/e2e/specs/`. Playwright reads this folder from the config file's own folder. |
+| `workers` | `1` | One test at a time. The comment says why: the specs share one site, its pages, accounts and snapshots, so two at once could change each other's data. |
+| `fullyParallel` | `false` | And the tests of one file run in their order, never split up. |
+| `timeout` | `60000` | A test fails after 60 seconds. A test can ask for longer, as spec 07 does. |
+| `expect.timeout` | `10000` | A check like "this text is on the page" keeps trying for 10 seconds before it fails. |
+| `retries` | `1` in CI, `0` otherwise | In CI, a failed test is run once more. |
+| `failOnFlakyTests` | `true` in CI | But a test that passes only on its second try still fails the run. The comment says why: the race tests, two <Term k="request">requests</Term> at once with one winner, fail only now and then when a <Term k="lock">lock</Term> is missing, and a retry would hide that. |
+| `reporter` | CI: `list` and `html`; otherwise `list` | `list` prints each test as it runs. In CI it also writes an <Term k="html">HTML</Term> report to the report folder and never opens it. |
+| `globalSetup`, `globalTeardown` | the two files | Run once before and once after all the specs. `require.resolve` turns each name into a full <Term k="path">path</Term>. |
+| `outputDir` | the results folder | Where screenshots and traces of failed tests go. |
+| `use.baseURL` | the site's address | So a test can write `page.goto('/events/')` without the address. |
+| `use.viewport` | 1280 by 900 | The size of the browser's window, in pixels. |
+| `use.trace` | kept on failure, without screenshots | A trace records every step of a test, with the page as it stood, the <Term k="console">console</Term> and the network. Only failed tests keep theirs. The comment says why the film strip of screenshots is off: recording it for every test took about a fifth of a run. |
+| `use.screenshot` | `only-on-failure` | A failed test keeps one picture of the page as it ended. |
+
+## If you changed this
+
+- **`workers` above 1.** Tests would run side by side on one site and change each other's data: a test counting emails would see another test's. Running faster needs more sites, which is what shards and `sites.sh` are for.
+- **`retries` or `failOnFlakyTests`.** A missing lock in the code shows up as a test that fails now and then. With a retry that is allowed to pass, CI would report it as flaky and pass the run, and the missing lock would ship.
+- **`timeout` and `expect.timeout`.** Shorter makes a slow runner fail tests; longer makes a real failure take longer to report.
+- **`trace` or `screenshot`.** Recording more costs time on every test. Recording less leaves less to read when a test fails in CI, where the files are the only record (the End-to-end suite workflow uploads them).

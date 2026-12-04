@@ -1,0 +1,57 @@
+---
+title: The fonts tool folder
+description: The original font files of Fraunces and Inter Tight, and the Python tool that trims them into the four web fonts the theme ships.
+covers:
+  - tools/fonts/src/*.ttf
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `tools/fonts/` <Term k="folder">folder</Term> is where the site's two fonts come from. It holds the original font <Term k="file">files</Term>, which are big, and a <Term k="python">Python</Term> tool that makes the small <Term k="web-font">web fonts</Term> the <Term k="theme">theme</Term> sends to browsers, in [`careers-industry/assets/fonts/`](/codebase/careers-industry/assets/fonts/).
+
+The originals sit here, outside the theme, so the theme's release <Term k="zip">zip</Term> doesn't carry them. Only the trimmed web fonts ship.
+
+## The files
+
+| File | What it is |
+|---|---|
+| [`build.py`](/codebase/checking-and-shipping/tools/fonts/build/) | The tool. It reads each original, fixes or narrows its adjustable settings, keeps only the letters the site needs, and saves it as a WOFF2 web font in the theme. |
+| [`brotli.py`](/codebase/checking-and-shipping/tools/fonts/brotli/) | A stand-in for `brotli`, the Python helper that squeezes a WOFF2 file small. It does the squeezing with <Term k="node">Node.js</Term> instead. |
+| `src/Fraunces-Variable.ttf` | Fraunces, upright: the serif font of the site's headings and big numbers. |
+| `src/Fraunces-Italic-Variable.ttf` | Fraunces, italic. |
+| `src/InterTight-Variable.ttf` | Inter Tight, upright: the sans-serif font of all other text. |
+| `src/InterTight-Italic-Variable.ttf` | Inter Tight, italic. |
+
+The four `.ttf` files are not text, so this site can't show what is inside them. What matters about them:
+
+- **They are <Term k="variable-font">variable fonts</Term>.** Each holds a range of styles along a few axes, adjustable settings the browser can set to any value in the range. Inter Tight has one axis, weight (`wght`), from 100 (thin) to 900 (black). Fraunces has four: weight from 100 to 900; optical size (`opsz`), from 9 to 144, which draws big text with finer detail than small text; softness (`SOFT`), from 0 to 100, which rounds the letters' corners; and "wonky" (`WONK`), 0 or 1, which swaps in a few quirky letter shapes.
+- **Each axis has a default**, the value used when nothing asks for another. In these files, Fraunces' `SOFT` default is 0 and its `WONK` default is 1. `build.py`'s top comment says it pins `SOFT` and `WONK` "at their defaults", and its settings pin them at 0 and 1, which are those defaults.
+- **They are TrueType files (`.ttf`)**, the usual format for installing a font on a computer, and they hold many more letters than the site uses.
+- **Their licenses** are kept beside the web fonts in the theme, in `careers-industry/assets/fonts/Fraunces-OFL.txt` and `InterTight-OFL.txt`. [The theme's fonts page](/codebase/careers-industry/assets/fonts/) sums them up.
+
+## How the web fonts are made
+
+<Flow title="From Fraunces-Variable.ttf to the site">
+  <Stage label="Run" who="server">A developer runs `python3 tools/fonts/build.py`, with the helper `fonttools` installed (`pip install fonttools`). No workflow runs it.</Stage>
+  <Stage label="Pin" who="server">For Fraunces, `build.py` fixes `SOFT` at 0 and `WONK` at 1, so those two axes are gone. Weight and optical size stay adjustable. For Inter Tight, it narrows weight to 400 to 800.</Stage>
+  <Stage label="Trim" who="server">It keeps only the Latin letters with their accented forms, punctuation and a few symbols, and drops the notes that help draw letters at small sizes on old screens.</Stage>
+  <Stage label="Squeeze" who="server">It saves the result as WOFF2, a compressed format made for the web, using `brotli.py` to do the compressing. The file goes to `careers-industry/assets/fonts/`, replacing the old one, and the tool prints the size before and after.</Stage>
+  <Stage label="Ship" who="theme">The developer saves the new `.woff2` files in <Term k="git">Git</Term>. [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css) point browsers at them, and the next release ships them.</Stage>
+</Flow>
+
+`docs/developing.md`, the developer notes, says the same under "Fonts".
+
+## Before reading the files
+
+[The theme's fonts folder](/codebase/careers-industry/assets/fonts/) explains how the site loads the fonts, and [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) where this folder sits. Read [`build.py`](/codebase/checking-and-shipping/tools/fonts/build/) first, then [`brotli.py`](/codebase/checking-and-shipping/tools/fonts/brotli/).
+
+## If you changed this
+
+- **A new version of a font**: replace its `.ttf` in `src/` with one of the same name, run `build.py`, and save the new `.woff2` with its license.
+- **A new font**: add its `.ttf` here and a line for it in `build.py`'s `FONTS`, then point `fonts.css` or `setup.php` at the new file.
+- A changed `.ttf` changes nothing on the site by itself. Only the `.woff2` files `build.py` writes are sent to browsers.

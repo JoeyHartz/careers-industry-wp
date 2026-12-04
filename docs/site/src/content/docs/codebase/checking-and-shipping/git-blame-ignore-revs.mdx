@@ -1,0 +1,41 @@
+---
+title: .git-blame-ignore-revs
+description: The commit that reformatted the code in bulk, listed so that Git's and GitHub's blame views skip it and show who last changed each line's meaning.
+source: .git-blame-ignore-revs
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="git">Git</Term> can show, for each line of a <Term k="file">file</Term>, the last <Term k="commit">commit</Term> that changed it. This is called blame, and it is how you find out why a line is the way it is: you read that commit's message.
+
+One commit reformatted the code in bulk to follow WordPress's <Term k="coding-standard">coding standards</Term> for <Term k="php">PHP</Term>: spaces, line breaks and the like, with no change to what the code does. The README calls it "the commit that reformatted everything". Since then, blame would name that commit for almost every line, which tells you nothing. This file lists it, so blame looks past it to the commit before.
+
+## Where it fits
+
+- **GitHub** reads a file with exactly this name at the top of a <Term k="repository">repository</Term> by itself, and its blame view skips the commits it lists.
+- **Git on your own computer** reads it only when you tell it to. The repository's README gives the <Term k="command">command</Term> to run once: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+- No code in this repository reads it.
+- [`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/) holds the coding-standard rules the checks use today. Its comments mention a formatting pass in version 1.18.3 that left behavior unchanged.
+
+## Before reading this
+
+[Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where this file sits.
+
+## The file
+
+<Code file=".git-blame-ignore-revs" />
+
+The first line is a comment, marked by `#`: "Bulk reformat to the WordPress coding standards (no behaviour change)". The second is the commit, written as its full name: a <Term k="hash">hash</Term> of 40 letters and digits, which Git works out from the commit's contents. The file's format allows one commit per line, with comments.
+
+The copy of the repository this page was written from holds only its most recent history, so that commit could not be opened here to check it. The comment and the README are the record of what it was.
+
+## If you changed this
+
+- **Adding a commit.** Blame skips that one too. Add only commits that change no behavior, such as a later reformatting, or blame would hide a real change and send you to the wrong commit.
+- **Removing the line.** Blame names the reformatting commit again for every line it touched.
+- **A wrong hash.** It would skip nothing useful. Check a new hash with `git show` before you add it.
+
+Nothing here reaches the site, the checks or a release.

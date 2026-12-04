@@ -1,0 +1,427 @@
+{
+ "attrs": {
+  "assumes": [
+   "PURE. Compact JSON with `ensure_ascii=False`; escapes only `--` (as `\\u002d\\u002d`), not `<`, `>`, `&` or `\"` as WordPress's serializer does.",
+   "An empty dictionary gives empty text, so the block's comment has no settings."
+  ]
+ },
+ "cls": {
+  "assumes": [
+   "PURE. Leaves out empty and `None` arguments."
+  ]
+ },
+ "p": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the pattern definitions at the top level"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "assumes": [
+   "PURE. `extra` settings are added after `className`; an `align` in `extra` also adds the class `has-text-align-<align>`."
+  ]
+ },
+ "h": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the pattern definitions at the top level"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "assumes": [
+   "PURE. `level` is written as a setting only when it isn't 2."
+  ]
+ },
+ "btn": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "inside `btns(…)` in the pattern definitions"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "assumes": [
+   "PURE. The address goes only in the link's `href`, never in the block's settings (`a={'url':url} if False else {}` is always `{}`)."
+  ]
+ },
+ "btns": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the pattern definitions at the top level"
+   }
+  ],
+  "assumes": [
+   "PURE. Takes the markup of `btn` calls and joins it with nothing between."
+  ]
+ },
+ "group": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the pattern definitions at the top level"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "assumes": [
+   "PURE. Settings in the order `align`, `className`, `tagName`, `layout`, then `extra`."
+  ]
+ },
+ "cols": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "PROMO, IMGTEXT, PF and EXPO_HERO"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "assumes": [
+   "PURE. `columns` is a list of lists of markup, one list per column."
+  ]
+ },
+ "lst": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "STEPS, ROWS and the Expo page's parts"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "details": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "FAQ and EXPO_FAQ"
+   }
+  ],
+  "calls": [
+   "p"
+  ],
+  "assumes": [
+   "PURE. Always the `faq` style, written in by hand."
+  ]
+ },
+ "grid": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "CARDS, TILES, FACTS, TIERS and RECAP"
+   }
+  ],
+  "calls": [
+   "cols"
+  ],
+  "assumes": [
+   "PURE. `minw` is never used.",
+   "`extra_class` is added by replacing the exact opening of a wide Columns block, so it is silently dropped unless `align` is `wide` (every caller uses the default)."
+  ]
+ },
+ "image": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "IMGTEXT, FULLIMG and PF"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "IMG",
+    "note": "the PHP line that prints `assets/patterns/placeholder.svg`'s address"
+   }
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "gallery": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "STRIP and RECAP"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "IMG"
+   }
+  ],
+  "assumes": [
+   "PURE. Writes its Image blocks' markup itself, without `attrs` or `cls`."
+  ]
+ },
+ "cover": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "HERO and EXPO_HERO"
+   }
+  ],
+  "calls": [
+   "attrs",
+   "cls"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "IMG"
+   }
+  ],
+  "assumes": [
+   "PURE. The layout is always `constrained`."
+  ]
+ },
+ "split": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "SPLIT, FAQ, STEPS, ROWS and the Expo page's parts"
+   }
+  ],
+  "calls": [
+   "group",
+   "cols",
+   "p",
+   "h"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "pattern": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "once per pattern, right after it is built"
+   },
+   {
+    "kind": "cli",
+    "name": "python3 tools/patterns.py",
+    "note": "with `--check`, `OUT` is a temporary folder; the Checks workflow's `site` job runs it so"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "OUT",
+    "note": "`careers-industry/patterns`, or the temporary folder with `--check`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "careers-industry/patterns/<slug>.php",
+    "note": "UTF-8 with `\\n` line breaks; in the temporary folder with `--check`"
+   }
+  ],
+  "assumes": [
+   "No caller passes `inserter` or `width`, so `Inserter: no` is never written and every pattern's `Viewport Width` is 1360."
+  ]
+ },
+ "card": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "CARDS"
+   }
+  ],
+  "calls": [
+   "group",
+   "h",
+   "p",
+   "btns",
+   "btn"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "tile": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "TILES"
+   }
+  ],
+  "calls": [
+   "group",
+   "p",
+   "h"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "fact": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "FACTS and RECAP"
+   }
+  ],
+  "calls": [
+   "group",
+   "p"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "tier": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "TIERS"
+   }
+  ],
+  "calls": [
+   "group",
+   "p",
+   "h",
+   "lst",
+   "btns",
+   "btn"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "alts": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "STRIP (5) and RECAP (6)"
+   }
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "feature": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the Expo page's live parts"
+   }
+  ],
+  "assumes": [
+   "PURE. Writes `<!-- wp:ci/section {\"s\":\"<id>\",\"c\":true} /-->` with the id put in as it is, unescaped."
+  ]
+ },
+ "show": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "EXPO, four times"
+   }
+  ],
+  "calls": [
+   "group"
+  ],
+  "assumes": [
+   "PURE. `who` is one of `CI_SHOW_TO`'s keys in `careers-industry/inc/block-styles.php`; nothing here checks it."
+  ]
+ },
+ "fsplit": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the Expo page and EXPO_PARTNERS"
+   }
+  ],
+  "calls": [
+   "split",
+   "feature"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "plain_fact": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "EXPO_HERO, three times"
+   }
+  ],
+  "calls": [
+   "group",
+   "p"
+  ],
+  "assumes": [
+   "PURE."
+  ]
+ },
+ "read": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tools/patterns.py",
+    "note": "the `--check` block, for each file both built and saved"
+   },
+   {
+    "kind": "cli",
+    "name": "python3 tools/patterns.py --check"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/patterns/<name>.php",
+    "note": "and the same name in the temporary folder; `newline=''` keeps CRLF"
+   }
+  ]
+ }
+}

@@ -1,0 +1,567 @@
+{
+ "WP_Error::__construct": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "WP_Error::get_error_message": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "WP_REST_Response::__construct": {},
+ "WP_REST_Response::header": {},
+ "is_wp_error": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "add_action": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__hooks']",
+    "note": "appends the callback; priority and argument count ignored"
+   }
+  ]
+ },
+ "add_filter": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__hooks']",
+    "note": "the same list as add_action; apply_filters never reads it"
+   }
+  ]
+ },
+ "do_action": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__hooks']"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "the hook named by `$h`",
+    "note": "runs each stored callback with every argument"
+   }
+  ]
+ },
+ "apply_filters": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "assumes": [
+   "Returns the value unchanged; callbacks stored by `add_filter` never run."
+  ]
+ },
+ "has_action": {},
+ "remove_action": {},
+ "get_option": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__opt']"
+   }
+  ]
+ },
+ "update_option": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__opt']"
+   }
+  ]
+ },
+ "delete_option": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__opt']",
+    "note": "unsets the key"
+   }
+  ]
+ },
+ "get_transient": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__tr']"
+   }
+  ]
+ },
+ "set_transient": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__tr']",
+    "note": "no expiry"
+   }
+  ]
+ },
+ "delete_transient": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__tr']",
+    "note": "unsets the key"
+   }
+  ]
+ },
+ "wp_parse_args": {},
+ "esc_html": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "esc_attr": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "_shim_clean_url": {
+  "assumes": [
+   "Copies WordPress's `esc_url` cleaning (its comment says so), without the `clean_url` filter."
+  ]
+ },
+ "esc_url": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "calls": [
+   "_shim_clean_url"
+  ]
+ },
+ "esc_url_raw": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "calls": [
+   "_shim_clean_url"
+  ]
+ },
+ "esc_textarea": {},
+ "sanitize_text_field": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "sanitize_textarea_field": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "sanitize_email": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "sanitize_key": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "is_email": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "absint": {},
+ "wp_unslash": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "wp_json_encode": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "wp_date": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "assumes": [
+   "With no time zone given, uses America/Chicago, not a site setting."
+  ]
+ },
+ "wp_timezone_string": {},
+ "current_time": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "assumes": [
+   "Ignores both arguments and returns `time()`, even for `'mysql'`, where WordPress returns a date string."
+  ]
+ },
+ "home_url": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "admin_url": {},
+ "rest_url": {},
+ "add_query_arg": {},
+ "wp_salt": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "wp_create_nonce": {},
+ "wp_remote_get": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__http']",
+    "note": "answers saved by address; nothing fills it"
+   }
+  ],
+  "calls": [
+   "WP_Error::__construct"
+  ]
+ },
+ "wp_remote_retrieve_response_code": {
+  "assumes": [
+   "The answer is an array with `code`; a `WP_Error` makes PHP stop."
+  ]
+ },
+ "wp_remote_retrieve_body": {
+  "assumes": [
+   "The answer is an array with `body`; a `WP_Error` makes PHP stop."
+  ]
+ },
+ "wp_parse_url": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "wp_mail": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__mail']",
+    "note": "appends `to`, `subj`, `body`, `h`; nothing reads it"
+   }
+  ],
+  "assumes": [
+   "Sends nothing; always returns `true`."
+  ]
+ },
+ "get_posts": {},
+ "get_post": {},
+ "get_post_meta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__meta']",
+    "note": "filled by checks directly; `$single` ignored, `''` when missing"
+   }
+  ]
+ },
+ "get_post_status": {},
+ "get_permalink": {},
+ "wp_list_pluck": {},
+ "wp_trim_words": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "wp_strip_all_tags": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ]
+ },
+ "sanitize_title": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "called by the plugin and theme functions the checks run (a full run called it when this was written)"
+   }
+  ],
+  "assumes": [
+   "Simpler than WordPress's: no accent removal, and runs of punctuation become a hyphen rather than being removed."
+  ]
+ },
+ "size_format": {},
+ "plugin_dir_path": {},
+ "plugin_dir_url": {},
+ "get_template_directory": {
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry",
+    "note": "`realpath( __DIR__ . '/../careers-industry' )`; false if missing"
+   }
+  ]
+ },
+ "get_template_directory_uri": {},
+ "register_activation_hook": {},
+ "register_deactivation_hook": {},
+ "wp_next_scheduled": {},
+ "wp_schedule_event": {},
+ "wp_clear_scheduled_hook": {},
+ "nocache_headers": {},
+ "status_header": {},
+ "is_front_page": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__view']",
+    "note": "never set anywhere in the repository; an unset read warns, which checks.php counts as a failure"
+   }
+  ]
+ },
+ "is_singular": {},
+ "get_queried_object": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__view']",
+    "note": "never set anywhere in the repository; an unset read warns, which checks.php counts as a failure"
+   }
+  ]
+ },
+ "get_the_title": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__view']",
+    "note": "never set anywhere in the repository; an unset read warns, which checks.php counts as a failure"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_defs"
+  ],
+  "assumes": [
+   "`ci_page_defs` has already been lifted from the theme by the checks."
+  ]
+ },
+ "has_excerpt": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__view']",
+    "note": "never set anywhere in the repository; an unset read warns, which checks.php counts as a failure"
+   }
+  ]
+ },
+ "get_the_excerpt": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__view']",
+    "note": "never set anywhere in the repository; an unset read warns, which checks.php counts as a failure"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/pages.php#ci_page_defs"
+  ],
+  "assumes": [
+   "`ci_page_defs` has already been lifted from the theme by the checks."
+  ]
+ },
+ "wp_register_script": {},
+ "wp_add_inline_script": {},
+ "register_block_type": {},
+ "register_post_type": {},
+ "register_taxonomy": {},
+ "register_post_meta": {},
+ "register_rest_route": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['__routes']",
+    "note": "route => callback, namespace ignored; nothing reads it"
+   }
+  ]
+ },
+ "add_post_type_support": {},
+ "current_user_can": {
+  "assumes": [
+   "Always `true`, while `is_user_logged_in` is always `false`."
+  ]
+ },
+ "is_admin": {},
+ "cic_site_data_fixture": {
+  "assumes": [
+   "Nothing in the repository defines or calls another function of this name."
+  ]
+ },
+ "add_theme_support": {},
+ "add_editor_style": {},
+ "is_admin_bar_showing": {},
+ "_prime_post_caches": {},
+ "update_meta_cache": {},
+ "cache_users": {},
+ "update_post_thumbnail_cache": {},
+ "post_type_supports": {},
+ "is_preview": {},
+ "update_post_meta": {
+  "assumes": [
+   "Returns `true` but writes nothing, so `get_post_meta` cannot read the value back."
+  ]
+ },
+ "get_the_terms": {},
+ "get_post_type": {},
+ "trailingslashit": {},
+ "is_ssl": {},
+ "wp_unique_id": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "static `$n`",
+    "note": "a counter kept for the whole run"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "static `$n`"
+   }
+  ]
+ },
+ "is_user_logged_in": {},
+ "wp_get_current_user": {},
+ "get_current_user_id": {},
+ "wp_logout_url": {},
+ "wp_login_url": {},
+ "get_nav_menu_locations": {},
+ "wp_kses": {
+  "assumes": [
+   "Returns the HTML unchanged; nothing is removed."
+  ]
+ }
+}

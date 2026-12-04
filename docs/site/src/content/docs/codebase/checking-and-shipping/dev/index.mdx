@@ -1,0 +1,43 @@
+---
+title: The dev folder
+description: What the two files in dev/ do, how they work together, and how to run the quick checks that test the theme and plugin without WordPress.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../components/Term.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+The `dev/` <Term k="folder">folder</Term> holds the quick checks of the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term>: checks that run in seconds, with no <Term k="wordpress">WordPress</Term>, no <Term k="database">database</Term> and no <Term k="browser">browser</Term>. Nothing in it is shipped: the two <Term k="zip">zip</Term> files the release builds hold only the theme's and the plugin's folders.
+
+## The files
+
+| File | Its job |
+|---|---|
+| [`checks.php`](/codebase/checking-and-shipping/dev/checks/) | The checks themselves: one long <Term k="php">PHP</Term> script that tries the theme's and plugin's rules with good and bad input, prints `FAIL` for each rule that broke, and ends with a summary line. |
+| [`wp_shim.php`](/codebase/checking-and-shipping/dev/wp_shim/) | A small <Term k="stand-in">stand-in</Term> for WordPress. It defines the few WordPress <Term k="function">functions</Term> the checked code calls, like options, transients, hooks, escaping and addresses, keeping what they store in plain <Term k="array">arrays</Term>. Most are a line or two long. |
+
+## How they work together
+
+The first thing `checks.php` does is load `wp_shim.php`. After that, it never loads a whole plugin file. It copies out only the function a check needs, so the check runs that function alone, against the shim. Choose Next to follow one check.
+
+<Flow title="One check runs">
+  <Stage label="Shim" who="server">`checks.php` loads `wp_shim.php`. Now `get_option`, `set_transient`, `esc_html` and the rest exist, but they only read and write arrays in memory.</Stage>
+  <Stage label="Lift" who="plugin">A check calls [`lift`](/codebase/checking-and-shipping/dev/checks/harness/#fn-lift) with a plugin file and a function's name. `lift` finds the function in the file's text and runs only that, so the function now exists in the run.</Stage>
+  <Stage label="Call" who="plugin">The check calls the function with made-up input, like an Event at a fixed time. When the function calls WordPress, the shim answers. When it calls something neither has, `checks.php` declares its own stand-in right before the check.</Stage>
+  <Stage label="Compare" who="server">[`check`](/codebase/checking-and-shipping/dev/checks/harness/#fn-check) compares the answer with the right one. A wrong answer prints `FAIL` and the check's label.</Stage>
+</Flow>
+
+The shim is not WordPress, and a few of its functions are simpler than the real ones. A check that passes here shows the plugin's own logic is right. It doesn't show what WordPress itself would add. That part is for the end-to-end tests in `tests/e2e/`, which run the theme and plugin in a real WordPress.
+
+## Running the checks
+
+From the top of the <Term k="repository">repository</Term>, run the <Term k="command">command</Term> `php dev/checks.php` in a <Term k="shell">shell</Term>. You need PHP 8.0 or later, and <Term k="node">Node.js</Term> for the few checks that run the theme's <Term k="javascript">JavaScript</Term>. A good run prints `All N checks passed` and exits with 0. Anything else exits with 1.
+
+<Term k="ci">CI</Term> runs the same command on every <Term k="pull-request">pull request</Term>, on PHP 8.0 and 8.3, and the Release workflow runs it before it publishes anything. `docs/developing.md` lists it with the other checks to run before you open a pull request.
+
+## Before reading the files
+
+Start with [About checks.php](/codebase/checking-and-shipping/dev/checks/), then [The harness](/codebase/checking-and-shipping/dev/checks/harness/), which explains `check` and `lift`. Read [`wp_shim.php`](/codebase/checking-and-shipping/dev/wp_shim/) when a check's answer depends on what WordPress would do. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains options, transients and <Term k="hook">hooks</Term>.

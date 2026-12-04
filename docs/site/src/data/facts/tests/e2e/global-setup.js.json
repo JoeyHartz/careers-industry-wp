@@ -1,0 +1,22 @@
+{
+ "module.exports": {
+  "triggers": [
+   { "kind": "test", "name": "Playwright's globalSetup", "note": "named in `tests/e2e/playwright.config.js`; Playwright runs it once, before any spec" },
+   { "kind": "cli", "name": "npm run e2e", "note": "and `bash tests/e2e/sites.sh test <shard>…`, which runs Playwright with the same config" }
+  ],
+  "calls": ["tests/e2e/helpers.js#saveLogins"],
+  "reads": [
+   { "kind": "other", "name": "site.base", "note": "from `tests/e2e/site.js`: `E2E_URL`, or `http://localhost:` and `E2E_PORT` (8888)" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/mail", "note": "only to see that the test site answers" },
+   { "kind": "http", "name": "DELETE /wp-json/ci-e2e/v1/debug-log", "note": "empties the PHP debug log" },
+   { "kind": "http", "name": "DELETE /wp-json/ci-e2e/v1/limits", "note": "clears the site's rate-limit transients" },
+   { "kind": "other", "name": "Error: The test site isn’t running at …", "note": "thrown when the mail route can't be reached or answers with an error; Playwright then runs no spec" }
+  ],
+  "assumes": [
+   "The test site is up and its must-use plugin `ci-e2e.php` is active (`npm run e2e:start` or `sites.sh start`).",
+   "The answers to the two `DELETE` requests are not checked."
+  ]
+ }
+}

@@ -1,0 +1,109 @@
+---
+title: ci-e2e.php
+description: The test site's own must-use plugin. What a must-use plugin is, why the end-to-end tests need this one, what keeps it off real sites, what it would open if it ever got onto one, and a map of its parts.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: About ci-e2e.php
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The <Term k="end-to-end-test">end-to-end tests</Term> in `tests/e2e/` drive a real <Term k="browser">browser</Term> through a real <Term k="wordpress">WordPress</Term> site: the test site, which runs on your own computer in <Term k="docker">Docker</Term>. That site runs the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term> exactly as a real site would, plus this one extra <Term k="file">file</Term>.
+
+`ci-e2e.php` is a <Term k="must-use-plugin">must-use plugin</Term>. WordPress loads every <Term k="php">PHP</Term> file it finds in the <Term k="folder">folder</Term> `wp-content/mu-plugins/`, on every <Term k="request">request</Term>, before the ordinary plugins. Nobody switches it on, and nobody can switch it off from the <Term k="dashboard">dashboard</Term>: while the file is in that folder, it runs. The test site's settings, [`tests/e2e/docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/), put the repository's `tests/e2e/mu-plugins/` folder there, read-only. No other site has it.
+
+Think of it as the stage door of a theater. The audience comes in the front, as visitors do. The crew uses a door at the back to set up the scene before the curtain rises, and to check afterward what happened. The tests use this file the same way.
+
+## Why the tests need it
+
+A test has to start from a known scene, act, and then check the result. A real site makes all three hard: it talks to the internet, it sends real <Term k="email">email</Term>, it waits for days to pass, and it keeps its records where only staff screens can reach them. This file changes that, for the test site only:
+
+- **No internet.** The site's outside requests (the job postings feed and the adviser's Outlook calendar) are answered from <Term k="fixture">fixtures</Term>, and every other outside host is refused. Tests never depend on the network, and they see the same data every time.
+- **No real email.** Every email is kept in a test mailbox in the <Term k="database">database</Term>, and a test reads it from there, links and calendar invites included.
+- **A back door for the tests.** A long list of <Term k="route">routes</Term> of the site's <Term k="rest-api">REST API</Term>, all under `/wp-json/ci-e2e/v1/`, that only the tests call. They:
+  - read what the tests can't see from a page: the mailbox, the PHP debug log, an ID, a row in a <Term k="table">table</Term>;
+  - set up a scene in one step: an [Event](/domain-words/#event), a [Review Event](/domain-words/#review-event) with a booked [Review Session](/domain-words/#review-session), an [Expo](/domain-words/#expo) with its Sponsorship Packages, a throwaway student with a record of every kind;
+  - move time: put an Expo's day on today, end it two hours ago, age a Review Session or an invitation, cancel an Event "an hour ago";
+  - hold a <Term k="lock">lock</Term> for a few seconds, the way a booking in progress does, so a test can check what happens when two people act at once;
+  - run a background task now, since the test site turns WordPress's scheduled tasks off;
+  - make a chosen database write fail, to test how the plugin copes.
+- **Small switches.** A <Term k="header">header</Term> a request can send to turn the Search snippet check on, another that makes the site behave as if it lived in a folder, and the sign-in page's habit of selecting the username box turned off.
+
+The tests reach the routes through the helpers in [`tests/e2e/helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/) and through direct calls in each spec.
+
+## The parts of this file
+
+The file is long, so its explanation is split into one page per part, in the order the parts appear in the file. Almost all of it is <Term k="anonymous-function">anonymous functions</Term> waiting at <Term k="hook">hooks</Term>, so most pages describe what runs rather than list named <Term k="function">functions</Term>. Only the second part has named functions.
+
+| Page | What it covers |
+|---|---|
+| [The guards, switches and forced failures](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) | The three checks that keep the file shut on other sites, the fixtures folder, the three switches, and the four database <Term k="filter">filters</Term>. |
+| [Fixtures, outside requests and mail](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/) | The six named functions, how outside requests are answered or refused, and how email is kept instead of sent. |
+| [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/) | The first routes: the mailbox, the debug log, look-ups, rate limits, two old-data moves, and the privacy tests' throwaway student. |
+| [Routes: Events and Review Events](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/) | Making and changing Events, their sign-ups and their Review Events, and the locks a booking or sign-up holds. |
+| [Routes: the Expo](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/) | A fresh Expo, its day, its surveys, Program Items, Schedule Entries and its own Review Event. |
+| [Routes: Partner Organizations, Pathways and Career Interests](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/) | Organizations' details and activity, the old entries they replaced, Pathways and their pages, Career Interests, and page snapshots. |
+| [Routes: accounts, the Expo Program and test pages](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/) | Moving people between organizations and kinds of account, the next year's Expo, Program people and invitations, menus and test pages. |
+| [Routes: Review Sessions and background tasks](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/) | Review Sessions, answers and the waitlist written directly, moving times, and running a background task now. |
+
+## Where it fits
+
+Choose Next to follow one test that checks an email.
+
+<Flow title="A test checks the email a booking sends">
+  <Stage label="Start" who="server">`docker-compose.yml` starts the test site in Docker, and its `wp-config.php` settings define `CI_E2E` and say the site is `local`. `tests/e2e/setup.sh` installs WordPress with a home address at `localhost`, so this file's guards let it run. The setup's last steps empty the mailbox and the debug log.</Stage>
+  <Stage label="Scene" who="browser">The test asks `POST /wp-json/ci-e2e/v1/rev-seed`. This file writes the test Review Events straight into the plugin's table.</Stage>
+  <Stage label="Act" who="browser">The test does what a person would, in the browser: it signs in as a student and books a Review Session. The plugin does its real work.</Stage>
+  <Stage label="Mail" who="plugin">The plugin sends its emails through `wp_mail`. This file's mail filter stops each one and keeps it in the database, with its calendar invite.</Stage>
+  <Stage label="Check" who="browser">The test asks `GET /wp-json/ci-e2e/v1/mail` again and again, through `waitForMail`, until the email it expects arrives. Then it checks the subject, the words and the links.</Stage>
+  <Stage label="Errors" who="browser">Many specs also read `GET /wp-json/ci-e2e/v1/debug-log` through `ourPhpErrors` in `helpers.js`, and fail if the theme or plugin wrote a PHP warning or error.</Stage>
+</Flow>
+
+## What keeps it off a real site
+
+Two things: where the file lives, and the guards at its top.
+
+**Where it lives.** The file is in `tests/e2e/mu-plugins/`, outside both the theme's folder (`careers-industry/`) and the plugin's (`careers-industry-core/`). Only those two folders ever leave the repository:
+
+- The [Release workflow](/codebase/checking-and-shipping/github/workflows/release/) builds its two <Term k="zip">zip files</Term> with `zip -qr careers-industry.zip careers-industry` and the same for `careers-industry-core`. Real sites install and update from those zips, so `tests/` is never in them.
+- [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/), which the release runs first, only shortens the theme's scripts and styles.
+- `docs/site/scripts/build-zips.sh`, which makes the zips for this site's live demo, packs only the files <Term k="git">Git</Term> tracks in those two folders.
+
+The repository's `.gitattributes` has no rule for `tests/`, but none is needed: nothing builds a release with `git archive`, the command such a rule would affect.
+
+**The guards.** If someone copied the file into a real site's `mu-plugins` folder by hand, it would still stop at once unless that site also defined `CI_E2E`, called itself `local` or `development`, and had its home address at `localhost` or `127.0.0.1`. [The guards](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-guards) explains each check.
+
+Nothing checks for the file, though: no test or workflow fails if a copy turns up where it shouldn't.
+
+## What would be dangerous on a real site
+
+Every route in the file lets anyone use it. Each one's permission check is `__return_true`, WordPress's ready-made "yes", with the comment that the test site can't be reached from outside the test run. That is true of the test site: Docker offers it only at `127.0.0.1` on your own computer, and the guards keep the file shut elsewhere. On any site someone else could reach, it would be a set of open doors. From the code:
+
+- **Read every email.** `GET /ci-e2e/v1/mail` hands anyone every email the site has "sent", including password reset links, email confirmation links and Reviewers' private links.
+- **Take over or remove accounts.** `POST /ci-e2e/v1/ci-person` can change any account's role, and with `as: alumni` sets a new password on a student's account and hands it back. `POST /ci-e2e/v1/expo-kind` and `pending-account` change any account's role. `POST /ci-e2e/v1/privacy/run` with `what=delete` deletes the account with any email address, and `what=erase` runs the plugin's erasers on it.
+- **Read the debug log.** `GET /ci-e2e/v1/debug-log` hands out `wp-content/debug.log`, which can hold paths and data from errors.
+- **Get valid signed links.** `expo-surveys`, `expo-invite` and `event-rev-seed` hand back the signatures of survey, invitation and Reviewer links that only their owners should have.
+- **Turn off protections.** `DELETE /ci-e2e/v1/limits` clears the rate limits that slow down people guessing passwords or flooding forms. `GET /ci-e2e/v1/nonce` makes a <Term k="nonce">nonce</Term> for any action, for whoever the request is signed in as.
+- **Save any HTML.** `POST /ci-e2e/v1/event` turns off WordPress's HTML cleaning for the request before it saves an Event, so any visitor could publish an Event whose title holds a script.
+- **Wipe data.** `POST /ci-e2e/v1/expo-seed` empties every Expo table, and many other routes delete or rewrite organizations, Pathways, pages and menus.
+- **Break the site quietly.** The mail filter swallows every email, so nothing would ever be sent. The outside-requests filter refuses every outside host, so the theme and plugin could never check for updates, and the Turnstile check on the public forms could never reach Cloudflare. When Cloudflare can't be reached, the plugin lets the form through, so that check would quietly stop checking.
+
+A code note on [`ci_e2e_mail_list`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_mail_list) records the one gap in the guards: they check the address the site says it has, not where a request came from.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains plugins and hooks, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [`tests/e2e/README.md`](/codebase/checking-and-shipping/tests/e2e/readme/) describes the test site: how to start it, the test accounts and their passwords, and what the tests can't cover. The [e2e workflow](/codebase/checking-and-shipping/github/workflows/e2e/) is how <Term k="ci">CI</Term> runs the tests.
+
+## What runs when the file loads
+
+Everything in the file runs when WordPress loads it, early in each request:
+
+1. The header comment, then [the guards](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/#the-guards). On any other site the file stops here.
+2. The constant `CI_E2E_FIX`, the three switches and the four `query` filters, on [the first part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/).
+3. The six named functions, and the filters `pre_http_request` and `pre_wp_mail`, on [the second part's page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/).
+4. One function at the <Term k="action">action</Term> `rest_api_init`, which WordPress reaches when it starts to answer a REST request. It adds every route under `ci-e2e/v1`. The six routes pages go through them in order.

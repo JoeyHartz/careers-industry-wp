@@ -1,0 +1,106 @@
+---
+title: Theme scripts and Pathways
+description: The last part of checks.php. The theme's JavaScript helpers, cut out of their scripts and run with Node.js, then Pathways, Career Interests and their pages, and the summary line that ends the run.
+source: dev/checks.php
+sidebar:
+  label: Theme scripts and Pathways
+  order: 8
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+This last part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) has three pieces:
+
+- **The theme's scripts.** Some audit fixes were in the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, which <Term k="php">PHP</Term> can't run. So the part declares two helpers: [`js_fn_src`](#fn-js_fn_src) cuts one <Term k="function">function</Term> out of a script, and [`js_run`](#fn-js_run) runs a piece of JavaScript with <Term k="node">Node.js</Term> and hands back what it printed.
+- **[Pathways](/domain-words/#pathway) and [Career Interests](/domain-words/#career-interests).** The rules of the Pathways records, the students' Career Interests, and the Pathway and [Industry](/domain-words/#industry) pages.
+- **The summary line**, which ends the run.
+
+## What the checks guard against
+
+In the order they appear in the file.
+
+### The theme's scripts
+
+Most of these cut a small function out of `site.js`, `account.js` or a section script, give it a table of cases in Node.js, and compare each answer with the right one. The last group reads the scripts as text. When Node.js can't run, a check named "node ran …" fails.
+
+- **Saved roles (S6).** `savedLoad` decides what happens to roles a <Term k="browser">browser</Term> saved. They go into an account only when they were saved signed out, and a signed-out page after a signed-in one clears them. A failed save into the account is tried again on the next signed-in page.
+- **The way back after signing in (S21).** `signinBack` builds the address the sign-in link returns to. It drops a Reviewer's private link (`?r=…&t=…`) and a Session Survey link's (`?survey=…&w=…&t=…`).
+- **Joining REST addresses (Q31).** `ciRestUrl` joins a path that has its own query to the <Term k="rest-api">REST</Term> base, which may already have one when the site uses plain addresses. Every REST call must go through it.
+- **Safe links (S22).** `safeUrl` must refuse a `javascript:` address however it is disguised: with a tab, a line break or a control character inside, a space in front, or mixed capitals. It must also refuse an address that starts with two slashes or backslashes, which would lead to another site. The same cases run through the copy in `site.js` and the copy in `account.js`, and both must agree. `attr` must escape wording put in an <Term k="attribute">attribute</Term> once, whether or not it was escaped before.
+- **Small fixes (Q27, Q30, Q8, Q28).** These read the scripts as text: the section scripts get `initials`, Tab stays inside an account dialog, the Session Survey keeps its answers while it redraws, and an Expo box is written only when its HTML changed, so the focus stays where it was.
+
+### Pathways and Career Interests
+
+- **The Pathway plan.** A Pathway's key ignores capitals and extra spacing: written with doubled spaces, a tab and spaces at both ends, `Brand & Identity` still becomes `brand & identity`. The plan makes one Pathway per label, keeping the first spelling, and a label under both majors is one Pathway in both. Each major keeps its own order when both can be kept, and when they can't, the first major wins. A near-duplicate name, like a typo, is reported as a pair.
+- **The shipped data.** The checks read `careers-industry-core/data/pathways.json`, the data the plugin ships, and run the plan on it. It must give the Pathways it gives today, and the groups the Pathways page shows must not change.
+- **Names.** A title WordPress stored as <Term k="html">HTML</Term> text is shown as its plain name.
+- **Career Interests.** What a student ticks is cleaned: only allowed IDs are kept, once each, in page order, and an Industry's ID is never taken as a Pathway's. The sharing list and the privacy notice say who sees them, and nobody is asked to agree again.
+- **Sending ticks.** The checks run `interests.js` in Node.js with a pretend server. Each change is sent on its own, one at a time and in order. A change that fails fails alone, and nothing sends the whole list any more, which a page left open for a while could have used to wipe ticks made elsewhere.
+- **The report.** It counts per Pathway and Industry by major and class, then who ticked nothing.
+
+### Pathway and Industry pages
+
+- **Addresses.** A page's address comes from what staff typed, cleaned, or from the name when nothing usable was typed, and is never empty. One that is taken gets a number. A current address is found, and an old one is found as moved.
+- **Links and text.** A Pathway page links to its Industries, and an Industry page to the Pathways that lead into it. Blank lines in the text make paragraphs.
+- **The page's HTML.** `ci_pathway_page_html` is run with a made-up Pathway full of `&`, `<b>` and `<script>`. Every fact must come out as escaped text, never markup, and the parts must come in order. A part with nothing in it is left out, heading and all. Two majors get a heading each, and a preview shows its staff-only bar. The Industry page is checked the same way.
+
+### One last check
+
+- **One-time notices.** In the plugin's `helpers.php`, a notice kept for the next screen is shown only by the request whose delete removed it, so two screens can't both show it.
+
+### The summary line
+
+The file's last three lines end the run. Setting `$summary` to `true` tells the guard set up at the top that the run reached its end. Then the file prints `All N checks passed`, or `F of N checks failed` after a blank line, and exits with 0 or 1. Any code added below them would never run.
+
+## Where it fits
+
+The scripts are explained on [`site.js`](/codebase/careers-industry/assets/js/site/) and [`account.js`](/codebase/careers-industry/assets/js/account/). Pathways are on [`inc/pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`data/pathways.json`](/codebase/careers-industry-core/data/pathways/), [`inc/pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/) and the theme's [`pathway-page.php`](/codebase/careers-industry/inc/pathway-page/). Career Interests are on [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`interests.js`](/codebase/careers-industry/assets/js/interests/).
+
+## Before reading this
+
+Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. The "Show to" checks on [The Expo and Partner Organizations](/codebase/checking-and-shipping/dev/checks/expo-and-partners/#show-to) were the first to run JavaScript with Node.js, before these helpers existed.
+
+## Functions
+
+<Function file="dev/checks.php" name="js_fn_src" hash="21287d0584">
+<Summary>Cuts one JavaScript function out of a script's text, from `function` to its closing brace.</Summary>
+
+**When it runs.** From the theme-script checks, to cut `savedLoad`, `signinBack`, `ciRestUrl`, `safeUrl`, `attr` and others out of `site.js`, `account.js` and the section scripts. Some checks run what it cuts with [`js_run`](#fn-js_run). Others only look for words in it.
+
+**What goes in / what comes out.** `$src` is the script's text, and `$name` the function's name. It hands back the function's text, trimmed, or `''` when no line starts with `function` and that name.
+
+<Walkthrough file="dev/checks.php" name="js_fn_src">
+  <Step lines="1-2">A <Term k="regular-expression">regular expression</Term> looks for a line that starts with spaces, then `function`, the name and an opening bracket. Because spaces are allowed first, a function written inside another one is found too, and most of the theme's are. The comment on the first line says "top-level", but the pattern doesn't require it. Not found hands back `''`.</Step>
+  <Step lines="3-7">From the first `{` after the name it walks the text, adding one for each `{` and taking one away for each `}`. At 0 the function's last brace is found. The comment on the first line warns that a brace inside one of the function's strings would throw this count off.</Step>
+  <Step lines="8-9">It hands back the text from `function` through that brace, with spaces trimmed from both ends.</Step>
+</Walkthrough>
+
+**If you changed this.** Every theme-script check starts with it. A wrong cut gives Node.js broken code, so `js_run` hands back `null` and the "node ran …" check fails. A `''` fails the "found in site.js" check first.
+
+**Related.** [`lift`](/codebase/checking-and-shipping/dev/checks/harness/#fn-lift) does the same brace walk for PHP. The "Show to" checks earlier in the file walk the braces in their own lines.
+</Function>
+
+<Function file="dev/checks.php" name="js_run" hash="1d9be32a17">
+<Summary>Runs a piece of JavaScript with Node.js and hands back the one value it printed, read from its JSON. It hands back `null` when Node.js can't run.</Summary>
+
+**When it runs.** From the theme-script checks and the Career Interests checks, with a function from [`js_fn_src`](#fn-js_fn_src) or a whole script, followed by a line that runs the cases and prints the answers.
+
+**What goes in / what comes out.** `$code` is the JavaScript to run. It must print exactly one <Term k="json">JSON</Term> value. It hands back that value as PHP data, or `null` when Node.js couldn't start or printed something that isn't JSON.
+
+<Walkthrough file="dev/checks.php" name="js_run">
+  <Step lines="1-2">`proc_open` starts another program, here `node -`, which reads its program from its input. The three pipes are its input, its output and its error output. The `@` silences the warning PHP gives when `node` isn't installed, so that case doesn't count as a PHP warning failure.</Step>
+  <Step lines="3">When the program didn't start, it hands back `null`.</Step>
+  <Step lines="4-5">It writes the code to Node.js's input and closes it, which tells Node.js the program is complete.</Step>
+  <Step lines="6-10">It reads everything Node.js printed and decodes it from JSON. Then it closes the other two pipes, waits for Node.js to finish, and hands back the decoded value. What Node.js printed as errors is never read.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check that runs JavaScript would change with it. Because errors are thrown away, a script that fails in Node.js only shows up as a `null`, and the "node ran …" check fails without saying why. To see the error, run the same code with `node` yourself.
+
+**Related.** The "Show to" checks on [The Expo and Partner Organizations](/codebase/checking-and-shipping/dev/checks/expo-and-partners/#show-to) start Node.js the same way, in their own lines.
+</Function>

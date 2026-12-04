@@ -1,0 +1,84 @@
+---
+title: e2e.yml
+description: The End-to-end workflow. Runs the end-to-end suite on the newest WordPress and, when every shard passed on the same version, records which code passed so the Release workflow can skip testing it again.
+source: .github/workflows/e2e.yml
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the <Term k="workflow">workflow</Term> GitHub calls **End-to-end**. It runs the end-to-end <Term k="test">tests</Term>, the ones that try the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> in a real <Term k="wordpress">WordPress</Term> site, and keeps a record when they all pass.
+
+The tests themselves are in another workflow, [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/). This file calls it, then checks its four results and writes the record. The Release workflow won't publish unless this record exists for the exact code it publishes.
+
+## Where it fits
+
+- GitHub starts it for each new <Term k="commit">commit</Term> on a <Term k="pull-request">pull request</Term>, unless every changed file is under `docs/` or ends in `.md`, and on **Run workflow**.
+- [`release.yml`](/codebase/checking-and-shipping/github/workflows/release/)'s `e2e` job calls it when no earlier run already passed on the same code. Release's `plan` job looks for the record this file writes, and its `release` job reads the WordPress version from it.
+- It calls [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/), with `wp: newest`.
+
+## Before reading this
+
+Read the [workflows folder overview](/codebase/checking-and-shipping/github/workflows/) first.
+
+### What a tree is
+
+<Term k="git">Git</Term> stores each commit with a tree: one <Term k="hash">hash</Term> made from every file and <Term k="folder">folder</Term> in it. Two commits with exactly the same files have the same tree, even when they are different commits with different messages. Change one character in one file and the tree changes.
+
+That is why the record is named after the tree and not the commit. On a pull request, GitHub tests the code as it would be once merged into `main`. A pull request is usually squash-merged: its commits are joined into one new commit on `main`. That new commit has a different commit hash, but when `main` had not changed in the meantime, the same files and so the same tree. The record made on the pull request then still matches.
+
+## What GitHub reads before the jobs
+
+- `on:` lists three triggers. `pull_request`, with `paths-ignore`: a pull request whose changed files all match `docs/**` or `**/*.md` doesn't start it, since those are words for people that the tests could not catch. `workflow_call`, so the Release workflow can run it. `workflow_dispatch`, the **Run workflow** button.
+- `permissions: contents: read`.
+- `concurrency`: as in [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), a newer commit on a pull request stops the older one's run. The group includes the commit, so a Release run is never stopped by another.
+
+## Functions
+
+<Function file=".github/workflows/e2e.yml" name="jobs.newest" hash="d2a8726fa2">
+<Summary>Runs the whole end-to-end suite on the newest WordPress, by calling `e2e-suite.yml`.</Summary>
+
+**When it runs.** In every run of this workflow, first.
+
+**What goes in / what comes out.** It passes `wp: newest` to `e2e-suite.yml`. It passes only if all four shards there pass. Each passing shard leaves an <Term k="artifact">artifact</Term> in this same run, which the next job reads.
+
+<Walkthrough file=".github/workflows/e2e.yml" name="jobs.newest">
+  <Step lines="1">The job's id, `newest`.</Step>
+  <Step lines="2">`uses:` runs a whole workflow from this <Term k="repository">repository</Term> as this job, the way a <Term k="function">function</Term> calls another.</Step>
+  <Step lines="3-4">The input it passes: test on the newest WordPress.</Step>
+  <Step lines="5-7">A blank line, and the comment that introduces the next job.</Step>
+</Walkthrough>
+
+**If you changed this.** Passing `wp: oldest` would test on the oldest WordPress the theme and plugin support, the one "Requires at least" names in `style.css`. The shards' notes would then be named `wp-shard-<tree>-oldest-…`, which the next job doesn't look for, so it would stop with "Shard 1 has no result" and no record would be written. To test both, add a second job that calls the suite with `oldest`, and keep this one.
+
+**Related.** Calls [`e2e-suite.yml`'s `shards` job](/codebase/checking-and-shipping/github/workflows/e2e-suite/#fn-jobs-shards). Followed by [`jobs.e2e`](#fn-jobs-e2e).
+</Function>
+
+<Function file=".github/workflows/e2e.yml" name="jobs.e2e" hash="08e0df1e9a">
+<Summary>Checks that all four shards left a note, on one WordPress version, then records the code's tree and that version as the artifact `wp-tested-<tree>-newest`.</Summary>
+
+**When it runs.** After [`jobs.newest`](#fn-jobs-newest), and only when it passed: `needs: newest` makes GitHub skip this job when the suite failed.
+
+**What goes in / what comes out.** It reads the four `wp-shard-<tree>-newest-<1 to 4>` artifacts this run made. It saves `wp-version.txt`, holding one WordPress version such as `7.1.4`, as the artifact `wp-tested-<tree>-newest`, kept for 14 days. On GitHub it shows as "e2e (passed)", and it writes "Every shard passed on WordPress …" to the run's summary page.
+
+<Walkthrough file=".github/workflows/e2e.yml" name="jobs.e2e">
+  <Step lines="1-3">The job's id, `e2e`, the name GitHub shows, and `needs: newest`.</Step>
+  <Step lines="4-5">Its <Term k="runner">runner</Term>, and a five-minute limit.</Step>
+  <Step lines="6-9">The steps begin. The checkout fetches the commit but puts only a few of its files on disk (`sparse-checkout`): this job needs the commit, not its files.</Step>
+  <Step lines="10-11">Saves the commit's tree as `TREE`. Git works it out from the commit itself, so it doesn't need the files on disk.</Step>
+  <Step lines="12-14">`actions/download-artifact` downloads every artifact of this run whose name matches `wp-shard-<tree>-newest-*`, each into a folder of that name.</Step>
+  <Step lines="15-17">For shards 1 to 4, the step stops with an error if that shard's `wp-version.txt` is missing.</Step>
+  <Step lines="18-19">Reads the four versions, takes out spaces, and keeps each different one once (`sort -u`). More than one means the shards ran on different WordPress versions, which stops the job with an error.</Step>
+  <Step lines="20-21">Writes the one version to `wp-version.txt`, and to the summary page.</Step>
+  <Step lines="22-27">Saves `wp-version.txt` as `wp-tested-<tree>-newest`, for 14 days.</Step>
+</Walkthrough>
+
+**If you changed this.** This artifact is what lets a release go out. Release's `plan` job searches for `wp-tested-<tree>-newest` by name, and its `release` job reads the version from it and writes it into the theme and plugin as "Tested up to". Renaming it means every release tests again, and then fails to find the version. Shortening the 14 days means a pull request merged after that long gets tested again at release, which costs time but is safe.
+
+**Related.** Reads what [`e2e-suite.yml`'s `shards` job](/codebase/checking-and-shipping/github/workflows/e2e-suite/#fn-jobs-shards) saved. Read by [`release.yml`'s `plan`](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-plan) and [`release`](/codebase/checking-and-shipping/github/workflows/release/#fn-jobs-release) jobs.
+</Function>

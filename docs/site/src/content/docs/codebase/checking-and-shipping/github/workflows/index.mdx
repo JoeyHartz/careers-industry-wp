@@ -1,0 +1,79 @@
+---
+title: The workflows folder
+description: What each file in .github/workflows/ does, what GitHub Actions is, and how the workflows take a change from a pull request to a release on the site.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `.github/workflows/` <Term k="folder">folder</Term> holds the instructions GitHub follows by itself whenever something happens to this <Term k="repository">repository</Term>: someone opens a <Term k="pull-request">pull request</Term>, pushes a <Term k="commit">commit</Term> to the `main` <Term k="branch">branch</Term>, or presses a button. They check the <Term k="theme">theme</Term> and the <Term k="plugin">plugin</Term>, publish this Learn site, and make each <Term k="release">release</Term> of the theme and plugin that the live site installs.
+
+None of these <Term k="file">files</Term> is part of the site. They never run on the site's <Term k="server">server</Term>.
+
+## What GitHub Actions is
+
+<Term k="github-actions">GitHub Actions</Term> is GitHub's service for running a project's own instructions on GitHub's computers. Think of it as a kitchen that cooks from your recipe cards whenever an order comes in: you write the cards, GitHub supplies the kitchen.
+
+The cards are <Term k="workflow">workflows</Term>: one <Term k="yaml">YAML</Term> file each in `.github/workflows/`. A workflow says three things:
+
+- **When it runs**, under `on:`. `pull_request` means each time a pull request is opened or gets a new commit. `push` means each time a commit reaches a branch. `workflow_dispatch` adds a **Run workflow** button on GitHub, so a person can start it by hand. `workflow_call` lets another workflow run it as one of its own parts, the way one <Term k="function">function</Term> calls another.
+- **What it runs**, under `jobs:`. Each <Term k="workflow-job">workflow job</Term> is a named list of steps. GitHub gives each job a <Term k="runner">runner</Term> of its own: a fresh computer, here always `ubuntu-latest` (a computer running Ubuntu Linux), that is wiped when the job ends. Jobs run side by side unless one says `needs:` another, which makes it wait for that one to finish.
+- **What it may touch**, under `permissions:`. Each run gets a <Term k="token">token</Term> that lets it act on the repository. Every workflow here starts from `contents: read`, so its token can read the code and nothing more. Two jobs in `release.yml` ask for more: one may read the results of earlier runs, and one may publish a release.
+
+A step either runs <Term k="command">commands</Term> (`run:`), as if typed into a <Term k="shell">shell</Term>, or runs a ready-made piece of someone else's code (`uses:`), such as `actions/checkout`, which copies the repository onto the runner. Every `uses:` line that runs someone else's code names it by the exact commit it wants, a long <Term k="hash">hash</Term>, with the version in a comment beside it. (A `uses:` line that starts with `./` runs another workflow from this repository instead.) A version name can be moved to other code later; a commit hash can't.
+
+A job that fails stops at that step and turns red on the pull request, and the jobs that `need` it are skipped. That is how a failing check holds back a release.
+
+## The files
+
+| File | Workflow name | Its job |
+|---|---|---|
+| [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/) | Checks | The quick checks: <Term k="php">PHP</Term> syntax, `dev/checks.php`, the coding standards, the tools' checks, known security problems in the tools, and the checks of this Learn site. |
+| [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) | End-to-end | Runs the end-to-end <Term k="test">tests</Term> through `e2e-suite.yml`, and records which code passed and on which WordPress version. |
+| [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/) | End-to-end suite | The tests themselves: four jobs, each starting its own test site in <Term k="docker">Docker</Term> and running a quarter of `tests/e2e/`. Only other workflows run it. |
+| [`docs.yml`](/codebase/checking-and-shipping/github/workflows/docs/) | Docs site | <Term k="build">Builds</Term> this Learn site and <Term k="deploy">deploys</Term> it to Cloudflare Pages: `main` goes live, and each pull request gets a preview. |
+| [`release.yml`](/codebase/checking-and-shipping/github/workflows/release/) | Release | When `VERSION` holds a number not yet released, runs the checks and the end-to-end tests, then builds the two <Term k="zip">zip files</Term> and publishes the release. |
+
+## From a pull request to a release
+
+A change travels through four of the five workflows. Choose Next to follow it.
+
+<Flow title="A change, from pull request to the live site">
+  <Stage label="Pull request" who="browser">A developer opens a pull request, or pushes a new commit to one. GitHub starts every workflow whose `on:` lists `pull_request`: Checks, End-to-end and Docs site.</Stage>
+  <Stage label="Checks" who="server">`ci.yml` runs its jobs side by side, each on its own runner. Its `docs` job runs only on a pull request or when someone asks for it.</Stage>
+  <Stage label="End-to-end" who="server">`e2e.yml` calls `e2e-suite.yml`, whose four jobs each start a real <Term k="wordpress">WordPress</Term> site and drive a <Term k="browser">browser</Term> through it. If all four pass, the last job records the code's tree (a hash of every file, explained on the `e2e.yml` page) and the WordPress version, as an <Term k="artifact">artifact</Term> named `wp-tested-<tree>-newest`. A pull request that changes only `docs/` or `.md` files skips this workflow.</Stage>
+  <Stage label="Preview" who="server">`docs.yml` builds this Learn site and, if Cloudflare Access already guards the address, uploads a preview of it for the pull request.</Stage>
+  <Stage label="Merge" who="server">Once the pull request is merged, its commit reaches `main`. That push starts two workflows: Docs site, which deploys the Learn site live, and Release.</Stage>
+  <Stage label="Plan" who="server">Release's `plan` job reads `VERSION`. If that version is already released, it stops there: nothing to test or publish. If not, it looks for an earlier `wp-tested-<tree>-newest` artifact for exactly this code.</Stage>
+  <Stage label="Test again?" who="server">Release runs `ci.yml` again, always. It runs `e2e.yml` again only when no passing run tested exactly this code.</Stage>
+  <Stage label="Publish" who="server">When both pass, the `release` job writes the version into the theme and plugin, builds `careers-industry.zip` and `careers-industry-core.zip`, and publishes them as release `v<version>` on GitHub.</Stage>
+  <Stage label="Update" who="wordpress">The live site's update checker, [`updater.php`](/codebase/careers-industry/inc/updater/), asks GitHub for the latest release, and the Updates screen offers the new version.</Stage>
+</Flow>
+
+Three things to notice:
+
+- **The same checks run twice.** Checks runs on the pull request and again before a release, because the release must never trust that a check passed on some other code. The end-to-end tests are slow, so Release skips them when it can prove they already passed on the very same files.
+- **Only one job can write.** `release.yml`'s `release` job is the only one whose token can change the repository (`contents: write`), and the only thing it writes is the release, with the version tag that marks its commit.
+- **The docs never hold a release back.** Release calls `ci.yml` without its docs check, and `docs.yml` is a workflow of its own that Release doesn't wait for.
+
+## Where the workflows call each other
+
+"Calls" means the workflow runs the other one as one of its jobs, with `uses: ./.github/workflows/…`.
+
+| Workflow | Calls |
+|---|---|
+| `ci.yml` | Nothing |
+| `e2e.yml` | `e2e-suite.yml` |
+| `e2e-suite.yml` | Nothing |
+| `docs.yml` | Nothing |
+| `release.yml` | `ci.yml` and `e2e.yml` |
+
+They also run the repository's own scripts. `ci.yml` runs the programs in `tools/` and `dev/checks.php`, and `release.yml` runs some of those tools again; `e2e-suite.yml` runs `tests/e2e/sites.sh`, which starts the test sites and runs the tests; `docs.yml` and the `docs` job in `ci.yml` run the Learn site's own scripts in `docs/site/`.
+
+## Before reading the files
+
+Start with [`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/), the shortest and the one every pull request runs. Then read [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) and [`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/) together, and [`release.yml`](/codebase/checking-and-shipping/github/workflows/release/) last, since it uses the other two. [`VERSION`](/codebase/checking-and-shipping/version/) explains the number Release reads. [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/) shows where `.github/` sits in the repository.

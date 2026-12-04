@@ -1,0 +1,1823 @@
+---
+title: wp_shim.php
+description: Small stand-ins for the WordPress functions that the plugin's and theme's code calls, so dev/checks.php can run that code without WordPress.
+source: dev/wp_shim.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> the <Term k="plugin">plugin</Term>'s and <Term k="theme">theme</Term>'s <Term k="function">functions</Term> without <Term k="wordpress">WordPress</Term>. But those functions call WordPress's own functions, like `esc_html` and `get_option`. Without WordPress those don't exist, and <Term k="php">PHP</Term> stops with an error the moment one is called.
+
+This <Term k="file">file</Term> fills the gap. It defines a stand-in for each WordPress function the checks might meet, with the same name. Some copy WordPress's rules closely (`esc_url`, `sanitize_email`, `is_email`). Some keep their data in lists in memory instead of the <Term k="database">database</Term> (`get_option`, `get_transient`). Many hand back a fixed answer or do nothing at all. Its first comment says so: "Minimal WordPress stand-in … Not a full WP."
+
+WordPress never loads this file. The release <Term k="zip">zips</Term> hold only the `careers-industry` and `careers-industry-core` <Term k="folder">folders</Term>, and the end-to-end tests run a real WordPress. So nothing here can change what a visitor sees. It can only change what the checks report.
+
+## Where it fits
+
+The first thing `dev/checks.php` does is load this file. Then, for each check, it copies one function out of a plugin or theme file and runs it. Choose Next to follow one check.
+
+<Flow title="One check of cic_event_slug">
+  <Stage label="Load" who="server">`php dev/checks.php` starts. The first thing it does is load `wp_shim.php`, so every stand-in exists before any check runs.</Stage>
+  <Stage label="Copy" who="plugin">The checks copy `cic_event_slug` out of `careers-industry-core/inc/events/rules.php`, and only that function.</Stage>
+  <Stage label="Call" who="plugin">The check calls `cic_event_slug( 'Resume Clinic', … )`. The function calls `sanitize_title` and `wp_date`.</Stage>
+  <Stage label="Stand in" who="server">There is no WordPress, so the shim's [`sanitize_title`](#fn-sanitize_title) and [`wp_date`](#fn-wp_date) answer.</Stage>
+  <Stage label="Compare" who="server">The check compares the answer with the one it expects, and prints `FAIL` if they differ.</Stage>
+</Flow>
+
+Because the answers come from stand-ins, a check shows what the code does with the shim's answers. Where a stand-in differs from WordPress, the live site can differ too. Each entry below says how its stand-in differs.
+
+Several stand-ins keep their data in <Term k="variable">variables</Term> that any code can reach, called global variables, written `$GLOBALS['name']`. A check can fill one before it runs a function, and read it afterwards:
+
+| Global | Holds | Read by | Written by |
+|---|---|---|---|
+| `__opt` | <Term k="option">options</Term> | [`get_option`](#fn-get_option) | [`update_option`](#fn-update_option), [`delete_option`](#fn-delete_option), and checks directly |
+| `__tr` | <Term k="transient">transients</Term> | [`get_transient`](#fn-get_transient) | [`set_transient`](#fn-set_transient), [`delete_transient`](#fn-delete_transient), and checks directly |
+| `__hooks` | callbacks added to hooks | [`do_action`](#fn-do_action) | [`add_action`](#fn-add_action), [`add_filter`](#fn-add_filter) |
+| `__http` | saved answers for web addresses | [`wp_remote_get`](#fn-wp_remote_get) | nothing |
+| `__mail` | the emails "sent" | nothing | [`wp_mail`](#fn-wp_mail) |
+| `__meta` | post meta | [`get_post_meta`](#fn-get_post_meta) | checks directly |
+| `__view` | the page being drawn | [`is_front_page`](#fn-is_front_page) and four others under "The page being viewed" | nothing |
+| `__routes` | REST routes' callbacks | nothing | [`register_rest_route`](#fn-register_rest_route) |
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains what WordPress does. Part 6, Checking & shipping, will cover the checks.
+
+Most entries here are one line long, and many lines hold two or more functions. Each entry's walkthrough shows the whole line, so you will see the neighbors too.
+
+## What runs when the file loads
+
+Four things run before any function is called:
+
+- It sets the <Term k="constant">constant</Term> `ABSPATH` to the `dev/` folder. WordPress sets `ABSPATH`, and plugin files begin by stopping when it isn't set, so with it set a plugin file can be loaded outside WordPress. (The one file the checks load whole, `careers-industry-core/inc/ics.php`, also carries on when `CIC_TESTING` is set, which `dev/checks.php` does.)
+- It sets WordPress's time and size constants: `MINUTE_IN_SECONDS` (60), `HOUR_IN_SECONDS` (3600), `DAY_IN_SECONDS` (86400), `WEEK_IN_SECONDS` (604800) and `MB_IN_BYTES` (1048576).
+- It starts five globals as empty lists: `__opt`, `__tr`, `__hooks`, `__http` and `__mail`. The other three in the table above start unset.
+- It makes three <Term k="class">classes</Term>: `WP_Error` and `WP_REST_Response`, whose methods have entries below, and `WP_REST_Request`, which is empty, so code can name it.
+
+## Which stand-ins run
+
+To find which stand-ins the checks really use, every call was counted during a full `php dev/checks.php` run when this page was written. Each entry says whether a full run called it. "Never called" means no check reaches it today: it is ready for code a check might run later, and a change to it would not change any result now.
+
+## Functions
+
+### Errors and answers
+
+<Function file="dev/wp_shim.php" name="WP_Error::__construct" hash="01d55a50a0">
+<Summary>Makes a stand-in for a WordPress error <Term k="object">object</Term>: the code, the message and any extra data, kept as they are given.</Summary>
+
+**When it runs.** Whenever code the checks run writes `new WP_Error( … )`. Plugin functions hand one back when something is wrong. A full run of the checks makes one, and the shim's own [`wp_remote_get`](#fn-wp_remote_get) makes one when it has no saved answer for an address.
+
+**What goes in / what comes out.** The error's code, its message and optional data. Like any constructor, the method PHP runs to set up a new object, it hands nothing back; the new object keeps the three values as `$c`, `$m` and `$d`. WordPress's real `WP_Error` keeps a list of codes and messages, so it can hold several errors at once. This one holds one.
+
+<Walkthrough file="dev/wp_shim.php" name="WP_Error::__construct">
+  <Step lines="1">This line makes the whole class: three properties, this constructor, and [`get_error_message`](#fn-WP_Error--get_error_message). The constructor stores each of its three arguments in the matching property.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. WordPress never loads this file, so the live site always uses the real `WP_Error`. Run `php dev/checks.php`.
+
+**Related.** [`get_error_message`](#fn-WP_Error--get_error_message) reads what it stores. [`is_wp_error`](#fn-is_wp_error) recognizes the object. [`wp_remote_get`](#fn-wp_remote_get) makes one.
+</Function>
+
+<Function file="dev/wp_shim.php" name="WP_Error::get_error_message" hash="01d55a50a0">
+<Summary>Hands back the error's message, as WordPress's `get_error_message` does.</Summary>
+
+**When it runs.** When code the checks run asks an error for its message, for example to show it or to compare it. A full run of the checks calls it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the message stored by [`__construct`](#fn-WP_Error--__construct). The real one can be given an error code and answer for that code; this one ignores any argument and has only the one message.
+
+<Walkthrough file="dev/wp_shim.php" name="WP_Error::get_error_message">
+  <Step lines="1">The same line as the constructor. `get_error_message() { return $this->m; }` hands back the stored message.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Reads what [`WP_Error::__construct`](#fn-WP_Error--__construct) stored.
+</Function>
+
+<Function file="dev/wp_shim.php" name="WP_REST_Response::__construct" hash="5a2f2b8512">
+<Summary>Makes a stand-in for the <Term k="response">response</Term> a <Term k="rest-api">REST API</Term> route hands back: the data and its <Term k="status-code">status code</Term>.</Summary>
+
+**When it runs.** Whenever code the checks run writes `new WP_REST_Response( … )`. A full run of the checks never made one when this page was written.
+
+**What goes in / what comes out.** The data and the status code, 200 if none is given. They are kept in the properties `data` and `status`, which a check can read. The real class has methods to read them and holds the response's <Term k="header">headers</Term> too.
+
+<Walkthrough file="dev/wp_shim.php" name="WP_REST_Response::__construct">
+  <Step lines="1">This line makes the whole class: two properties, this constructor, and an empty [`header`](#fn-WP_REST_Response--header) method.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`header`](#fn-WP_REST_Response--header) is the class's other method.
+</Function>
+
+<Function file="dev/wp_shim.php" name="WP_REST_Response::header" hash="5a2f2b8512">
+<Summary>Stands in for the method that sets a header on a response. It does nothing.</Summary>
+
+**When it runs.** When code the checks run calls `->header( … )` on a response. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back nothing. The real method remembers the header so WordPress can send it.
+
+<Walkthrough file="dev/wp_shim.php" name="WP_REST_Response::header">
+  <Step lines="1">The same line as the constructor. `function header() {}` has an empty body, so the header is forgotten.</Step>
+</Walkthrough>
+
+**If you changed this.** A check could not see which headers a route sets. Run `php dev/checks.php`.
+
+**Related.** Part of the same class as [`WP_REST_Response::__construct`](#fn-WP_REST_Response--__construct).
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_wp_error" hash="ecdff35ba2">
+<Summary>Says whether a value is an error object.</Summary>
+
+**When it runs.** Whenever code the checks run asks whether something went wrong, usually right after calling a function that may hand back an error. A full run of the checks calls it.
+
+**What goes in / what comes out.** Any value. It hands back `true` when the value is a [`WP_Error`](#fn-WP_Error--__construct), and `false` otherwise. This matches WordPress's own, except that WordPress also lets other code listen when an error is found.
+
+<Walkthrough file="dev/wp_shim.php" name="is_wp_error">
+  <Step lines="1">`instanceof` asks PHP whether the value was made from the `WP_Error` class.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check of a function that can fail leans on this answer. Run `php dev/checks.php`.
+
+**Related.** Recognizes objects made by [`WP_Error::__construct`](#fn-WP_Error--__construct).
+</Function>
+
+### Hooks
+
+<Function file="dev/wp_shim.php" name="add_action" hash="50eb800373">
+<Summary>Stands in for WordPress's `add_action`: it remembers a function to run when a named <Term k="hook">hook</Term> fires.</Summary>
+
+**When it runs.** When code the checks run hooks a function on. A full run of the checks never called it when this page was written: the checks lift single functions, and the one file they load whole adds no hooks.
+
+**What goes in / what comes out.** The hook's name, the <Term k="callback">callback</Term> to run, its priority and its number of arguments. It keeps the callback at the end of the hook's list in `$GLOBALS['__hooks']`. The priority and the number of arguments are ignored, so callbacks run in the order they were added and each gets every argument.
+
+<Walkthrough file="dev/wp_shim.php" name="add_action">
+  <Step lines="1">Adds `$cb` to the list for `$h` in the global `__hooks`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice: [`do_action`](#fn-do_action) runs what this stores. Run `php dev/checks.php`.
+
+**Related.** [`do_action`](#fn-do_action) runs the stored callbacks. [`add_filter`](#fn-add_filter) stores into the same list.
+</Function>
+
+<Function file="dev/wp_shim.php" name="add_filter" hash="c53ad21dd7">
+<Summary>Stands in for WordPress's `add_filter`. It stores the callback in the same list as [`add_action`](#fn-add_action), but nothing ever runs it as a <Term k="filter">filter</Term>.</Summary>
+
+**When it runs.** When code the checks run adds a filter. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The same four arguments as `add_action`, with the same priority and argument count ignored. It keeps the callback in `$GLOBALS['__hooks']`. [`apply_filters`](#fn-apply_filters) never reads that list, so a filter added here never changes a value. Only [`do_action`](#fn-do_action) with the filter's name would run it.
+
+<Walkthrough file="dev/wp_shim.php" name="add_filter">
+  <Step lines="1">The same body as `add_action`: the callback goes on the list for the hook's name.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`apply_filters`](#fn-apply_filters) ignores what it stores; [`do_action`](#fn-do_action) would run it.
+</Function>
+
+<Function file="dev/wp_shim.php" name="do_action" hash="83fef3cbbd">
+<Summary>Stands in for WordPress's `do_action`: it runs every callback stored for a hook.</Summary>
+
+**When it runs.** When code the checks run fires a hook. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The hook's name and any arguments. It runs each callback in `$GLOBALS['__hooks']` for that name, in the order they were added, with all the arguments. It hands back nothing. WordPress sorts by priority and passes each callback only as many arguments as it asked for.
+
+<Walkthrough file="dev/wp_shim.php" name="do_action">
+  <Step lines="1">`?? []` gives an empty list when nothing was added, so a hook with no callbacks does nothing. `...$a` passes every argument on.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Runs what [`add_action`](#fn-add_action) and [`add_filter`](#fn-add_filter) stored.
+</Function>
+
+<Function file="dev/wp_shim.php" name="apply_filters" hash="f9a2691e57">
+<Summary>Stands in for WordPress's `apply_filters`. It hands back the value it is given, unchanged.</Summary>
+
+**When it runs.** When code the checks run lets other code change a value, as `cic_client_ip` in `careers-industry-core/inc/helpers.php` does with `cic_client_ip`. A full run of the checks calls it.
+
+**What goes in / what comes out.** The filter's name and the value. It hands back the value. Any extra arguments are ignored. WordPress would pass the value through every function added with `add_filter`, so code that a filter changes on the real site behaves here as if no filter were added.
+
+<Walkthrough file="dev/wp_shim.php" name="apply_filters">
+  <Step lines="1">`return $v;`: the value goes back as it came.</Step>
+</Walkthrough>
+
+**If you changed this.** If it ran the stored callbacks, a check that adds a filter could test its effect. Today a check can't. Run `php dev/checks.php`.
+
+**Related.** Ignores what [`add_filter`](#fn-add_filter) stores.
+</Function>
+
+<Function file="dev/wp_shim.php" name="has_action" hash="0e0351f9ae">
+<Summary>Stands in for WordPress's `has_action`. It always says no hook has a callback.</Summary>
+
+**When it runs.** When code the checks run asks whether a hook has anything on it. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `false`, even when [`add_action`](#fn-add_action) has stored something.
+
+<Walkthrough file="dev/wp_shim.php" name="has_action">
+  <Step lines="1">The body is `return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Does not read what [`add_action`](#fn-add_action) stores.
+</Function>
+
+<Function file="dev/wp_shim.php" name="remove_action" hash="fff5a8b6cc">
+<Summary>Stands in for WordPress's `remove_action`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run takes a callback off a hook. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored, and nothing comes back. A callback stored by [`add_action`](#fn-add_action) stays stored.
+
+<Walkthrough file="dev/wp_shim.php" name="remove_action">
+  <Step lines="1">An empty body.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Leaves [`add_action`](#fn-add_action)'s list as it is.
+</Function>
+
+### Options, transients and arguments
+
+<Function file="dev/wp_shim.php" name="get_option" hash="5834a22740">
+<Summary>Stands in for WordPress's `get_option`: it reads a saved option, here from a list in memory instead of the database.</Summary>
+
+**When it runs.** When code the checks run reads a setting. A full run of the checks calls it, and checks also put options straight into `$GLOBALS['__opt']` before they run a function.
+
+**What goes in / what comes out.** The option's name and a default. It hands back the value saved under that name in `$GLOBALS['__opt']`, or the default (`false` if none is given) when there is none. `array_key_exists` is used, so a saved `null` comes back as `null`, not as the default.
+
+<Walkthrough file="dev/wp_shim.php" name="get_option">
+  <Step lines="1">Looks the name up in the global `__opt` list.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Reads what [`update_option`](#fn-update_option) writes. [`delete_option`](#fn-delete_option) removes it.
+</Function>
+
+<Function file="dev/wp_shim.php" name="update_option" hash="09fd55fbc7">
+<Summary>Stands in for WordPress's `update_option`: it saves an option in the list in memory.</Summary>
+
+**When it runs.** When code the checks run saves a setting. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The name and the value. It stores the value in `$GLOBALS['__opt']` and always hands back `true`. WordPress hands back `false` when the value was already the same, and some code reads that answer.
+
+<Walkthrough file="dev/wp_shim.php" name="update_option">
+  <Step lines="1">One assignment, then `return true;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_option`](#fn-get_option) reads what it writes.
+</Function>
+
+<Function file="dev/wp_shim.php" name="delete_option" hash="2c4dfff5c9">
+<Summary>Stands in for WordPress's `delete_option`: it removes an option from the list in memory.</Summary>
+
+**When it runs.** When code the checks run removes a setting, such as `cic_unlock` letting go of a lock. A full run of the checks calls it.
+
+**What goes in / what comes out.** The option's name. It removes it from `$GLOBALS['__opt']` and hands back nothing. WordPress hands back `true` or `false`, so code that tests the answer would see `null` here.
+
+<Walkthrough file="dev/wp_shim.php" name="delete_option">
+  <Step lines="1">`unset` removes the entry; a name that isn't there is no error.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Removes what [`update_option`](#fn-update_option) wrote.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_transient" hash="476fd695db">
+<Summary>Stands in for WordPress's `get_transient`: it reads a saved transient from a list in memory.</Summary>
+
+**When it runs.** When code the checks run reads a <Term k="cache">cached</Term> result. A full run of the checks calls it.
+
+**What goes in / what comes out.** The transient's name. It hands back the value saved in `$GLOBALS['__tr']`, or `false` when there is none. Nothing here expires: a stored value stays until it is deleted.
+
+<Walkthrough file="dev/wp_shim.php" name="get_transient">
+  <Step lines="1">`?? false` gives `false` for a missing name, as WordPress does.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Reads what [`set_transient`](#fn-set_transient) stores.
+</Function>
+
+<Function file="dev/wp_shim.php" name="set_transient" hash="7da43a7991">
+<Summary>Stands in for WordPress's `set_transient`: it saves a value under a name in memory.</Summary>
+
+**When it runs.** When code the checks run caches a result. A full run of the checks calls it.
+
+**What goes in / what comes out.** The name and the value. Any time limit passed as a third argument is ignored, and it hands back nothing, where WordPress hands back `true` or `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="set_transient">
+  <Step lines="1">Stores the value in the global `__tr` list.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_transient`](#fn-get_transient) reads it; [`delete_transient`](#fn-delete_transient) removes it.
+</Function>
+
+<Function file="dev/wp_shim.php" name="delete_transient" hash="12ab2a334f">
+<Summary>Stands in for WordPress's `delete_transient`: it removes a saved value from memory.</Summary>
+
+**When it runs.** When code the checks run clears a cache. Several checks put a value in `$GLOBALS['__tr']` first and then check that it is gone, such as the list of [Events](/domain-words/#event) the site caches. A full run of the checks calls it.
+
+**What goes in / what comes out.** The name. It removes it from `$GLOBALS['__tr']` and hands back nothing.
+
+<Walkthrough file="dev/wp_shim.php" name="delete_transient">
+  <Step lines="1">`unset` removes the entry.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks that a change clears the Events list's cache depend on this. Run `php dev/checks.php`.
+
+**Related.** Removes what [`set_transient`](#fn-set_transient) stored.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_parse_args" hash="ed033c4b71">
+<Summary>Stands in for WordPress's `wp_parse_args`: it fills in missing settings from a list of defaults.</Summary>
+
+**When it runs.** When code the checks run merges its arguments with defaults. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The given arguments and the defaults. It hands back the defaults with the given values laid over them. WordPress also accepts a string like `a=1&b=2` and an object; here a string becomes a one-item list, not separate settings.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_parse_args">
+  <Step lines="1">`array_merge` puts the given values after the defaults, so the given ones win.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Escaping
+
+<Function file="dev/wp_shim.php" name="esc_html" hash="f284a94099">
+<Summary>Stands in for WordPress's `esc_html`: it <Term k="escape">escapes</Term> text so it can sit inside a page's <Term k="html">HTML</Term>.</Summary>
+
+**When it runs.** Whenever code the checks run builds HTML. It is the stand-in called most often in a full run of the checks.
+
+**What goes in / what comes out.** Any value, made into text. It hands back the text with `&`, `<`, `>`, `"` and `'` turned into <Term k="html-entity">HTML entities</Term>. WordPress's leaves an entity that is already there as it is, so `&amp;` stays `&amp;`. PHP's `htmlspecialchars`, used here, escapes it again, to `&amp;amp;`.
+
+<Walkthrough file="dev/wp_shim.php" name="esc_html">
+  <Step lines="1">`ENT_QUOTES` makes both kinds of quote marks safe too.</Step>
+</Walkthrough>
+
+**If you changed this.** A check that compares HTML holding an entity would expect a different string from the live site's. Run `php dev/checks.php`.
+
+**Related.** [`esc_attr`](#fn-esc_attr) is the same.
+</Function>
+
+<Function file="dev/wp_shim.php" name="esc_attr" hash="933633e727">
+<Summary>Stands in for WordPress's `esc_attr`: it escapes text for the inside of an HTML <Term k="attribute">attribute</Term>.</Summary>
+
+**When it runs.** Whenever code the checks run puts a value in an attribute. A full run of the checks calls it.
+
+**What goes in / what comes out.** The same as [`esc_html`](#fn-esc_html), with the same difference from WordPress: an entity that is already there is escaped again.
+
+<Walkthrough file="dev/wp_shim.php" name="esc_attr">
+  <Step lines="1">The same body as `esc_html`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Same as [`esc_html`](#fn-esc_html).
+</Function>
+
+<Function file="dev/wp_shim.php" name="_shim_clean_url" hash="58ddf71431">
+<Summary>The shared work of [`esc_url`](#fn-esc_url) and [`esc_url_raw`](#fn-esc_url_raw), copied from WordPress's rules: it cleans a <Term k="url">web address</Term>, or hands back empty text if the address is unsafe.</Summary>
+
+**When it runs.** Only when [`esc_url`](#fn-esc_url) or [`esc_url_raw`](#fn-esc_url_raw) calls it. WordPress has no function of this name: its `esc_url` does this work itself.
+
+**What goes in / what comes out.** The address, and `$display`: `true` when the address will be shown in HTML (then `&` and `'` become entities), `false` when it will be saved or used as it is. It hands back the cleaned address, or `''`. The comment above it says what it keeps from WordPress's version: spaces become `%20`, other unsafe characters go, text with no scheme gets `http://` in front, and a scheme WordPress doesn't allow gives `''`.
+
+<Walkthrough file="dev/wp_shim.php" name="_shim_clean_url">
+  <Step lines="1">The name, with its two arguments. The leading underscore marks it as the shim's own helper.</Step>
+  <Step lines="2-3">Makes the address text. Empty text gives empty text.</Step>
+  <Step lines="4">Removes spaces at the start, and turns every other space into `%20`.</Step>
+  <Step lines="5">A <Term k="regular-expression">regular expression</Term> deletes every character not in its allowed list: letters, digits and the punctuation addresses use.</Step>
+  <Step lines="6">If nothing is left, it hands back `''`.</Step>
+  <Step lines="7">Unless the address is a `mailto:` one, it removes `%0d` and `%0a`, the encoded line breaks, again and again until none is left. Removing one could join two halves into a new one, which is why it repeats.</Step>
+  <Step lines="8">Turns `;//` into `://`.</Step>
+  <Step lines="9">An address with no colon that doesn't start with `/`, `#` or `?` and isn't a PHP file name (like `admin.php`) gets `http://` in front.</Step>
+  <Step lines="10">For display only: every `&` that doesn't start an entity becomes `&#038;`, `&amp;` becomes `&#038;`, and `'` becomes `&#039;`.</Step>
+  <Step lines="11">An address that starts with `/` is on the same site. It goes back as it is.</Step>
+  <Step lines="12-13">Splits the address at its first colon (written plainly or as an entity), into the scheme and the rest. Then the list of schemes WordPress allows, such as `http`, `https`, `mailto` and `tel`.</Step>
+  <Step lines="14">With no colon, or with `/?` before the colon (so the colon is in the address's query, not its scheme), the address goes back as it is.</Step>
+  <Step lines="15-16">Writes the scheme back in lowercase, as WordPress does. If the scheme is in the list and nothing else would change, that is the answer. Otherwise, such as for `javascript:`, it hands back `''`.</Step>
+  <Step lines="17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both stand-ins change with it, and so do the checks of anything that cleans an address, such as a [Partner Organization](/domain-words/#partner-organization)'s website. The comment says these rules copy WordPress's, so change them only to follow WordPress. Run `php dev/checks.php`.
+
+**Related.** Called by [`esc_url`](#fn-esc_url) and [`esc_url_raw`](#fn-esc_url_raw).
+</Function>
+
+<Function file="dev/wp_shim.php" name="esc_url" hash="bbc0f12e64">
+<Summary>Stands in for WordPress's `esc_url`: it cleans a web address to put in a page.</Summary>
+
+**When it runs.** Whenever code the checks run puts an address in HTML. A full run of the checks calls it.
+
+**What goes in / what comes out.** The address. It hands back [`_shim_clean_url`](#fn-_shim_clean_url)'s answer with `$display` set to `true`, so `&` and `'` come back as entities. WordPress's also lets a filter change the result; nothing can here.
+
+<Walkthrough file="dev/wp_shim.php" name="esc_url">
+  <Step lines="1">Hands the work to `_shim_clean_url`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Calls [`_shim_clean_url`](#fn-_shim_clean_url).
+</Function>
+
+<Function file="dev/wp_shim.php" name="esc_url_raw" hash="bda75b80e3">
+<Summary>Stands in for WordPress's `esc_url_raw`: it cleans a web address to save or to use, not to show.</Summary>
+
+**When it runs.** Whenever code the checks run cleans an address before saving it. A full run of the checks calls it.
+
+**What goes in / what comes out.** The address. It hands back [`_shim_clean_url`](#fn-_shim_clean_url)'s answer with `$display` set to `false`, so `&` stays `&`.
+
+<Walkthrough file="dev/wp_shim.php" name="esc_url_raw">
+  <Step lines="1">Hands the work to `_shim_clean_url`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Calls [`_shim_clean_url`](#fn-_shim_clean_url).
+</Function>
+
+<Function file="dev/wp_shim.php" name="esc_textarea" hash="fb52004ad0">
+<Summary>Stands in for WordPress's `esc_textarea`: it escapes text to sit inside a text box.</Summary>
+
+**When it runs.** When code the checks run fills a text box. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any value, made into text. It hands back the text with `&`, `<`, `>` and `"` made safe. What happens to `'` depends on the PHP version, because PHP's default changed in 8.1. On PHP 8.1 and later, `'` becomes `&#039;`, as WordPress's does. On PHP 8.0, one of the two versions the Checks workflow runs the checks on, `'` is left as it is.
+
+<Walkthrough file="dev/wp_shim.php" name="esc_textarea">
+  <Step lines="1">`htmlspecialchars` with no second argument, so PHP's own default decides which quote marks are escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Compare [`esc_html`](#fn-esc_html), which passes `ENT_QUOTES` on every PHP version.
+</Function>
+
+### Cleaning input
+
+<Function file="dev/wp_shim.php" name="sanitize_text_field" hash="e8cf399d2e">
+<Summary>Stands in for WordPress's `sanitize_text_field`: it cleans a line of text someone typed.</Summary>
+
+**When it runs.** Whenever code the checks run cleans a form field or an address's value. A full run of the checks calls it often.
+
+**What goes in / what comes out.** Any value, made into text. It hands back the text with HTML tags removed and spaces cut from both ends. WordPress's does more: it also turns line breaks and tabs into spaces, squeezes runs of spaces into one, and removes `%` codes like `%2F`. So text with a line break in it keeps the line break here.
+
+<Walkthrough file="dev/wp_shim.php" name="sanitize_text_field">
+  <Step lines="1">`strip_tags` removes the tags, then `trim` cuts the spaces.</Step>
+</Walkthrough>
+
+**If you changed this.** A check could pass with text that the live site would clean differently. Run `php dev/checks.php`.
+
+**Related.** [`sanitize_textarea_field`](#fn-sanitize_textarea_field) is the same.
+</Function>
+
+<Function file="dev/wp_shim.php" name="sanitize_textarea_field" hash="b372888ddb">
+<Summary>Stands in for WordPress's `sanitize_textarea_field`: it cleans text from a box that may hold several lines.</Summary>
+
+**When it runs.** Whenever code the checks run cleans a longer answer. A full run of the checks calls it.
+
+**What goes in / what comes out.** The same as [`sanitize_text_field`](#fn-sanitize_text_field): tags removed and spaces cut from the ends, line breaks kept. WordPress's keeps line breaks, tabs and runs of spaces too, but it still removes `%` codes like `%2F`, which this one keeps.
+
+<Walkthrough file="dev/wp_shim.php" name="sanitize_textarea_field">
+  <Step lines="1">The same body as `sanitize_text_field`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Same as [`sanitize_text_field`](#fn-sanitize_text_field).
+</Function>
+
+<Function file="dev/wp_shim.php" name="sanitize_email" hash="1c1da05a42">
+<Summary>Stands in for WordPress's `sanitize_email`, following its rules: it removes what can't be in an <Term k="email">email</Term> address, or hands back empty text when no address is left.</Summary>
+
+**When it runs.** Whenever code the checks run cleans an email address. A full run of the checks calls it.
+
+**What goes in / what comes out.** The text. It hands back a cleaned address or `''`. The comment above it says what it keeps from WordPress's: no limit on the length of the part before the `@`, and a domain of at least two parts, like `example.com`.
+
+<Walkthrough file="dev/wp_shim.php" name="sanitize_email">
+  <Step lines="1">The name and the text it is given.</Step>
+  <Step lines="2-3">Makes it text. Anything shorter than six characters, or with no `@` after the first character, gives `''`.</Step>
+  <Step lines="4">Splits at the first `@`: the local part before it, the domain after it.</Step>
+  <Step lines="5">Removes from the local part every character an address can't hold there.</Step>
+  <Step lines="6">In the domain, removes every run of two or more dots, then cuts spaces and dots from both ends.</Step>
+  <Step lines="7">If either part is empty now, it hands back `''`.</Step>
+  <Step lines="8-9">Cleans each part of the domain between dots: cuts spaces and hyphens from its ends and removes anything but letters, digits and hyphens. Empty parts are dropped.</Step>
+  <Step lines="10">Fewer than two parts left gives `''`. Otherwise it joins the address back together.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The checks that a long or odd email address is handled pass because of the plugin's own rules, with this following WordPress. Change it only to follow WordPress. Run `php dev/checks.php`.
+
+**Related.** [`is_email`](#fn-is_email) checks an address by the same rules.
+</Function>
+
+<Function file="dev/wp_shim.php" name="sanitize_key" hash="ca5165e627">
+<Summary>Stands in for WordPress's `sanitize_key`: it makes a short name safe to use as a key.</Summary>
+
+**When it runs.** Whenever code the checks run cleans a name like a tab or a setting. A full run of the checks calls it.
+
+**What goes in / what comes out.** Any value, made into lowercase text. It hands back only the lowercase letters, digits, underscores and hyphens, which is what WordPress's does too.
+
+<Walkthrough file="dev/wp_shim.php" name="sanitize_key">
+  <Step lines="1">`strtolower` first, then a regular expression removes everything else.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_email" hash="d7510cb28f">
+<Summary>Stands in for WordPress's `is_email`, following its rules: it says whether text is a well-formed email address.</Summary>
+
+**When it runs.** Whenever code the checks run checks an address someone typed. A full run of the checks calls it.
+
+**What goes in / what comes out.** The text. It hands back the address itself when it is well-formed, and `false` when it isn't, as WordPress's does. Code tests the answer as true or false.
+
+<Walkthrough file="dev/wp_shim.php" name="is_email">
+  <Step lines="1">The name and the text.</Step>
+  <Step lines="2-3">Text shorter than six characters, or with no `@` after the first character, is `false`.</Step>
+  <Step lines="4">Splits at the first `@`.</Step>
+  <Step lines="5">`false` when the local part holds a character it can't, the domain has two dots in a row, or the domain starts or ends with a space or a dot.</Step>
+  <Step lines="6-7">Splits the domain at its dots. Fewer than two parts is `false`.</Step>
+  <Step lines="8">Each part must hold only letters, digits and hyphens, and must not start or end with a hyphen or space.</Step>
+  <Step lines="9">It passed every test, so it hands back the address.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Change it only to follow WordPress, or the checks stop telling you what the live site does. Run `php dev/checks.php`.
+
+**Related.** [`sanitize_email`](#fn-sanitize_email) uses the same rules to clean.
+</Function>
+
+<Function file="dev/wp_shim.php" name="absint" hash="82d99c7e4e">
+<Summary>Stands in for WordPress's `absint`: it turns a value into a whole number that isn't negative.</Summary>
+
+**When it runs.** When code the checks run reads a number from a request. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any value. It hands back a whole number of zero or more: `-5` becomes `5`, and text that isn't a number becomes `0`. This is WordPress's own rule.
+
+<Walkthrough file="dev/wp_shim.php" name="absint">
+  <Step lines="1">`(int)` makes it a whole number, then `abs` drops any minus sign.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_unslash" hash="99e17c42d1">
+<Summary>Stands in for WordPress's `wp_unslash`. It hands the value back unchanged.</Summary>
+
+**When it runs.** When code the checks run reads a form field or an address's value. A full run of the checks calls it.
+
+**What goes in / what comes out.** Any value, handed back as it is. WordPress adds a backslash before quote marks in everything a visitor sends, and its `wp_unslash` removes them. Here nothing adds those backslashes, so there are none to remove.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_unslash">
+  <Step lines="1">`return $s;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_json_encode" hash="87b6ed6c07">
+<Summary>Stands in for WordPress's `wp_json_encode`: it writes a value as <Term k="json">JSON</Term> text.</Summary>
+
+**When it runs.** When code the checks run saves or sends data as JSON. A full run of the checks calls it.
+
+**What goes in / what comes out.** The value and PHP's JSON flags. It hands back PHP's `json_encode` answer. WordPress's also tries again when the text has broken letters, and takes a depth.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_json_encode">
+  <Step lines="1">Hands both arguments to `json_encode`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Dates and times
+
+<Function file="dev/wp_shim.php" name="wp_date" hash="6fb8a49247">
+<Summary>Stands in for WordPress's `wp_date`: it writes a moment as a date in Chicago time.</Summary>
+
+**When it runs.** Whenever code the checks run writes a date, as `cic_event_slug` does for the end of an Event's address. A full run of the checks calls it often.
+
+**What goes in / what comes out.** A format like `Y-m-d`, a <Term k="timestamp">timestamp</Term> (now, if none is given), and a <Term k="time-zone">time zone</Term>. It hands back the date as text. With no time zone it uses Chicago. WordPress's uses the site's own time zone setting there, and writes month and day names in the site's language.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_date">
+  <Step lines="1">Makes a PHP `DateTime` from the timestamp, sets its zone (`?:` picks Chicago when none is given), and formats it.</Step>
+</Walkthrough>
+
+**If you changed this.** Every date in the checks' expected answers depends on it. Run `php dev/checks.php`.
+
+**Related.** [`wp_timezone_string`](#fn-wp_timezone_string) also says Chicago.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_timezone_string" hash="d4867c40ac">
+<Summary>Stands in for WordPress's `wp_timezone_string`: it names the site's time zone, always Chicago.</Summary>
+
+**When it runs.** When code the checks run asks for the site's time zone. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `America/Chicago`. WordPress reads the site's setting.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_timezone_string">
+  <Step lines="1">A fixed answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Matches the default in [`wp_date`](#fn-wp_date).
+</Function>
+
+<Function file="dev/wp_shim.php" name="current_time" hash="c9cffe346c">
+<Summary>Stands in for WordPress's `current_time`. It always hands back the time as a timestamp, whatever kind of answer is asked for.</Summary>
+
+**When it runs.** When code the checks run asks for the time now. The reviews code asks for `current_time( 'mysql', true )` to stamp a row as updated. A full run of the checks calls it.
+
+**What goes in / what comes out.** The kind of answer and whether to use UTC. It ignores both and hands back PHP's `time()`, a number. WordPress hands back text like `2026-12-04 15:30:00` for `'mysql'`, and for `'timestamp'` without UTC it shifts the number by the site's offset.
+
+<Walkthrough file="dev/wp_shim.php" name="current_time">
+  <Step lines="1">`return time();`.</Step>
+</Walkthrough>
+
+**If you changed this.** A check that compared a stored time with a date string would need this to follow WordPress. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Addresses
+
+<Function file="dev/wp_shim.php" name="home_url" hash="1423380709">
+<Summary>Stands in for WordPress's `home_url`: it makes an address on the site, here always on `http://localhost:8099`.</Summary>
+
+**When it runs.** When code the checks run builds a link to a page of the site. A full run of the checks calls it.
+
+**What goes in / what comes out.** A <Term k="path">path</Term>, `/` if none is given. It hands back `http://localhost:8099` with the path joined straight on. WordPress puts a `/` between them when the path has none; here `home_url( 'events' )` would give `http://localhost:8099events`.
+
+<Walkthrough file="dev/wp_shim.php" name="home_url">
+  <Step lines="1">Joins the fixed start and the path.</Step>
+</Walkthrough>
+
+**If you changed this.** The addresses in the checks' expected answers start with this. Run `php dev/checks.php`.
+
+**Related.** [`admin_url`](#fn-admin_url) and [`rest_url`](#fn-rest_url) use the same start.
+</Function>
+
+<Function file="dev/wp_shim.php" name="admin_url" hash="d34444e9d6">
+<Summary>Stands in for WordPress's `admin_url`: an address in the staff screens.</Summary>
+
+**When it runs.** When code the checks run links to a staff screen. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** A path. It hands back `http://localhost:8099/wp-admin/` with the path joined on.
+
+<Walkthrough file="dev/wp_shim.php" name="admin_url">
+  <Step lines="1">Joins the fixed start and the path.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Same start as [`home_url`](#fn-home_url).
+</Function>
+
+<Function file="dev/wp_shim.php" name="rest_url" hash="99a7c9e74d">
+<Summary>Stands in for WordPress's `rest_url`: the address of a REST API route.</Summary>
+
+**When it runs.** When code the checks run links to a route. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** A route path. It hands back `http://localhost:8099/wp-json/` with the path joined on. WordPress removes a leading `/` from the path first; here one would give `//`.
+
+<Walkthrough file="dev/wp_shim.php" name="rest_url">
+  <Step lines="1">Joins the fixed start and the path.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Same start as [`home_url`](#fn-home_url).
+</Function>
+
+<Function file="dev/wp_shim.php" name="add_query_arg" hash="05e14766b9">
+<Summary>Stands in for WordPress's `add_query_arg`: it adds `?name=value` settings to the end of an address.</Summary>
+
+**When it runs.** When code the checks run builds an address with settings in it. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** A list of names and values, and the address. It hands back the address with `?` (or `&` if it has a `?` already) and the settings. Unlike WordPress's, it doesn't replace a setting the address already has, it percent-encodes the values (WordPress leaves that to the caller), and it can't be called with one argument to change the current page's address.
+
+<Walkthrough file="dev/wp_shim.php" name="add_query_arg">
+  <Step lines="1">`http_build_query` writes the list as `a=1&b=2`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Secrets
+
+<Function file="dev/wp_shim.php" name="wp_salt" hash="730a05cd59">
+<Summary>Stands in for WordPress's `wp_salt`: the site's secret text, which the plugin mixes in when it signs or locks data, such as a signed link. Here it is fixed.</Summary>
+
+**When it runs.** When code the checks run signs or checks a link. A full run of the checks calls it.
+
+**What goes in / what comes out.** Nothing it reads. It hands back `test-salt`. On a real site the secret comes from `wp-config.php`, so a signature made in the checks never matches one the live site made.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_salt">
+  <Step lines="1">A fixed answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Signatures in the checks would change, but not their rules. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_create_nonce" hash="856a5ce6a8">
+<Summary>Stands in for WordPress's `wp_create_nonce`. It always hands back `nonce`.</Summary>
+
+**When it runs.** When code the checks run puts a <Term k="nonce">nonce</Term> on a form or in a page's data. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back the text `nonce`. WordPress's depends on the person, the action and the time.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_create_nonce">
+  <Step lines="1">A fixed answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Web requests and email
+
+<Function file="dev/wp_shim.php" name="wp_remote_get" hash="3a43d44295">
+<Summary>Stands in for WordPress's `wp_remote_get`. It never goes online: it hands back a saved answer for the address, or an error.</Summary>
+
+**When it runs.** When code the checks run fetches something from another site. A full run of the checks never called it when this page was written, and nothing saves answers in `$GLOBALS['__http']`.
+
+**What goes in / what comes out.** The address. It hands back the answer saved under that address in `$GLOBALS['__http']`, or a [`WP_Error`](#fn-WP_Error--__construct) saying `No fixture for` and the address. Any options passed as a second argument are ignored.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_remote_get">
+  <Step lines="1">`??` falls back to the error when no answer is saved.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Makes a [`WP_Error`](#fn-WP_Error--__construct). Its answers are read with [`wp_remote_retrieve_response_code`](#fn-wp_remote_retrieve_response_code) and [`wp_remote_retrieve_body`](#fn-wp_remote_retrieve_body).
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_remote_retrieve_response_code" hash="98f40ac5fb">
+<Summary>Stands in for WordPress's `wp_remote_retrieve_response_code`: the status code of a saved answer.</Summary>
+
+**When it runs.** When code the checks run reads how a fetch went. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The answer. It hands back its `code`. The answer must be a list with `code` in it, shaped for the shim, not as WordPress shapes one. Given an error, WordPress hands back `''`; here PHP stops with an error, because an error object can't be read like a list.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_remote_retrieve_response_code">
+  <Step lines="1">Reads `$r['code']`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Reads answers from [`wp_remote_get`](#fn-wp_remote_get).
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_remote_retrieve_body" hash="1973d82c5f">
+<Summary>Stands in for WordPress's `wp_remote_retrieve_body`: the content of a saved answer.</Summary>
+
+**When it runs.** When code the checks run reads what a fetch brought back. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The answer, a list with `body` in it. It hands back the `body`. Like the one above, it stops PHP when given an error.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_remote_retrieve_body">
+  <Step lines="1">Reads `$r['body']`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Reads answers from [`wp_remote_get`](#fn-wp_remote_get).
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_parse_url" hash="b940253db3">
+<Summary>Stands in for WordPress's `wp_parse_url`: it splits an address into its parts.</Summary>
+
+**When it runs.** When code the checks run takes an address apart, for example to find its host. A full run of the checks calls it.
+
+**What goes in / what comes out.** The address and which part to hand back (`-1` for all). It hands back PHP's `parse_url` answer. WordPress's adds its own handling for addresses that start with `//` or `/`, which some older versions of PHP split wrongly.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_parse_url">
+  <Step lines="1">Hands both arguments to `parse_url`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_mail" hash="c42a69e061">
+<Summary>Stands in for WordPress's `wp_mail`. It sends nothing: it writes the email down in a list in memory.</Summary>
+
+**When it runs.** When code the checks run sends an email. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The address, the subject, the body and the headers. It adds them to `$GLOBALS['__mail']` and always hands back `true`. No check reads `__mail` today.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_mail">
+  <Step lines="1">`compact` makes a list from the four variables, under the names `to`, `subj`, `body` and `h`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Posts and text
+
+<Function file="dev/wp_shim.php" name="get_posts" hash="f769e57375">
+<Summary>Stands in for WordPress's `get_posts`. It always finds nothing.</Summary>
+
+**When it runs.** When code the checks run looks for <Term k="post">posts</Term>. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The search's settings, ignored. It hands back an empty list.
+
+<Walkthrough file="dev/wp_shim.php" name="get_posts">
+  <Step lines="1">`return [];`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_post`](#fn-get_post) finds nothing too.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_post" hash="ba1158ebda">
+<Summary>Stands in for WordPress's `get_post`. It never finds the post.</Summary>
+
+**When it runs.** When code the checks run reads one post. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The post's ID, ignored. It hands back `null`, which is what WordPress gives for a post that doesn't exist.
+
+<Walkthrough file="dev/wp_shim.php" name="get_post">
+  <Step lines="1">`return null;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_posts`](#fn-get_posts).
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_post_meta" hash="ffd49f7413">
+<Summary>Stands in for WordPress's `get_post_meta`: it reads a post's <Term k="post-meta">post meta</Term> from a list a check fills in.</Summary>
+
+**When it runs.** When code the checks run reads a value kept with a post. Checks put values in `$GLOBALS['__meta']` first, as the comment at the end of the line says. A full run of the checks calls it.
+
+**What goes in / what comes out.** The post's ID, the meta's name and `$single`. It hands back `$GLOBALS['__meta'][ID][name]`, or `''` when there is none. `$single` is ignored. WordPress hands back a list of values when `$single` is false, and an empty list when there is none.
+
+<Walkthrough file="dev/wp_shim.php" name="get_post_meta">
+  <Step lines="1">`(int)` makes the ID a number, then `?? ''` gives empty text for a missing value.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. [`update_post_meta`](#fn-update_post_meta) doesn't write to this list, so a value saved there can't be read back here. Run `php dev/checks.php`.
+
+**Related.** [`update_post_meta`](#fn-update_post_meta) writes nothing it can read.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_post_status" hash="a03213c4b1">
+<Summary>Stands in for WordPress's `get_post_status`. It always says there is no such post.</Summary>
+
+**When it runs.** When code the checks run asks a post's <Term k="post-status">status</Term>. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `false`, as WordPress does for a missing post.
+
+<Walkthrough file="dev/wp_shim.php" name="get_post_status">
+  <Step lines="1">`return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_permalink" hash="5506409341">
+<Summary>Stands in for WordPress's `get_permalink`. It hands back empty text.</Summary>
+
+**When it runs.** When code the checks run asks for a post's address. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `''`. WordPress hands back `false` for a missing post.
+
+<Walkthrough file="dev/wp_shim.php" name="get_permalink">
+  <Step lines="1">`return '';`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_list_pluck" hash="a9ecf6cf64">
+<Summary>Stands in for WordPress's `wp_list_pluck`: from a list of rows, it takes one field of each.</Summary>
+
+**When it runs.** When code the checks run pulls one field out of many rows. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The list and the field's name. It hands back PHP's `array_column` answer. That numbers the results from 0, where WordPress's keeps each row's own key.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_list_pluck">
+  <Step lines="1">Hands both to `array_column`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_trim_words" hash="c2b8244576">
+<Summary>Stands in for WordPress's `wp_trim_words`: it shortens text to a number of words and adds a mark at the end if it cut any.</Summary>
+
+**When it runs.** When code the checks run makes a short description, as the Events code does for a 40-word description. A full run of the checks calls it.
+
+**What goes in / what comes out.** The text, the number of words (55 if none is given) and the end mark (`…` if none is given). It hands back the first words joined by single spaces, plus the mark if there were more. WordPress's also removes HTML tags first, and its default mark is the entity `&hellip;`. Most of the plugin's callers pass `…` themselves; the one in `careers-industry-core/inc/advising.php` uses the default.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_trim_words">
+  <Step lines="1">`preg_split` cuts the text at each run of spaces. If there are more words than the limit, `array_slice` keeps the first ones and the mark goes on the end.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_strip_all_tags" hash="2c1be514f3">
+<Summary>Stands in for WordPress's `wp_strip_all_tags`: it removes every HTML tag, and the whole of any `script` or `style` element.</Summary>
+
+**When it runs.** Whenever code the checks run makes plain text from HTML. A full run of the checks calls it often.
+
+**What goes in / what comes out.** Any value, made into text. It hands back the text with tags removed and spaces cut from the ends. This is WordPress's own rule, without its option to remove line breaks too.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_strip_all_tags">
+  <Step lines="1">The regular expression removes `script` and `style` elements with their content. Then `strip_tags` removes the other tags, and `trim` the spaces.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="sanitize_title" hash="f4a91a3b59">
+<Summary>Stands in for WordPress's `sanitize_title`: it turns a title into lowercase letters, digits and hyphens for an address. The comment above it says "like WordPress's", but it is simpler.</Summary>
+
+**When it runs.** When code the checks run makes an address from a title, as `cic_event_slug` does for an Event. A full run of the checks calls it.
+
+**What goes in / what comes out.** The title. It hands back the address part. The differences from WordPress: here any run of characters other than letters, digits, `_`, `-` and `%` becomes one hyphen, where WordPress removes most other punctuation and turns spaces, dots and a few other characters into hyphens. And every byte of a letter outside plain English becomes a `%` code, where WordPress first turns accented letters like `é` into plain ones like `e`.
+
+<Walkthrough file="dev/wp_shim.php" name="sanitize_title">
+  <Step lines="1">Lowercase with tags removed. `preg_replace_callback` turns each byte above 127 into `%` and its two hex digits. Other characters become hyphens, runs of hyphens become one, and `trim` cuts hyphens from the ends.</Step>
+</Walkthrough>
+
+**If you changed this.** The check of `cic_event_slug` with the title `<script>window.__x=1</script>Clinic` expects `window-x-1clinic-2027-02-09` because of this stand-in. A real site gives `window-x1clinic-2027-02-09`. Run `php dev/checks.php`.
+
+**Related.** Used through `cic_event_slug` in [`rules.php`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug).
+</Function>
+
+<Function file="dev/wp_shim.php" name="size_format" hash="007f69e145">
+<Summary>Stands in for WordPress's `size_format`: a file size written for people, here always in KB.</Summary>
+
+**When it runs.** When code the checks run shows a file's size. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** A number of bytes. It hands back the number of kilobytes, rounded, and ` KB`. WordPress's picks B, KB, MB or GB to suit the size and writes the number in the site's language.
+
+<Walkthrough file="dev/wp_shim.php" name="size_format">
+  <Step lines="1">Divides by 1024 and rounds.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+### Folders and addresses of the theme and plugin
+
+<Function file="dev/wp_shim.php" name="plugin_dir_path" hash="6886f1e572">
+<Summary>Stands in for WordPress's `plugin_dir_path`: the folder a file is in, with a `/` on the end.</Summary>
+
+**When it runs.** When code the checks run finds a file beside its own. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** A file's path. It hands back its folder's path and `/`, which is what WordPress's does too.
+
+<Walkthrough file="dev/wp_shim.php" name="plugin_dir_path">
+  <Step lines="1">`dirname` drops the file name.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="plugin_dir_url" hash="1d44ebdec9">
+<Summary>Stands in for WordPress's `plugin_dir_url`: the web address of the plugin's folder, here fixed.</Summary>
+
+**When it runs.** When code the checks run links to a file in the plugin. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** A file's path, ignored. It hands back `http://localhost:8099/plugin/`.
+
+<Walkthrough file="dev/wp_shim.php" name="plugin_dir_url">
+  <Step lines="1">A fixed answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_template_directory_uri`](#fn-get_template_directory_uri) is the theme's.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_template_directory" hash="2ede75e269">
+<Summary>Stands in for WordPress's `get_template_directory`: the theme's folder on disk, here the real `careers-industry` folder in this repository.</Summary>
+
+**When it runs.** When code the checks run reads a file from the theme. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the full path of `careers-industry`, next to `dev/`. `realpath` hands back `false` if that folder were missing.
+
+<Walkthrough file="dev/wp_shim.php" name="get_template_directory">
+  <Step lines="1">`__DIR__` is `dev/`; `/../careers-industry` goes up one folder and into the theme.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_template_directory_uri`](#fn-get_template_directory_uri) is its web address.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_template_directory_uri" hash="2e97e900ce">
+<Summary>Stands in for WordPress's `get_template_directory_uri`: the theme folder's web address, here fixed.</Summary>
+
+**When it runs.** When code the checks run links to a theme file. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `http://localhost:8099/theme`, with no `/` on the end, as WordPress's has none.
+
+<Walkthrough file="dev/wp_shim.php" name="get_template_directory_uri">
+  <Step lines="1">A fixed answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_template_directory`](#fn-get_template_directory).
+</Function>
+
+### Registering and scheduling, which does nothing here
+
+<Function file="dev/wp_shim.php" name="register_activation_hook" hash="705c70bac1">
+<Summary>Stands in for WordPress's `register_activation_hook`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run sets up what happens when the plugin is turned on. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_activation_hook">
+  <Step lines="1">This line holds two empty stand-ins; `register_activation_hook() {}` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`register_deactivation_hook`](#fn-register_deactivation_hook) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="register_deactivation_hook" hash="705c70bac1">
+<Summary>Stands in for WordPress's `register_deactivation_hook`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run sets up what happens when the plugin is turned off. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_deactivation_hook">
+  <Step lines="1">The second empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`register_activation_hook`](#fn-register_activation_hook) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_next_scheduled" hash="68babd845d">
+<Summary>Stands in for WordPress's `wp_next_scheduled`. It always says the job is already scheduled.</Summary>
+
+**When it runs.** When code the checks run asks whether a <Term k="cron">cron</Term> job is waiting. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `true`. WordPress hands back the time of the next run, or `false`. Code that schedules a job only when none is waiting would never schedule here.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_next_scheduled">
+  <Step lines="1">This line holds three stand-ins. `wp_next_scheduled() { return true; }` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_schedule_event`](#fn-wp_schedule_event) and [`wp_clear_scheduled_hook`](#fn-wp_clear_scheduled_hook) share its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_schedule_event" hash="68babd845d">
+<Summary>Stands in for WordPress's `wp_schedule_event`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run schedules a repeating job. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_schedule_event">
+  <Step lines="1">The second stand-in on the line, with an empty body.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_next_scheduled`](#fn-wp_next_scheduled).
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_clear_scheduled_hook" hash="68babd845d">
+<Summary>Stands in for WordPress's `wp_clear_scheduled_hook`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run cancels a scheduled job. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_clear_scheduled_hook">
+  <Step lines="1">The third stand-in on the line, with an empty body.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_schedule_event`](#fn-wp_schedule_event).
+</Function>
+
+<Function file="dev/wp_shim.php" name="nocache_headers" hash="733c19463d">
+<Summary>Stands in for WordPress's `nocache_headers`. It sends no headers.</Summary>
+
+**When it runs.** When code the checks run tells <Term k="browser">browsers</Term> not to keep a copy of the page. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="dev/wp_shim.php" name="nocache_headers">
+  <Step lines="1">This line holds two empty stand-ins; `nocache_headers() {}` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`status_header`](#fn-status_header) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="status_header" hash="733c19463d">
+<Summary>Stands in for WordPress's `status_header`. It sends nothing.</Summary>
+
+**When it runs.** When code the checks run sets the page's status code. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="status_header">
+  <Step lines="1">The second empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`nocache_headers`](#fn-nocache_headers) shares its line.
+</Function>
+
+### The page being viewed
+
+<Function file="dev/wp_shim.php" name="is_front_page" hash="199efd7a41">
+<Summary>Stands in for WordPress's `is_front_page`: whether the page being drawn is the home page, read from `$GLOBALS['__view']`.</Summary>
+
+**When it runs.** When code the checks run asks whether this is the home page. A full run of the checks never called it when this page was written, and nothing in the repository sets `$GLOBALS['__view']`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when `__view` is `home`. If `__view` isn't set, PHP warns, and `dev/checks.php` counts any warning as a failure.
+
+<Walkthrough file="dev/wp_shim.php" name="is_front_page">
+  <Step lines="1">Compares `__view` with `home`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** The other stand-ins under this heading read `__view` too.
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_singular" hash="e09bd9c191">
+<Summary>Stands in for WordPress's `is_singular`. It always says the page shows one item.</Summary>
+
+**When it runs.** When code the checks run asks whether the page is a single post or page. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `true`.
+
+<Walkthrough file="dev/wp_shim.php" name="is_singular">
+  <Step lines="1">`return true;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`is_front_page`](#fn-is_front_page).
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_queried_object" hash="42a7df9e2b">
+<Summary>Stands in for WordPress's `get_queried_object`: a made-up page whose content is one theme view <Term k="block">block</Term>, named by `$GLOBALS['__view']`.</Summary>
+
+**When it runs.** When code the checks run reads the page being drawn. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object with `ID` 0, `post_parent` 0 and `post_content` holding a `ci/view` block whose `view` is `__view`. The same warning as in [`is_front_page`](#fn-is_front_page) applies when `__view` isn't set.
+
+<Walkthrough file="dev/wp_shim.php" name="get_queried_object">
+  <Step lines="1">`(object)` turns a list into an object, so code can write `->post_content`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`is_front_page`](#fn-is_front_page) reads the same view.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_the_title" hash="1f7e8e430b">
+<Summary>Stands in for WordPress's `get_the_title`: the title of the page named by `$GLOBALS['__view']`, taken from the theme's list of pages.</Summary>
+
+**When it runs.** When code the checks run reads the page's title. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the first item of that view's entry in `ci_page_defs`, with `&` written as `&#038;`, as WordPress writes it in titles. `ci_page_defs` must have been lifted from the theme first.
+
+<Walkthrough file="dev/wp_shim.php" name="get_the_title">
+  <Step lines="1">Looks the view up in `ci_page_defs()`, then replaces each `&`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Calls [`ci_page_defs`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs).
+</Function>
+
+<Function file="dev/wp_shim.php" name="has_excerpt" hash="e931cb5f24">
+<Summary>Stands in for WordPress's `has_excerpt`: every page but the home page has an <Term k="excerpt">excerpt</Term>.</Summary>
+
+**When it runs.** When code the checks run asks whether the page has a summary. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` unless `$GLOBALS['__view']` is `home`.
+
+<Walkthrough file="dev/wp_shim.php" name="has_excerpt">
+  <Step lines="1">Compares `__view` with `home`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_the_excerpt`](#fn-get_the_excerpt) gives the summary.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_the_excerpt" hash="758157e5da">
+<Summary>Stands in for WordPress's `get_the_excerpt`: the summary of the page named by `$GLOBALS['__view']`, from the theme's list of pages.</Summary>
+
+**When it runs.** When code the checks run reads the page's summary. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the second item of the view's entry in `ci_page_defs`.
+
+<Walkthrough file="dev/wp_shim.php" name="get_the_excerpt">
+  <Step lines="1">Looks the view up and takes item 1, the second, since lists count from 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Calls [`ci_page_defs`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs).
+</Function>
+
+### Registering things, permissions and caches
+
+<Function file="dev/wp_shim.php" name="wp_register_script" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `wp_register_script`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run tells WordPress about a script. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_register_script">
+  <Step lines="1">This line holds seven stand-ins. `wp_register_script() {}` is the first, with an empty body.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Shares its line with the next six entries.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_add_inline_script" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `wp_add_inline_script`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run adds a few lines of script to a page. A full run of the checks never called it when this page was written. (Checks about inline scripts read the plugin's files as text instead.)
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_add_inline_script">
+  <Step lines="1">The second empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_register_script`](#fn-wp_register_script).
+</Function>
+
+<Function file="dev/wp_shim.php" name="register_block_type" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `register_block_type`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run tells WordPress about a block. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_block_type">
+  <Step lines="1">The third empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_register_script`](#fn-wp_register_script).
+</Function>
+
+<Function file="dev/wp_shim.php" name="register_post_type" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `register_post_type`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run sets up a <Term k="post-type">post type</Term>. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_post_type">
+  <Step lines="1">The fourth empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_register_script`](#fn-wp_register_script).
+</Function>
+
+<Function file="dev/wp_shim.php" name="register_taxonomy" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `register_taxonomy`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run sets up a <Term k="taxonomy">taxonomy</Term>. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_taxonomy">
+  <Step lines="1">The fifth empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_register_script`](#fn-wp_register_script).
+</Function>
+
+<Function file="dev/wp_shim.php" name="register_post_meta" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `register_post_meta`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run describes a kind of post meta. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_post_meta">
+  <Step lines="1">The sixth empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_register_script`](#fn-wp_register_script).
+</Function>
+
+<Function file="dev/wp_shim.php" name="register_rest_route" hash="910e5d3b86">
+<Summary>Stands in for WordPress's `register_rest_route`: it writes down each route's callback, keyed by the route.</Summary>
+
+**When it runs.** When code the checks run adds a REST API route. A full run of the checks never called it when this page was written, and no check reads what it writes.
+
+**What goes in / what comes out.** The namespace, the route and the route's settings. It stores the settings' `callback` (or `null`) in `$GLOBALS['__routes']` under the route. The namespace is ignored, so two routes with the same path in different namespaces would share one entry. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="register_rest_route">
+  <Step lines="1">The last stand-in on the line. `?? null` copes with settings that have no `callback`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_register_script`](#fn-wp_register_script) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="add_post_type_support" hash="8881f0ba6a">
+<Summary>Stands in for WordPress's `add_post_type_support`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run turns on a feature for a post type. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="add_post_type_support">
+  <Step lines="1">This line holds three stand-ins; `add_post_type_support() {}` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`post_type_supports`](#fn-post_type_supports) always says no anyway.
+</Function>
+
+<Function file="dev/wp_shim.php" name="current_user_can" hash="8881f0ba6a">
+<Summary>Stands in for WordPress's `current_user_can`. It always says yes.</Summary>
+
+**When it runs.** When code the checks run asks whether the person may do something. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The <Term k="capability">capability</Term> and anything else are ignored. It hands back `true`, as if a staff member with every permission were signed in. Yet [`is_user_logged_in`](#fn-is_user_logged_in) says nobody is.
+
+<Walkthrough file="dev/wp_shim.php" name="current_user_can">
+  <Step lines="1">The second stand-in on the line: `return true;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`is_user_logged_in`](#fn-is_user_logged_in) disagrees with it.
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_admin" hash="8881f0ba6a">
+<Summary>Stands in for WordPress's `is_admin`. It always says this is not a staff screen.</Summary>
+
+**When it runs.** When code the checks run asks whether it is drawing a staff screen. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="is_admin">
+  <Step lines="1">The third stand-in on the line: `return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="cic_site_data_fixture" hash="92169e42f7">
+<Summary>A stand-in named like a plugin function, `cic_site_data_fixture`, that hands back `null`. No plugin, theme or test file has a function of that name, and nothing calls it.</Summary>
+
+**When it runs.** Never. Nothing in the repository calls it.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `null`.
+
+<Walkthrough file="dev/wp_shim.php" name="cic_site_data_fixture">
+  <Step lines="1">`return null;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change. Removing it would change nothing either.
+
+**Related.** None.
+</Function>
+
+<Function file="dev/wp_shim.php" name="add_theme_support" hash="31a2753975">
+<Summary>Stands in for WordPress's `add_theme_support`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run turns on a theme feature. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="add_theme_support">
+  <Step lines="1">This line holds three stand-ins; `add_theme_support() {}` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`add_editor_style`](#fn-add_editor_style) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="add_editor_style" hash="31a2753975">
+<Summary>Stands in for WordPress's `add_editor_style`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run adds a stylesheet to the editor. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="add_editor_style">
+  <Step lines="1">The second empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`add_theme_support`](#fn-add_theme_support).
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_admin_bar_showing" hash="31a2753975">
+<Summary>Stands in for WordPress's `is_admin_bar_showing`. It always says the bar across the top of the page for signed-in staff is hidden.</Summary>
+
+**When it runs.** When code the checks run asks whether that bar is shown. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="is_admin_bar_showing">
+  <Step lines="1">The third stand-in on the line: `return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`add_theme_support`](#fn-add_theme_support).
+</Function>
+
+<Function file="dev/wp_shim.php" name="_prime_post_caches" hash="a6271d2fc8">
+<Summary>Stands in for WordPress's `_prime_post_caches`, which loads many posts at once so later reads are quick. It does nothing.</Summary>
+
+**When it runs.** When code the checks run warms the post cache before a loop. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="_prime_post_caches">
+  <Step lines="1">This line holds four empty stand-ins for WordPress's cache warmers. `_prime_post_caches` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Shares its line with the next three entries.
+</Function>
+
+<Function file="dev/wp_shim.php" name="update_meta_cache" hash="a6271d2fc8">
+<Summary>Stands in for WordPress's `update_meta_cache`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run warms the post meta cache. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="update_meta_cache">
+  <Step lines="1">The second empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`_prime_post_caches`](#fn-_prime_post_caches).
+</Function>
+
+<Function file="dev/wp_shim.php" name="cache_users" hash="a6271d2fc8">
+<Summary>Stands in for WordPress's `cache_users`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run warms the cache of accounts. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="cache_users">
+  <Step lines="1">The third empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`_prime_post_caches`](#fn-_prime_post_caches).
+</Function>
+
+<Function file="dev/wp_shim.php" name="update_post_thumbnail_cache" hash="a6271d2fc8">
+<Summary>Stands in for WordPress's `update_post_thumbnail_cache`. It does nothing.</Summary>
+
+**When it runs.** When code the checks run warms the cache of posts' pictures. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. Nothing comes back.
+
+<Walkthrough file="dev/wp_shim.php" name="update_post_thumbnail_cache">
+  <Step lines="1">The fourth empty stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`_prime_post_caches`](#fn-_prime_post_caches).
+</Function>
+
+<Function file="dev/wp_shim.php" name="post_type_supports" hash="8e86374ef5">
+<Summary>Stands in for WordPress's `post_type_supports`. It always says the feature is off.</Summary>
+
+**When it runs.** When code the checks run asks whether a post type has a feature. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="post_type_supports">
+  <Step lines="1">This line holds three stand-ins; `post_type_supports() { return false; }` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`add_post_type_support`](#fn-add_post_type_support) stores nothing for it to find.
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_preview" hash="8e86374ef5">
+<Summary>Stands in for WordPress's `is_preview`. It always says this is not a preview.</Summary>
+
+**When it runs.** When code the checks run asks whether staff are previewing a change. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="is_preview">
+  <Step lines="1">The second stand-in on the line: `return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`post_type_supports`](#fn-post_type_supports) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="update_post_meta" hash="8e86374ef5">
+<Summary>Stands in for WordPress's `update_post_meta`. It says the value was saved, but saves nothing.</Summary>
+
+**When it runs.** When code the checks run saves a value with a post. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `true`. It does not write to `$GLOBALS['__meta']`, which [`get_post_meta`](#fn-get_post_meta) reads.
+
+<Walkthrough file="dev/wp_shim.php" name="update_post_meta">
+  <Step lines="1">The third stand-in on the line: `return true;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_post_meta`](#fn-get_post_meta) can't read what this "saves".
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_the_terms" hash="03e6afe21a">
+<Summary>Stands in for WordPress's `get_the_terms`. It always says a post has no terms.</Summary>
+
+**When it runs.** When code the checks run reads a post's categories or tags. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `false`, as WordPress does for a post with none.
+
+<Walkthrough file="dev/wp_shim.php" name="get_the_terms">
+  <Step lines="1">This line holds two stand-ins; `get_the_terms() { return false; }` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_post_type`](#fn-get_post_type) shares its line.
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_post_type" hash="03e6afe21a">
+<Summary>Stands in for WordPress's `get_post_type`. It always says there is no such post.</Summary>
+
+**When it runs.** When code the checks run asks what kind of post something is. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any arguments are ignored. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="get_post_type">
+  <Step lines="1">The second stand-in on the line: `return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_the_terms`](#fn-get_the_terms) shares its line.
+</Function>
+
+### Small helpers and the signed-in person
+
+<Function file="dev/wp_shim.php" name="trailingslashit" hash="08c0173da0">
+<Summary>Stands in for WordPress's `trailingslashit`: it makes sure text ends with exactly one `/`.</Summary>
+
+**When it runs.** When code the checks run joins a folder or address with what follows. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Any value, made into text. It hands back the text with any `/` or `\` at the end removed and one `/` added, which is WordPress's own rule.
+
+<Walkthrough file="dev/wp_shim.php" name="trailingslashit">
+  <Step lines="1">`rtrim` removes the slashes at the end, then `/` is added.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_ssl" hash="74d1065357">
+<Summary>Stands in for WordPress's `is_ssl`. It always says the page was not asked for over `https`.</Summary>
+
+**When it runs.** When code the checks run asks whether the request is secure. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="is_ssl">
+  <Step lines="1">This line holds seven stand-ins. `is_ssl() { return false; }` is the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** Shares its line with the next six entries.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_unique_id" hash="74d1065357">
+<Summary>Stands in for WordPress's `wp_unique_id`: a new id each time it is called, made from a prefix and a counter.</Summary>
+
+**When it runs.** When code the checks run needs an id no other element on the page has. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** An optional prefix. It hands back the prefix followed by the next number: `1`, then `2`, and so on, for the whole run. This is WordPress's own rule.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_unique_id">
+  <Step lines="1">The second stand-in on the line. `static $n` keeps the counter between calls, and `++$n` adds one before using it.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`is_ssl`](#fn-is_ssl).
+</Function>
+
+<Function file="dev/wp_shim.php" name="is_user_logged_in" hash="74d1065357">
+<Summary>Stands in for WordPress's `is_user_logged_in`. It always says nobody is signed in.</Summary>
+
+**When it runs.** When code the checks run asks whether the visitor is signed in. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `false`.
+
+<Walkthrough file="dev/wp_shim.php" name="is_user_logged_in">
+  <Step lines="1">The third stand-in on the line: `return false;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`current_user_can`](#fn-current_user_can) says yes all the same; [`get_current_user_id`](#fn-get_current_user_id) agrees with this one.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_get_current_user" hash="74d1065357">
+<Summary>Stands in for WordPress's `wp_get_current_user`: an empty account, as WordPress gives when nobody is signed in.</Summary>
+
+**When it runs.** When code the checks run reads the signed-in person. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a plain object with `ID` 0 and an empty `display_name`. WordPress's is a `WP_User` object, with more properties and methods.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_get_current_user">
+  <Step lines="1">The fourth stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`get_current_user_id`](#fn-get_current_user_id).
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_current_user_id" hash="74d1065357">
+<Summary>Stands in for WordPress's `get_current_user_id`. It always hands back 0, meaning nobody.</Summary>
+
+**When it runs.** When code the checks run asks who is signed in. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `0`.
+
+<Walkthrough file="dev/wp_shim.php" name="get_current_user_id">
+  <Step lines="1">The fifth stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`is_user_logged_in`](#fn-is_user_logged_in).
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_logout_url" hash="74d1065357">
+<Summary>Stands in for WordPress's `wp_logout_url`. It hands back `/logout`.</Summary>
+
+**When it runs.** When code the checks run links to signing out. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Where to go after, ignored. It hands back `/logout`. WordPress's is a full address to `wp-login.php` with a nonce in it.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_logout_url">
+  <Step lines="1">The sixth stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_login_url`](#fn-wp_login_url).
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_login_url" hash="74d1065357">
+<Summary>Stands in for WordPress's `wp_login_url`. It hands back `/login`.</Summary>
+
+**When it runs.** When code the checks run links to signing in. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Where to go after, ignored. It hands back `/login`. WordPress's is a full address to `wp-login.php`.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_login_url">
+  <Step lines="1">The last stand-in on the line.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** [`wp_logout_url`](#fn-wp_logout_url).
+</Function>
+
+<Function file="dev/wp_shim.php" name="get_nav_menu_locations" hash="37a6435ae9">
+<Summary>Stands in for WordPress's `get_nav_menu_locations`. It says no menu is placed anywhere.</Summary>
+
+**When it runs.** When code the checks run asks which menu fills each spot in the theme. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an empty list.
+
+<Walkthrough file="dev/wp_shim.php" name="get_nav_menu_locations">
+  <Step lines="1">`return [];`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="dev/wp_shim.php" name="wp_kses" hash="444f4ca746">
+<Summary>Stands in for WordPress's `wp_kses`, which removes every HTML tag and attribute not on an allowed list. This one removes nothing.</Summary>
+
+**When it runs.** When code the checks run cleans HTML someone wrote. A full run of the checks never called it when this page was written.
+
+**What goes in / what comes out.** The HTML (made into text). The allowed list, if given, is ignored. It hands back the HTML unchanged, `script` tags and all.
+
+<Walkthrough file="dev/wp_shim.php" name="wp_kses">
+  <Step lines="1">`return (string) $s;`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the checks would notice. A check of code that relies on `wp_kses` to remove unsafe HTML would pass here whatever that code did. Run `php dev/checks.php`.
+
+**Related.** None in this file.
+</Function>

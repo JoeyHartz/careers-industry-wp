@@ -1,0 +1,83 @@
+---
+title: "Routes: Review Sessions and background tasks"
+description: The last part of ci-e2e.php. The test routes that write Review Sessions, survey answers and waitlist rows directly, count what a Review Event holds, move its times, set its Zoom link and a Reviewer's status, and run one of the plugin's background tasks now.
+source: tests/e2e/mu-plugins/ci-e2e.php
+sidebar:
+  label: "Routes: Review Sessions, tasks"
+  order: 8
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the last part of [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), the <Term k="must-use-plugin">must-use plugin</Term> only the test site loads. It holds the last <Term k="route">routes</Term> in the file:
+
+- **Portfolio reviews, written directly.** A [Review Session](/domain-words/#review-session), a [Session Survey](/domain-words/#session-survey) answer and a waitlist row, written straight into the <Term k="plugin">plugin</Term>'s <Term k="table">tables</Term>. The privacy tests give their throwaway student one of each, so they can check that exporting and erasing finds them.
+- **Moving times.** A Review Event's start, a Review Session's Slot, and a session's last change, moved so that a reminder or a survey is due now.
+- **Staff actions.** A [Reviewer](/domain-words/#reviewer)'s status, and the [Event Zoom Link](/domain-words/#event-zoom-link).
+- **Background tasks, now.** One route runs one of the plugin's scheduled tasks on demand.
+
+How a route is added, and why every one is open to anyone, is on [Routes: mail, look-ups and personal data](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#how-a-route-is-added).
+
+## Where it fits
+
+Spec `16-privacy` calls the first three, and `22-portfolio-reviews` calls `rev-session` and every route that moves times or acts as staff. `26-expo-attendees`, `28-expo-program` and `30-expo-after` call `rev-session` too, and `35-review-events-on-events` calls `rev-answer` and `rev-wait`. `26-expo-attendees` and `35-review-events-on-events` call `rev-counts`. Many specs call `/cron/<hook>`, through [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) in `tests/e2e/helpers.js`. The reviews code these routes reach is in `careers-industry-core/inc/reviews/`: [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/), [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/) and [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/).
+
+## Before reading this
+
+Read [About ci-e2e.php](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) and the [reviews folder overview](/codebase/careers-industry-core/inc/reviews/), which explains [Review Events](/domain-words/#review-event), [Slots](/domain-words/#slot) and the tables.
+
+## The routes
+
+The address of each is `/wp-json/ci-e2e/v1` and the path shown. The values come from the address's query, after `?`.
+
+### Rows written directly
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rev-session` | POST | Adds a booked Review Session with the Reviewer `?reviewer=` at the Slot `?slot=` (a <Term k="timestamp">timestamp</Term>), for the student `?login=` or the user ID `?student=`. It carries the area "Motion", the note "Private session note" and a portfolio address at `example.com`. 404 when there is no such Reviewer. Answers the new session's ID. |
+| `/rev-answer` | POST | Adds one Session Survey answer to the session `?session=`, from `?who=` (`student` or `reviewer`), for the question `?q=` with its wording `?label=` and the answer `?value=`. Answers the new row's ID. |
+| `/rev-wait` | POST | Puts the student `?login=` or `?student=` on the waitlist of the Review Event `?event=`. Answers the new row's ID. |
+| `/rev-counts` | GET | How many rows of the Review Events, Reviewers, sessions and waitlist tables carry the Review Event ID `?event=`. With `?sessions=` (IDs, comma-separated), also how many survey answers those sessions have. And always `all`: how many Review Events there are, not counting the Expo's. |
+
+A failed write in the first three answers with [`ci_e2e_db_error`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/outside-requests-and-mail/#fn-ci_e2e_db_error). Apart from `rev-session`'s check that the Reviewer exists, none of them checks its values: they trust the test to send real IDs.
+
+### Moving times
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rev-age/<sid>` | POST | Makes a Review Session older: `?ts=` gives it a new Slot start, and `?updated_ago=` moves its last change that many seconds into the past. The Session Survey goes out after the Slot ends, and its reminder a day after the survey, so these bring both within reach. Answers how many rows changed. |
+| `/rev-shift/<id>` | POST | Moves a Review Event's start to now plus `?hours=` hours, or to exactly `?start=`, and its end to two hours after. The sign-up and booking windows are counted from the start, so this opens or closes them. Answers how many rows changed, and the start. |
+| `/rev-session-move/<sid>` | POST | Moves a Review Session to the Slot `?ts=` and marks it not yet reminded, so its day-before reminder can go out again. |
+
+These write the rows directly. A real move goes through a [Session Change](/domain-words/#session-change), which takes the Review Event's <Term k="lock">lock</Term> and <Term k="email">emails</Term> the people it touches. These do neither: they only set the clock for the next step of a test.
+
+### Staff actions
+
+| Path | Methods | What it does |
+|---|---|---|
+| `/rev-status/<rid>` | POST | Staff's decision on a Reviewer's sign-up, `?status=` (`approved`, `declined` or `pending`), through `cic_rev_set_status`, the function the staff screen calls. A refusal comes back as that error: declining a Reviewer with reviews booked answers 409 `cic_rev_booked`. With `?force=1` it writes the status straight into the row instead, with no lock and no email, for a state the screens no longer allow but a Reviewer can still be in: declined with a Review Session booked. Forced, it answers 404 when no row changed. |
+| `/rev-zoom/<id>` | POST | Sets the Review Event's Event Zoom Link to `?url=` through `cic_rev_zoom_set`, the function the staff screen calls. When the link is new and the Review Event has Zoom reviews to come, that function emails everyone with one. Its comment says "the Staff screen will call the same function": it does now, in `reviews/admin.php`. |
+
+### Running a background task now
+
+**`POST /cron/<hook>`** runs one of the plugin's scheduled tasks at once, with <Term k="wordpress">WordPress</Term>'s `do_action`. On a real site, WordPress runs these on a timer it checks as people visit. The test site turns that timer off (`DISABLE_WP_CRON` in `docker-compose.yml`), so tasks run only when a test asks. That way a test knows exactly when the mail queue is sent or a reminder goes out.
+
+Only six hooks are allowed. Anything else answers 400, "Not a test task.":
+
+| Hook | What waits there |
+|---|---|
+| `cic_acct_mailq` | Sending the plugin's queue of emails. |
+| `cic_cron_feeds` | Refreshing the job postings feed when its copy is out of date. |
+| `cic_cron_advising` | Reading the adviser's calendar again, releasing advising requests nobody answered, and deleting old inquiries. |
+| `cic_acct_daily` | The plugin's once-a-day tasks, which include Event sign-up reminders and a run of the Portfolio review reminders. |
+| `cic_rev_hourly` | The hourly Portfolio reviews reminders. |
+| `cic_expo_daily` | The Expo's daily tasks. |
+
+The Expo's hourly job is not on the list: `/expo-tick` runs it instead, with a time the test chooses.
+
+## Things to notice
+
+- **The test sets the clock, the plugin does the work.** These routes move rows in time, then a test calls `/cron/<hook>` and checks the email the plugin's own code sent. So the test still checks the plugin's real rules for when a reminder is due.
+- **The allowlist on `/cron`.** It limits which hooks may run, but anyone who could reach the site could still send its queued emails or reminders early.

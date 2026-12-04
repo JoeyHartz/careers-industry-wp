@@ -1,0 +1,35 @@
+{
+ "jobs.newest": {
+  "triggers": [
+   { "kind": "workflow", "name": "on: pull_request", "note": "`paths-ignore`: not when every changed file matches `docs/**` or `**/*.md`; a newer commit cancels the older run" },
+   { "kind": "workflow", "name": "on: workflow_dispatch", "note": "Run workflow, on any branch" },
+   { "kind": "workflow", "name": "on: workflow_call", "note": "from the Release workflow's `e2e` job" }
+  ],
+  "calls": [
+   ".github/workflows/e2e-suite.yml#jobs.shards"
+  ],
+  "assumes": [
+   "Passes `wp: newest`; nothing calls the suite with `oldest`."
+  ]
+ },
+ "jobs.e2e": {
+  "triggers": [
+   { "kind": "workflow", "name": "needs: jobs.newest", "note": "skipped unless every shard passed" }
+  ],
+  "reads": [
+   { "kind": "other", "name": "artifacts wp-shard-<tree>-newest-*", "note": "from this run; fails unless all four exist and name one WordPress version" }
+  ],
+  "writes": [
+   { "kind": "env", "name": "TREE", "note": "the commit's tree hash, through `$GITHUB_ENV`" },
+   { "kind": "file", "name": "wp-version.txt", "note": "the one WordPress version" },
+   { "kind": "other", "name": "artifact wp-tested-<tree>-newest", "note": "`wp-version.txt`, kept 14 days; searched for by release.yml's `plan` and read by its `release` job" }
+  ],
+  "sends": [
+   { "kind": "log", "name": "Every shard passed on WordPress <version>", "note": "on the run's summary page" },
+   { "kind": "log", "name": "::error::Shard <n> has no result", "note": "or `The shards ran on different WordPress versions`" }
+  ],
+  "assumes": [
+   "The tree of the commit checked out here is the tree the shards tested: both check out the same commit of the same run."
+  ]
+ }
+}

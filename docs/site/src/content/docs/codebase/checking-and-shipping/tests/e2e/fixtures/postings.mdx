@@ -1,0 +1,54 @@
+---
+title: postings.json
+description: A made-up job feed for the end-to-end tests. The test site answers the Job Board's request for its feed with this file, so the tests never reach the internet and always see the same postings.
+source: tests/e2e/fixtures/postings.json
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+On the live site, the Jobs & Internships page lists postings from a feed: a <Term k="json">JSON</Term> <Term k="file">file</Term> in another GitHub <Term k="repository">repository</Term>, which [`cic_jobs_fetch`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_fetch) in the <Term k="plugin">plugin</Term> downloads. A test can't depend on that. The feed changes every weekday, and the test site may not reach the internet.
+
+So the test site answers that download itself, with this file. It is a <Term k="fixture">fixture</Term>: made-up data kept with the tests, the same on every run. The companies and roles are invented, and every posting's link is `https://example.com/job`.
+
+It is data, not code, written on one long line. This page describes its shape instead of showing it.
+
+## Where it fits
+
+- [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) mounts the `fixtures/` <Term k="folder">folder</Term> into the test site as `wp-content/ci-e2e-fixtures/`.
+- The test site's <Term k="must-use-plugin">must-use plugin</Term>, [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), catches every outgoing <Term k="request">request</Term>. One to `raw.githubusercontent.com` whose address mentions `postings.json` is answered with this file. The plugin's default feed is on that host, so its request is caught.
+- [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) calls `cic_jobs_fetch( true )` once, so the site holds the postings from the start.
+- Spec 01 checks that the site's jobs route (`/wp-json/ci/v1/jobs`) hands back more than five postings, and other specs check that the Job Board lists and filters them.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) shows what JSON looks like.
+
+## Its shape
+
+The file is a list. Each item is one posting with the same thirteen fields, all text:
+
+| Field | What it holds | Example |
+|---|---|---|
+| `id` | An id, `x` and digits. | `x00` |
+| `program` | Which students it suits: `Industrial Design`, `Graphic Design`, `UI/UX & Digital Product`, or `ID + GD` for both. | `Industrial Design` |
+| `title` | The role. | `Industrial Design Intern, Summer 2027` |
+| `company` | The employer. | `MillerKnoll` |
+| `type` | `Internship`, `Co-op` or `Entry-level`. | `Internship` |
+| `term` | When and how long. | `Summer 2027 · 12 weeks` |
+| `location` | Where. | `Zeeland, MI` |
+| `region` | The Job Board's region filter: `Midwest`, `Chicago area`, `Remote`, `Elsewhere in US` or `International`. | `Midwest` |
+| `pay` | Pay, or empty. | `$24–28/hr` |
+| `apply_by` | The deadline as year-month-day, or empty. | `2026-11-21` |
+| `found` | The day the posting was found, as year-month-day. | `2026-11-08` |
+| `note` | A short note, or empty. | `Local. Works around a class schedule.` |
+| `link` | Where to apply. | `https://example.com/job` |
+
+The list is one set of postings three times over. The copies' ids start `x1` and `x2`, their titles end `(2)` and `(3)`, and their `found` dates are earlier; the rest is the same.
+
+## If you changed this
+
+- **The dates are fixed.** The Job Board on the page hides a posting whose `apply_by` has passed, and marks as new one `found` within the last seven days. Both depend on today's date, so as time passes, the postings with a deadline drop off the page and none is marked new. The many postings with no deadline keep the board full. A test that counted the postings on the page, or their "new" marks, would start failing on a later date.
+- **The shape.** The plugin's feed check accepts anything that reads as a JSON list or object, so a broken field would show only on the page, where the Job Board reads each one.
+- **Fewer postings.** Spec 01 needs more than five.

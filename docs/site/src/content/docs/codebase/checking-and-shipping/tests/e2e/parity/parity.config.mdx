@@ -1,0 +1,56 @@
+---
+title: parity.config.js
+description: Playwright's settings for the visual parity check, a separate run that screenshots the site's pages and compares them with a saved baseline. Not part of the regular end-to-end suite.
+source: tests/e2e/parity/parity.config.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+Some changes should change nothing you can see: tidying the <Term k="css">CSS</Term>, moving code between <Term k="file">files</Term>, a new version of a tool. The visual parity check tests that. You take screenshots of the site's pages before the change, the baseline, and again after, and <Term k="playwright">Playwright</Term> compares them pixel by pixel.
+
+This file is Playwright's settings for that check. It is separate from the end-to-end suite's [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/), and no workflow runs it. You run it by hand, as its <Term k="comment">comment</Term> says, from the top of the <Term k="repository">repository</Term>:
+
+- `npx playwright test --config tests/e2e/parity/parity.config.js --update-snapshots` takes the baseline, before the change.
+- `npx playwright test --config tests/e2e/parity/parity.config.js` compares, after it.
+
+It has no <Term k="function">functions</Term>. It hands Playwright one <Term k="object">object</Term> of settings.
+
+<Code file="tests/e2e/parity/parity.config.js" />
+
+## Where it fits
+
+- The tests it runs are in [`parity.spec.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityspec/), beside it.
+- It needs the test site running (`npm run e2e:start`), because it asks the site's helper route for each page's id. Unlike the end-to-end suite, it has no setup step that checks the site is up.
+- [`.gitignore`](/codebase/checking-and-shipping/gitignore/) ignores any folder named `e2e-parity`, so the screenshots are never committed.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains the test site, and [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) explains the settings both files share.
+
+## The settings
+
+| Setting | Value | What it means |
+|---|---|---|
+| `dir` | `PARITY_DIR`, or `e2e-parity` | The folder for the baseline and the results, from an <Term k="environment-variable">environment variable</Term>. |
+| `testDir`, `testMatch` | `.` and `parity.spec.js` | Only `parity.spec.js`, in this folder. |
+| `workers` | `2` | Two tests at a time. The tests only read the site, so they can't disturb each other. |
+| `timeout` | `60000` | A test fails after 60 seconds. |
+| `outputDir` | `dir/results` | Where Playwright puts the pictures of any difference it finds. |
+| `snapshotPathTemplate` | `dir/baseline/{arg}{ext}` | Where the baseline screenshots go: `{arg}` is the name the test gives, like `home-desktop-light`, and `{ext}` is `.png`. |
+| `reporter` | `list` | Prints each test as it runs. |
+| `use.baseURL` | `E2E_URL`, or `http://localhost:8888` | The site to screenshot. |
+| `use.trace` | `off` | No traces. |
+| `toHaveScreenshot` | `maxDiffPixelRatio: 0.002`, animations off, caret hidden | Up to 0.2 per cent of a picture's pixels may differ before the test fails. Animations are stopped and the typing cursor hidden, so a picture doesn't change from one moment to the next. |
+
+The comment says the baseline and the results go outside the repository. Playwright reads a relative folder like `e2e-parity` from the config file's own folder, though, so by default they go to `tests/e2e/parity/e2e-parity/`: inside your copy of the repository, kept out of <Term k="git">Git</Term> by `.gitignore`. Set `PARITY_DIR` to a full <Term k="path">path</Term> to put them elsewhere.
+
+It also doesn't use [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/), so `E2E_PORT` doesn't move it to a second site: set `E2E_URL` instead.
+
+## If you changed this
+
+- **`maxDiffPixelRatio`.** Larger lets real changes through; smaller fails on the tiny differences fonts can make between runs.
+- **`workers`.** More is faster but loads the one test site harder.
+- **The folders.** Keep them inside a name `.gitignore` covers, or screenshots could be committed.

@@ -1,0 +1,114 @@
+{
+ "jobs.shards": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: workflow_call",
+    "note": "with input `wp` (`newest` or `oldest`); only e2e.yml's `newest` job calls it, with `newest`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/sites.sh#site",
+   "tests/e2e/sites.sh#each",
+   "tests/e2e/sites.sh#setup",
+   "tests/e2e/sites.sh#specs",
+   "tests/e2e/sites.sh#logs"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "wp",
+    "note": "the workflow input"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/style.css",
+    "note": "`Requires at least`, only for `wp: oldest`"
+   },
+   {
+    "kind": "file",
+    "name": "package-lock.json",
+    "note": "`npm ci`"
+   },
+   {
+    "kind": "other",
+    "name": "actions cache chromium-<os>-<arch>-playwright-<version>",
+    "note": "`~/.cache/ms-playwright`"
+   },
+   {
+    "kind": "file",
+    "name": "tests/e2e/docker-compose.yml",
+    "note": "through `sites.sh` and the `wp core version` step; its defaults pick the images unless `WP_IMAGE`/`CLI_IMAGE` are set"
+   },
+   {
+    "kind": "file",
+    "name": "tests/e2e/shard.sh",
+    "note": "through `sites.sh`'s `specs`: the spec files of the shard"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "env",
+    "name": "TREE",
+    "note": "the commit's tree hash, through `$GITHUB_ENV`"
+   },
+   {
+    "kind": "env",
+    "name": "WP_IMAGE",
+    "note": "and `CLI_IMAGE`, only for `wp: oldest`; read by tests/e2e/docker-compose.yml"
+   },
+   {
+    "kind": "env",
+    "name": "PLAYWRIGHT",
+    "note": "the installed Playwright version, for the cache key"
+   },
+   {
+    "kind": "file",
+    "name": "wp-version.txt",
+    "note": "the test site's WordPress version, from `wp core version`"
+   },
+   {
+    "kind": "other",
+    "name": "artifact wp-shard-<tree>-<wp>-<job>",
+    "note": "`wp-version.txt`, only when the shard's tests passed; kept 1 day; read by e2e.yml's `e2e` job"
+   },
+   {
+    "kind": "other",
+    "name": "artifact e2e-report-<wp>-<job>",
+    "note": "only when a step failed: `e2e-report*`, `e2e-results*` (without `.auth`), `wordpress-*.log`, `debug-*.log`; kept 14 days"
+   },
+   {
+    "kind": "other",
+    "name": "actions cache chromium-<os>-<arch>-playwright-<version>",
+    "note": "saved by actions/cache when there was none and the job passed"
+   },
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/**/*.min.js",
+    "note": "and `.min.css`, by `npm run build`; on the runner only"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "Docker Hub",
+    "note": "the WordPress, MariaDB and WP-CLI images, through `sites.sh start`"
+   },
+   {
+    "kind": "http",
+    "name": "the npm registry and Playwright's download",
+    "note": "`npm ci`, and Chromium when not cached"
+   },
+   {
+    "kind": "log",
+    "name": "Testing on WordPress <version>",
+    "note": "and `Shard: <n>`, on the run's summary page"
+   }
+  ],
+  "assumes": [
+   "Four copies (`matrix.job` 1 to 4), one shard each, `fail-fast: false`, each stopped after 20 minutes.",
+   "Runs `bash tests/e2e/sites.sh start|test|logs $SHARDS`; `sites.sh`'s `specs` runs `tests/e2e/shard.sh` and Playwright.",
+   "With `wp: newest`, docker-compose.yml's default image (`wordpress:php8.3-apache`) is the newest WordPress; any other word than `newest` or `oldest` fails the job."
+  ]
+ }
+}

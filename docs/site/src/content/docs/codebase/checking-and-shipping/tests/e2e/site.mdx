@@ -1,0 +1,50 @@
+---
+title: site.js
+description: Which test site an end-to-end run uses, and where its results go. It turns the E2E_PORT and E2E_URL settings into an address and two folders.
+source: tests/e2e/site.js
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+Usually there is one test site, at `http://localhost:8888`. Sometimes there are two or more on one computer, so that several shards of the suite can run side by side. Each site then needs its own address, and each run its own <Term k="folder">folders</Term> for results, or the runs would overwrite each other's.
+
+This <Term k="file">file</Term> works out those three things in one place, from two <Term k="environment-variable">environment variables</Term>. The suite's other JavaScript files ask this one. The shell scripts and `docker-compose.yml` read the same environment variables themselves, and the parity check's config doesn't use it. It has no <Term k="function">functions</Term>: it runs once, when it is first loaded, and hands out an <Term k="object">object</Term>.
+
+<Code file="tests/e2e/site.js" />
+
+## Where it fits
+
+- [`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) takes the address and both folders from it.
+- [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) and [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/) take the address.
+- [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/) takes the results folder, where it saves the sign-ins.
+- [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) sets `E2E_PORT` for each site (with its [`site`](/codebase/checking-and-shipping/tests/e2e/sites/#fn-site) function), and [`docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/) and [`setup.sh`](/codebase/checking-and-shipping/tests/e2e/setup/) read the same <Term k="variable">variable</Term>, so the site and the tests agree on the <Term k="port">port</Term>.
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains shards and why there can be more than one site.
+
+## What it does, line by line
+
+1. The <Term k="comment">comment</Term> at the top says what the file is for, with the second site as an example.
+2. It loads Node's `path`, which joins folder names into <Term k="path">paths</Term> the same way on every computer.
+3. `port` is `E2E_PORT`, or `'8888'` when it isn't set. `process.env` is where <Term k="node">Node.js</Term> keeps the environment variables.
+4. `suffix` is empty for port 8888, and `-` and the port for any other: `-8889` for the second site.
+5. `root` is the top of the <Term k="repository">repository</Term>: two folders up from `tests/e2e/`.
+6. It hands out three values:
+   - `base`, the site's address: `E2E_URL` if it is set, or else `http://localhost:` and the port.
+   - `results`, the folder for test results: `e2e-results` at the top of the repository, with the suffix.
+   - `report`, the folder for the report <Term k="playwright">Playwright</Term> writes in <Term k="ci">CI</Term>: `e2e-report`, with the suffix.
+
+| `E2E_PORT` | `base` | `results` | `report` |
+|---|---|---|---|
+| not set | `http://localhost:8888` | `e2e-results` | `e2e-report` |
+| `8889` | `http://localhost:8889` | `e2e-results-8889` | `e2e-report-8889` |
+
+## If you changed this
+
+- **The default port.** The site in `docker-compose.yml`, `setup.sh` and `sites.sh` all assume 8888 too, and so does the parity check's own config. Change them together.
+- **The folder names.** [`.gitignore`](/codebase/checking-and-shipping/gitignore/) ignores `e2e-results*/` and `e2e-report*/`, and the End-to-end suite workflow uploads `e2e-report*` and `e2e-results*` after a failure ([`e2e-suite.yml`](/codebase/checking-and-shipping/github/workflows/e2e-suite/)). A name outside those patterns would show up in <Term k="git">Git</Term> as new files, ready to be committed by mistake, and would be missing from a failed run's files.
+- **`E2E_URL`.** It names a site anywhere, but the results folder still follows the port. `sites.sh` clears `E2E_URL` on purpose, so each of its sites is reached by its port.

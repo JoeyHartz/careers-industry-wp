@@ -1,0 +1,77 @@
+---
+title: Portfolio reviews and the theme's sections
+description: The third part of checks.php. The checks for Review Events, Reviewers, Slots, booking, emails, the Session Survey and Session Changes, with a group about the theme's section files in the middle.
+source: dev/checks.php
+sidebar:
+  label: Portfolio reviews
+  order: 3
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the rules of Portfolio reviews in `careers-industry-core/inc/reviews/`: [Review Events](/domain-words/#review-event), the [Reviewers](/domain-words/#reviewer) who sign up for them, the [Slots](/domain-words/#slot) they offer, and the [Review Sessions](/domain-words/#review-session) students book. Most of those rules are <Term k="pure-function">pure functions</Term>, so the checks lift them and run them with made-up Review Events at fixed times. A few groups in the middle check the <Term k="theme">theme</Term> instead. The file grew in the order features were built, and they were added there.
+
+This part declares no <Term k="function">functions</Term> of its own. It uses the helpers from [The harness](/codebase/checking-and-shipping/dev/checks/harness/), and once [`fn_body`](/codebase/checking-and-shipping/dev/checks/audit/#fn-fn_body), which is declared much further down. PHP makes every top-level function in a file ready before the file's first line runs, so that works.
+
+## What the checks guard against
+
+In the order they appear in the file.
+
+### A Review Event's identity and the Reviewer sign-up
+
+- **IDs and addresses.** A Review Event's ID comes from its calendar ID and its day. The same ID on the same day, at another time, must give the same Review Event ID, and the next day a different one. Its <Term k="slug">slug</Term> is its title and date, with `-2` added when that is taken. All five of Portfolio reviews' <Term k="table">tables</Term> must be named.
+- **What a Reviewer types.** The sign-up cleaning must take line breaks out of a name (a line break could add a header to an <Term k="email">email</Term>), drop any [Expertise Area](/domain-words/#expertise-area) that isn't on the list, cut the bio to 600 characters, strip <Term k="html">HTML</Term>, and report each missing field. A hybrid Review Event needs a [Reviewer Mode](/domain-words/#reviewer-mode), and a virtual one always uses Zoom.
+
+### Slots, booking and staff
+
+- **Slots.** Two hours of 20-minute Slots are six. A gap of 5 minutes between them leaves five whole ones. A Review Event with no end time runs two hours, and an all-day one 9 to 5. A start at an odd minute is kept.
+- **The order Reviewers are shown in.** The Reviewer who shares the most Expertise Areas with the ones asked for comes first, and a full one last. Ties go by open Slots, then by name.
+- **The book check.** A good booking passes. Only staff may skip rules: a walk-in that staff add skips the opening, closing, per-student limit, portfolio and note rules, but never the rules about the Reviewer, the Slot, a taken Slot or an overlap.
+- **The settings form.** `cic_rev_settings_clean` keeps a good form as numbers, reports every bad field by name, turns Approval off when its box is unticked, and keeps a setting the form never shows.
+- **What a student is told.** Each reason a booking is refused has its own words, and the limit message says "one review" or "up to 3 reviews" to match the setting.
+- **One lock, in one place.** Every PHP file in the plugin's and the theme's `inc/` folders is searched for the lock's name, `rev_book_`. It must appear once, in `cic_rev_with_event`, so every change to a Review Event takes the same <Term k="lock">lock</Term>. A Reviewer without an account gets a signed link to a student's portfolio, and the file route must check that signature.
+
+### The theme's section files
+
+These checks read the theme's files as text, to keep a few rules about how its pages are drawn:
+
+- `site.js` keeps only the text section. Every other section is in its own file under `assets/js/sections/`, listed in `CI_SECTION_FILES` in `inc/sections.php` with the pages it serves. There must be 17 files, and each must register itself.
+- The placeholder art is in `guides.js`, not `site.js`, and data that one page needs is in that page's section file only.
+- Every section with a live part, and every animated or drawn section, has a converter that turns it into blocks, and every section has a block pattern. The block inserter offers features only.
+- The [Expo Survey](/domain-words/#expo-survey) and the opt-out are features like the others, in `expo-live.js`, so there are still 17 section files. My Expo gains the two features once, in the <Term k="dashboard">dashboard</Term>.
+- Motion styles are registered, and the script that brings them to life is there.
+- A page's path walks every parent page, because the Expo's pages sit two levels down. An unknown page, and parents that loop back on each other, both end the walk. The five Expo pages are block pages under the Expo. New pages are saved through `wp_slash`, so the backslashes in the guide steps' text survive the save.
+- Personal data: every group the export lists can also be erased, because both WordPress tools are registered from the same list in `inc/privacy.php`.
+
+### Emails, the calendar invite and the Session Survey
+
+- **The calendar invite.** A Review Session's invite has one `ATTENDEE` line per person, `METHOD:REQUEST` and the booking's ID. A line break in a name starts no new line, and text is escaped. The `SEQUENCE` number starts at 0 and follows the session's, so a calendar knows a newer invite replaces an older one. A cancellation is `METHOD:CANCEL` with the same ID. The session ends one Slot after it starts.
+- **Where a session happens.** In a room, the invite names the place and then the table. On Zoom, it names the [Event Zoom Link](/domain-words/#event-zoom-link) and the [Reviewer Room](/domain-words/#reviewer-room), and says something sensible before staff add the link.
+- **The emails.** `notify.php` defines 17 emails whose names start with `rev_`. The check's label also says they are all in one group, but it only counts them.
+- **The [Session Survey](/domain-words/#session-survey) questions.** It starts with seven questions, and the notes question is built in and can't be deleted. A deleted built-in question comes back where it was. A built-in question keeps its type, but takes new wording. A choice needs at least two options, wording is required, and both attendance answers stay required, because the [No-show](/domain-words/#no-show) counts need them.
+
+### Session Changes
+
+Every change to Review Sessions is a [Session Change](/domain-words/#session-change): one cause, touching one Review Event. `cic_rev_change_plan`, in `reviews/change.php`, is the pure part. It takes the cause, the facts read under the lock and the time now, and answers what to write and whom to tell. These checks feed it one cause at a time and look at its plan:
+
+- **Cancelling.** A student, a Reviewer or staff cancels one session; a Reviewer withdraws; a Reviewer or a student is erased; a whole Review Event is cancelled. For each, the checks look at which sessions change, who gets an email or a calendar cancellation, whether staff get one alert, and what is refused: a session that already started, a Past Review Event, or doing it twice.
+- **Booking and moving.** A student books a free Slot. A taken Slot, a second review over the limit, or a booking without its note is refused. Staff may add a walk-in after booking closes, and move a session to another time or another Reviewer, and each side hears what changed. The Reviewer a session moves to also gets a version of what changed without the student's name, for when they may not see it yet.
+- **The Review Event moves.** When its [Event](/domain-words/#event) or the Expo moves, the sessions and each Reviewer's [Availability](/domain-words/#availability) move with it, each by the same Slot of the day, and everyone booked gets one updated invite. When only the end moved, nobody is told. An Event's Review Event keeps its ID when it moves to another day, and the Expo's takes its new date's.
+- **Place and link.** A new Event Zoom Link reaches every Zoom session's student, and each Reviewer once. A new place reaches each in-person session still to come, one updated invite each. The same place or link again, or a Cancelled Review Event, tells no one. A move that also changes the place tells each person once, of both.
+- **A Reviewer's own move to Zoom.** They get the next free Reviewer Room, chosen under the lock, and their students an updated invite. A Reviewer already on Zoom keeps their room.
+
+### Status, timing and identity
+
+- **Status.** Only an active Review Event takes bookings and changes. It is bookable only inside its booking window, and listed while active or waiting on a move.
+- **Timing.** `cic_rev_timing` answers every "when" about a Review Event from one place, at a given time. Two days before, it is bookable and open for sign-up. An hour before, both are closed, and the reminders are due. It is Past only once it has ended. A session ends one Slot after it starts, and "the same day" is counted in the site's <Term k="time-zone">time zone</Term>.
+- **Who is who.** A person's sign-ups are matched by account or by email in lowercase, but an account alone never matches sign-ups made without one. A sign-up's private link works only with that sign-up's own <Term k="token">token</Term>, never an empty one. Who is acting on a session is its student first, then staff, then its Reviewer.
+
+## Where it fits
+
+The code these checks test is explained under [the reviews folder](/codebase/careers-industry-core/inc/reviews/): [`events.php`](/codebase/careers-industry-core/inc/reviews/events/), [`sessions.php`](/codebase/careers-industry-core/inc/reviews/sessions/), [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/), [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/), [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/), [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) and [`lifecycle.php`](/codebase/careers-industry-core/inc/reviews/lifecycle/). The theme's section files are explained on [`inc/sections.php`](/codebase/careers-industry/inc/sections/). More checks of Portfolio reviews come later in the file, for an Event that owns a Review Event and in the audit.
+
+## Before reading this
+
+Read [The harness](/codebase/checking-and-shipping/dev/checks/harness/) first. The [reviews folder overview](/codebase/careers-industry-core/inc/reviews/) explains how the files fit together, and [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) explains the Session Change.

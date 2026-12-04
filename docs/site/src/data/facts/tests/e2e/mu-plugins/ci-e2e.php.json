@@ -1,0 +1,130 @@
+{
+ "ci_e2e_ics_time": {
+  "assumes": [
+   "PURE apart from the clock. \"Today\" and the hour are read in America/Chicago; the result is the same moment in UTC, written `Ymd\\THis\\Z` (iCal's UTC form, like `20270209T150000Z`).",
+   "`$days` and `$hour` are whole numbers; `$min` defaults to 0."
+  ]
+ },
+ "ci_e2e_db_error": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the `/ci-e2e/v1` route callbacks that write rows straight into a table (`privacy/setup`, `event-rev-seed`, `event-signups`, `expo-returns-fail`, `expo-surveys`, `expo-priv-seed`, `org-activity`, `expo-attendee`, `rev-session`, `rev-answer`, `rev-wait`) return it when `$wpdb` answers `false`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$wpdb",
+    "note": "`last_error`, the database's message for the last query (\"no error given\" when it is empty)"
+   }
+  ],
+  "assumes": [
+   "The caller returns the `WP_Error` from a REST callback, so WordPress answers HTTP 500 with code `ci_e2e_db` and the message."
+  ]
+ },
+ "ci_e2e_seed_rev_events": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci-e2e/v1/rev-seed",
+    "note": "after it deletes the `cic_rev_survey` option"
+   },
+   {
+    "kind": "rest",
+    "name": "GET /ci-e2e/v1/rev-event",
+    "note": "only when no active, non-Expo Review Event starts more than two days from now"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/events.php#cic_ev_tz",
+   "careers-industry-core/inc/reviews/schema.php#cic_rev_tables",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_id",
+   "careers-industry-core/inc/reviews/events.php#cic_rev_slug",
+   "ci_e2e_db_error",
+   "careers-industry-core/inc/events.php#cic_ev_site_bust"
+  ],
+  "reads": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "whether a row with the ID is there, and every `slug` (so the new one is unique)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "table",
+    "name": "wp_cic_rev_events",
+    "note": "up to three `active` rows: Portfolio Review Night (uid `e2e-review@e2e`, in 3 days at 17:00 Chicago) and Virtual Portfolio Reviews (uid `e2e-vreview@e2e`, in 6 and 13 days at 18:00), each two hours long, `settings` `{}`"
+   },
+   {
+    "kind": "transient",
+    "name": "cic_ev_site",
+    "note": "deleted, with `cic_ev_cal` and `cic_ev_old_miss`, through `cic_ev_site_bust`; deleting it also runs `cic_expo_front_bust` (hooked to `delete_transient_cic_ev_site` in `expo/expos.php`), which deletes `cic_expo_front`"
+   }
+  ],
+  "assumes": [
+   "A row is found by its ID, which `cic_rev_id` makes from the uid and the Chicago date, so a run on a later day adds new rows rather than finding the old ones.",
+   "It writes straight into the table: no Session Change, lock or email."
+  ]
+ },
+ "ci_e2e_outlook_ics": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "pre_http_request",
+    "note": "this file's callback answers any request to the host `outlook.e2e.test` with it (setup.sh sets the advising calendar feed to `https://outlook.e2e.test/calendar.ics`)"
+   }
+  ],
+  "calls": [
+   "ci_e2e_ics_time"
+  ],
+  "assumes": [
+   "One busy event (UID `busy1@e2e`) tomorrow from 9:00 to 11:00 Chicago, marked `X-MICROSOFT-CDO-BUSYSTATUS:BUSY`; every other time is free."
+  ]
+ },
+ "ci_e2e_mail_list": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "GET /ci-e2e/v1/mail",
+    "note": "`?after=<i>` passes `i`; without it, every message"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_e2e_m_<i>",
+    "note": "every option whose name starts `ci_e2e_m_`, read in one query, ordered by the number after the prefix"
+   }
+  ],
+  "assumes": [
+   "Each value is a serialized array of `i`, `to`, `subject`, `message`, `headers`, `attachments` and `at`, as the `pre_wp_mail` callback stores it; anything that unserializes to something else is dropped.",
+   "With `$after`, only messages whose number is greater than `$after` come back (it asks for `>= after + 1`)."
+  ]
+ },
+ "ci_e2e_mail_clear": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "DELETE /ci-e2e/v1/mail"
+   },
+   {
+    "kind": "cli",
+    "name": "wp eval 'ci_e2e_mail_clear();'",
+    "note": "the last WP-CLI step of `tests/e2e/setup.sh` (only the debug log's removal follows), so the tests start with an empty mailbox"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_e2e_m_<i>",
+    "note": "every one deleted, with one SQL `DELETE` (not `delete_option`, so WordPress's option cache is not told)"
+   }
+  ],
+  "assumes": [
+   "The counter `ci_e2e_mail_next` is left alone, so a message's number is never used twice."
+  ]
+ }
+}

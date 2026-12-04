@@ -1,0 +1,290 @@
+{
+ "check": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "once for every check, from the file's top level" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$fails" },
+   { "kind": "global", "name": "$n" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$fails", "note": "one more when `$ok` is false" },
+   { "kind": "global", "name": "$n", "note": "one more on every call" }
+  ],
+  "sends": [
+   { "kind": "output", "name": "FAIL  <label>", "note": "printed only when `$ok` is false" }
+  ],
+  "assumes": [
+   "`$ok` is read as true or false, so any value PHP reads as true passes."
+  ]
+ },
+ "lift": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "before each group of checks, once per function it needs" }
+  ],
+  "reads": [
+   { "kind": "file", "name": "$file", "note": "the plugin or theme file the function is copied from" },
+   { "kind": "global", "name": "$lifted", "note": "static: each lifted name, lowercase, and its file" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$lifted", "note": "static" },
+   { "kind": "other", "name": "the run's functions", "note": "`eval` declares the function" }
+  ],
+  "assumes": [
+   "The function is written at the very start of a line (`function name(`), so it is top-level.",
+   "No `{` or `}` inside a string or comment of the function throws the brace count off.",
+   "Throws `RuntimeException` when the name isn't found, or when a function of that name already came from another file; where the call is not inside a `try`, the run stops before its summary; many groups wrap `lift` in `try { … } catch` and count one failed check instead."
+  ]
+ },
+ "before": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the text checks that compare two positions" }
+  ],
+  "assumes": [
+   "Compares first occurrences only."
+  ]
+ },
+ "in_order": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the text checks that need several positions in order" }
+  ],
+  "assumes": [
+   "Fewer than two positions is `false`, and equal positions are not in order."
+  ]
+ },
+ "block": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the text checks that look inside one block, call or array" }
+  ],
+  "assumes": [
+   "`$open` is `{`, `(` or `[`; brackets inside strings or comments are counted too."
+  ]
+ },
+ "inline_script_calls": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the inline JSON check, once per PHP file in the theme's `inc/`" }
+  ],
+  "calls": ["fn_calls"]
+ },
+ "fn_calls": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the sign-up email checks, for each `cic_email_def` call in `accounts/signups.php`" }
+  ],
+  "reads": [
+   { "kind": "file", "name": "$file" }
+  ],
+  "assumes": [
+   "Any plain name equal to `$name` counts, including a method call or the function's own definition.",
+   "The name is followed by its argument list in brackets."
+  ]
+ },
+ "add_option": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `add_option`, called by the lifted `cic_lock` in its option-row fallback" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__opt']", "note": "the options `wp_shim.php` keeps" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__opt']", "note": "only when the name isn't there yet" }
+  ],
+  "assumes": [
+   "Declared only when no `add_option` exists; `wp_shim.php` has none."
+  ]
+ },
+ "cic_acct_tables": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/accounts/core.php#cic_acct_tables`, called by the lifted `cic_signup_get`, `cic_signup_live` and `cic_signup_move_locked`" }
+  ],
+  "assumes": [
+   "Names only the `signups` table, as `wp_cic_signups`."
+  ]
+ },
+ "cic_event_rev": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/events/booking.php#cic_event_rev`, called by the lifted `cic_event_people`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__rev']", "note": "Review Event rows by Event ID, set by the check" }
+  ]
+ },
+ "cic_event_rev_counts": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/events/booking.php#cic_event_rev_counts`, called by the lifted `cic_event_people`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__rev_people']", "note": "people counts by Review Event ID, set by the check" }
+  ],
+  "assumes": [
+   "Hands back only `people`; the real one has more keys."
+  ]
+ },
+ "get_userdata": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `get_userdata`, called by the lifted `cic_signup_mail_args` and `cic_account_url`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['__users']", "note": "accounts by ID, set by the check" }
+  ]
+ },
+ "fn_body": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the text checks all through the file" }
+  ],
+  "reads": [
+   { "kind": "file", "name": "$file" }
+  ],
+  "assumes": [
+   "The function starts at the start of a line and ends at the first line that starts with `}`."
+  ]
+ },
+ "cic_expo_all": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/expo/expos.php#cic_expo_all`, called by the lifted `cic_expo_front` and `cic_expo_current` in the P1 checks" }
+  ],
+  "calls": ["careers-industry-core/inc/expo/expos.php#cic_expo_row"],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['p1_rows']", "note": "the Expo rows the check sets up" }
+  ]
+ },
+ "cic_expo_front_build": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`, called by the lifted `cic_expo_front` in the P1 checks" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['p1_built']" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['p1_built']", "note": "one more on every call" }
+  ]
+ },
+ "cic_expo_verified_email": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in called by the lifted `cic_expo_who` in the P13 checks" }
+  ],
+  "assumes": [
+   "Always `p@x.test`."
+  ]
+ },
+ "cic_expo_attendee": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in called by the lifted `cic_expo_who` in the P13 checks" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['who13']" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['who13']", "note": "one more on every call: how often a person was worked out" }
+  ]
+ },
+ "cic_expo_member_reg": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in called by the lifted `cic_expo_who` in the P13 checks" }
+  ],
+  "assumes": [
+   "Always `null`."
+  ]
+ },
+ "cic_expo_roles": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in called by the lifted `cic_expo_who` in the P13 checks" }
+  ],
+  "assumes": [
+   "Always `[]`."
+  ]
+ },
+ "cic_expo_is_reviewer": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in called by the lifted `cic_expo_who` in the P13 checks" }
+  ],
+  "assumes": [
+   "Always `false`."
+  ]
+ },
+ "user_can": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `user_can`, called by the lifted `cic_expo_who` in the P13 checks" }
+  ],
+  "assumes": [
+   "Always `false`, for every later check too; `wp_shim.php` has no `user_can`."
+  ]
+ },
+ "cic_adv_opts": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/advising.php#cic_adv_opts`, called by the lifted `cic_adv_blocked_dates` in the Q2 checks" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$GLOBALS['blk7']", "note": "the blocked-dates text the check sets" }
+  ]
+ },
+ "cic_adv_tz": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for `careers-industry-core/inc/advising.php#cic_adv_tz`, called by the lifted `cic_adv_blocked_dates` in the Q2 checks" }
+  ],
+  "assumes": [
+   "Always `America/Chicago`."
+  ]
+ },
+ "delete_post_meta": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `delete_post_meta`, called by the lifted snapshot and converted-page functions in the P3 and Q32 checks" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$GLOBALS['__meta']", "note": "the post meta `wp_shim.php`'s `get_post_meta` reads" }
+  ]
+ },
+ "clean_post_cache": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `clean_post_cache`, called by the lifted `ci_snapshot_put` and `ci_conv_before_put`" }
+  ],
+  "assumes": [
+   "Does nothing."
+  ]
+ },
+ "wp_insert_post": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_insert_post`, called by the lifted `ci_snapshot_put` and `ci_conv_before_put`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "$wpdb", "note": "the P3 stand-in's `next`" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$wpdb", "note": "the P3 stand-in's `next` and `rows`" }
+  ],
+  "assumes": [
+   "`$GLOBALS['wpdb']` is the P3 stand-in, with `next` and `rows`."
+  ]
+ },
+ "wp_delete_post": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "stand-in for WordPress's `wp_delete_post`, called by the lifted snapshot and converted-page functions" }
+  ],
+  "writes": [
+   { "kind": "global", "name": "$wpdb", "note": "removes the post from the P3 stand-in's `rows`" }
+  ]
+ },
+ "js_fn_src": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the theme-script checks" }
+  ],
+  "assumes": [
+   "No brace inside one of the function's strings, comments or regular expressions throws the count off.",
+   "The pattern allows spaces before `function`, so a nested function is found too, despite the comment's \"top-level\"."
+  ]
+ },
+ "js_run": {
+  "triggers": [
+   { "kind": "call", "name": "dev/checks.php", "note": "the theme-script and Career Interests checks" }
+  ],
+  "sends": [
+   { "kind": "other", "name": "node -", "note": "starts Node.js and writes `$code` to its input" }
+  ],
+  "reads": [
+   { "kind": "other", "name": "Node.js's output", "note": "decoded from JSON; its error output is never read" }
+  ],
+  "assumes": [
+   "`node` is on the path; without it the answer is `null`.",
+   "The code prints exactly one JSON value."
+  ]
+ }
+}

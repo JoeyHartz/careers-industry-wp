@@ -1,0 +1,86 @@
+{
+ "jobs.deploy": {
+  "triggers": [
+   {
+    "kind": "workflow",
+    "name": "on: push",
+    "note": "to `main`: the live site; a running deploy is never cancelled, but a waiting one is when a newer push queues behind it"
+   },
+   {
+    "kind": "workflow",
+    "name": "on: pull_request",
+    "note": "a preview; skipped for a fork's pull request; a newer commit cancels the older run"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "env",
+    "name": "CLOUDFLARE_API_TOKEN",
+    "note": "a repository secret; given only to the `Look for the Cloudflare secrets` step and the two deploy steps"
+   },
+   {
+    "kind": "env",
+    "name": "CLOUDFLARE_ACCOUNT_ID",
+    "note": "a repository secret; given only to the `Look for the Cloudflare secrets` step and the two deploy steps"
+   },
+   {
+    "kind": "env",
+    "name": "PAGES_HOST",
+    "note": "`careers-industry-learn.pages.dev`, set at the top of the file"
+   },
+   {
+    "kind": "env",
+    "name": "HEAD_REF",
+    "note": "`github.head_ref`, the pull request's branch; passed as an environment variable, never pasted into the script"
+   },
+   {
+    "kind": "file",
+    "name": "docs/site/package-lock.json"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "step outputs present, alias",
+    "note": "`present` from the secrets check; `alias` (the preview's branch alias) from the Access check, on a pull request"
+   },
+   {
+    "kind": "file",
+    "name": "docs/site/dist",
+    "note": "`npm run build`, after its `prebuild` (index, coverage report, theme and plugin zips)"
+   },
+   {
+    "kind": "other",
+    "name": "Cloudflare Pages project careers-industry-learn",
+    "note": "branch `main` (the live site) on a push; the pull request's branch (a preview) on a pull request"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "https://<host>/ on each checked address",
+    "note": "`node scripts/access-gate.mjs`: each must redirect to a sign-in page on `cloudflareaccess.com`, or the job fails before any upload"
+   },
+   {
+    "kind": "http",
+    "name": "Cloudflare Pages",
+    "note": "`npx wrangler pages deploy dist --project-name=careers-industry-learn`"
+   },
+   {
+    "kind": "log",
+    "name": "Preview: https://<alias>.careers-industry-learn.pages.dev",
+    "note": "on the run's summary page, for a pull request"
+   },
+   {
+    "kind": "log",
+    "name": "the Cloudflare secrets are not set",
+    "note": "a notice on the summary page and in the log; the job passes and deploys nothing"
+   }
+  ],
+  "assumes": [
+   "Cloudflare Access already guards the live address, every `*.careers-industry-learn.pages.dev` address and each branch's preview address (docs/site/DEPLOY.md, step 4).",
+   "The preview alias Pages makes is the branch name lowercased, with each run of other characters turned into one dash and dashes trimmed from the ends; the step computes it that way and does not shorten it.",
+   "It does not check the site: the `docs` job of ci.yml does, on pull requests. A push to `main` deploys whatever builds."
+  ]
+ }
+}
