@@ -194,8 +194,7 @@
  },
  "cic_rev_sync_modes": {
   "calls": [
-   "cic_rev_reviewers_of",
-   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room"
+   "cic_rev_reviewers_of"
   ],
   "reads": [
    {
@@ -205,7 +204,7 @@
   ],
   "assumes": [
    "Hybrid changes no one; otherwise each pending or approved Reviewer in the other mode moves to `zoom` (virtual) or `room` (in person).",
-   "It only works out the changes; it writes nothing. A Reviewer moving to Zoom keeps their room number, or gets `cic_rev_next_room`, read before any change is saved."
+   "It only works out the changes; it writes nothing. A move to Zoom names no room, so the Session Change `reviewer_room_changed` picks the next free one under the event's lock; a move to the room sets room 0."
   ]
  },
  "cic_rev_do_settings": {
@@ -279,12 +278,17 @@
     "kind": "email",
     "name": "updated invites",
     "note": "for the Reviewers whose place changed, and the new Event Zoom Link, sent by the Session Changes"
+   },
+   {
+    "kind": "response",
+    "name": "[ ok, message ]",
+    "note": "\"Saved.\", a refusal, or \"The settings were saved, but …\" when a Reviewer's mode or the Event Zoom Link wasn't changed"
    }
   ],
   "assumes": [
    "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
    "The length and the gap cannot change while any session is booked (past ones included).",
-   "The format changes and the Zoom link are separate Session Changes after the lock is let go; their results are not checked, so the answer is \"Saved.\" even if one failed."
+   "The format changes and the Zoom link are separate Session Changes after the lock is let go. If any fails, the settings stay saved and the answer is `false` with \"The settings were saved, but … wasn’t changed.\" and the last error's message."
   ]
  },
  "cic_rev_do_reviewer": {
@@ -292,8 +296,6 @@
    "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer",
    "careers-industry-core/inc/reviews/events.php#cic_rev_event",
    "careers-industry-core/inc/reviews/events.php#cic_rev_format",
-   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_next_room",
-   "cic_rev_reviewers_of",
    "careers-industry-core/inc/reviews/change.php#cic_rev_change",
    "careers-industry-core/inc/reviews/reviewers.php#cic_rev_line"
   ],
@@ -301,7 +303,7 @@
    {
     "kind": "table",
     "name": "wp_cic_rev_reviewers",
-    "note": "the sign-up, the event's other sign-ups' rooms, and `cic_rev_next_room`"
+    "note": "the sign-up"
    },
    {
     "kind": "table",
@@ -331,7 +333,7 @@
   "assumes": [
    "The caller has checked `manage_options` and the nonce (`cic_rev_admin_actions` does).",
    "A virtual event forces `zoom` and an in-person one `room`; only a hybrid one takes the form's `mode`.",
-   "The check that the room is not another pending or approved Reviewer's runs before the lock, not inside it."
+   "On Zoom with no room typed and none saved, the room is left out, so the Session Change picks the next free one under the lock. A room it is given is checked there, under the lock, against the other pending or approved Reviewers on Zoom."
   ]
  },
  "cic_rev_do_status": {
@@ -543,7 +545,7 @@
   ],
   "assumes": [
    "Only `manage_options` may post (`wp_die` 403 otherwise); a bad nonce stops at `check_admin_referer`.",
-   "A Shift or Cancel event that comes back false is always reported as busy."
+   "A Shift or Cancel event that fails shows the Session Change's own error message, then \"Nothing was changed.\""
   ],
   "writes": [
    {
@@ -720,7 +722,7 @@
    }
   ],
   "assumes": [
-   "The new time is shown with `cic_rev_time` on `new_start` and `new_end` alone, without `allday`, so an all-day Review Event's new time shows as times, not \"All day\"."
+   "The new time is shown with `cic_rev_time` on `new_start` and `new_end` with the row's own `allday`, so an all-day Review Event's new time shows as \"All day\"."
   ]
  },
  "cic_rev_admin_settings": {

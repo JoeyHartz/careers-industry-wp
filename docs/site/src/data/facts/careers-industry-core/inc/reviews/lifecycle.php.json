@@ -169,11 +169,16 @@
     "kind": "email",
     "name": "rev_booked_student, rev_booked_reviewer",
     "note": "updated invites, through the Session Change"
+   },
+   {
+    "kind": "response",
+    "name": "true or WP_Error",
+    "note": "to `cic_rev_admin_actions`, which shows the error's message"
    }
   ],
   "assumes": [
    "The caller has checked the person is staff.",
-   "Any `WP_Error` from the Session Change (busy, a rule such as a clash, a failed save) becomes `false`: the reason is dropped."
+   "It hands back `true`, or a `WP_Error`: `cic_rev_none` (404) when the row is gone, or the Session Change's own error (busy, a rule such as a clash, a failed save)."
   ]
  },
  "cic_rev_cancel_event": {
@@ -206,7 +211,7 @@
   ],
   "assumes": [
    "The caller has checked the person is staff (or is the Expo's own follow-up code).",
-   "Any `WP_Error` becomes `false`, not only a busy event."
+   "It hands back `true`, or the Session Change's `WP_Error` as it is (busy, gone, refused)."
   ]
  }
 }

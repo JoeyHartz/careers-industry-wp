@@ -590,6 +590,7 @@
    "careers-industry-core/inc/reviews/events.php#cic_rev_event",
    "careers-industry-core/inc/accounts/directory.php#cic_student_terms_ok",
    "cic_rev_portfolio_open",
+   "careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok",
    "careers-industry-core/inc/accounts/files.php#cic_file_url",
    "cic_rev_token_portfolio_ok",
    "cic_rev_slot_label",
@@ -619,7 +620,7 @@
   ],
   "assumes": [
    "A no-account Reviewer who has not agreed to the terms gets `[]`.",
-   "For a Reviewer with an account the portfolio link is the plain file link, given when the session shares and their account has agreed to the terms; the sign-up's status and `cic_rev_account_ok` are not checked here.",
+   "For a Reviewer with an account the portfolio link is the plain file link, given when the session shares, their account has agreed to the terms, the sign-up is `approved` and `cic_rev_account_ok` passes: what `cic_rev_can_view_portfolio` asks on the file route.",
    "`zoom` is given only while the sign-up is `approved`."
   ]
  },
