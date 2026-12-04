@@ -84,7 +84,7 @@
   "assumes": [
    "PURE but for WordPress's text functions (`wp_strip_all_tags`, `esc_url_raw`, `wp_parse_url`, `is_email`) and the constant `CIC_MAJORS`, the disciplines a registration may name.",
    "`$pkgs` are the Expo's packages by ID (with `qty` and `active`), `$taken` the places taken by package ID (`cic_expo_taken`), and `$was` the stored registration being changed, or `null`.",
-   "Only a pending registration may change its package; a package unchanged may be inactive now. Between 1 and 6 Representatives, each with a name of up to 190 characters and an email `is_email` accepts; a repeated email is dropped. The email's length isn't capped here, though the Representatives' column holds 190."
+   "Only a pending registration may change its package; a package unchanged may be inactive now. Between 1 and 6 Representatives, each with a name of up to 190 characters and an email of up to 190 characters that `is_email` accepts; a repeated email is dropped."
   ]
  },
  "cic_expo_can_register": {

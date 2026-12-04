@@ -129,7 +129,7 @@
   ],
   "reads": [
    { "kind": "option", "name": "ci_pages", "note": "the theme's page list: the `expo` ID" },
-   { "kind": "post", "name": "page", "note": "that page when its status is `publish`; else the page at `events/illinois-design-expo`, through `get_page_by_path`, whose status is not checked" }
+   { "kind": "post", "name": "page", "note": "that page when its status is `publish`; else the page at `events/illinois-design-expo`, through `get_page_by_path`, again only when its `post_status` is `publish`" }
   ]
  },
  "cic_expo_page_url": {

@@ -602,12 +602,12 @@
       {
         "kind": "global",
         "name": "static $note",
-        "note": "when the Expo was busy, through `cic_expo_schedule_note`"
+        "note": "when the Expo was busy, or a move couldn't be written, through `cic_expo_schedule_note`"
       }
     ],
     "assumes": [
       "New hours on the same date move nothing.",
-      "Each update counts as moved whether or not the database took it."
+      "Only an update the database took counts as moved; a failed one leaves a note for staff to save again."
     ]
   },
   "cic_expo_schedule_outside": {

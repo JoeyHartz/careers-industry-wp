@@ -96,7 +96,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Small 
 **Related.** Uses [`cic_expo_item_of`](#fn-cic_expo_item_of), `cic_expo_item_save`, `cic_expo_item_entry` and `cic_expo_places_taken`. Called by [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item_cancel" hash="5e46ecac4c">
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item_cancel" hash="7ec65252a1">
 <Summary>Cancels a Program Item. It leaves the Program and the Expo Schedule, its Workshop Places are released, and for a Published item its people and everyone who chose it are emailed.</Summary>
 
 **When it runs.** When staff press "Cancel this Program Item" and agree in the box that asks first. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) calls it for `item_cancel`.
@@ -106,10 +106,11 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Small 
 <Walkthrough file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_item_cancel">
   <Step lines="1">The name, the two IDs it is given, and `: array`.</Step>
   <Step lines="2-5">The item must belong to this Expo.</Step>
-  <Step lines="6-9">A closed Expo's items stay.</Step>
-  <Step lines="10">`cic_expo_item_cancel`, in `program.php`, cancels it under the Expo's <Term k="lock">lock</Term> and puts the emails in the queue. It hands back nothing.</Step>
-  <Step lines="11-13">So the item is read again: if it isn't cancelled, the lock was busy.</Step>
-  <Step lines="14-15">"Cancelled" and its title, adding that people are being emailed if it was Published.</Step>
+  <Step lines="6-8">An item already cancelled says so ("… is already cancelled."), and nothing happens.</Step>
+  <Step lines="9-12">A closed Expo's items stay.</Step>
+  <Step lines="13">`cic_expo_item_cancel`, in `program.php`, cancels it under the Expo's <Term k="lock">lock</Term> and puts the emails in the queue. It hands back nothing.</Step>
+  <Step lines="14-16">So the item is read again: if it isn't cancelled, the lock was busy or the save failed, and staff are asked to try again.</Step>
+  <Step lines="17-18">"Cancelled" and its title, adding that people are being emailed if it was Published.</Step>
 </Walkthrough>
 
 **If you changed this.** The item would stay on people's My Expo, or they wouldn't hear. The end-to-end test `28-expo-program`, "cancelling the item emails its presenters and takes it off the Program", checks it.

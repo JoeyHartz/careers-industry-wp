@@ -143,22 +143,23 @@ The times are moved by [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc
 **Related.** Uses `cic_ev_tz`. Called by [`cic_expo_schedule_follow`](#fn-cic_expo_schedule_follow).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_follow" hash="b2c80cb642">
+<Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_follow" hash="97ff9a118d">
 <Summary>After staff save an Expo, moves every entry that isn't on the Expo's new date to it, at the same time of day, and raises each one's `seq`.</Summary>
 
 **When it runs.** In [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) in `admin.php`, after every save of an Expo's details, whether or not the date changed.
 
-**What goes in / what comes out.** The Expo's row before the save and after it. It hands back how many entries it moved. `admin.php` says "5 Schedule Entries moved to the new date." with it. New hours on the same date move nothing.
+**What goes in / what comes out.** The Expo's row before the save and after it. It hands back how many entries it moved, counting only the moves the database took. `admin.php` says "5 Schedule Entries moved to the new date." with it. New hours on the same date move nothing.
 
 <Walkthrough file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_schedule_follow">
   <Step lines="1-2">The name, the two rows, and the new start.</Step>
-  <Step lines="3-8">The rest runs holding the Expo's lock, with Chicago's time zone and a count.</Step>
-  <Step lines="9-12">For each entry ([`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries)): one with no time, or already on the new date ([`cic_expo_same_date`](#fn-cic_expo_same_date)), is skipped.</Step>
-  <Step lines="13">Where to move it from. An entry on the old date moves by the days between the old start and the new one. An entry on some other date, left by a move that couldn't be made before, moves from its own date. Either way it lands on the new date.</Step>
-  <Step lines="14-24">The `update`: the new start and end from [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_shift_ts), `seq` one higher, and `updated` now. Each adds one to the count. The `update`'s result isn't checked.</Step>
-  <Step lines="25-28">The step hands back the count.</Step>
-  <Step lines="29-32">When the Expo was too busy, nothing moved. A note for staff is kept in [`cic_expo_schedule_note`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_schedule_note): "The Expo Schedule couldn’t move to the new date yet (someone else was changing the Expo): save the details again." Saving again works, because entries still on the old date are moved then.</Step>
-  <Step lines="33-34">The count goes back.</Step>
+  <Step lines="3-9">The rest runs holding the Expo's lock, with Chicago's time zone, a count of the entries moved, and `$no`, a count of the moves that couldn't be written.</Step>
+  <Step lines="10-13">For each entry ([`cic_expo_entries`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entries)): one with no time, or already on the new date ([`cic_expo_same_date`](#fn-cic_expo_same_date)), is skipped.</Step>
+  <Step lines="14">Where to move it from. An entry on the old date moves by the days between the old start and the new one. An entry on some other date, left by a move that couldn't be made before, moves from its own date. Either way it lands on the new date.</Step>
+  <Step lines="15-26">The `update`: the new start and end from [`cic_expo_shift_ts`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_shift_ts), `seq` one higher, and `updated` now. A move the database refused adds one to `$no` and leaves the entry where it was. Each move written adds one to the count.</Step>
+  <Step lines="27-29">If any move failed, a note for staff is kept in [`cic_expo_schedule_note`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_schedule_note): "One Schedule Entry couldn’t move to the new date: save the details again." (or how many). Saving again moves them, because entries on another date are moved too.</Step>
+  <Step lines="30-32">The step hands back the count.</Step>
+  <Step lines="33-36">When the Expo was too busy, nothing moved. A note for staff is kept in [`cic_expo_schedule_note`](/codebase/careers-industry-core/inc/expo/schedule/labels/#fn-cic_expo_schedule_note): "The Expo Schedule couldn’t move to the new date yet (someone else was changing the Expo): save the details again." Saving again works, because entries still on the old date are moved then.</Step>
+  <Step lines="37-38">The count goes back.</Step>
 </Walkthrough>
 
 **If you changed this.** Every person's day on [My Expo](/domain-words/#my-expo), and the calendar files they download, follow the entries, so a new date reaches them the next time they look. The raised `seq` tells their calendar app the new copy replaces the old. The entries are moved under the lock, but the emails about the move are sent by `admin.php` afterwards. The [Review Event](/domain-words/#review-event)'s own times are moved separately, by `cic_expo_review_follow` in `review.php`. The end-to-end test "moving the Expo by 7 days moves every entry to the same time of day" checks each entry keeps its time of day and Space and that `seq` goes up by one.

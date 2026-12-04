@@ -264,7 +264,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
 **Related.** Uses `cic_expo_reg_get`, `cic_expo_reg_act` and `cic_expo_org_name` in `registrations.php`. Called by [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions).
 </Function>
 
-<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_pay" hash="e6ead29b07">
+<Function file="careers-industry-core/inc/expo/admin.php" name="cic_expo_do_pay" hash="4e118daa7f">
 <Summary>Marks a confirmed Table Registration not invoiced, invoiced or paid. Invoiced and paid email the organization's Members.</Summary>
 
 **When it runs.** When staff choose a payment and press Save in a registration's Payment column. [`cic_expo_admin_actions`](#fn-cic_expo_admin_actions) calls it for `reg_pay`.
@@ -276,8 +276,9 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/), [Dates]
   <Step lines="2-5">The registration must exist, and the payment must be one of `CIC_EXPO_PAY` (`none`, `invoiced`, `paid`).</Step>
   <Step lines="6-8">Only a confirmed registration, or one asking to withdraw (still confirmed until staff answer), can be invoiced or paid.</Step>
   <Step lines="9-11">The same payment again changes nothing.</Step>
-  <Step lines="12-14">`cic_expo_reg_set_pay`, in `registrations.php`, saves it under the Expo's lock and emails the Members. False means the lock stayed busy.</Step>
-  <Step lines="15-17">"Marked … as not invoiced." or "Marked … as invoiced. Its members were emailed."</Step>
+  <Step lines="12-15">`cic_expo_reg_set_pay`, in `registrations.php`, saves it under the Expo's lock and emails the Members. An error (the lock stayed busy, or the save failed) is shown to staff in its own words.</Step>
+  <Step lines="16-18">False means the registration was gone by the time the lock was held.</Step>
+  <Step lines="19-21">"Marked … as not invoiced." or "Marked … as invoiced. Its members were emailed."</Step>
 </Walkthrough>
 
 **If you changed this.** The organization's Members get an email for each change to invoiced or paid. It never asks whether the Expo is over or Cancelled, so payments can be recorded afterwards. The end-to-end test `24-expo-registrations`, "staff mark Acme Labs invoiced, then paid, and give it table A4", checks both emails.
