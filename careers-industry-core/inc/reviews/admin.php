@@ -194,7 +194,8 @@ function cic_rev_checkin( int $sid, bool $in = true ): bool {
 
 /**
  * What a Review Event's Reviewers on Zoom or in the room must change to follow its Event Format (a virtual event is all Zoom,
- * an in-person one all in the room): Reviewer ID => [ mode, room ].
+ * an in-person one all in the room): Reviewer ID => [ mode, room ]. A move to Zoom names no room: the Session Change picks
+ * the next free one under the event's lock, one Reviewer after another, so no two get the same.
  */
 function cic_rev_sync_modes( string $event_id, string $format ): array {
 	if ( 'hybrid' === $format ) {
@@ -206,9 +207,9 @@ function cic_rev_sync_modes( string $event_id, string $format ): array {
 		if ( $r['mode'] === $mode || ! in_array( $r['status'], [ 'pending', 'approved' ], true ) ) {
 			continue;
 		}
-		$changes[ (int) $r['id'] ] = [
-			'mode' => $mode,
-			'room' => 'zoom' === $mode ? ( (int) $r['room'] ?: cic_rev_next_room( $event_id ) ) : 0,
+		$changes[ (int) $r['id'] ] = 'zoom' === $mode ? [ 'mode' => 'zoom' ] : [
+			'mode' => 'room',
+			'room' => 0,
 		];
 	}
 	return $changes;
@@ -263,17 +264,32 @@ function cic_rev_do_settings( string $event_id, array $in ): array {
 	if ( is_wp_error( $changed ) ) {
 		return [ false, $changed->get_error_message() ];
 	}
+	$left = []; // what the settings above were saved without: say so, so staff aren't told everything was saved
+	$fail = null;
 	foreach ( $changed as $rid => $set ) { // each Reviewer whose place changed: their sessions get an updated invite
-		cic_rev_change(
+		$ok = cic_rev_change(
 			'reviewer_room_changed',
 			[
 				'reviewer' => $rid,
 				'set'      => $set,
 			]
 		);
+		if ( is_wp_error( $ok ) ) {
+			$fail = $ok;
+		}
 	}
-	cic_rev_zoom_set( $event_id, $zoom ); // tells everyone with a Zoom session when the link is new
+	if ( $fail ) {
+		$left[] = 'some Reviewers’ Reviewer Mode';
+	}
+	$ok = cic_rev_zoom_set( $event_id, $zoom ); // tells everyone with a Zoom session when the link is new
+	if ( is_wp_error( $ok ) ) {
+		$left[] = 'the Event Zoom Link';
+		$fail   = $ok;
+	}
 	cic_ev_site_bust();
+	if ( $left ) {
+		return [ false, 'The settings were saved, but ' . implode( ' and ', $left ) . ( count( $left ) > 1 ? ' weren’t' : ' wasn’t' ) . ' changed. ' . $fail->get_error_message() ];
+	}
 	return [ true, 'Saved.' ];
 }
 
@@ -293,26 +309,24 @@ function cic_rev_do_reviewer( int $rid, array $in ): array {
 	$room = 0;
 	if ( 'zoom' === $mode ) {
 		$room = absint( $in['room'] ?? 0 ) ?: (int) $r['room'] ?: 0;
-		$room = $room ?: cic_rev_next_room( $r['event_id'] );
 		if ( $room > 99 ) {
 			return [ false, 'Reviewer Room must be a number from 1 to 99.' ];
 		}
-		foreach ( cic_rev_reviewers_of( $r['event_id'] ) as $x ) {
-			if ( (int) $x['id'] !== $rid && 'zoom' === $x['mode'] && in_array( $x['status'], [ 'pending', 'approved' ], true ) && (int) $x['room'] === $room ) {
-				return [ false, 'Reviewer Room ' . $room . ' is already ' . $x['name'] . '’s. Pick another number.' ];
-			}
-		}
+	}
+	$set = [
+		'mode'   => $mode,
+		'room'   => $room,
+		'tbl'    => cic_rev_line( $in['tbl'] ?? '', 40 ),
+		'public' => empty( $in['public'] ) ? 0 : 1,
+	];
+	if ( 'zoom' === $mode && 0 === $room ) {
+		unset( $set['room'] ); // the Session Change picks the next free room under the event's lock, and checks a room named here there
 	}
 	$ok = cic_rev_change(
 		'reviewer_room_changed',
 		[
 			'reviewer' => $rid,
-			'set'      => [
-				'mode'   => $mode,
-				'room'   => $room,
-				'tbl'    => cic_rev_line( $in['tbl'] ?? '', 40 ),
-				'public' => empty( $in['public'] ) ? 0 : 1,
-			],
+			'set'      => $set,
 		]
 	);
 	return is_wp_error( $ok ) ? [ false, $ok->get_error_message() ] : [ true, 'Saved.' ];
@@ -464,17 +478,19 @@ function cic_rev_admin_actions() {
 			}
 			$by = (int) $row['new_start'] - (int) $row['start_ts'];
 			$n  = cic_rev_booked_count( $ev, true );
-			if ( ! cic_rev_shift( $ev ) ) {
-				$res = [ false, 'This Review Event is busy right now, so nothing was changed. Try again in a moment.' ];
+			$ok = cic_rev_shift( $ev );
+			if ( is_wp_error( $ok ) ) {
+				$res = [ false, $ok->get_error_message() . ' Nothing was changed.' ];
 				break;
 			}
 			$to  = cic_rev_admin_url( cic_rev_next_id( $row, (int) $row['new_start'], cic_ev_tz() ) );
 			$res = [ true, 'Shifted every time ' . cic_rev_delta_text( $by ) . '. ' . ( $n ? $n . ( 1 === $n ? ' booked review was' : ' booked reviews were' ) . ' emailed an updated invite.' : 'No reviews were booked.' ) ];
 			break;
 		case 'cancel_event':
-			$n = cic_rev_booked_count( $ev, true );
-			if ( ! cic_rev_cancel_event( $ev ) ) {
-				$res = [ false, 'This Review Event is busy right now, so nothing was changed. Try again in a moment.' ];
+			$n  = cic_rev_booked_count( $ev, true );
+			$ok = cic_rev_cancel_event( $ev );
+			if ( is_wp_error( $ok ) ) {
+				$res = [ false, $ok->get_error_message() . ' Nothing was changed.' ];
 				break;
 			}
 			$res = [ true, 'The Review Event was cancelled. ' . ( $n ? $n . ( 1 === $n ? ' review was' : ' reviews were' ) . ' cancelled and everyone' : 'Everyone' ) . ' was emailed.' ];
@@ -648,6 +664,7 @@ function cic_rev_admin_alert( array $row ) {
 		[
 			'start_ts' => $row['new_start'],
 			'end_ts'   => $row['new_end'],
+			'allday'   => $row['allday'] ?? 0,
 		]
 	);
 	$who = cic_rev_is_expo_uid( (string) $row['uid'] ) ? 'The Expo moved' : 'This Review Event moved'; // the Expo's own (inc/expo/review.php)

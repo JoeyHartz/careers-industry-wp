@@ -178,7 +178,7 @@ function cic_expo_review_follow( array $before, array $after ): string {
 		return '';
 	}
 	if ( 'cancelled' === $after['status'] ) {
-		return cic_rev_cancel_event( $row['id'] ) ? '' : 'The Expo is cancelled, but its portfolio review couldn’t be cancelled yet: someone else is changing it. Cancel it from Portfolio reviews.';
+		return true === cic_rev_cancel_event( $row['id'] ) ? '' : 'The Expo is cancelled, but its portfolio review couldn’t be cancelled yet: someone else is changing it. Cancel it from Portfolio reviews.';
 	}
 	$entry = cic_expo_entry_of_kind( (int) $after['id'], 'review' );
 	if ( $entry ) {
