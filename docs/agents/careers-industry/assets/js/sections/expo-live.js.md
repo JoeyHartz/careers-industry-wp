@@ -2061,6 +2061,7 @@ Asks `GET /expo/me` once for the whole page and hands everyone the same answer.
   - `careers-industry/assets/js/sections/expo-live.js#rest`
 - Called by:
   - `careers-industry/assets/js/sections/expo-live.js#loadMe`
+  - `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
 - Reads:
   - global `CI_SITE.ME`: the signed-in person from `site.js`, or empty when signed out
   - global `CI.editor`: true in the block editor

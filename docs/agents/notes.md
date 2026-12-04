@@ -1379,6 +1379,219 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry-core/inc/updater.php:56-57; every call is `self::release()` (:108, :230, :252, :273) or `CI_GitHub_Updater::status()` (inc/admin-menu.php:479); grep for `release( true` finds nothing. The same file is copied in careers-industry/inc/updater.php.
 
+### careers-industry/assets/js/account.js
+
+- `advisingTab`, **comment-mismatch, open** (`account-advising-tab-comment-says-faculty-inquiries`, found batch 6 (theme JavaScript)): The comment says faculty see inquiries, but the function returns before the inquiries part for faculty, and faculty have no Advising tab at all.
+
+  Evidence: careers-industry/assets/js/account.js:614 ("faculty: inquiries"), 616 and 625 (`if (k === 'student' || k === 'faculty') return out;`). careers-industry-core/inc/accounts/rest.php (`if ( 'faculty' !== $k )` before the advising tab).
+- `appsTab`, **dead-code, open** (`account-apps-tab-order-unused`, found batch 6 (theme JavaScript)): appsTab builds `order`, the list of stage keys, and never uses it.
+
+  Evidence: careers-industry/assets/js/account.js:486 (`var order = STAGES.map(...)`); nothing in appsTab (483-497) reads `order`.
+- `jobsTab`, **question, open** (`account-opts-sub-labels-unguarded`, found batch 6 (theme JavaScript)): jobsTab and propsTab read `D.opts.subLabels` without checking D.opts, which cic_me_data sends as null when CIC_JOB_PROGRAMS isn't defined. The form lines guard with `D.opts || {}`.
+
+  This only matters if submissions.php isn't loaded while the person still has a job or proposal. That is unlikely in practice, but the two guards disagree.
+
+  Evidence: careers-industry/assets/js/account.js:1215 vs 1227, and 1254. careers-industry-core/inc/accounts/rest.php:192 (`'opts' => defined( 'CIC_JOB_PROGRAMS' ) ? [...] : null`). The constant is defined in submissions.php:15.
+- `overviewTab`, **dead-code, open** (`account-overview-tab-faculty-admin-branches-unused`, found batch 6 (theme JavaScript)): overviewTab's faculty branch and its Administrator cases never run. renderTab calls it only for a student or an Administrator, and an Administrator always gets adminTab first.
+
+  For the same reason, expoInvitesCard's Administrator check (356) never matches from either caller (overviewTab is student-only, overview2 is never for an Administrator), and profileTab's `std` never covers an Administrator.
+
+  Evidence: careers-industry/assets/js/account.js:161-162 and 175 (`std` is student or admin; admin returns adminTab unless TAB is students), 373-376 (faculty branch), 379 (`k === 'admin' ? []`), 392 (the Administrator tools when there are no steps).
+- `profileTab`, **text-mismatch, open** (`account-sharing-form-says-partners-open-soon`, found batch 6 (theme JavaScript)): The sharing form always says "Partner and alumni accounts open soon. Until then, only ID and GD faculty and Industry Relations can see what you share.", whatever CI.acct.extOpen says. Invited partners and alumni with directory access can already see shared profiles.
+
+  Evidence: careers-industry/assets/js/account.js:663. careers-industry-core/inc/accounts/perms.php:32 (directory is on by default for faculty, employer, community and alumni), rest.php (Students tab for any approved user with cic_directory), and renderJoin's invitation path at account.js:1005-1016.
+- `renderInterestsAsk`, **bug, open** (`account-career-interests-ask-drops-earlier-ticks`, found batch 6 (theme JavaScript)): Every box in the one-time Career Interests question starts unticked, and Save sends whole lists that the server stores as a replacement. A pending student who ticked Pathways or Industries on the Pathways page after setting up, but before answering, loses those ticks.
+
+  Evidence: careers-industry/assets/js/account.js:243-245 (ciBoxes never ticks, though D.careerInterests holds the list), 824-829 (ac-ci-ask sends `pathways`, `industries`, `asked: true`). careers-industry-core/inc/accounts/career-interests.php: cic_ci_can_edit lets an onboarded pending student change ticks, and the /me/career-interests whole-list branch writes `$new` over cic_career_interests (it keeps only ticks on Pathways or Industries that aren't published).
+- `renderTab`, **bug, open** (`account-hash-opens-tab-person-lacks`, found batch 6 (theme JavaScript)): The hashchange listener sets TAB from the address and draws it without checking the person's tabs, so typing a hash opens a tab they don't have. #proposals for someone without any proposal kind throws a TypeError in propsTab.
+
+  The throw happens before `body.innerHTML` is set, so the page goes on showing the tab that was open before. Other tabs, such as #security, #jobs, or #students for an account the server leaves without it, draw for people the server's tab list doesn't give them. The server still refuses the actions. The Reviewer's "Students" link in reviewsTab.booked relies on this listener.
+
+  Evidence: careers-industry/assets/js/account.js:209-213 (hashchange: `TAB = tabFromHash(); renderTab();`), compared with renderAccount at 130-132, which does check. propsTab at 1243 (`PROP_KIND = kinds[0][0]` when `kinds` is empty).
+- `saveApps`, **bug, open** (`account-save-apps-not-undone-on-failure`, found batch 6 (theme JavaScript)): saveApps and saveSaved change D (and saveSaved also local storage) before the server answers, and never undo a failure. Their promise still resolves, so callers draw the tab as saved, and the save/unsave toast has already said "Saved."
+
+  Evidence: careers-industry/assets/js/account.js:668-676 (`D.apps = apps` / `D.saved = saved` first, then `.catch(function (e) { toast(...) })`), 686-698 (save, unsave, track and app-del draw the tab or say "Saved." either way), 765 (the stage menu changes the objects in D.apps in place).
+- `showBad`, **bug, open** (`account-server-errors-hidden-on-setup-profile-delete`, found batch 6 (theme JavaScript)): Server errors on the setup, profile and delete forms never appear. cic_bad always sends a `fields` object, which is `{}` when there are no field errors, and these listeners show the message only when `fields` is missing.
+
+  The button turns back on, but nothing says why the save failed. The rev-edit-f listener and siErr check `Object.keys(fields).length` instead, so they do show the message.
+
+  Evidence: careers-industry/assets/js/account.js:820 and 844 (`showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(...)`), and 877 (ac-del: showBad only, no toast in any case). careers-industry-core/inc/accounts/rest.php:330-338 (cic_bad sends `'fields' => (object) $fields`), rest.php:369 ("Your account is already set up."), rest.php:455 ("Your account needs approval first."), and the /me/delete route's Administrator refusal and its 500 WP_Error.
+- `siRender`, **dead-code, open** (`account-si-render-focus-unused`, found batch 6 (theme JavaScript)): No caller ever passes siRender's `focus` parameter.
+
+  Evidence: careers-industry/assets/js/account.js:982 and 986. All 11 calls in the file are `siRender()`.
+- `tabsFor`, **dead-code, open** (`account-fallback-tab-lists-unused-and-drifted`, found batch 6 (theme JavaScript)): The fallback tab lists in tabsFor and tabsFor2 run only when D.tabs is empty, which cic_me_data never sends for a signed-in account. They have also drifted from cic_account_tabs: the student fallback has no Portfolio reviews tab, and tabsFor2 adds Portfolio reviews for booked sessions without the approved-Reviewer check.
+
+  Evidence: careers-industry/assets/js/account.js:105-109 and 1070-1085. careers-industry-core/inc/accounts/rest.php:13-91 (cic_account_tabs) and rest.php:109 (`'tabs' => array_map(..., cic_account_tabs( $uid ))`, empty only when the user can't be found).
+- `tsMount.go`, **performance, open** (`account-turnstile-mount-retries-forever`, found batch 6 (theme JavaScript)): When the Turnstile script never loads (blocked, or offline), go tries again every 250 ms for as long as the page is open. Each siRender or renderJoin drawing starts another such loop for the box it shows. Loops for replaced cards keep their old, detached box and draw a widget into it if the script ever arrives.
+
+  Evidence: careers-industry/assets/js/account.js:904-907 (`if (!window.turnstile) return setTimeout(go, 250);`), 903 (tsMount stops when the step has no #ts-<id> box), 985 (siRender calls tsMount for si, fg and rs, and only the box on the card mounts), 99, 1003 and 1036.
+
+### careers-industry/assets/js/block-options.js
+
+- `apply`, **question, open** (`block-options-dark-preview-new-iframe`, found batch 6 (theme JavaScript)): Preview in dark mode sets data-theme only on the documents present at the click; a canvas iframe made later (for example after switching device preview) lacks it while the switch stays on.
+
+  Evidence: careers-industry/assets/js/block-options.js:100-105 - `apply` runs only from the toggle's onChange; nothing applies it again when the editor-canvas iframe is made again.
+
+### careers-industry/assets/js/editor.js
+
+- `FieldsCards`, **bug, open** (`editor-fields-cards-shares-live-object`, found batch 6 (theme JavaScript)): The Wording panel stores the same object the fields keep changing in place, so for list and object wording the block attribute and earlier undo states share one live object.
+
+  Undo of a list or object change made in the Wording panel may not revert it, since the earlier attribute value is the same object that was later changed in place. Text-only fields are not affected (strings are new values).
+
+  Evidence: careers-industry/assets/js/editor.js:186 `var v = clone(has ? t[f.k] : f.d);` and :190 `function (nv) { props.set(f.k, nv); }`; SectionEdit.set at :232 does `nt[k] = v` without copying. field-editor.js changes `v` in place and hands back that same object. StepEdit, by contrast, stores `clone(nv)` (editor.js:866).
+- `FieldsCards`, **dead-code, open** (`editor-pg-page-keys-tiles-twice`, found batch 6 (theme JavaScript)): PG_PAGE_KEYS, which FieldsCards reads, lists 'tiles' twice.
+
+  Evidence: careers-industry/assets/js/editor.js:144 - 'tiles' is the first and the last entry.
+- `ResumeGuideWindow.showB`, **dead-code, open** (`editor-show-b-left-set-twice`, found batch 6 (theme JavaScript)): The bullet toolbar's left position is set twice; the first value is always overwritten.
+
+  Evidence: careers-industry/assets/js/editor.js:599 `bBar.style.left = (pg.l + 4) + 'px'` then :600 `bBar.style.left = Math.max(pg.l + 4, q.l - 4) + 'px';`
+- `ResumeLayoutPanel`, **text-mismatch, open** (`editor-resume-layout-notice-says-side`, found batch 6 (theme JavaScript)): The notice says to tick "Side" but the checkbox is labeled "Side column".
+
+  Evidence: careers-industry/assets/js/editor.js:350 'Tick “Side” on the sections that go in the side column.' vs :343 label 'Side column'.
+- `SectionEdit`, **dead-code, open** (`editor-section-edit-example-mark-always-false`, found batch 6 (theme JavaScript)): `mark: !RO && guide !== 'portfolio'` for the guide's example document is always false, so the example document is never editable in place.
+
+  Evidence: careers-industry/assets/js/editor.js:258; `guide` is only 'resume' or 'portfolio' there (GUIDES at :208, and the memo returns early at :257 when there is no guide), and RO is true for 'resume'.
+- `StepEdit`, **question, open** (`editor-step-edit-counts-default-process-steps`, found batch 6 (theme JavaScript)): Step numbering counts a process-steps block as the theme default Product Design number of process steps, for every design type and whatever the block's own wording says.
+
+  Evidence: careers-industry/assets/js/editor.js:845-846 `var proc = (META.processSteps('id') || []).length;` used for every step with `process`; META is drawn with no block wording (editor.js:24), and processSteps reads `G.PGP[prog] || G.PGP.id` (site.js:1728).
+- `StepEdit`, **bug, open** (`editor-step-edit-list-fields-go-stale`, found batch 6 (theme JavaScript)): A portfolio step's side-panel fields are not rebuilt after a list button is pressed, so the list on screen goes stale and later buttons act on the wrong item.
+
+  field-editor.js calls `set` then `redraw` after Move up, Move down, Remove and + Add (field-editor.js:82-84, 94). The clicked button keeps the focus, so the effect skips the rebuild; `v` has been reordered in place while the rows on screen and their listeners still hold their old indexes.
+
+  Evidence: careers-industry/assets/js/editor.js:864-866 - the effect returns early when `box.contains(box.ownerDocument.activeElement)`; the redraw callback passed to CIFields.editor is `function () { p.setAttributes({ step: clone(v) }); }`, which does not empty the box. Compare FieldsCards.redraw at editor.js:187, which empties the box first (`box.innerHTML = ''`).
+- `isHtml`, **question, open** (`editor-is-html-key-tag-test`, found batch 6 (theme JavaScript)): For a key missing from FIELDS, isHtml tests the key text itself for a tag, which no wording key contains, so it always gives false.
+
+  Evidence: careers-industry/assets/js/editor.js:87 `return f ? !!f.html : /<[a-z]/i.test(String(k));`; no key in careers-industry/inc/site-text.json contains a tag.
+- `lib`, **dead-code, open** (`editor-lib-ci-editor-flag-no-effect`, found batch 6 (theme JavaScript)): `window.CI_EDITOR = true` in lib changes nothing: site.js reads it only once, as it loads, and sections.php has already set it before site.js loads.
+
+  Evidence: careers-industry/assets/js/editor.js:21; careers-industry/assets/js/site.js:1740 `if (!window.CI_EDITOR) window.CI_SITE(window.CI);` is the only read; careers-industry/inc/sections.php:173 adds `window.CI_EDITOR = true;` before ci-site-lib. Inside CI_SITE it is `CI.editor` (site.js:55, 1733) that makes it hand back editorApi.
+
+### careers-industry/assets/js/field-editor.js
+
+- `clone`, **dead-code, open** (`field-editor-exports-unused`, found batch 6 (theme JavaScript)): CIFields exports clone, same, lab, show and el, which no other file reads; editor.js uses only .editor and .labels.
+
+  Evidence: careers-industry/assets/js/field-editor.js:116 `window.CIFields = { editor, el, labels: partsLabels, show, clone, same, lab }`; the only reads are editor.js:188, :190 and :866 (CIFields.labels and CIFields.editor).
+- `editor`, **dead-code, open** (`field-editor-group-help-unused`, found batch 6 (theme JavaScript)): GROUP_HELP, set as the file loads, is never read.
+
+  Evidence: careers-industry/assets/js/field-editor.js:26-29 define GROUP_HELP; grep finds no other use in the repository.
+- `grp`, **dead-code, open** (`field-editor-grp-unused`, found batch 6 (theme JavaScript)): grp is defined but never called or exported.
+
+  Evidence: careers-industry/assets/js/field-editor.js:39 defines it; it is not in window.CIFields (field-editor.js:116) and nothing in the file calls it.
+
+### careers-industry/assets/js/guide-editor.js
+
+- `GuideLayoutEditor`, **comment-mismatch, open** (`guide-editor-perf-comment-names-tests`, found batch 6 (theme JavaScript)): The comment on `PERF` says the tests read it, but no test in the repository reads `PERF` or `window.CIGuideEditor.perf`.
+
+  `PERF.draw` is written by the redraw effect in `GuideLayoutEditor`, and `PERF.moves`/`moveMs` by `move`. No end-to-end spec opens the layout editor.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:89 (`var PERF = { draw: 0, moves: 0, moveMs: 0 }; // ... (read by the tests)`), :1144 (exposed as `window.CIGuideEditor.perf`); `grep -rnE "CIGuideEditor|\.perf\b|PERF" tests dev tools .github` finds nothing.
+- `GuideLayoutEditor`, **dead-code, open** (`guide-editor-types-now-and-props-unused`, found batch 6 (theme JavaScript)): `TYPES_NOW` is set to null at the top of the file and never read. `editor.js` also passes the props `fields` and `types`, which the window never reads.
+
+  Harmless. The comment on `TYPES_NOW` suggests it once limited which design types could be edited.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:13 (`var TYPES_NOW = null; // every design type is editable since 1.15.0`; no other use in the file); careers-industry/assets/js/editor.js:300 (passes `fields: FIELD_LIST` and `types: progs`); guide-editor.js reads only `p.saved`, `p.t`, `p.steps`, `p.defaults`, `p.fmt`, `p.onClose` and `p.onDone`.
+- `GuideLayoutEditor.addType`, **dead-code, open** (`guide-editor-add-type-master-delete-no-op`, found batch 6 (theme JavaScript)): `delete d[code]._master` never deletes anything, because the master is kept at the top of the draft (`D._master`), not under a design type.
+
+  Harmless.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:769 (`if (d[src.k]) { d[code] = clone(d[src.k]); delete d[code]._master; }`); :803 (`setMaster` writes `d._master[fmt]` at the top level); careers-industry/inc/guide-layout.php:299-313 (`ci_gl_clean_saved` keeps only `web`/`pdf` under a type, so no saved type ever holds `_master`).
+- `GuideLayoutEditor.copy`, **bug, open** (`guide-editor-copy-no-redraw-for-paste`, found batch 6 (theme JavaScript)): Copying blocks doesn't redraw the window, so the Add menu's Paste item appears only after some later change.
+
+  After Copy (button) or Ctrl+C, the Add menu shows no Paste item until something else redraws the window (a selection change, an edit). Ctrl+V works regardless.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:365 (`copy` only sets `CLIP.current`, a ref, with no state change or `bump`); :1109 (the Add menu's `controls`, including `Paste (n)`, are built from `CLIP.current` while the window draws).
+- `GuideLayoutEditor.drawHtml`, **comment-mismatch, open** (`guide-editor-draw-html-comment-repeats-lib`, found batch 6 (theme JavaScript)): The comment above `drawHtml` repeats `lib`'s comment (one copy of the site's code, reused for every redraw) and doesn't describe `drawHtml`.
+
+  Cosmetic.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:167 (`// one copy of the site's code, reused for every redraw (building it is the slow part); it reads the draft through cfg`) repeats :121-122, above `lib` at :123.
+- `GuideLayoutEditor.key`, **bug, open** (`guide-editor-keys-act-on-stale-selection`, found batch 6 (theme JavaScript)): On the canvas, Delete/Backspace, Ctrl+C and Ctrl+D act on the selection from when the key listener was last added, not the selection on screen. So after a plain click, Delete removes nothing.
+
+  Open the window (sel = []), click a block without dragging, then press Delete. `remove` runs with the `sel` captured when the listener was added ([]). It removes nothing, clears the selection and still calls `setPage`, which adds an empty undo step. Ctrl+C copies nothing (or an older selection) and Ctrl+D duplicates nothing. The keys work only when something since the click bumped `ver` (a drag, an edit). The side-panel buttons work because they are rebuilt on every draw. Using `selRef.current` in `remove`, `copy` and `duplicate` (as `nudge` does) would fix it.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:513-516 (`key` checks `cur` = `selRef.current` but calls `copy()`, `duplicate()`, `remove()`); :360-375 (those read the render-scoped `sel`); :526 (the effect that adds `key` re-runs only on `[ready, ver, type, fmt, pid, zoom]`, not `sel`); :461-462, :493 (a click sets `sel` and, without a drag, only calls `drawOverlay`, so `ver` does not change).
+- `GuideLayoutEditor.pickType`, **bug, open** (`guide-editor-switching-drops-typed-text`, found batch 6 (theme JavaScript)): Switching the example, the format, the page or the step, or clicking a small page or another block in the side panel, while a block's text is being edited drops the typed words without saving them.
+
+  The typed text stays on screen until the next redraw, but the draft never receives it, so the next redraw shows the block's old words. No undo step is made, so the words can't be brought back.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:132 (`pickType`: `es[1](-1)`), :1104 (Format list), :1105 (Page list), :193 (a click on a small page), :627 (`goStep`), :940 and :932 (the block list's buttons, Done with this selection): each sets `editing` to -1 directly instead of calling `stopEdit` (:316-330), which is what reads the typed text into the block. The canvas's own `down` (:449) and Done (:1133) do call `stopEdit`.
+- `GuideLayoutEditor.startEdit`, **bug, open** (`guide-editor-start-edit-hides-block-without-caption`, found batch 6 (theme JavaScript)): Double-clicking a Drawing or Image block that has no caption marks the block as being edited and hides its box, although nothing becomes editable.
+
+  For art and image blocks, `startEdit` is reached by a double-click (`dbl`), a second quick press (`down`) or Enter (`key`). The side-panel buttons are not affected, because **Edit the caption** shows only when a caption exists. With no caption, the editing state stays set with no `editEl`. The block's box disappears and its handles and tag are not drawn until a press elsewhere, or Escape, calls `stopEdit`, which then only bumps. Moving the figcaption check before `es[1](i)` would avoid it.
+
+  Evidence: careers-industry/assets/js/guide-editor.js:302 (`es[1](i); editRef.current = i;` runs first), :304 (then `host = e.querySelector('figcaption'); if (!host) return;`), :264 (`drawOverlay` adds ` edit` to the box while `editRef.current === i`), :179 (`.ge-b.edit{display:none}`), :280 (no tag or handles while editing).
+
+### careers-industry/assets/js/guides.js
+
+- `window.CI_GUIDES.copyText`, **dead-code, open** (`guides-copy-text-no-rg-copy-element`, found batch 6 (theme JavaScript)): copyText's only caller is the rg-copy click case, but nothing in the repository draws an element with data-action="rg-copy".
+
+  Evidence: careers-industry/assets/js/site.js:1486 `case 'rg-copy': G.copyText($('#rd-b1 .b1t').textContent)`; grep for rg-copy finds no other match in the theme, plugin, tests, dev or tools (staff-edited step wording could still add one).
+- `window.CI_GUIDES.pgApply`, **dead-code, open** (`guides-pg-apply-pins-function-check-unused`, found batch 6 (theme JavaScript)): pgApply treats a step's pins as a possible function, but pins are always lists.
+
+  Evidence: careers-industry/assets/js/guides.js:953 `ann = typeof s.ann === 'function' ? s.ann(F) : s.ann`; `ann` comes from TD lists (PG_OPEN/PG_CLOSE :871-881), block steps (saved JSON) or pgSteps `st[5]` (:885), never a function.
+- `window.CI_GUIDES.pgApply`, **text-mismatch, open** (`guides-pg-apply-step-counter-english`, found batch 6 (theme JavaScript)): pgApply's step counter is hard-coded English, and its total ignores STEP_TOTAL, unlike pgStepHtml's site-text counter.
+
+  Evidence: careers-industry/assets/js/guides.js:954 writes 'Start · N steps' / 'Step i of N' with PG.length - 1; pgStepHtml at :896 uses T('Resume guide|Step counter') and (X.STEP_TOTAL || PG.length) - 1, so the totals differ only when the editor sets STEP_TOTAL. rgApply at :413 has the same hard-coded English counter (its total does use X.STEP_TOTAL).
+- `window.CI_GUIDES.pgArt0.spat`, **question, open** (`guides-spat-strips-rotate`, found batch 6 (theme JavaScript)): spat strips every rotate() from the transform its callers pass, so the callers' tilts never apply.
+
+  Evidence: careers-industry/assets/js/guides.js:15 `String(t).replace(/rotate\([^)]*\)/g, '')`; callers pass rotate(-10), rotate(-14), rotate(-16) and a rotation varied by n (:124, :126, :134, :136), so `render` versions differ only in color.
+- `window.CI_GUIDES.pgDoc.qr`, **dead-code, open** (`guides-pg-doc-qr-overwritten-vars`, found batch 6 (theme JavaScript)): pgDoc's qr helper assigns lx and ly and then overwrites them at once; k is declared and never used.
+
+  Evidence: careers-industry/assets/js/guides.js:628 `var lx = x % 14, ly = y % 14; lx = x > 13 ? x - 14 : x; ly = y > 13 ? y - 14 : y;`; `var q = '', k, x, y` never uses k.
+- `window.CI_GUIDES.pgDocL`, **dead-code, open** (`guides-pg-doc-l-repeated-check`, found batch 6 (theme JavaScript)): pgDocL repeats a check whose return can never run.
+
+  Evidence: careers-industry/assets/js/guides.js:805 `if (!L.pages[id]) { ...; return; }` is followed by :806 `var pg = L.pages[id]; if (!pg) return;`, which can never return.
+- `window.CI_GUIDES.pgDonut`, **comment-mismatch, open** (`guides-pg-donut-comments-describe-art`, found batch 6 (theme JavaScript)): The comments above pgDonut describe the placeholder art and pgFit, which live elsewhere in the file.
+
+  Evidence: careers-industry/assets/js/guides.js:592-595 (image placeholders from brand shapes; drawings fit their frames, 1.17.1) sit above `function pgDonut` at :596; that work is pgArt0, pgArt and pgFit at :10-233.
+- `window.CI_GUIDES.pgF`, **comment-mismatch, open** (`guides-pg-f-comment-describes-kettle`, found batch 6 (theme JavaScript)): The comment above pgF describes kettleG, not pgF.
+
+  Evidence: careers-industry/assets/js/guides.js:589 "// a kettle drawn in the 300 x 200 art space: body, lid, handle, spout and base" sits above `function pgF()` at :590; the kettle is drawn by kettleG at :222.
+- `window.CI_GUIDES.pgFit`, **dead-code, open** (`guides-pg-fit-before-never-labeled`, found batch 6 (theme JavaScript)): pgFit's list of labeled drawings includes `before`, which has no text, so it never counts as labeled.
+
+  Evidence: careers-industry/assets/js/guides.js:229 `lab = /^(ortho|mfg|posmap|lockup|type|before):/.test(...) && s.querySelector('text')`; the `before` case in pgArt0 (:120-121) draws only rects, paths and circles, so `lab` is always false for it.
+- `window.CI_GUIDES.pgJourney`, **bug, open** (`guides-pg-journey-cuts-escaped-text`, found batch 6 (theme JavaScript)): pgJourney cuts escaped text to 40 characters, which can split an HTML entity.
+
+  Evidence: careers-industry/assets/js/guides.js:612 `esc(plainName(items[k] || '')).slice(0, 40)`: a stage name whose 40th character falls inside `&amp;`, `&lt;` or `&quot;` leaves a broken entity, shown as literal text like `&am` in the journey map.
+- `window.CI_GUIDES.pgOrder`, **dead-code, open** (`guides-pg-order-never-called`, found batch 6 (theme JavaScript)): pgOrder is never called and is not handed back.
+
+  Evidence: careers-industry/assets/js/guides.js:892 defines it; it is not in the returned object (:1041-1080), and grep over careers-industry, careers-industry-core, tests, dev and tools finds no other mention.
+- `window.CI_GUIDES.pgStepHtml`, **question, open** (`guides-pg-step-html-shares-resume-keys`, found batch 6 (theme JavaScript)): The portfolio guide's step counter is looked up under the resume guide's site-text names, so editing it for one guide changes both.
+
+  Evidence: careers-industry/assets/js/guides.js:896 uses T('Resume guide|Step counter', 'Step') and T('Resume guide|Step counter, “of”', ' of '), the same keys rgStepHtml uses at :363; the first-step eyebrow uses its own 'Portfolio guide|First step eyebrow'.
+- `window.CI_GUIDES.tpl`, **question, open** (`guides-tpl-degrees-counts-characters`, found batch 6 (theme JavaScript)): tpl's [degrees: …] test is P.edu.length > 1, but a portfolio example's edu is a string, so for portfolio wording it is true for any education line.
+
+  Evidence: careers-industry/assets/js/guides.js:248 `degrees: !!(P && P.edu && P.edu.length > 1)`; the resume examples' edu is a list (site.js RGP, through rsNorm), but the portfolio example's edu at :519 is a string, whose length counts characters. No default portfolio wording uses [degrees: …] today; staff-edited wording could.
+
+### careers-industry/assets/js/qr.js
+
+- `fn.createMovieClip`, **dead-code, open** (`qr-create-movie-clip-unused`, found batch 6 (theme JavaScript)): `QRCode.prototype.createMovieClip` draws into an Adobe Flash movie clip, and nothing in the repository calls it.
+
+  It was left over from the upstream library. `grep -rn createMovieClip careers-industry careers-industry-core dev tests tools` finds only its definition. It could be removed from the vendored copy, along with the unused `QRBitBuffer.prototype.get`.
+
+  Evidence: careers-industry/assets/js/qr.js:946-974; there is no other match for `createMovieClip` in the repository.
+- `fn.get`, **dead-code, open** (`qr-bit-buffer-get-unused`, found batch 6 (theme JavaScript)): `QRBitBuffer.prototype.get` is never called, because `QRCode.createBytes` reads `buffer.buffer[...]` directly.
+
+  Evidence: careers-industry/assets/js/qr.js:36-39 defines it. qr.js:1211 reads `buffer.buffer[i + offset]`. The only `.get(` calls in the file (qr.js:184, 197, 202, 206, 1222) are on `QRPolynomial` objects.
+- `fn.write`, **bug, open** (`qr-byte-mode-keeps-low-8-bits`, found batch 6 (theme JavaScript)): Byte mode writes each character as the low 8 bits of its charCodeAt, so any character above U+00FF (like `€`, which becomes byte 0xAC, `¬` in Latin-1) is encoded wrong in the QR code.
+
+  `write` calls `buffer.put(this.data.charCodeAt(i), 8)` and `put` keeps only the low `length` bits. `getLength` counts UTF-16 code units, not bytes. Characters U+0080 to U+00FF go out as single ISO-8859-1 bytes. That is the QR standard's default for byte mode, so it isn't wrong in itself, but readers that assume UTF-8 show those characters wrongly. Authenticator addresses are safe: `cic_totp_uri` in `careers-industry-core/inc/accounts/external.php` builds them with `rawurlencode` and a base32 secret. The portfolio guide's QR block takes a typed address. `guide-editor.js` only trims it and adds `https://`. `esc_url_raw` in `inc/guide-layout.php` keeps bytes `\x80` to `\xff`, so a multibyte character such as `€` survives and reaches `window.CIQR` through `pgQr`. A fix would UTF-8-encode the text, or run `encodeURI` on it, before `addData`.
+
+  Evidence: careers-industry/assets/js/qr.js:17-21 (`buffer.put(this.data.charCodeAt(i), 8)`), qr.js:13-15 (`return this.data.length`), qr.js:41-45 (`put` writes only the low `length` bits); guide-editor.js:903 (trim, then add `https://`); guide-layout.php:148-153 (`esc_url_raw`); guides.js:617 (`window.CIQR(String(url), …)`); external.php:221-224 (`cic_totp_uri` with `rawurlencode`).
+- `window.CIQR`, **comment-mismatch, open** (`qr-header-comment-names-only-2fa`, found batch 6 (theme JavaScript)): The file's header comment calls it the "QR code generator for the 2FA setup screen", but it is also loaded for the portfolio guide's QR blocks, both on the site and in the block editor.
+
+  `inc/setup.php` registers `ci-qr` on the portfolio view when the saved layout has a QR block with a `url`, and makes it a dependency of `ci-site`. `inc/blocks.php` registers it in the dashboard and makes it a dependency of `ci-editor` (its own comment says "QR blocks in the portfolio guide"). `guides.js` `pgQr` calls `window.CIQR`. The comment is on line 1, which is outside every unit, so the note is attached to `window.CIQR`.
+
+  Evidence: careers-industry/assets/js/qr.js:1; careers-industry/inc/setup.php:85-101; careers-industry/inc/blocks.php:32-35; careers-industry/assets/js/guides.js:616-617
+
+### careers-industry/assets/js/sections/alumni.js
+
+- `alumniCards`, **question, open** (`alumni-cards-show-way-keys`, found batch 6 (theme JavaScript)): The Alumni page's cards show the ways an alum helps by their stored keys (`Mentoring`, `Talks`), not by the labels the alum chose from (`Mentoring students`, `Talks and panels`).
+
+  This may be intended (shorter chips), but the wording on the public card differs from what the alum ticked on their profile. Ask the owner which is wanted.
+
+  Evidence: alumni.js:13 writes `a.ways.map(function (w) { return '<span>' + A.esc(w) + '</span>'; })`. `cic_alumni_public` (careers-industry-core/inc/accounts/alumni.php:97) sends `array_values( array_intersect( (array) $pr['ways'], array_keys( CIC_ALUM_WAYS ) ) )`, which are the keys of `CIC_ALUM_WAYS` (alumni.php:17-22: `'Mentoring' => 'Mentoring students'`, `'Talks' => 'Talks and panels'`, …).
+
 ### careers-industry/assets/js/sections/event-pages.js
 
 - `revRows`, **security, open** (`event-pages-rev-label-not-escaped`, found pilot (Events)): The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x" onfocus="…`).
@@ -1437,6 +1650,22 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
   Evidence: careers-industry/assets/js/sections/expo-live.js:412-416; drawAll hides the group around a box only inside [data-ci-core] (117); every expo section is feature-only (careers-industry/inc/sections.php:33, CI_FEATURE_ONLY).
 
+### careers-industry/assets/js/sections/home.js
+
+- `homeFinder`, **bug, open** (`home-finder-placeholder-overwritten`, found batch 6 (theme JavaScript)): Staff can change the hero search box's placeholder wording (`Home|Hero › Finder placeholder`), but visitors never see it: site.js's `typewriter` writes its own examples over it as soon as the page is drawn.
+
+  The key is listed in `careers-industry/inc/site-text.json` (line 974), so the block editor offers it for editing, but a change to it has no visible effect for visitors. The T wording shows only while `step()` holds back, for example when the tab is hidden. Either typewriter should start from, or include, the T wording, or the key should be dropped.
+
+  Evidence: home.js:13 writes `placeholder="' + attr(T('Home|Hero › Finder placeholder', 'Try “credit”')) + '"`. site.js:1202 (`setupWidgets`) runs `typewriter()` whenever `#home-chips` is on the page. typewriter's first `step()` runs at once and sets `input.placeholder = p.slice(0, ci) + …` from its own hard-coded `phrases` (site.js:978, 987). For reduced motion it sets `input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'` (site.js:977). Neither reads the T value.
+
+### careers-industry/assets/js/sections/pathways.js
+
+- `pickLine`, **bug, open** (`pathways-pick-line-escaped-twice`, found batch 6 (theme JavaScript)): `pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.
+
+  Low stakes: only staff wording with angle brackets is affected, and the default has none. To fix it, don't escape the T branch a second time, or use a plain-text accessor.
+
+  Evidence: pathways.js:52 returns `T('Pathways|Interests › Nothing ticked yet', …)`. site.js:87 `T` applies `plain()` (site.js:80: `v.replace(/</g, '&lt;').replace(/>/g, '&gt;')`) to staff's version, because the default has no tags. pathways.js:86 then writes `esc(pickLine())`, which escapes the `&` again and gives `&amp;lt;`. pathways.js:57 sets `el.textContent = pickLine()`.
+
 ### careers-industry/assets/js/sections/review-event.js
 
 - `bookingParts`, **dead-code, open** (`review-event-sec-book-unused`, found batch 2 (Expo)): The booking area writes an empty `<div id="sec-book"></div>` before `#rev-box` that nothing in the theme, its styles or its tests uses.
@@ -1462,11 +1691,65 @@ Possible bugs, comments or words that disagree with the code, dead code and othe
 
 ### careers-industry/assets/js/site.js
 
+- `window.CI_SITE`, **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
+
+  Evidence: site.js:417 `signinHref: signinHref,` and site.js:467 `signinHref: signinHref,`
+- `window.CI_SITE`, **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
+
+  Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:599, 773 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 790 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+- `window.CI_SITE.ADV_DONE`, **text-mismatch, open** (`advising-email-label-says-illinois`, found batch 6 (theme JavaScript)): The Career advising form always labels the email field "illinois.edu email *" with an illinois.edu placeholder, and "Request sent." by default promises "a calendar invite at your illinois.edu email". Staff can untick "Only @illinois.edu email addresses". Then any address is accepted and the invite goes to that address.
+
+  `advising.js` is anonymous sections only (no units), so this note sits on `ADV_DONE`, which drives the "Request sent." box. The check depends on a setting. `site.js` refuses an address outside illinois.edu only when `ADV.illinoisOnly` is set. The plugin sets it from the `illinois` option (`cic_adv[illinois]`, the Settings tick box "Only @illinois.edu email addresses", on by default), and the server checks the same option. The label, the placeholder and the prefill rule (only an @illinois.edu address of the signed-in person) are fixed in the code. The "What happens next" sentence is wording staff can change, but its default names illinois.edu.
+
+  Evidence: careers-industry/assets/js/sections/advising.js:15,23; careers-industry/assets/js/site.js:720; careers-industry-core/inc/advising.php:47,472,1396,1870
+- `window.CI_SITE.PROJECTS`, **bug, open** (`community-example-throws-on-empty-projects`, found batch 6 (theme JavaScript)): The Community page's `community.example` section throws when the shared example projects list (`A.PROJECTS`) is empty, because it reads `ex[2]` from `undefined`. The PHP converter for the same section guards against this; the JavaScript doesn't.
+
+  `community.js` has no units in the source index (its sections are anonymous), so this note sits on `PROJECTS`, the list it reads. `var ex = A.PROJECTS.filter(...)[0] || A.PROJECTS[0];` is `undefined` when the list is empty, and `art(ex[2])` then throws a TypeError. Staff can empty the list: it is the shared wording 'Partner with us|Sponsored studios › Example projects' (inc/shared-text.php), the field editor's Remove button has no minimum, and `ci_text_clean` keeps an empty list, which `TD` then uses because it is still an array. `renderSection` has a `try`/`finally` but no `catch`, so on a page made only of sections `render()` stops and the page is not drawn. On a page built from blocks `mountSection` catches the error, logs it and leaves the section as it was. `convert-drawn.php` falls back to `[ '', '', 0 ]` for the same case. `partners.js` and `event-pages.js` map over the list, so an empty list does not break them.
+
+  Evidence: careers-industry/assets/js/sections/community.js:26-27; careers-industry/assets/js/site.js:191,393,1148,1178-1185; careers-industry/assets/js/field-editor.js:85; careers-industry/inc/convert-drawn.php:196-205; careers-industry/inc/shared-text.php:15-18; careers-industry/inc/site-text.php:126-160
+- `window.CI_SITE.SECTION`, **dead-code, open** (`site-section-feature-option-unread`, found batch 6 (theme JavaScript)): SECTION stores a `feature` option on each registered section, but nothing in site.js reads `.feature`.
+
+  Evidence: site.js:376 `SEC[id] = { ... core: (o && o.core) || null, feature: (o && o.feature) || '' };`
+- `window.CI_SITE.art`, **bug, open** (`site-art-throws-on-bad-picture-style`, found batch 6 (theme JavaScript)): `art(i)` throws when `i` is not 0, 1 or 2: `sets[i]` is undefined, and then `sets[0]` is read from it. Its callers pass staff's 'Picture style (0, 1 or 2)' column, which the field editor lets staff set to any number, so one wrong value stops the section drawing.
+
+  The example projects' third column is a number. The field editor draws a number field (`type="number" step="any"`) with no range, and `ci_text_clean` keeps any int or float, so 3, -1 or 1.5 can be saved. `community.js` (`art(ex[2])`), `partners.js` (`art(p[2])`) and `event-pages.js` (`art(p[2])`, the Exhibitions gallery) pass it straight in. On a page made only of sections the error stops `render()`, so the page is not drawn. On a page built from blocks `mountSection` catches and logs it. Clamping or defaulting the index in `art` would fix all three.
+
+  Evidence: careers-industry/assets/js/site.js:358-365,191; careers-industry/assets/js/field-editor.js:64; careers-industry/inc/site-text.php:137; careers-industry/assets/js/sections/community.js:27; careers-industry/assets/js/sections/partners.js:36; careers-industry/assets/js/sections/event-pages.js:56
+- `window.CI_SITE.fire`, **dead-code, open** (`site-fire-immediate-unused`, found batch 6 (theme JavaScript)): fire's second parameter `immediate` is never read.
+
+  Evidence: site.js:935 `function fire(el, immediate) {`. The body never uses `immediate`.
+- `window.CI_SITE.loadFeed.fail`, **comment-mismatch, open** (`site-load-feed-sample-roles-need-demo`, found batch 6 (theme JavaScript)): Sample roles show only when `CI.demo` is set, and nothing in the theme, plugin, tests or tools sets it. On a real site a failed feed always shows the error state.
+
+  Evidence: site.js:141 `var fail = function () { if (CI.demo) finish(SAMPLE, 'sample'); else finish([], 'error'); };`. grep for `demo` in careers-industry/, careers-industry-core/, tests/ and tools/ finds no setter.
 - `window.CI_SITE.renderAdv`, **text-mismatch, open** (`booking-page-says-times-are-central`, found batch 4 (rest of the plugin)): The booking page always says "Times are Central.", but the advising time zone can be changed in Settings › Advising, and the times and emails follow that setting.
 
   `cic_adv_slots` labels times in `cic_adv_tz()`, made from the `tz` setting, and `cic_adv_when` names that zone through `cic_adv_tz_label`. A `dev/checks.php` check (Q26) makes sure another zone is named by its city, not as Central. `renderAdv` writes the fixed words "Times are Central." under the times. `cic_adv_public` doesn't send the zone, so the page can't name it. On a site set to another zone, the page and the emails disagree.
 
   Evidence: site.js renderAdv: `'. Times are Central. Book at least ' + (ADV.lead || 24) + ' hours ahead.'`. advising.php: CIC_ADV_DEFAULTS `'tz' => 'America/Chicago'`, checked against `timezone_identifiers_list()` in the settings sanitize callback. `cic_adv_public`'s answer has no time zone field.
+- `window.CI_SITE.renderAdv`, **dead-code, open** (`site-render-adv-taken-times-branch-unused`, found batch 6 (theme JavaScript)): renderAdv draws taken times as disabled buttons labeled "unavailable", but the plugin sends only open times, each with `open => true`, so that branch never runs.
+
+  Evidence: site.js renderAdv: `(s.open ? '' : 'disabled aria-label="' + esc(s.label) + ' unavailable"')`; careers-industry-core/inc/advising.php cic_adv_public (~449-457) adds only open slots with `'open' => true`.
+- `window.CI_SITE.renderPal`, **bug, open** (`site-quick-find-searches-sample-events`, found batch 6 (theme JavaScript)): Quick find's Events group searches the ten sample Events on pages whose facts carry no Events list. ci_front_data sends `events` only for the Event-showing views (home, events, workshops, speakers, exhibitions, reviews, field-trips, expo, alumni) and some section pages. On the jobs, credit or advising pages, EVENTS falls back to the hard-coded samples, so visitors can find Events that don't exist.
+
+  Evidence: site.js:155 `var EVENTS = (CI.events ? CI.events.map(...) : [ ...ten sample rows... ])`; site.js:1613 `['Events', q ? EVENTS.filter(...)`; careers-industry/inc/setup.php:288 `if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ...) { $data['events'] = ...`
+- `window.CI_SITE.renderPal.go~3`, **bug, open** (`site-quick-find-job-on-block-page-loses-query`, found batch 6 (theme JavaScript)): On a job board page built from blocks, choosing a role in Quick find doesn't open its drawer. `current` is set only by render() (pages made only of sections), so this goes to `/jobs?q=title`. On that page mount()'s blocks path never reads `?q=`, so the search box stays empty.
+
+  Evidence: site.js:1612 `go: function () { if (current === 'jobs') openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); }`. mount's ci-native branch (1382-1399) never sets `current` or `S.jq`; only the later path does: `if (QS.get('q') && r === 'jobs') S.jq = QS.get('q');`.
+- `window.CI_SITE.route`, **dead-code, open** (`site-route-never-called`, found batch 6 (theme JavaScript)): route() is never called: nothing in the theme calls it, and `V` (which it reads) is filled only at the end of the file. Pages are drawn by mount() and render() instead.
+
+  Evidence: site.js:1127 `function route() {`; grep finds no `route(` call; `var V = {}` at 371 is filled only at 1732.
+- `window.CI_SITE.setupWidgets`, **dead-code, open** (`site-path-io-always-null`, found batch 6 (theme JavaScript)): `pathIO` is only ever null. setupPath never assigns an observer to it, so the disconnect branches never run.
+
+  Evidence: site.js:1008 `var pathIO = null, activeCh = -1;`, 1010 `if (pathIO) { pathIO.disconnect(); pathIO = null; }`, 1203 `... else if (pathIO) { pathIO.disconnect(); pathIO = null; }`. There is no other assignment.
+- `window.CI_SITE.trackJob`, **bug, open** (`site-track-job-already-there-leaves-button-off`, found batch 6 (theme JavaScript)): When the role is already in the tracker, trackJob shows a toast and returns, but never turns the Track application button back on. The button stays disabled until the page reloads.
+
+  Evidence: site.js:269 `if (btn) btn.disabled = true;`; site.js:272 `if (apps.some(function (a) { return a.key === j.key; })) { toast(TR('Messages|Tracker › Already there', 'Already in your tracker.')); return; }`. Only the `.catch` (280) sets `btn.disabled = false`.
+- `window.CI_SITE.tsLoad`, **comment-mismatch, open** (`site-turnstile-comment-overstates-fallback`, found batch 6 (theme JavaScript)): The comment says the server lets the form through if Cloudflare is down. It does so only when the server can't reach Cloudflare and a token was sent. If the visitor's browser can't load Cloudflare's script, no token comes: tsMissing stops the send in the browser, and cic_turnstile_check would reject an empty token with 400 anyway.
+
+  Evidence: site.js:1558 `// up to 20 seconds; the server lets the form through if Cloudflare is down`; site.js tsMissing `if (!TSK || tsToken(id)) return false; bad(...); return true;`; careers-industry-core/inc/accounts/external.php cic_turnstile_check: `if ( $token === '' ) { return new WP_Error( 'cic_bot', ... 400` before `if ( is_wp_error( $r ) ) { return true; // Cloudflare unreachable`.
+- `window.CI_SITE.typewriter.step`, **dead-code, open** (`site-typewriter-placeholder-ternary-empty`, found batch 6 (theme JavaScript)): The placeholder's ternary gives `''` on both sides, so it adds nothing.
+
+  Evidence: site.js:987 `input.placeholder = p.slice(0, ci) + (ci < p.length || del ? '' : '');`
 
 ### careers-industry/inc/chrome.php
 

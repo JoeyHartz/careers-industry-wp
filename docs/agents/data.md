@@ -23,6 +23,68 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ## dom
 
+### `#ac-body`
+
+- Written by: `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#renderTab`
+
+### `#ac-body inputs, textareas and selects`
+
+- Read by: `careers-industry/assets/js/account.js#unsaved`
+
+### `#ac-ci`
+
+- Written by: `careers-industry/assets/js/account.js#ciRedraw`
+
+### `#ac-modal`
+
+- Written by: `careers-industry/assets/js/account.js#closeModal`
+
+### `#ac-modal [role=dialog], #pal .box, #drawer-panel`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.trapTab`
+
+### `#app-<id>`
+
+- Written by: `careers-industry/assets/js/account.js#renderTab`
+
+### `#ax-dir`
+
+- Written by: `careers-industry/assets/js/account.js#drawDir`
+
+### `#ax-m-body`
+
+- Written by: `careers-industry/assets/js/account.js#modalBody`
+
+### `#ax-partner`
+
+- Read by: `careers-industry/assets/js/account.js#siRender`
+- Written by: `careers-industry/assets/js/account.js#siRender`
+
+### `#bf-format`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+### `#bk-form`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+### `#bk-formats`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+### `#bk-times`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.advType`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+### `#bk-topics`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+### `#cd-d, #cd-h, #cd-m, #cd-s`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown`
+
 ### `#ci-snap-msg, tr[data-id] .st`
 
 - Written by: `careers-industry/inc/snapshot.php#ci_snapshots_page`
@@ -30,6 +92,26 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `#ci-snap-stale, #ci-snap-all, #ci-snap-msg, tr[data-id] .st`
 
 - Read by: `careers-industry/inc/snapshot.php#ci_snapshots_page`
+
+### `#confirm`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
+
+### `#drawer`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+
+### `#drawer-panel`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+
+### `#elig-result`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+
+### `#ev-list`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
 
 ### `#expo-find value`
 
@@ -50,6 +132,172 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `#expo-sv-form`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#keepSurvey`
+
+### `#f-<id>`
+
+- Read by: `careers-industry/assets/js/account.js#val`
+
+### `#f-confirm`
+
+- Written by: `careers-industry/assets/js/account.js#openDelete`
+
+### `#fair-panel`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+
+### `#fair-tabs [role=tab]`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+
+### `#feed-status`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`
+
+### `#ff-<key> or [data-err="<key>"] in the form`
+
+- Read by: `careers-industry/assets/js/account.js#showBad`
+
+### `#hj-k`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+### `#hj-list`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+### `#hj-n`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+
+### `#home-chips`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+
+### `#home-find`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`, `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.step`
+
+### `#job-count`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `#job-count-l`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `#job-list`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `#job-pager`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `#menu-btn`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `#nav .ng`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.closeNav`, `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `#nav a`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `#pal`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.closePal`, `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+
+### `#pal-list`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+### `#pal-list [data-pi]`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.markPal`
+
+### `#pal-q`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.markPal`, `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+
+### `#pd-page`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRedraw`
+
+### `#pd-page .pin`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+
+### `#pd-page .rd-sec`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgVisited`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+
+### `#pd-page style.transform`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgCamera`
+
+### `#pg`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgRebuild`
+
+### `#pg --rgtop`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG`
+
+### `#pg .rg-step, #pg-top, #pg-stage`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgActive`
+
+### `#pg-count, #pg-bar, #pg-steps`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+
+### `#pnum`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+
+### `#progress`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+
+### `#pw-count`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+
+### `#pw-empty`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+
+### `#pw-pick`
+
+- Written by: `careers-industry/assets/js/sections/pathways.js#pickSync`
+
+### `#pw-q`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+
+### `#pwhen`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+
+### `#rail`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updatePath`
+
+### `#rd-b1 .b1t`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`
+
+### `#rd-page .rd-sec`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+### `#rd-page style.transform`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera`
 
 ### `#rev-book`
 
@@ -80,6 +328,95 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/review-event.js#svDraw`
 
+### `#rg --rgtop`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG`
+
+### `#rg .rg-step, #rg-top, #rg-stage`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgActive`
+
+### `#rg-count, #rg-bar, #rg-steps`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+### `#saved-n`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `#scroller`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupScroller`
+
+### `#sec-<name>, or the section in `ANCHORS``
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+
+### `#slot-sum`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
+
+### `#sp-count`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+
+### `#sp-grid`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+
+### `#steps .step`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+
+### `#steps-line`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+
+### `#theme-btn`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.syncThemeBtn`
+
+### `#toast`
+
+- Read by: `careers-industry/assets/js/account.js#toast`
+- Written by: `careers-industry/assets/js/account.js#toast`, `careers-industry/assets/js/site.js#window.CI_SITE.toast`
+
+### `#ts-<id>`
+
+- Read by: `careers-industry/assets/js/account.js#tsMount`
+- Written by: `careers-industry/assets/js/account.js#tsMount.go`
+
+### `#view`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+- Written by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/account.js#renderAccount`, `careers-industry/assets/js/account.js#renderAgree`, `careers-industry/assets/js/account.js#renderBlocked`, `careers-industry/assets/js/account.js#renderInterestsAsk`, `careers-industry/assets/js/account.js#renderJoin`, `careers-industry/assets/js/account.js#renderSetup`, `careers-industry/assets/js/account.js#renderSignin`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `.ac-tabs`
+
+- Written by: `careers-industry/assets/js/account.js#refreshTabs`
+
+### `.ac-tabs a`
+
+- Read by: `careers-industry/assets/js/account.js#refreshTabs`
+- Written by: `careers-industry/assets/js/account.js#refreshTabs`
+
+### `.acct-btn`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+
+### `.acct-pop`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+
+### `.ax-x`
+
+- Written by: `careers-industry/assets/js/account.js#openModal`
+
+### `.chapter`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.updatePath`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+
 ### `.ci-expo-review a.wp-block-button__link`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
@@ -87,6 +424,15 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `.ci-expo-review a.wp-block-button__link href`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
+
+### `.ci-mount`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+
+### `.ci-steps-live`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
 
 ### `.cic-hours-text`
 
@@ -112,13 +458,92 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
 
+### `.field.bad and .ac-err in the form`
+
+- Written by: `careers-industry/assets/js/account.js#clearBad`
+
+### `.ind`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.moveInd`
+
+### `.magnetic`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupMagnetic`
+
+### `.pin`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins`
+
+### `.pin, .rd-tx, [data-ai], .mk, .hl`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear`
+
+### `.pw li`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+
+### `.pw, .pw-g, .pw li, .pw-ind, .pw-grid`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+
+### `.pw-n`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
+
+### `.pw-tick`
+
+- Read by: `careers-industry/assets/js/sections/pathways.js#pickSync`
+- Written by: `careers-industry/assets/js/sections/pathways.js#pickSync`
+
+### `.rd-page .hl`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl`
+
+### `.rd-sec`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgFind`
+
+### `.stack .scard`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll`
+
+### `.ticks button`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+
+### `.ts-box`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`
+
+### `.wp-block-group.is-style-section`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+
 ### `.wp-block-group.is-style-section hidden`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
 
+### `[data-action="sp-f"]`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+
+### `[data-action=ev-signup] with the same key and time`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+
 ### `[data-ci-sec="expo.register"]`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+### `[data-ci-show]`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`
+
+### `[data-ci-tick]`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
 
 ### `[data-cic-ret-send] text and disabled`
 
@@ -128,6 +553,33 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/admin.js#rows`
 
+### `[data-dirn]`
+
+- Read by: `careers-industry/assets/js/account.js#dirCount`
+- Written by: `careers-industry/assets/js/account.js#dirCount`
+
+### `[data-ev-booking]`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvBooking`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvBooking`
+
+### `[data-ev-signup]`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups`
+
+### `[data-motion]`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
+
+### `[data-reveal]`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
+
+### `[data-reveal], [data-count], #timeline, .timeline`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
+
 ### `[data-sv="label"] value`
 
 - Read by: `careers-industry-core/assets/admin.js#names`
@@ -135,6 +587,22 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `[data-sv="type"]`
 
 - Read by: `careers-industry-core/assets/admin.js#sync`
+
+### ``[data-k]` on the step's pages in the canvas`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rolesHere`
+
+### `a <script> in <head>`
+
+- Written by: `careers-industry/assets/js/editor.js#loadGuideEditor`
+
+### `a copy of the box`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.clean`
+
+### `a detached copy of the block`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#snapshot.swap`
 
 ### `a form field`
 
@@ -144,13 +612,57 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#saveIcs`
 
+### `a hidden element in the canvas's body`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`
+
+### `a hidden toolbar in the overlay layer`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.bar`
+
+### `a new button`
+
+- Written by: `careers-industry/assets/js/editor.js#RichText.b`
+
+### `a new element`
+
+- Written by: `careers-industry/assets/js/field-editor.js#el`
+
+### `a scratch `div``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#cleanInline.walk`
+
+### `a toolbar button`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.btn`
+
+### `a[href^="#"]`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.rewriteLinks`
+
 ### `aria-label of [data-cic-sv-up], [data-cic-sv-down], [data-cic-sv-del]`
 
 - Written by: `careers-industry-core/assets/admin.js#names`
 
+### `body`
+
+- Written by: `careers-industry/assets/js/account.js#closeModal`, `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`, `careers-industry/assets/js/site.js#window.CI_SITE.burst`, `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.closePal`, `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+
 ### `box.ciHtml`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+### `data-it`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.listOf`
+
+### `data-q on each card`
+
+- Read by: `careers-industry/assets/js/editor.js#FieldsPanel`
+
+### `data-theme on <html>`
+
+- Written by: `careers-industry/assets/js/block-options.js#apply`
 
 ### `disabled of [data-cic-sv-up] and [data-cic-sv-down]`
 
@@ -158,11 +670,15 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `document.activeElement`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#focusOf`
+- Read by: `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`, `careers-industry/assets/js/sections/expo-live.js#focusOf`
 
 ### `each box's innerHTML and hidden`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#drawAll`
+
+### `element and preview positions`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.rel`
 
 ### `focus`
 
@@ -171,6 +687,27 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `focus and caret`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#focusBack`
+
+### `guide lines `.ge-g` in the canvas's layer`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.guides`
+
+### `hidden on each card`
+
+- Written by: `careers-industry/assets/js/editor.js#FieldsPanel`
+
+### `html`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme`
+
+### `html[data-theme]`
+
+- Read by: `careers-industry/assets/js/account.js#tsMount.go`, `careers-industry/assets/js/site.js#window.CI_SITE.effTheme`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE`, `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme.apply`
+
+### `iframe[name="editor-canvas"]`
+
+- Read by: `careers-industry/assets/js/block-options.js#apply`
 
 ### `input, textarea, select, button, a`
 
@@ -184,13 +721,258 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/assets/admin.js#count`
 
+### `input[name=<kind>]:checked in the form`
+
+- Read by: `careers-industry/assets/js/account.js#ciAskPicked.ids`
+
+### `lastFocus`
+
+- Written by: `careers-industry/assets/js/account.js#closeModal`
+
+### `p.ax-formerr`
+
+- Written by: `careers-industry/assets/js/account.js#siErr`
+
+### `script#cf-ts`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`
+
+### `span.particle`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.burst.anim.onfinish`
+
+### `span.rd-tx`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgFind`
+
+### `svg.pd-art:not(.pd-sketch)`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgFit`
+
+### `svg.pd-art[preserveAspectRatio]`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgFit`
+
+### `textarea`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText.fb`
+
+### `the Wording panel's box`
+
+- Written by: `careers-industry/assets/js/editor.js#FieldsCards.redraw`
+
+### `the Wording panel's cards`
+
+- Written by: `careers-industry/assets/js/editor.js#FieldsCards`
+
+### `the block being edited`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+
+### `the blocks of a page built from blocks`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupMotion`
+
+### `the box's HTML`
+
+- Written by: `careers-industry/assets/js/editor.js#RichText`, `careers-industry/assets/js/editor.js#RichText.cmd`
+
+### `the box's innerHTML`
+
+- Written by: `careers-industry/assets/js/editor.js#useLive`
+
+### `the box's text`
+
+- Written by: `careers-industry/assets/js/editor.js#EditableText`
+
+### `the box's text or HTML`
+
+- Read by: `careers-industry/assets/js/editor.js#readBack`
+
+### `the bullet toolbar`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.showB`
+
+### `the button`
+
+- Written by: `careers-industry/assets/js/account.js#busy`, `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+### `the canvas and thumbnail iframes`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+### `the canvas iframe's document`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+### `the canvas's layer `#ly``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+### `the dragged blocks' inline styles and their boxes`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.place`
+
+### `the drawn block and its parents up to the page section`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#snapshot`
+
+### `the drawn box`
+
+- Read by: `careers-industry/assets/js/editor.js#process`
+- Written by: `careers-industry/assets/js/editor.js#process`
+
+### `the edited block's HTML`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+
+### `the element`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.countTo`, `careers-industry/assets/js/site.js#window.CI_SITE.countTo.f`, `careers-industry/assets/js/site.js#window.CI_SITE.fire`
+
+### `the element given`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#sig`
+
+### `the element's and `#wrap`'s rectangles`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rel`
+
+### `the entry toolbar and the entry's outline`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.showIt`
+
+### `the example drawn into a `<template>``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+
+### `the example's sections`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.here`
+
+### `the field`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.bad`
+
 ### `the field's box`
 
 - Written by: `careers-industry/assets/js/sections/review-event.js#badField`
 
+### `the fields it builds`
+
+- Written by: `careers-industry/assets/js/field-editor.js#editor`
+
+### `the first box or choice in the card`
+
+- Written by: `careers-industry/assets/js/account.js#siRender`
+
+### `the form's fields`
+
+- Written by: `careers-industry/assets/js/account.js#markSaved`
+
+### `the ghost pin`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dup`
+
+### `the ghost pin in the overlay layer`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dmove`
+
+### `the group`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.ciShow.set`
+
+### `the matching fields`
+
+- Written by: `careers-industry/assets/js/account.js#showBad`
+
+### `the menu group`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
+
+### `the page section's computed padding`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.targets`
+
+### `the page shown`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+### `the page shown (`R.current.sec`)`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.elOf`
+
+### `the page shown and its blocks' rectangles`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.measure`
+
+### `the page shown, its padding and its children's rectangles`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.adopt`
+
 ### `the pressed button`
 
 - Written by: `careers-industry/assets/js/sections/review-event.js#saveTimes`
+
+### `the preview iframe's document`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow`
+
+### `the preview's selection`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.richHost`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.selInfo`
+
+### `the root given, or the document`
+
+- Read by: `careers-industry/assets/js/account.js#$`, `careers-industry/assets/js/account.js#$$`
+
+### `the section and tagged part under the pointer`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.spot`
+
+### `the section's boxes`
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit`
+
+### `the section's class `on``
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.lit`
+
+### `the selected wording`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.fmt`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
+
+### `the selection`
+
+- Written by: `careers-industry/assets/js/editor.js#RichText.apply`, `careers-industry/assets/js/editor.js#useLive.key`
+
+### `the selection and focus`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.key`
+
+### `the selection bar`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.showSel`
+
+### `the snapshot iframe`
+
+- Written by: `careers-industry/assets/js/editor.js#done`
+
+### `the step's box and its side-panel box`
+
+- Written by: `careers-industry/assets/js/editor.js#StepEdit`
+
+### `the tag beside the pointer`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.mv`
+
+### `the thumbnail iframe's `#tv``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+
+### `the width of the example's column`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.r.fit`
 
 ### `tr[data-find]`
 
@@ -199,6 +981,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `tr[data-find] hidden`
 
 - Written by: `careers-industry-core/assets/admin.js#run`
+
+### `whether the focus is in the box`
+
+- Read by: `careers-industry/assets/js/editor.js#FieldsCards`
+
+### `zoom on the example`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.r.fit`
 
 ## file
 
@@ -501,6 +1291,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/helpers.php#cic_lock_name`
 
+### `A`
+
+- Read by: `careers-industry/assets/js/account.js#adminTab`, `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#renderTab`, `careers-industry/assets/js/account.js#tabCount`
+- Written by: `careers-industry/assets/js/account.js#loadAdmin`
+
 ### `A.ACCT.account`
 
 - Read by: `careers-industry/assets/js/sections/review-event.js#studentHtml`
@@ -521,9 +1316,52 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/review-event.js#load`, `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`, `careers-industry/assets/js/sections/review-event.js#roleOf`
 
+### `ACCT`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ACCT`
+
+### `ADV`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+
+### `ADV.days`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.advDays`
+
+### `ADV_DONE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ADV_DONE`
+
+### `ADV_LABEL`
+
+- Read by: `careers-industry/assets/js/account.js#advItem`
+
+### `ADV_SEL`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+
+### `ADV_SEL.ts`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.slotLabel`
+
+### `ADV_STATE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising`
+
 ### `AFTER_Q`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#ooQ`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#surveyInner`, `careers-industry/assets/js/sections/expo-live.js#svQ`
+
+### `ALUMNI`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ALUMNI`
+
+### `ARR`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.ARR`
 
 ### `ATT`
 
@@ -541,9 +1379,79 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#loadAtt`
 
+### `A_LOADING`
+
+- Read by: `careers-industry/assets/js/account.js#loadAdmin`
+- Written by: `careers-industry/assets/js/account.js#loadAdmin`
+
+### `BLOCKS`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSteps`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsAll`, `careers-industry/assets/js/site.js#window.CI_SITE.blockSteps`, `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+
+### `BODY_ONLY`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.split`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
+
+### `CI`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.CI`
+
+### `CI.acct`
+
+- Read by: `careers-industry/assets/js/account.js#partnerCard`, `careers-industry/assets/js/account.js#renderAccount`, `careers-industry/assets/js/account.js#renderJoin`, `careers-industry/assets/js/account.js#renderSignin`
+
+### `CI.acct.account`
+
+- Read by: `careers-industry/assets/js/account.js#signinTo`, `careers-industry/assets/js/site.js#window.CI_SITE.trackHref`
+
+### `CI.acct.admin`
+
+- Read by: `careers-industry/assets/js/account.js#adminTab`, `careers-industry/assets/js/account.js#overviewTab`
+
+### `CI.acct.logout`
+
+- Read by: `careers-industry/assets/js/account.js#renderBlocked`, `careers-industry/assets/js/account.js#renderSetup`, `careers-industry/assets/js/account.js#renderWaiting`
+
+### `CI.acct.netid`
+
+- Read by: `careers-industry/assets/js/account.js#netidUrl`
+
+### `CI.acct.pwRules`
+
+- Read by: `careers-industry/assets/js/account.js#pwChecks`
+
+### `CI.acct.signin`
+
+- Read by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/site.js#window.CI_SITE.signinHref`
+
+### `CI.acct.terms`
+
+- Read by: `careers-industry/assets/js/account.js#jobsTab`
+
+### `CI.acct.tsKey`
+
+- Read by: `careers-industry/assets/js/account.js#tsBox`, `careers-industry/assets/js/account.js#tsMount`, `careers-industry/assets/js/site.js#window.CI_SITE.tsBox`
+
+### `CI.acct.visible`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`, `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+### `CI.advisingBackup`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
+### `CI.bodyOnly`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.split`
+
 ### `CI.calendar`
 
 - Read by: `careers-industry/assets/js/sections/events.js#evSubscribe`
+
+### `CI.demo`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.fail`
 
 ### `CI.editor`
 
@@ -551,20 +1459,114 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.expo`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#A.expoMe`, `careers-industry/assets/js/sections/expo-live.js#attInner`, `careers-industry/assets/js/sections/expo-live.js#canAgain`, `careers-industry/assets/js/sections/expo-live.js#canChoose`, `careers-industry/assets/js/sections/expo-live.js#dayList`, `careers-industry/assets/js/sections/expo-live.js#exInner`, `careers-industry/assets/js/sections/expo-live.js#expo`, `careers-industry/assets/js/sections/expo-live.js#formHtml`, `careers-industry/assets/js/sections/expo-live.js#itemButton`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#pitchInner`, `careers-industry/assets/js/sections/expo-live.js#pkgsInner`, `careers-industry/assets/js/sections/expo-live.js#progInner`, `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`, `careers-industry/assets/js/sections/expo-live.js#regInner`, `careers-industry/assets/js/sections/expo-live.js#reviewLinks`, `careers-industry/assets/js/sections/expo-live.js#signupInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`, `careers-industry/assets/js/sections/expo-live.js#summaryHtml`, `careers-industry/assets/js/sections/expo-live.js#whenHtml`
+- Read by: `careers-industry/assets/js/account.js#expoOver`, `careers-industry/assets/js/account.js#myExpoCard`, `careers-industry/assets/js/sections/expo-live.js#A.expoMe`, `careers-industry/assets/js/sections/expo-live.js#attInner`, `careers-industry/assets/js/sections/expo-live.js#canAgain`, `careers-industry/assets/js/sections/expo-live.js#canChoose`, `careers-industry/assets/js/sections/expo-live.js#dayList`, `careers-industry/assets/js/sections/expo-live.js#exInner`, `careers-industry/assets/js/sections/expo-live.js#expo`, `careers-industry/assets/js/sections/expo-live.js#formHtml`, `careers-industry/assets/js/sections/expo-live.js#itemButton`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#pitchInner`, `careers-industry/assets/js/sections/expo-live.js#pkgsInner`, `careers-industry/assets/js/sections/expo-live.js#progInner`, `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`, `careers-industry/assets/js/sections/expo-live.js#regInner`, `careers-industry/assets/js/sections/expo-live.js#reviewLinks`, `careers-industry/assets/js/sections/expo-live.js#signupInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`, `careers-industry/assets/js/sections/expo-live.js#summaryHtml`, `careers-industry/assets/js/sections/expo-live.js#whenHtml`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#refresh`
 
 ### `CI.expoMenu`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#menuHtml`
 
+### `CI.feedRaw`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`
+
+### `CI.home`
+
+- Read by: `careers-industry/assets/js/account.js#phead`
+
+### `CI.lock`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mark`
+
+### `CI.mark`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.TD`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`, `careers-industry/assets/js/site.js#window.CI_SITE.mark`
+
+### `CI.me`
+
+- Read by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/account.js#renderJoin`, `careers-industry/assets/js/account.js#renderSignin`, `careers-industry/assets/js/site.js#window.CI_SITE.ciShow`, `careers-industry/assets/js/site.js#window.CI_SITE.ciShow.needs`, `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`, `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+### `CI.me.canEvents`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`
+
+### `CI.me.canTrack`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+
+### `CI.me.careerInterests`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+### `CI.me.kind`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.canAdvising`, `careers-industry/assets/js/site.js#window.CI_SITE.canInquire`, `careers-industry/assets/js/site.js#window.CI_SITE.canMeeting`, `careers-industry/assets/js/site.js#window.CI_SITE.revLabel`
+
+### `CI.me.signups`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`, `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+
+### `CI.me.status`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.revLabel`
+
+### `CI.me.tracked`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.trackBtn`
+
+### `CI.me.trackedIds`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.trackHref`
+
 ### `CI.nonce`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#rest`, `careers-industry/assets/js/sections/expo-live.js#saveIcs`, `careers-industry/assets/js/sections/review-event.js#rest`
+- Read by: `careers-industry/assets/js/account.js#api`, `careers-industry/assets/js/sections/expo-live.js#rest`, `careers-industry/assets/js/sections/expo-live.js#saveIcs`, `careers-industry/assets/js/sections/review-event.js#rest`, `careers-industry/assets/js/site.js#window.CI_SITE.api`
+
+### `CI.page`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`
+
+### `CI.page.raw`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+
+### `CI.page.title`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+
+### `CI.palPages`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+### `CI.pgLayout`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayLoad`
+
+### `CI.pgLayout.saved`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayData`
+
+### `CI.pgLayout.saved._master`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgMaster`
+
+### `CI.pgWords`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES`
 
 ### `CI.rest`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#A.expoMe`, `careers-industry/assets/js/sections/expo-live.js#loadMe`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#optoutInner`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#repInner`, `careers-industry/assets/js/sections/expo-live.js#surveyInner`
+- Read by: `careers-industry/assets/js/account.js#api`, `careers-industry/assets/js/sections/expo-live.js#A.expoMe`, `careers-industry/assets/js/sections/expo-live.js#loadMe`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#optoutInner`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#repInner`, `careers-industry/assets/js/sections/expo-live.js#surveyInner`, `careers-industry/assets/js/site.js#window.CI_SITE.api`, `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`, `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed`, `careers-industry/assets/js/site.js#window.CI_SITE.restUrl`
+
+### `CI.resumeLayout`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsAll`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout`
+
+### `CI.rev`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
 
 ### `CI.revEvent`
 
@@ -576,23 +1578,55 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI.routes`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`, `careers-industry/assets/js/site.js#window.CI_SITE.routeUrl`
 
 ### `CI.routes.contact`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#contactHref`
+- Read by: `careers-industry/assets/js/account.js#orgTab`, `careers-industry/assets/js/account.js#renderBlocked`, `careers-industry/assets/js/account.js#renderJoin`, `careers-industry/assets/js/sections/expo-live.js#contactHref`
+
+### `CI.routes.events`
+
+- Read by: `careers-industry/assets/js/account.js#eventsTab`
 
 ### `CI.routes.expo`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#onLanding`
 
+### `CI.routes.expo-my`
+
+- Read by: `careers-industry/assets/js/account.js#loadMyExpo`, `careers-industry/assets/js/account.js#myExpoCard`
+
+### `CI.routes.jobs`
+
+- Read by: `careers-industry/assets/js/account.js#jobsTab`, `careers-industry/assets/js/account.js#savedTab`
+
+### `CI.routes.pathways`
+
+- Read by: `careers-industry/assets/js/account.js#ciMine`
+
 ### `CI.routes.reviews`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
+- Read by: `careers-industry/assets/js/account.js#reviewsTab`, `careers-industry/assets/js/sections/expo-live.js#reviewLinks`
+
+### `CI.site.email`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.contactEmail`
 
 ### `CI.site.majors`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#disciplines`
+
+### `CI.snapshot`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.get`, `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+### `CI.snapshot.id`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot`
+
+### `CI.text`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
 
 ### `CIC_ACCT_MAJORS`
 
@@ -635,6 +1669,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::inject_plugins`, `careers-industry-core/inc/updater.php#CI_GitHub_Updater::inject_themes`, `careers-industry-core/inc/updater.php#CI_GitHub_Updater::plugin_info`, `careers-industry/inc/updater.php#CI_GitHub_Updater::inject_plugins`, `careers-industry/inc/updater.php#CI_GitHub_Updater::inject_themes`, `careers-industry/inc/updater.php#CI_GitHub_Updater::plugin_info`
 - Written by: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register`, `careers-industry/inc/updater.php#CI_GitHub_Updater::register`
 
+### `CI_INTERESTS.NOTE`
+
+- Read by: `careers-industry/assets/js/account.js#ciMine`
+
 ### `CI_RESUME_SECS`
 
 - Read by: `careers-industry/inc/sections.php#ci_clean_rlayout`
@@ -653,7 +1691,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `CI_SITE.ACCT.account`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#profileHref`
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`, `careers-industry/assets/js/sections/contact.js#meetDone`, `careers-industry/assets/js/sections/expo-live.js#profileHref`
 
 ### `CI_SITE.ACCT.join`
 
@@ -663,9 +1701,57 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#itemButton`, `careers-industry/assets/js/sections/expo-live.js#signinHref`, `careers-industry/assets/js/sections/expo-live.js#signinLink`
 
+### `CI_SITE.ACCT.visible`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#meetBody`
+
+### `CI_SITE.ADV_DONE`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#meetBody`, `careers-industry/assets/js/sections/contact.js#meetDone`
+
+### `CI_SITE.CI.editor`
+
+- Read by: `careers-industry/assets/js/sections/pathways.js#mine`
+
+### `CI_SITE.FOLLOWUP`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`
+
+### `CI_SITE.HINTS`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`
+
+### `CI_SITE.INTERESTS`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`
+
 ### `CI_SITE.ME`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#A.expoMe`, `careers-industry/assets/js/sections/expo-live.js#attBox`, `careers-industry/assets/js/sections/expo-live.js#attInner`, `careers-industry/assets/js/sections/expo-live.js#freshDraft`, `careers-industry/assets/js/sections/expo-live.js#itemButton`, `careers-industry/assets/js/sections/expo-live.js#kind`, `careers-industry/assets/js/sections/expo-live.js#loadMe`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#pitchBox`, `careers-industry/assets/js/sections/expo-live.js#pitchForm`, `careers-industry/assets/js/sections/expo-live.js#pitchInner`, `careers-industry/assets/js/sections/expo-live.js#pkgButton`, `careers-industry/assets/js/sections/expo-live.js#progInner`, `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`, `careers-industry/assets/js/sections/expo-live.js#regInner`, `careers-industry/assets/js/sections/expo-live.js#repInner`, `careers-industry/assets/js/sections/expo-live.js#signupBox`, `careers-industry/assets/js/sections/expo-live.js#signupInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`, `careers-industry/assets/js/sections/contact.js#meetBody`, `careers-industry/assets/js/sections/expo-live.js#A.expoMe`, `careers-industry/assets/js/sections/expo-live.js#attBox`, `careers-industry/assets/js/sections/expo-live.js#attInner`, `careers-industry/assets/js/sections/expo-live.js#freshDraft`, `careers-industry/assets/js/sections/expo-live.js#itemButton`, `careers-industry/assets/js/sections/expo-live.js#kind`, `careers-industry/assets/js/sections/expo-live.js#loadMe`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#panelInner`, `careers-industry/assets/js/sections/expo-live.js#pitchBox`, `careers-industry/assets/js/sections/expo-live.js#pitchForm`, `careers-industry/assets/js/sections/expo-live.js#pitchInner`, `careers-industry/assets/js/sections/expo-live.js#pkgButton`, `careers-industry/assets/js/sections/expo-live.js#progInner`, `careers-industry/assets/js/sections/expo-live.js#ratingsHtml`, `careers-industry/assets/js/sections/expo-live.js#regInner`, `careers-industry/assets/js/sections/expo-live.js#repInner`, `careers-industry/assets/js/sections/expo-live.js#signupBox`, `careers-industry/assets/js/sections/expo-live.js#signupInner`, `careers-industry/assets/js/sections/expo-live.js#statusInner`
+
+### `CI_SITE.ME.careerInterests`
+
+- Read by: `careers-industry/assets/js/sections/pathways.js#mine`
+
+### `CI_SITE.S.interest`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`
+
+### `CI_SITE.S.sent`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`
+
+### `CI_SITE.SITE.email`
+
+- Read by: `careers-industry/assets/js/sections/contact.js#inquiry`
+
+### `CI_SITE.SITE.majors`
+
+- Read by: `careers-industry/assets/js/sections/alumni.js#alumniCards`
+
+### `CI_SITE.SITE.pathwayPick`
+
+- Read by: `careers-industry/assets/js/sections/pathways.js#pickEntry`
 
 ### `CI_SITEWIDE_TEXT`
 
@@ -687,18 +1773,402 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_section_keys`, `careers-industry/inc/setup.php#ci_asset`
 
+### `COMMUNITY`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.COMMUNITY`
+
+### `CORE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.split`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSection`
+
+### `CUR`
+
+- Read by: `careers-industry/assets/js/editor.js#valueAt`
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow`, `careers-industry/assets/js/editor.js#useLive`
+
+### `D`
+
+- Read by: `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#loadJobs`, `careers-industry/assets/js/account.js#saveNotes`
+- Written by: `careers-industry/assets/js/account.js#done`, `careers-industry/assets/js/account.js#loadAccount`
+
+### `D.advising`
+
+- Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`
+
+### `D.alumni`
+
+- Read by: `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#profile2`
+
+### `D.apps`
+
+- Read by: `careers-industry/assets/js/account.js#appsTab`, `careers-industry/assets/js/account.js#jobRow`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#savedTab`, `careers-industry/assets/js/account.js#tabCount`
+- Written by: `careers-industry/assets/js/account.js#saveApps`, `careers-industry/assets/js/account.js#saveNotes`
+
+### `D.can`
+
+- Read by: `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#propsTab`, `careers-industry/assets/js/account.js#tabsFor`, `careers-industry/assets/js/account.js#tabsFor2`
+
+### `D.can.invite`
+
+- Read by: `careers-industry/assets/js/account.js#inviteTab`, `careers-industry/assets/js/account.js#orgTab`
+
+### `D.careerInterests`
+
+- Read by: `careers-industry/assets/js/account.js#ciAskNow`, `careers-industry/assets/js/account.js#ciList`, `careers-industry/assets/js/account.js#ciSection`
+
+### `D.ciOptions`
+
+- Read by: `careers-industry/assets/js/account.js#ciGroups`, `careers-industry/assets/js/account.js#ciMine`, `careers-industry/assets/js/account.js#dirNames`, `careers-industry/assets/js/account.js#dirOpts`
+
+### `D.empReq`
+
+- Read by: `careers-industry/assets/js/account.js#overview2`
+
+### `D.events`
+
+- Read by: `careers-industry/assets/js/account.js#eventsTab`
+
+### `D.fileSlots`
+
+- Read by: `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#profileTab.fileRow`
+
+### `D.files`
+
+- Read by: `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#profileTab.fileRow`, `careers-industry/assets/js/account.js#revSessionItem`
+
+### `D.inquiries`
+
+- Read by: `careers-industry/assets/js/account.js#advisingTab`
+
+### `D.invites`
+
+- Read by: `careers-industry/assets/js/account.js#inviteTab`, `careers-industry/assets/js/account.js#overview2`
+
+### `D.jobs`
+
+- Read by: `careers-industry/assets/js/account.js#jobsTab`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#tabCount`
+
+### `D.opts`
+
+- Read by: `careers-industry/assets/js/account.js#jobsTab`
+
+### `D.opts.subLabels`
+
+- Read by: `careers-industry/assets/js/account.js#propsTab`
+
+### `D.org`
+
+- Read by: `careers-industry/assets/js/account.js#deleteSec`, `careers-industry/assets/js/account.js#heroSub`, `careers-industry/assets/js/account.js#inviteTab`, `careers-industry/assets/js/account.js#jobsTab`, `careers-industry/assets/js/account.js#orgTab`, `careers-industry/assets/js/account.js#profile2`, `careers-industry/assets/js/account.js#propsTab`, `careers-industry/assets/js/account.js#tabsFor2`
+
+### `D.privacy`
+
+- Read by: `careers-industry/assets/js/account.js#renderAgree`, `careers-industry/assets/js/account.js#renderSetup`
+
+### `D.profile`
+
+- Read by: `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#profile2`, `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#renderTab`
+
+### `D.proposals`
+
+- Read by: `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#propsTab`, `careers-industry/assets/js/account.js#tabCount`
+
+### `D.reviews`
+
+- Read by: `careers-industry/assets/js/account.js#reviewsTab`, `careers-industry/assets/js/account.js#tabsFor2`
+
+### `D.saved`
+
+- Read by: `careers-industry/assets/js/account.js#jobRow`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#savedTab`, `careers-industry/assets/js/account.js#tabCount`
+- Written by: `careers-industry/assets/js/account.js#saveSaved`
+
+### `D.share`
+
+- Read by: `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#profileTab`
+
+### `D.shareItems`
+
+- Read by: `careers-industry/assets/js/account.js#profileTab`
+
+### `D.signups`
+
+- Read by: `careers-industry/assets/js/account.js#eventsTab`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#tabCount`
+
+### `D.studentTerms`
+
+- Read by: `careers-industry/assets/js/account.js#dirCount`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#studentsTab`
+
+### `D.tabs`
+
+- Read by: `careers-industry/assets/js/account.js#tabsFor`
+
+### `D.terms`
+
+- Read by: `careers-industry/assets/js/account.js#renderAgree`, `careers-industry/assets/js/account.js#renderSetup`
+
+### `D.user`
+
+- Read by: `careers-industry/assets/js/account.js#ciAskNow`, `careers-industry/assets/js/account.js#overview2`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#profile2`, `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#propsTab`, `careers-industry/assets/js/account.js#renderAccount`, `careers-industry/assets/js/account.js#renderBlocked`, `careers-industry/assets/js/account.js#renderSetup`, `careers-industry/assets/js/account.js#renderTab`, `careers-industry/assets/js/account.js#renderWaiting`, `careers-industry/assets/js/account.js#securityTab`
+
+### `D.user.expoInvites`
+
+- Read by: `careers-industry/assets/js/account.js#expoInvitesCard`
+
+### `D.user.external`
+
+- Read by: `careers-industry/assets/js/account.js#tabsFor2`
+
+### `D.user.kind`
+
+- Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#dirCount`, `careers-industry/assets/js/account.js#expoInvitesCard`, `careers-industry/assets/js/account.js#inviteTab`, `careers-industry/assets/js/account.js#studentsTab`, `careers-industry/assets/js/account.js#tabCount`
+
+### `D.user.major`
+
+- Read by: `careers-industry/assets/js/account.js#renderInterestsAsk`
+
+### `D.user.name`
+
+- Read by: `careers-industry/assets/js/account.js#jobsTab`
+
+### `DEEP_DONE`
+
+- Read by: `careers-industry/assets/js/account.js#openDeep`
+- Written by: `careers-industry/assets/js/account.js#openDeep`
+
+### `DICT`
+
+- Read by: `careers-industry/assets/js/field-editor.js#human`
+
+### `DIR`
+
+- Read by: `careers-industry/assets/js/account.js#drawDir`, `careers-industry/assets/js/account.js#studentsTab`
+
+### `DIR.err`
+
+- Read by: `careers-industry/assets/js/account.js#openDeep`
+- Written by: `careers-industry/assets/js/account.js#loadDir`
+
+### `DIR.list`
+
+- Read by: `careers-industry/assets/js/account.js#dirCount`, `careers-industry/assets/js/account.js#loadDir`
+- Written by: `careers-industry/assets/js/account.js#loadDir`
+
+### `EDIT_SETUP`
+
+- Read by: `careers-industry/assets/js/account.js#ciAskNow`, `careers-industry/assets/js/account.js#renderAccount`
+
+### `EMPLOYERS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.EMPLOYERS`
+
+### `EVENTS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.EVENTS`, `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`, `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`, `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+### `EXT_ROLES`
+
+- Read by: `careers-industry/assets/js/account.js#heroSub`, `careers-industry/assets/js/account.js#renderJoin.roleCard`
+
+### `FAIR_TS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.FAIR_TS`, `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown`
+
+### `FEED_NEW`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.finish`
+
+### `FEED_STATE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`, `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`, `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.finish`
+
+### `FIELDS`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.fieldDefault`, `careers-industry/assets/js/editor.js#isHtml`
+
+### `FIELD_LIST`
+
+- Read by: `careers-industry/assets/js/editor.js#keysFor`
+
+### `FOCUS_APP`
+
+- Read by: `careers-industry/assets/js/account.js#renderTab`
+- Written by: `careers-industry/assets/js/account.js#renderTab`, `careers-industry/assets/js/account.js#tabFromHash`
+
+### `FOLLOWUP`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.FOLLOWUP`
+
+### `FU_OPEN`
+
+- Read by: `careers-industry/assets/js/account.js#inqItem`
+
+### `G`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.G`
+
+### `G.PF_CUR`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgSmartDef`
+
+### `G.PGP`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgPages`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.processSteps`
+
+### `G.PGP_KEY`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes`
+
+### `G.PGT_BASE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes`
+
+### `G.PGT_HIDE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes`
+
+### `G.PG_TYPES`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.progs`
+
+### `G.RS_KEYS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections`
+
+### `G.RS_NAMES`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections`
+
+### `GUIDE_SLOT`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`
+
+### `HINTS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.HINTS`
+
+### `HOME_N`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.HN`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`, `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+
 ### `ICS`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#icsButton`
 
+### `INTENTS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.matchIntents`
+
+### `INTERESTS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.INTERESTS`
+
+### `INV_LABEL`
+
+- Read by: `careers-industry/assets/js/account.js#inviteTab`
+
+### `INV_STATUS`
+
+- Read by: `careers-industry/assets/js/account.js#inviteTab`
+
+### `JF`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.chipRow`
+
+### `JN`
+
+- Read by: `careers-industry/assets/js/account.js#renderJoin`
+- Written by: `careers-industry/assets/js/account.js#renderJoin`
+
+### `JOBS`
+
+- Read by: `careers-industry/assets/js/account.js#jobByKey`, `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#renderTab`, `careers-industry/assets/js/account.js#tabCount`, `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.renderFeedStatus`, `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`, `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`, `careers-industry/assets/js/site.js#window.CI_SITE.updateHomeJobs`
+- Written by: `careers-industry/assets/js/account.js#loadJobs`, `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.finish`
+
+### `JOBS_LOADED`
+
+- Read by: `careers-industry/assets/js/account.js#overviewTab`, `careers-industry/assets/js/account.js#savedTab`, `careers-industry/assets/js/account.js#tabCount`
+- Written by: `careers-industry/assets/js/account.js#loadJobs`
+
+### `JOB_OPEN`
+
+- Read by: `careers-industry/assets/js/account.js#jobsTab`
+
+### `KEYLOG`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.log`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mark`
+
+### `KIND_LABEL`
+
+- Read by: `careers-industry/assets/js/account.js#renderAccount`
+
+### `LAST_EDIT`
+
+- Read by: `careers-industry/assets/js/editor.js#useLive.input`
+- Written by: `careers-industry/assets/js/editor.js#useLive.input`
+
+### `LIMITS`
+
+- Read by: `careers-industry/assets/js/interests.js#over`
+
+### `M`
+
+- Read by: `careers-industry/assets/js/qr.js#R`
+
+### `MAJORS`
+
+- Read by: `careers-industry/assets/js/account.js#heroSub`, `careers-industry/assets/js/account.js#renderInterestsAsk`
+
+### `MAJOR_OPTS`
+
+- Read by: `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#renderSetup`, `careers-industry/assets/js/account.js#studentsTab`
+
 ### `ME`
 
-- Read by: `careers-industry/assets/js/sections/event-pages.js#revRows`
+- Read by: `careers-industry/assets/js/sections/event-pages.js#revRows`, `careers-industry/assets/js/site.js#window.CI_SITE.ME`
+
+### `ME.signups`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
+
+### `ME.tracked`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+### `ME.trackedIds`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+
+### `MEET_KINDS`
+
+- Read by: `careers-industry/assets/js/account.js#advisingTab`, `careers-industry/assets/js/account.js#tabsFor2`
+
+### `META.keys`
+
+- Read by: `careers-industry/assets/js/editor.js#keysFor`
+
+### `META.resumeParts`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow`
 
 ### `ME_ONCE`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#A.expoMe`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#A.expoMe`
+
+### `MODES`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.MODES`
+
+### `MOVE`
+
+- Read by: `careers-industry/assets/js/account.js#advItem`, `careers-industry/assets/js/account.js#movePanel`
+
+### `MSGS`
+
+- Read by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/account.js#renderSignin`
 
 ### `MY`
 
@@ -716,6 +2186,70 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `MY.loading`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#loadMy`
+
+### `MYX`
+
+- Read by: `careers-industry/assets/js/account.js#loadMyExpo`, `careers-industry/assets/js/account.js#myExpoCard`
+- Written by: `careers-industry/assets/js/account.js#loadMyExpo`
+
+### `MYX_LOADING`
+
+- Read by: `careers-industry/assets/js/account.js#loadMyExpo`
+- Written by: `careers-industry/assets/js/account.js#loadMyExpo`
+
+### `M['QR8bitByte'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn`
+
+### `M['QRBitBuffer'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~2`
+
+### `M['QRErrorCorrectLevel'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~3`
+
+### `M['QRMaskPattern'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~4`
+
+### `M['QRMath'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~5`
+
+### `M['QRMode'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~6`
+
+### `M['QRPolynomial'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~7`
+
+### `M['QRRSBlock'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~8`
+
+### `M['QRUtil'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~9`
+
+### `M['index'].m.exports`
+
+- Written by: `careers-industry/assets/js/qr.js#fn~10`
+
+### `M[n].done`
+
+- Written by: `careers-industry/assets/js/qr.js#R`
+
+### `NUMBERED`
+
+- Read by: `careers-industry/assets/js/editor.js#isNumbered`
+- Written by: `careers-industry/assets/js/editor.js#isNumbered`
+
+### `NUM_FIX`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.HN`, `careers-industry/assets/js/site.js#window.CI_SITE.SN`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`, `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`
 
 ### `OO`
 
@@ -737,9 +2271,57 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#loadOptout`
 
+### `OPEN`
+
+- Read by: `careers-industry/assets/js/field-editor.js#editor`
+- Written by: `careers-industry/assets/js/field-editor.js#editor`
+
+### `OUTCOMES`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.OUTCOMES`
+
+### `P`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDoc`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc`
+
+### `PAGE_NAMES`
+
+- Read by: `careers-industry/assets/js/editor.js#secTitle`
+
+### `PAGE_NUM`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.SN`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+
+### `PARTNERS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.PARTNERS`, `careers-industry/assets/js/site.js#window.CI_SITE.marquee`
+
+### `PATH`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.PATH`, `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
+
+### `PERF.draw`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+### `PERF.moves and PERF.moveMs`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.move`
+
+### `PF_CUR`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PF_CUR`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmart`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgBlockOf`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PF_CUR~2`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+### `PF_SMART`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmart`
+
 ### `PG`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#loadTimes`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`
 
 ### `PG.busy`
 
@@ -773,6 +2355,55 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#itemCard`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#loadTimes`, `careers-industry/assets/js/sections/expo-live.js#progInner`
+
+### `PGL_DATA`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayData`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayLoad`
+
+### `PGL_ON`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL`
+
+### `PGL_WAIT`
+
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgLayLoad`
+
+### `PGP`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGP`
+
+### `PGP_KEY`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGP_KEY`
+
+### `PGT_BASE`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGT_BASE`
+
+### `PGT_HIDE`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGT_HIDE`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgOk`
+
+### `PG_CLOSE`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PG_CLOSE`
+
+### `PG_OPEN`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PG_OPEN`
+
+### `PG_PAGE_KEYS`
+
+- Read by: `careers-industry/assets/js/editor.js#FieldsCards`
+
+### `PG_SHOW`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgK`
+
+### `PG_TYPES`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PG_TYPES`
 
 ### `PI`
 
@@ -836,6 +2467,41 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#panelQuery`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#panelQuery`
 
+### `PROG_KEY`
+
+- Read by: `careers-industry/assets/js/account.js#tag`
+
+### `PROJECTS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.PROJECTS`
+
+### `PROJ_STEPS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.PROJ_STEPS`
+
+### `PROP_KIND`
+
+- Read by: `careers-industry/assets/js/account.js#propsTab`
+- Written by: `careers-industry/assets/js/account.js#propsTab`
+
+### `QRMath.EXP_TABLE`
+
+- Read by: `careers-industry/assets/js/qr.js#fn.gexp`
+- Written by: `careers-industry/assets/js/qr.js#fn~5`
+
+### `QRMath.LOG_TABLE`
+
+- Read by: `careers-industry/assets/js/qr.js#fn.glog`
+- Written by: `careers-industry/assets/js/qr.js#fn~5`
+
+### `QRRSBlock.RS_BLOCK_TABLE`
+
+- Read by: `careers-industry/assets/js/qr.js#fn.QRRSBlock.getRsBlockTable`
+
+### `QRUtil.PATTERN_POSITION_TABLE`
+
+- Read by: `careers-industry/assets/js/qr.js#fn.getPatternPosition`
+
 ### `REP`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#loadRep`, `careers-industry/assets/js/sections/expo-live.js#myInner`, `careers-industry/assets/js/sections/expo-live.js#repInner`
@@ -856,6 +2522,22 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#repQuery`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#repQuery`
+
+### `REVEDIT`
+
+- Read by: `careers-industry/assets/js/account.js#revSessionItem`
+
+### `REV_STATUS`
+
+- Read by: `careers-industry/assets/js/account.js#reviewsTab.item`
+
+### `RG`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RG`
+
+### `RGP`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgP`, `careers-industry/assets/js/site.js#window.CI_SITE.RGP`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.progs`, `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
 
 ### `RS`
 
@@ -949,9 +2631,176 @@ The tables, options, meta, transients, files, request fields and other data the 
 - Read by: `careers-industry/assets/js/sections/review-event.js#availHtml`
 - Written by: `careers-industry/assets/js/sections/review-event.js#saveTimes.done`
 
+### `RS_KEYS`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RS_KEYS`
+
+### `RS_NAMES`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RS_NAMES`
+
+### `RS_PARTS`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RS_PARTS`
+
+### `S`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.S`, `careers-industry/assets/js/site.js#window.CI_SITE.chipRow`, `careers-industry/assets/js/site.js#window.CI_SITE.matchJob`, `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `S.elig`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+
+### `S.evAud`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+
+### `S.fairTab`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+
+### `S.interest`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+### `S.jq`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+### `S.level`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.saveFilters`
+
+### `S.page`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+
+### `S.per`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.saveFilters`
+
+### `S.pg`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgCamera`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply`
+
+### `S.pgFmt`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgF`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt`
+
+### `S.pgType`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgK`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg`
+
+### `S.prog`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.saveFilters`
+
+### `S.region`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.saveFilters`
+
+### `S.remind`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.evRows`, `careers-industry/assets/js/site.js#window.CI_SITE.nextUp`, `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+
+### `S.rg`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`
+
+### `S.rgEx`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
+
+### `S.rgProg`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgK`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgP`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+
+### `S.saved`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`, `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+
+### `S.spF`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+
+### `S.week`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
+
 ### `SCRIPT_DEBUG`
 
 - Read by: `careers-industry/inc/setup.php#ci_asset`
+
+### `SEC`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSection`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.SECTION`
+
+### `SEC.setup`
+
+- Read by: `careers-industry/assets/js/account.js#securityTab`
+
+### `SECS`
+
+- Read by: `careers-industry/assets/js/editor.js#isNumbered`, `careers-industry/assets/js/editor.js#secTitle`
+
+### `SEC_API.expoMe`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
+
+### `SEC_KEYS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi`
+
+### `SEC_LIST`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.SECTION`
+
+### `SEC_MISSING`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSection`
+
+### `SEC_N`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.SN`, `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render`, `careers-industry/assets/js/site.js#window.CI_SITE.mountSection`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHead`, `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+
+### `SHARED_FROM`
+
+- Read by: `careers-industry/assets/js/editor.js#FieldsCards`
+
+### `SHARE_LABEL`
+
+- Read by: `careers-industry/assets/js/account.js#drawDir`
+
+### `SI`
+
+- Read by: `careers-industry/assets/js/account.js#partnerCard`
+- Written by: `careers-industry/assets/js/account.js#renderSignin`
+
+### `SI.msg`
+
+- Written by: `careers-industry/assets/js/account.js#siRestart`
+
+### `SI.step`
+
+- Read by: `careers-industry/assets/js/account.js#siRender`
+- Written by: `careers-industry/assets/js/account.js#siRestart`
+
+### `SITE`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.SITE`
+
+### `SITE.portfolios`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
 
 ### `SS`
 
@@ -973,6 +2822,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `SS.errs`
 
 - Read by: `careers-industry/assets/js/sections/review-event.js#svQuestion`
+
+### `STAGES`
+
+- Read by: `careers-industry/assets/js/account.js#appsTab`
+
+### `STEP_TOTAL`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step`
 
 ### `SV`
 
@@ -1034,9 +2891,72 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#sendSurvey`
 
+### `TAB`
+
+- Read by: `careers-industry/assets/js/account.js#loadAdmin`, `careers-industry/assets/js/account.js#loadJobs`, `careers-industry/assets/js/account.js#loadMyExpo`, `careers-industry/assets/js/account.js#refreshTabs`, `careers-industry/assets/js/account.js#renderTab`
+- Written by: `careers-industry/assets/js/account.js#renderAccount`
+
+### `TAGL`
+
+- Read by: `careers-industry/assets/js/account.js#tag`, `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`, `careers-industry/assets/js/site.js#window.CI_SITE.tag`
+
+### `THIS_YEAR`
+
+- Read by: `careers-industry/assets/js/account.js#profile2`, `careers-industry/assets/js/account.js#profileTab`, `careers-industry/assets/js/account.js#studentsTab`
+
 ### `TOK`
 
 - Read by: `careers-industry/assets/js/sections/review-event.js#load`, `careers-industry/assets/js/sections/review-event.js#reviewerBoxHtml`, `careers-industry/assets/js/sections/review-event.js#roleOf`, `careers-industry/assets/js/sections/review-event.js#saveTimes`
+
+### `TS`
+
+- Read by: `careers-industry/assets/js/account.js#tsReset`, `careers-industry/assets/js/account.js#tsToken`
+
+### `TSK`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.tsMissing`
+
+### `TSW`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.tsToken`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.tsMount`, `careers-industry/assets/js/site.js#window.CI_SITE.tsReset`
+
+### `TS[id]`
+
+- Written by: `careers-industry/assets/js/account.js#tsMount.go`
+
+### `TS[id].token`
+
+- Written by: `careers-industry/assets/js/account.js#tsReset`
+
+### `TUPLES`
+
+- Read by: `careers-industry/assets/js/field-editor.js#editor`
+
+### `TXO`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.T`, `careers-industry/assets/js/site.js#window.CI_SITE.TD`, `careers-industry/assets/js/site.js#window.CI_SITE.TR`, `careers-industry/assets/js/site.js#window.CI_SITE.raw`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderSection`
+
+### `V`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.render`, `careers-industry/assets/js/site.js#window.CI_SITE.route`
+
+### `VIEW`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.pageHtml`
+
+### `WAYS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.WAYS`
+
+### `X.GUIDE_SLOT`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection`
+
+### `X.STEP_TOTAL`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml`
 
 ### `X.again`
 
@@ -1105,14 +3025,178 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#summaryHtml`
 
+### `activeCh`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`
+
+### `btn`
+
+- Read by: `careers-industry/assets/js/account.js#done`, `careers-industry/assets/js/account.js#fail`
+
 ### `cdTimer`
 
 - Read by: `careers-industry/assets/js/sections/expo-live.js#tick`, `careers-industry/assets/js/sections/expo-live.js#whenHtml`
 - Written by: `careers-industry/assets/js/sections/expo-live.js#tick`, `careers-industry/assets/js/sections/expo-live.js#whenHtml`
 
+### `chain`
+
+- Written by: `careers-industry/assets/js/interests.js#sender.change`
+
+### `copyText`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText~2`
+
+### `current`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
 ### `current user`
 
 - Written by: `careers-industry-core/inc/accounts/actas.php#cic_actas_start`
+
+### `expoMeOnce`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.expoMe`
+
+### `first`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `careers-industry/assets/js/site.js#window.CI_SITE.render`
+
+### `io`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupReveals`
+
+### `lastFocus`
+
+- Read by: `careers-industry/assets/js/account.js#closeModal`
+- Written by: `careers-industry/assets/js/account.js#openDelete`, `careers-industry/assets/js/account.js#openModal`
+
+### `n`
+
+- Read by: `careers-industry/assets/js/interests.js#sender.change.busy`
+- Written by: `careers-industry/assets/js/interests.js#sender.change`, `careers-industry/assets/js/interests.js#sender.change.done`
+
+### `noteT`
+
+- Written by: `careers-industry/assets/js/account.js#saveNotes`
+
+### `noteV`
+
+- Read by: `careers-industry/assets/js/account.js#saveNotes`
+- Written by: `careers-industry/assets/js/account.js#saveNotes`
+
+### `palIdx`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+### `palItems`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+
+### `pathIO`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.setupPath`
+
+### `pendingAnchor`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+
+### `pfSmartDef`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartDef~2`
+
+### `pgDocL`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL~2`
+
+### `pgGo`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgGo~2`
+
+### `pgMaster`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgMaster~2`
+
+### `pgSection`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection~2`
+
+### `pgSetFmt`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt~2`
+
+### `pgSetProg`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg~2`
+
+### `pgStepHtml`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml~2`
+
+### `plainName`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.plainName~2`
+
+### `renderPG`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG~2`
+
+### `renderRG`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG~2`
+
+### `rgBullet`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet~2`
+
+### `rgCamera`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera~2`
+
+### `rgDoc`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc~2`
+
+### `rgGo`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgGo~2`
+
+### `rgP`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgP~2`
+
+### `rgPinClear`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear~2`
+
+### `rgPins`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins~2`
+
+### `rgSection`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection~2`
+
+### `rgSetProg`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg~2`
+
+### `rgStepHtml`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml~2`
+
+### `rsLayout`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout~2`
+
+### `snapFrame`
+
+- Written by: `careers-industry/assets/js/editor.js#done`
+
+### `snapSent`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.sendSnapshot`
 
 ### `static $dir`
 
@@ -1160,6 +3244,83 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/guide-layout.php#ci_pg_words`
 - Written by: `careers-industry/inc/guide-layout.php#ci_pg_words`
+
+### `toastT`
+
+- Written by: `careers-industry/assets/js/account.js#toast`
+
+### `today`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.countdownDays`, `careers-industry/assets/js/site.js#window.CI_SITE.evRows`, `careers-industry/assets/js/site.js#window.CI_SITE.isoDay`, `careers-industry/assets/js/site.js#window.CI_SITE.nextUp`, `careers-industry/assets/js/site.js#window.CI_SITE.normalize`
+
+### `typeT, typeIO, typeGo`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
+
+### `upcoming`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.upcoming`
+
+### `window.CI`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.CIGuideEditor`
+
+- Read by: `careers-industry/assets/js/editor.js#loadGuideEditor`, `careers-industry/assets/js/editor.js#loadGuideEditor.sc.onload`
+
+### `window.CIQR`
+
+- Read by: `careers-industry/assets/js/account.js#partnerCard`, `careers-industry/assets/js/account.js#securityTab`, `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgQr`
+
+### `window.CI_ED`
+
+- Read by: `careers-industry/assets/js/editor.js#FieldsCards`, `careers-industry/assets/js/editor.js#ResumeGuideWindow`, `careers-industry/assets/js/editor.js#SectionEdit`, `careers-industry/assets/js/editor.js#lib`, `careers-industry/assets/js/editor.js#loadGuideEditor`, `careers-industry/assets/js/editor.js#useEditorInfo`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.head`
+
+### `window.CI_EDITOR`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/editor.js#lib`
+
+### `window.CI_ED_API`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+### `window.CI_ED_API.META`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#ArtPicker`
+
+### `window.CI_ED_API.META.pgSmartDef`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.smartPanel`
+
+### `window.CI_GUIDES`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.CI_INTERESTS`
+
+- Read by: `careers-industry/assets/js/account.js#ciAskNow`, `careers-industry/assets/js/account.js#ciSection`, `careers-industry/assets/js/sections/pathways.js#mine`, `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks`
+
+### `window.CI_INTERESTS.NOTE`
+
+- Read by: `careers-industry/assets/js/sections/pathways.js#pickLine`
+
+### `window.CI_SECS`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.ciRestUrl`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `window.turnstile`
+
+- Read by: `careers-industry/assets/js/account.js#tsMount.go`, `careers-industry/assets/js/account.js#tsReset`, `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad`, `careers-industry/assets/js/site.js#window.CI_SITE.tsReset`
+
+### `wp.media`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pickImage`
 
 ## option
 
@@ -1508,6 +3669,11 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 
+### `LIST`
+
+- Read by: `careers-industry/assets/js/sections/pathways.js#pickBox`, `careers-industry/assets/js/sections/pathways.js#pickLine`, `careers-industry/assets/js/sections/pathways.js#pickSync`
+- Written by: `careers-industry/assets/js/sections/pathways.js#mine`
+
 ### `MySQL GET_LOCK`
 
 - Read by: `careers-industry-core/inc/helpers.php#cic_lock`
@@ -1520,6 +3686,78 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/expo/reps.php#cic_expo_rep_front`
 
+### `React refs `last`, `n` and `typed``
+
+- Written by: `careers-industry/assets/js/editor.js#useKey`
+
+### `React state `asking``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.askClose`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.k`
+
+### `React state `edits``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.bumpEdit`
+
+### `React state `exK``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
+
+### `React state `foc` and `link`, ref `keep``
+
+- Written by: `careers-industry/assets/js/editor.js#RichText`
+
+### `React state `geErr``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.openGE`
+
+### `React state `ge``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.openGE`
+
+### `React state `link``
+
+- Written by: `careers-industry/assets/js/editor.js#RichText.apply`
+
+### `React state `over` and ref `drag``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeLayoutPanel.row`
+
+### `React state `pbox``
+
+- Written by: `careers-industry/assets/js/editor.js#StepEdit.pref`
+
+### `React state `pick``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.askClose`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.key`
+
+### `React state `redraws``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.redraw`
+
+### `React state `sel``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
+
+### `React state `si``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSteps`
+
+### `React state `tick``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.bump`
+
+### `React state `ws``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.h`
+
+### `React state `wst``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.h`
+
+### `React state: the filter text`
+
+- Written by: `careers-industry/assets/js/editor.js#FieldsPanel`
+
 ### `WordPress accounts`
 
 - Written by: `careers-industry-core/inc/accounts/core.php#cic_acct_retention`
@@ -1528,9 +3766,82 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/privacy.php#cic_priv_groups`
 
+### ``CHK``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.checks`
+
+### ``CLIP``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
+
+### ``LIB.current.stg``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stagesNow`
+
+### ``LIB``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restore`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
+
+### ``Portfolio guide|Design types` in the wording `TT``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.baseOf`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.rowsNow`
+
+### ``R.current.marks`, what each callout marks`
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck`
+
+### ``R.current.pending` (emptied) and `R.current.lastPid``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+
+### ``R.current.pending` and `R.current.stepIds``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow`
+
+### ``R.current.scale`, `ox`, `oy`, `badKey`; the `over` state`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+### ``core/editor` data store`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.loadHist`
+
+### ``drag``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.move`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up`
+
+### ``partName`, from `META.resumeParts``
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.spot`
+
+### ``selRef``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.nudge`
+
+### ``selRef`, `editRef`, `pickRef``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+
+### ``selRef`, `editRef`, `pickRef`, `R.current.lastDown``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+
+### ``selRef`, `editRef`, `pickRef`, `mdRef`, `R.current.pins``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.drawOverlay`
+
+### ``stale``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+
 ### `a Blob URL`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#saveIcs`
+
+### `a History version`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
 
 ### `a WordPress user`
 
@@ -1551,6 +3862,18 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `auth salt`
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_link_make`, `careers-industry-core/inc/accounts/external.php#cic_link_use`
+
+### `block attribute `step``
+
+- Written by: `careers-industry/assets/js/editor.js#StepEdit`, `careers-industry/assets/js/editor.js#StepEdit.onEdit`
+
+### `block attribute `t``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.reset`, `careers-industry/assets/js/editor.js#SectionEdit.set`
+
+### `block attributes`
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit`
 
 ### `capabilities `cic_directory` and `manage_options``
 
@@ -1594,6 +3917,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/site-data.php#cic_majors_of`
 
+### `core/block-editor store`
+
+- Read by: `careers-industry/assets/js/editor.js#SectionEdit`, `careers-industry/assets/js/editor.js#StepEdit`, `careers-industry/assets/js/editor.js#useEditorInfo`
+
+### `core/editor store`
+
+- Read by: `careers-industry/assets/js/editor.js#useEditorInfo`
+
 ### `cron event cic_adv_refresh`
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_fetch`
@@ -1606,6 +3937,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/guide-layout.php#ci_gl_history`
 
+### `document.hidden`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown`
+
 ### `expo_<id>`
 
 - Written by: `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`, `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`, `careers-industry-core/inc/expo/day.php#cic_expo_arrived`, `careers-industry-core/inc/expo/day.php#cic_expo_cancel`, `careers-industry-core/inc/expo/day.php#cic_expo_checkin`, `careers-industry-core/inc/expo/day.php#cic_expo_checkin_add`, `careers-industry-core/inc/expo/day.php#cic_expo_day_before_send`, `careers-industry-core/inc/expo/expos.php#cic_expo_package_delete`, `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`, `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`, `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`, `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act`, `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_create`, `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_make_item`, `careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update`, `careers-industry-core/inc/expo/registrations.php#cic_expo_locked`, `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_act`, `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_create`, `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay`, `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_table`, `careers-industry-core/inc/expo/registrations.php#cic_expo_reg_update`, `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`, `careers-industry-core/inc/expo/review.php#cic_expo_review_create`, `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_delete`, `careers-industry-core/inc/expo/schedule.php#cic_expo_entry_save`, `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_defaults`, `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow`, `careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_heal`, `careers-industry-core/inc/expo/schedule.php#cic_expo_space_delete`, `careers-industry-core/inc/expo/survey.php#cic_expo_do_survey_expo`, `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`, `careers-industry-core/inc/expo/survey.php#cic_expo_milestone_claim`
@@ -1614,6 +3949,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Written by: `careers-industry-core/inc/expo/survey.php#cic_expo_survey_save`
 
+### `layouts handed to `onChange``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeLayoutPanel`, `careers-industry/assets/js/editor.js#ResumeLayoutPanel.save`
+
 ### `lock adv_book`
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_create`
@@ -1621,6 +3960,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `lock adv_req_<id>`
 
 - Written by: `careers-industry-core/inc/advising.php#cic_adv_set_status`
+
+### `matchMedia`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
 
 ### `nav_menu`
 
@@ -1638,6 +3981,46 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `orgs_move`
 
 - Written by: `careers-industry-core/inc/accounts/org-move.php#cic_org_move_run`
+
+### `prefers-color-scheme: dark`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.effTheme`
+
+### `prefers-reduced-motion`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.countTo`, `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
+
+### `props`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
+
+### `props.defaults`
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.defsF`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`
+
+### `ref `focusAnn``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.annSet`
+
+### `ref `selfTitle``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.onEdit`
+
+### `ref `softT`, the waiting timer`
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.soft`
+
+### `ref `tNow``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.reset`
+
+### `refs `stepNow` and `self``
+
+- Written by: `careers-industry/assets/js/editor.js#StepEdit.onEdit`
+
+### `refs `tNow` and `self``
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit.set`
 
 ### `rev_book_<event id>`
 
@@ -1679,9 +4062,45 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`, `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 
+### `the `asking` and `picking` states`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.k`
+
+### `the `editing` state and `editRef``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
+
+### `the `editing` state, `editRef`, `R.current.editHost`/`editEl`/`focusNext``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
+
+### `the `fmt`, `stp` and `pid` states, the selection and `picking``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goTo`
+
+### `the `histNote` state`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
+
+### `the `hist` state`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.loadHist`
+
 ### `the `pathways_convert` lock`
 
 - Written by: `careers-industry-core/inc/pathways.php#cic_pathways_convert`
+
+### `the `pid` state and the selection`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deletePage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+
+### `the `stp`, `picking`, `editing`, `rmAsk` and `pid` states, and the selection`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
+
+### `the `type`, `pid`, `editing` and `cpFrom` states, and the selection`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pickType`
 
 ### `the account`
 
@@ -1708,6 +4127,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_log_table`
 
+### `the address`
+
+- Written by: `careers-industry/assets/js/account.js#openDeep`
+
 ### `the address bar and history entry`
 
 - Written by: `careers-industry/assets/js/sections/expo-live.js#dropAfterFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropPanelFromUrl`, `careers-industry/assets/js/sections/expo-live.js#dropRepFromUrl`
@@ -1716,13 +4139,47 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
 
+### `the block editor's undo history`
+
+- Written by: `careers-industry/assets/js/editor.js#useLive.input`
+
 ### `the clock`
 
-- Read by: `careers-industry/assets/js/sections/expo-live.js#now`, `careers-industry/assets/js/sections/expo-live.js#tick`
+- Read by: `careers-industry/assets/js/sections/expo-live.js#now`, `careers-industry/assets/js/sections/expo-live.js#tick`, `careers-industry/assets/js/site.js#window.CI_SITE.evSignup`
 
 ### `the current Expo`
 
 - Read by: `careers-industry-core/inc/events/calendar.php#cic_event_cal_expo`
+
+### `the draft `D``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.peek`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.slugOf`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snapAll`
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyFrom`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyPage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deletePage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restore`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.store`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up`
+
+### `the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.align`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.backward`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editFrames`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.nudge`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.remove`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.replaceArt.put`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setHeight`
+
+### `the draft `D`: `[type][F].order``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.regroup`
+
+### `the draft `D`: `[type][fmt].order``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setOrder`
+
+### `the draft `D`: `_master[fmt]``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setMaster`
+
+### `the drag in progress, `drag``
+
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.down`
+
+### `the guide's steps `SH``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.groupOf`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snapAll`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stepList`
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addShared`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restore`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
 
 ### `the inviter's and the new person's accounts`
 
@@ -1732,9 +4189,41 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/expo/returns.php#cic_expo_admin_returns`, `careers-industry-core/inc/expo/returns.php#cic_expo_return_send`
 
+### `the message`
+
+- Read by: `careers-industry/assets/js/editor.js#onMsg`
+
+### `the page selection`
+
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
+
+### `the panel's React state`
+
+- Written by: `careers-industry/assets/js/block-options.js#apply`
+
 ### `the requester's account`
 
 - Read by: `careers-industry-core/inc/accounts/org-public.php#cic_org_list_decide`, `careers-industry-core/inc/accounts/orgs.php#cic_org_public_fields`
+
+### `the section's inner blocks`
+
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit`
+
+### `the selection (`sel` and `selRef`), `drag`, `R.current.lastDown``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+
+### `the selection (`sel`)`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addFrame`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.dbl`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+
+### `the selection (`sel`) and the `editing` state`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.remove`
+
+### `the selection (`sel`) and the `picking` state`
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
 
 ### `the sender's account`
 
@@ -1763,6 +4252,44 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `the user`
 
 - Read by: `careers-industry-core/inc/accounts/signups.php#cic_signup_mail_args`
+
+### `the value `v``
+
+- Written by: `careers-industry/assets/js/field-editor.js#editor`
+
+### `the window's draft `D``
+
+- Read by: `careers-industry/assets/js/editor.js#ResumeGuideWindow.annGet`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.tGet`
+- Written by: `careers-industry/assets/js/editor.js#ResumeGuideWindow`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.editList`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.sectionTab.lay`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.setSteps`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.stepSet`, `careers-industry/assets/js/editor.js#ResumeGuideWindow.tSet`
+
+### `the wording `TT``
+
+- Read by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.lib`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.snapAll`
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addStage`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.editRow`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.moveStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pinFrame`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restore`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.writeStep`
+
+### `this.dataCache`
+
+- Written by: `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+### `this.dataList`
+
+- Written by: `careers-industry/assets/js/qr.js#fn.addData`
+
+### `this.moduleCount`
+
+- Written by: `careers-industry/assets/js/qr.js#fn.makeImpl`
+
+### `this.modules`
+
+- Written by: `careers-industry/assets/js/qr.js#fn.make`, `careers-industry/assets/js/qr.js#fn.makeImpl`, `careers-industry/assets/js/qr.js#fn.mapData`, `careers-industry/assets/js/qr.js#fn.setupPositionAdjustPattern`, `careers-industry/assets/js/qr.js#fn.setupPositionProbePattern`, `careers-industry/assets/js/qr.js#fn.setupTimingPattern`, `careers-industry/assets/js/qr.js#fn.setupTypeInfo`, `careers-industry/assets/js/qr.js#fn.setupTypeNumber`
+
+### `this.typeNumber`
+
+- Written by: `careers-industry/assets/js/qr.js#fn.make`
+
+### `undo history `H``
+
+- Written by: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`, `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
 
 ### `uploads folder`
 
@@ -1942,7 +4469,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `page`
 
 - Read by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/accounts/policies.php#cic_policy_url`, `careers-industry-core/inc/events/routes.php#cic_event_bases`, `careers-industry-core/inc/expo/notify.php#cic_expo_my_page_url`, `careers-industry-core/inc/expo/notify.php#cic_expo_page`, `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`, `careers-industry-core/inc/expo/returns.php#cic_expo_view_url`, `careers-industry-core/inc/pathway-pages.php#cic_pp_base`, `careers-industry-core/inc/pathway-pages.php#cic_pp_view`, `careers-industry-core/inc/reviews/events.php#cic_rev_page`, `careers-industry/inc/blocks.php#ci_render_page_area`, `careers-industry/inc/blocks.php#ci_render_view`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_can`, `careers-industry/inc/convert-admin.php#ci_conv_candidates`, `careers-industry/inc/convert-admin.php#ci_conv_preview_url`, `careers-industry/inc/convert.php#ci_conv_page`, `careers-industry/inc/convert.php#ci_conv_wording`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/guide-layout.php#ci_gl_history`, `careers-industry/inc/menus.php#ci_expo_menu_seed`, `careers-industry/inc/menus.php#ci_expo_menu_v2`, `careers-industry/inc/menus.php#ci_menu_add_page_item`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/pages.php#ci_current_view`, `careers-industry/inc/pages.php#ci_page_url`, `careers-industry/inc/sections.php#ci_is_section_page`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/sections.php#ci_page_blocks`, `careers-industry/inc/sections.php#ci_page_blocks_build`, `careers-industry/inc/sections.php#ci_page_intro`, `careers-industry/inc/sections.php#ci_parsed_blocks`, `careers-industry/inc/sections.php#ci_view_to_sections`, `careers-industry/inc/setup.php#ci_front_data`, `careers-industry/inc/setup.php#ci_needs_guides`, `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`, `careers-industry/inc/shared-text.php#ci_shared_freeze`, `careers-industry/inc/shared-text.php#ci_shared_migrate`, `careers-industry/inc/shared-text.php#ci_shared_text`, `careers-industry/inc/snapshot.php#ci_snapshot_pages`, `careers-industry/inc/snapshot.php#ci_snapshot_sig`, `careers-industry/inc/snapshot.php#ci_snapshot_url`, `careers-industry/inc/snapshot.php#ci_snapshots_page`, `careers-industry/inc/snippet.php#ci_snippet_from_excerpts`
-- Written by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_restore`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/shared-text.php#ci_shared_migrate`
+- Written by: `careers-industry-core/inc/accounts/policies.php#cic_policy_pages_install`, `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe`, `careers-industry/assets/js/editor.js#SectionEdit.onEdit`, `careers-industry/inc/convert-admin.php#ci_conv_apply`, `careers-industry/inc/convert-admin.php#ci_conv_restore`, `careers-industry/inc/expo-pages.php#ci_expo_my_v2`, `careers-industry/inc/pages.php#ci_create_pages`, `careers-industry/inc/sections.php#ci_migrate_sections`, `careers-industry/inc/shared-text.php#ci_shared_migrate`
 
 ### `page, ci_role, ci_industry and the collections' post types`
 
@@ -2003,7 +4530,8 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `_ci_guide_layout`
 
-- Read by: `careers-industry/inc/guide-layout.php#ci_gl_history`, `careers-industry/inc/guide-layout.php#ci_gl_saved_clean_cached`
+- Read by: `careers-industry/assets/js/editor.js#SectionEdit`, `careers-industry/inc/guide-layout.php#ci_gl_history`, `careers-industry/inc/guide-layout.php#ci_gl_saved_clean_cached`
+- Written by: `careers-industry/assets/js/editor.js#SectionEdit`
 
 ### `_ci_snapshot`
 
@@ -2642,6 +5170,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/events/admin.php#cic_event_delete_screen`, `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
 
+### `email`
+
+- Read by: `careers-industry/assets/js/account.js#renderSignin`
+
 ### `ev`
 
 - Read by: `careers-industry-core/inc/reviews/admin.php#cic_rev_get_ev`
@@ -2694,6 +5226,14 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry/inc/guide-layout.php#ci_gl_history`
 
+### `interest`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.mount`
+
+### `invite`
+
+- Read by: `careers-industry/assets/js/account.js#renderJoin`
+
 ### `item`
 
 - Read by: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_program`
@@ -2710,9 +5250,25 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/admin.php#cic_signups_page`
 
+### `location.hash`
+
+- Read by: `careers-industry/assets/js/account.js#tabFromHash`, `careers-industry/assets/js/site.js#window.CI_SITE.mount`, `careers-industry/assets/js/site.js#window.CI_SITE.route`
+
+### `location.href`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.signinHref`
+
+### `location.search`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
 ### `login`
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_ext_wp_reset_redirect`
+
+### `m`
+
+- Read by: `careers-industry/assets/js/account.js#loadAccount`, `careers-industry/assets/js/account.js#renderSignin`
 
 ### `mode, room, tbl, public`
 
@@ -2754,6 +5310,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/accounts/perms.php#cic_perms_actions`
 
+### `pglayout`
+
+- Read by: `careers-industry/assets/js/guides.js#window.CI_GUIDES`
+
 ### `post_date`
 
 - Read by: `careers-industry-core/inc/events/lifecycle.php#cic_event_rest_status`
@@ -2772,7 +5332,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `q`
 
-- Read by: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`, `careers-industry-core/inc/expo/survey.php#cic_expo_survey_from_post`
+- Read by: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_checkin`, `careers-industry-core/inc/expo/survey.php#cic_expo_survey_from_post`, `careers-industry/assets/js/site.js#window.CI_SITE.mount`
 
 ### `r`
 
@@ -2785,6 +5345,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `rid`
 
 - Read by: `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_can`
+
+### `role`
+
+- Read by: `careers-industry/assets/js/account.js#renderJoin`
 
 ### `s`
 
@@ -2814,13 +5378,17 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/expo/admin.php#cic_expo_admin_regs`, `careers-industry-core/inc/expo/admin.php#cic_expo_form`, `careers-industry-core/inc/expo/admin.php#cic_expo_get_view`
 
+### `student`
+
+- Read by: `careers-industry/assets/js/account.js#openDeep`
+
 ### `survey, sig`
 
 - Read by: `careers-industry-core/inc/expo/survey.php#cic_expo_survey_find`
 
 ### `t`
 
-- Read by: `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok`
+- Read by: `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_ok`, `careers-industry/assets/js/account.js#renderSignin`
 
 ### `tab, user, msg`
 
@@ -2846,6 +5414,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 - Read by: `careers-industry-core/inc/expo/admin.php#cic_expo_do_entry`
 
+### `to`
+
+- Read by: `careers-industry/assets/js/account.js#signinTo`
+
 ### `token`
 
 - Read by: `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_can`, `careers-industry-core/inc/reviews/rest.php#cic_rev_rest_session_can`, `careers-industry-core/inc/reviews/rest.php#cic_rev_token`
@@ -2857,6 +5429,10 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `type`
 
 - Read by: `careers-industry-core/inc/events/admin.php#cic_events_admin_page`
+
+### `u`
+
+- Read by: `careers-industry/assets/js/account.js#renderSignin`
 
 ### `user`
 
@@ -2881,6 +5457,61 @@ The tables, options, meta, transients, files, request fields and other data the 
 ### `website`
 
 - Read by: `careers-industry-core/inc/accounts/external.php#cic_bot_check`
+
+## storage
+
+### `any key it is given`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.get`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.set`
+
+### `ci-pg-fmt`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt`
+
+### `ci-pg-type`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg`, `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `ci-remind`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `ci-rg-jump`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE`, `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
+
+### `ci-rg-prog`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg`
+
+### `ci-saved-roles-v2`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/account.js#saveSaved`, `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `ci-saved-roles-who`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE`, `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+
+### `ci-theme`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme.apply`
+
+### `ci-xyz`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+
+### `ijb-filters`
+
+- Read by: `careers-industry/assets/js/site.js#window.CI_SITE`
+- Written by: `careers-industry/assets/js/site.js#window.CI_SITE.saveFilters`
 
 ## table
 

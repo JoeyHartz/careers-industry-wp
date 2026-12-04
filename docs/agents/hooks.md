@@ -84,8 +84,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 
 - `ci/footer`: `careers-industry/inc/chrome.php#ci_render_footer` (the render callback registered in `inc/blocks.php`, after the school band when the block isn't inside the template part; the block is in `parts/footer.html`)
 - `ci/footer`: `careers-industry/inc/parts.php#ci_part_footer_markup` (the render callback in `inc/blocks.php`, with `$band_only` true, when the block isn't inside a template part and the request isn't a REST request)
+- `ci/guide-step`: `careers-industry/assets/js/editor.js#StepEdit` (its `edit`; React runs it again on every change)
 - `ci/header`: `careers-industry/inc/chrome.php#ci_render_header` (the render callback registered in `inc/blocks.php`; the block is in the template part `parts/header.html`)
 - `ci/page`: `careers-industry/inc/blocks.php#ci_render_page_area` (the render callback, registered at `init` by this file's anonymous function; the block is the main area of every template)
+- `ci/section`: `careers-industry/assets/js/editor.js#SectionEdit` (its `edit`; React runs it again on every change)
 - `ci/section`: `careers-industry/inc/sections.php#ci_section_mount` (the block's `render_callback`, registered by this file's anonymous function at `init`, priority 20)
 - `ci/view`: `careers-industry/inc/blocks.php#ci_render_view` (the render callback, registered at `init` by this file's anonymous function: the account, Sign In and Create an Account pages still hold this block)
 
@@ -126,6 +128,77 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/reviews/admin.php`: `careers-industry-core/inc/events.php#cic_ev_tz` (the `admin_post_cic_rev_csv` download's file name)
 - `careers-industry-core/inc/reviews/notify.php`: `careers-industry-core/inc/emails.php#cic_email_def` (top-level code, as the file loads)
 - `careers-industry-core/uninstall.php`: `careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe` (when staff delete the plugin and `cic_uninstall_wipe` is on)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#over` (a `change` listener on the setup questions (`#ac-ci-ask`), as `CI_INTERESTS.over`)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#sender` (once when the file loads, with its own `api`)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#sender.change` (the click on `[data-ac=ci-remove]` in My interests)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#sender.change.busy` (before showing the server's list after a Remove)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/interests.js#toggle` (the click on `[data-ac=ci-remove]`, to remove and to put back on failure)
+- `careers-industry/assets/js/account.js`: `careers-industry/assets/js/site.js#ciRestUrl` (as `window.ciRestUrl`)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE` (`lib()`, once per drawing in the block editor, with `editor: true`)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.exHtml` (the resume bullet example)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc` (a guide drawn as one document)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.log` (the markers of a drawing)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes` (the portfolio design types)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.processSteps` (the portfolio process steps)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.progs` (the program list in a guide block)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.render` (`META.render` and `L.render`: a section block drawn)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeLayout` (the resume layout editor)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.resumeSections` (the resume guide's section names)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.step` (a Guide step block drawn)
+- `careers-industry/assets/js/editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.rsNorm` (`META.rsNorm`, handed on by `editorApi`)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.art` (a drawing's preview)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.artKinds` (the list of drawings)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc` (the portfolio layout editor)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx` (a design type's example, as a copy)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgFit` (fitting a page's text)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgMaster` (the master page)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgPages` (the portfolio pages' names)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgSmartDef` (a smart block's defaults)
+- `careers-industry/assets/js/guide-editor.js`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes` (the portfolio design types)
+- `careers-industry/assets/js/guides.js`: `careers-industry/assets/js/site.js#window.CI_SITE.blockSteps` (handed to `CI_GUIDES` as `blockSteps`)
+- `careers-industry/assets/js/sections/pathways.js`: `careers-industry/assets/js/interests.js#order` (the `pathways.programs` section, for a signed-in student)
+- `careers-industry/assets/js/sections/pathways.js`: `careers-industry/assets/js/interests.js#sender` (once, when `site.js` runs the Pathways sections file's function (`window.CI_SECS`), with `A.api`)
+- `careers-industry/assets/js/sections/pathways.js`: `careers-industry/assets/js/interests.js#sender.change` (a `change` listener on `.pw-tick` boxes)
+- `careers-industry/assets/js/sections/pathways.js`: `careers-industry/assets/js/interests.js#sender.change.busy` (before showing the server's list after an answer)
+- `careers-industry/assets/js/sections/pathways.js`: `careers-industry/assets/js/interests.js#toggle` (a `change` listener on `.pw-tick` boxes, to show a tick and to undo one that failed)
+- `careers-industry/assets/js/sections/portfolio.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection` (the Portfolio guide section, as `A.G.pgSection()`)
+- `careers-industry/assets/js/sections/portfolio.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection~2` (reading `A.G.pgSection`)
+- `careers-industry/assets/js/sections/resume.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection` (the Resume guide section, as `A.G.rgSection()`)
+- `careers-industry/assets/js/sections/resume.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection~2` (reading `A.G.rgSection`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PF_CUR` (reading `G.PF_CUR`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PF_CUR~2` (writing `G.PF_CUR` in `editorApi.pgSmartDef`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGP` (reading `G.PGP`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGP_KEY` (reading `G.PGP_KEY`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGT_BASE` (reading `G.PGT_BASE`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PGT_HIDE` (reading `G.PGT_HIDE`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PG_CLOSE` (reading `G.PG_CLOSE`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PG_OPEN` (reading `G.PG_OPEN`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.PG_TYPES` (reading `G.PG_TYPES`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RG` (reading `G.RG`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RS_KEYS` (reading `G.RS_KEYS`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RS_NAMES` (reading `G.RS_NAMES`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.RS_PARTS` (reading `G.RS_PARTS`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText~2` (reading `G.copyText`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartDef~2` (reading `G.pfSmartDef`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL~2` (reading `G.pgDocL`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgGo~2` (reading `G.pgGo`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgMaster~2` (reading `G.pgMaster`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt~2` (reading `G.pgSetFmt`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg~2` (reading `G.pgSetProg`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml~2` (reading `G.pgStepHtml`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.plainName~2` (reading `G.plainName`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG~2` (reading `G.renderPG`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG~2` (reading `G.renderRG`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet~2` (reading `G.rgBullet`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera~2` (reading `G.rgCamera`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc~2` (reading `G.rgDoc`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgGo~2` (reading `G.rgGo`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPinClear~2` (reading `G.rgPinClear`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgPins~2` (reading `G.rgPins`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgP~2` (reading `G.rgP`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg~2` (reading `G.rgSetProg`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml~2` (reading `G.rgStepHtml`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout~2` (reading `G.rsLayout`)
 - `careers-industry/functions.php`: `careers-industry-core/inc/updater.php#CI_GitHub_Updater::register` (for the theme; plugins load before the theme, so while the plugin is active this is the class the theme's call reaches)
 - `careers-industry/functions.php`: `careers-industry/inc/updater.php#CI_GitHub_Updater::register` (for the theme, on every request; it reaches this copy only when this copy made the class, which is while the Core plugin is off)
 - `careers-industry/inc/sections.php`: `careers-industry-core/inc/events.php#cic_events_for_lists` (the `enqueue_block_editor_assets` code, for the block editor's copy of the lists)
@@ -213,9 +286,17 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_place_def` (the top-level `cic_email_def` calls for the three Workshop Place emails)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_program_def` (the top-level `cic_email_def` calls for `expo_program_changed` and `expo_program_cancelled`)
 - `careers-industry-core/inc/expo/notify.php`: `careers-industry-core/inc/expo/notify.php#cic_expo_survey_def` (the top-level `cic_email_def` calls for `expo_survey` and `expo_survey_reminder`)
+- `careers-industry/assets/js/qr.js`: `careers-industry/assets/js/qr.js#R` (the line before `window.CIQR` asks for `index` and `QRErrorCorrectLevel`; each module asks for the ones it needs as `require`)
 - `careers-industry/assets/js/sections/expo-live.js`: `careers-industry/assets/js/sections/expo-live.js#reviewLinks` (at once, when the page has been read already)
 - `careers-industry/assets/js/sections/review-event.js`: `careers-industry/assets/js/sections/review-event.js#fresh` (makes the first `RS`, with `id` `''`)
 - `careers-industry/assets/js/sections/review-event.js`: `careers-industry/assets/js/sections/review-event.js#freshSurvey` (makes the first `SS`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE` (last line: `window.CI_SITE(window.CI)` unless `window.CI_EDITOR` is set)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.SECTION` (the text section, `any.text`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.mount` (on the site only, after the editor check)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.pageTicks` (after `mount`, on the site only)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.rsNorm` (the two example resumes, `RGP.id` and `RGP.gd`)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved` (when `savedLoad` asks for it, on a first sign-in)
+- `careers-industry/assets/js/site.js`: `careers-industry/assets/js/site.js#window.CI_SITE.syncThemeBtn` (on the site only)
 
 ## filter
 
@@ -247,6 +328,8 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `cic_file_can_view`: `careers-industry-core/inc/reviews/sessions.php#cic_rev_can_view_portfolio` (a closure in this file, for the `portfolio` slot only)
 - `document_title_parts`: `careers-industry-core/inc/pathway-pages.php#cic_pp_requested` (this file's anonymous function)
 - `document_title_parts`: `careers-industry-core/inc/reviews/events.php#cic_rev_requested` (a closure in this file sets the title to the Review Event's)
+- `editor.BlockEdit`: `careers-industry/assets/js/block-options.js#showLabel` (the `ci/options-panel` wrapper, to pick the **Show to** choice of a selected group)
+- `editor.BlockListBlock`: `careers-industry/assets/js/block-options.js#showLabel` (the `ci/options-class` wrapper, for a group's "Shown to: …" tag in the canvas)
 - `get_canonical_url`: `careers-industry-core/inc/pathway-pages.php#cic_pp_has_page` (this file's anonymous function)
 - `get_canonical_url`: `careers-industry-core/inc/pathway-pages.php#cic_pp_requested` (this file's anonymous function)
 - `get_canonical_url`: `careers-industry-core/inc/pathway-pages.php#cic_pp_url` (this file's anonymous function)
@@ -529,10 +612,101 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 ## js-event
 
 - `DOMContentLoaded`: `careers-industry/assets/js/sections/expo-live.js#reviewLinks` (when the page is still loading as the file starts)
+- `IntersectionObserver`: `careers-industry/assets/js/site.js#window.CI_SITE.fire` (an element scrolls into view)
+- `IntersectionObserver`: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.typeGo` (the box back on screen)
+- `Quick find opening`: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed` (from `openPal`)
+- `ResizeObserver on the preview iframe`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.r.fit`
+- `a Quick find Event chosen`: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~4`
+- `a Quick find page chosen`: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~2`
+- `a Quick find role chosen`: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~3`
+- `a Quick find role chosen on the job board page`: `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `a Quick find suggestion chosen (click or Enter)`: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go`
+- `an animation's finish`: `careers-industry/assets/js/site.js#window.CI_SITE.burst.anim.onfinish`
+- `blur on the text box`: `careers-industry/assets/js/guide-editor.js#LazyText.save`
+- `change (join role, proposal kind, directory filters)`: `careers-industry/assets/js/account.js#$`
+- `change (join role, proposal kind, directory filters)`: `careers-industry/assets/js/account.js#drawDir`
+- `change (join role, proposal kind, directory filters)`: `careers-industry/assets/js/account.js#renderTab`
+- `change (join role, proposal kind, directory filters)`: `careers-industry/assets/js/account.js#val`
+- `change (student forms)`: `careers-industry/assets/js/account.js#$`
+- `change (student forms)`: `careers-industry/assets/js/account.js#api`
+- `change (student forms)`: `careers-industry/assets/js/account.js#busy`
+- `change (student forms)`: `careers-industry/assets/js/account.js#esc`
+- `change (student forms)`: `careers-industry/assets/js/account.js#renderTab`
+- `change (student forms)`: `careers-industry/assets/js/account.js#saveApps`
+- `change (student forms)`: `careers-industry/assets/js/account.js#toast`
+- `change in #ac-ci-ask`: `careers-industry/assets/js/account.js#$`
+- `change in #ac-ci-ask`: `careers-industry/assets/js/account.js#ciAskPicked`
 - `change in #expo-returns-form`: `careers-industry-core/assets/admin.js#count`
+- `change in **Page height**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setHeight` (through `num`)
 - `change in [data-cic-survey]`: `careers-industry-core/assets/admin.js#sync`
+- `change of #t-saved or #job-per`: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `change of **Preview in dark mode** in the page settings' Appearance panel`: `careers-industry/assets/js/block-options.js#apply` (the `ci-dark-preview` plugin, registered only when `PluginDocumentSettingPanel` exists)
+- `change of an [data-elig] box`: `careers-industry/assets/js/site.js#window.CI_SITE.renderElig`
+- `change of prefers-color-scheme`: `careers-industry/assets/js/site.js#window.CI_SITE.onSys` (on the site only)
 - `change on #expo-logo`: `careers-industry/assets/js/sections/expo-live.js#drawAll`
+- `change on #f-expo-inv`: `careers-industry/assets/js/account.js#api`
+- `change on #f-expo-inv`: `careers-industry/assets/js/account.js#esc`
+- `change on #f-expo-inv`: `careers-industry/assets/js/account.js#toast`
+- `change on .pw-tick`: `careers-industry/assets/js/sections/pathways.js#pickSync` (this file's document `change` listener: after the tick is made, again when the server's list arrives, and when a save fails and is undone)
+- `change on a logo box`: `careers-industry/assets/js/account.js#$`
+- `change on a logo box`: `careers-industry/assets/js/account.js#api`
+- `change on a logo box`: `careers-industry/assets/js/account.js#busy`
+- `change on a logo box`: `careers-industry/assets/js/account.js#renderTab`
+- `change on a logo box`: `careers-industry/assets/js/account.js#toast`
+- `change on a photo box`: `careers-industry/assets/js/account.js#$`
+- `change on a photo box`: `careers-industry/assets/js/account.js#api`
+- `change on a photo box`: `careers-industry/assets/js/account.js#busy`
+- `change on a photo box`: `careers-industry/assets/js/account.js#renderTab`
+- `change on a photo box`: `careers-industry/assets/js/account.js#toast`
+- `ci-rg-open on window`: `careers-industry/assets/js/editor.js#ResumeGuideWindow` (through `SectionEdit.h`)
+- `ci-rg-open on window`: `careers-industry/assets/js/editor.js#SectionEdit.h` (sent by a resume Guide step's **Edit this step**)
+- `click in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.click`
+- `click in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.ck` (only while placing a callout)
+- `click on **Add design type**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.addType`
+- `click on **Apply** in the link box`: `careers-industry/assets/js/editor.js#RichText.apply`
+- `click on **Apply** in the selection bar`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
+- `click on **B**, **I**, **U** or **Clear** in the bar`: `careers-industry/assets/js/editor.js#RichText.cmd`
+- `click on **Bring forward**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.forward`
+- `click on **Copy**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
+- `click on **Delete** after **Delete this page**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deletePage`
+- `click on **Duplicate**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.duplicate`
+- `click on **Edit layouts**`: `careers-industry/assets/js/editor.js#SectionEdit.openGE` (in the side panel and under the portfolio guide section)
+- `click on **Edit the resume guide**`: `careers-industry/assets/js/editor.js#ResumeGuideWindow` (in the resume guide section's side panel or under it; `SectionEdit` draws the window)
+- `click on **Link** in the selection bar`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi`
+- `click on **Move the wording into the pages**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.migrate`
+- `click on **New page for this step**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.newPageForStep`
+- `click on **Original** in a card's heading`: `careers-industry/assets/js/editor.js#FieldsCards.b.onclick`
+- `click on **Paste** in the Add menu`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.paste`
+- `click on **Remove** after **Remove this step**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.removeStep`
+- `click on **Remove** in the selection panel`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.remove`
+- `click on **Send back**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.backward`
+- `click on **Try again** in the History panel`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.loadHist`
+- `click on .acct-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+- `click on .ng-btn`: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup`
 - `click on Add question, Delete, Move up or Move down`: `careers-industry-core/assets/admin.js#edges`
+- `click on Close (the ✕) or **Cancel**`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
+- `click on Move up, Move down, Remove or + Add in a card's list`: `careers-industry/assets/js/editor.js#FieldsCards.redraw` (the button's listener in `field-editor.js` calls it after `set`)
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#$`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#api`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#ciList`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#ciRedraw`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#closeModal`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#esc`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#isoDay`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#jobByKey`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#loadAccount`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#loadAdmin`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#openDelete`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#renderAccount`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#renderTab`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#saveApps`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#saveSaved`
+- `click on [data-ac]`: `careers-industry/assets/js/account.js#toast`
+- `click on [data-action=close-drawer]`: `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`
+- `click on [data-action=close-pal]`: `careers-industry/assets/js/site.js#window.CI_SITE.closePal`
+- `click on [data-action=copy]`: `careers-industry/assets/js/site.js#window.CI_SITE.done` (once the clipboard has the address)
+- `click on [data-action=ev-aud]`: `careers-industry/assets/js/site.js#window.CI_SITE.renderEvents`
+- `click on [data-action=ev-signup]`: `careers-industry/assets/js/site.js#window.CI_SITE.evSignupClick`
 - `click on [data-action=expo-attend], [data-action=expo-unattend]`: `careers-industry/assets/js/sections/expo-live.js#loadMe` (after signing up or cancelling, with `X.me` emptied)
 - `click on [data-action=expo-attend], [data-action=expo-unattend], [data-action=expo-choose], [data-action=expo-unchoose], [data-action=expo-pitch-withdraw], [data-action=expo-panel-answer], [data-action=expo-inv], [data-action=expo-optout], [data-action=expo-optout-undo], [data-action=expo-withdraw]`: `careers-industry/assets/js/sections/expo-live.js#rest`
 - `click on [data-action=expo-choose], [data-action=expo-unchoose]`: `careers-industry/assets/js/sections/expo-live.js#reMe` (on an error)
@@ -550,19 +724,121 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `click on [data-action=expo-pick], [data-action=expo-rep-add], [data-action=expo-rep-rm]`: `careers-industry/assets/js/sections/expo-live.js#keepDraft`
 - `click on [data-action=expo-pitch-withdraw]`: `careers-industry/assets/js/sections/expo-live.js#loadPitches` (after the withdrawal, with the list emptied)
 - `click on [data-action=expo-withdraw]`: `careers-industry/assets/js/sections/expo-live.js#refresh` (once the withdrawal is sent)
+- `click on [data-action=fair-tab]`: `careers-industry/assets/js/site.js#window.CI_SITE.renderFairPanel`
+- `click on [data-action=intent], [data-action=inquire], [data-action=pg-rs], [data-action=rg-pf]`: `careers-industry/assets/js/site.js#window.CI_SITE.go`
+- `click on [data-action=jf], [data-action=jpage], [data-action=save] (with "Saved only" on)`: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
+- `click on [data-action=job]`: `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
+- `click on [data-action=palette]`: `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+- `click on [data-action=pg-fmt]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetFmt` (through the page-wide click listener in `site.js`)
+- `click on [data-action=pg-go]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgGo` (through the page-wide click listener in `site.js`)
+- `click on [data-action=pg-prog]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSetProg` (through the page-wide click listener in `site.js`)
 - `click on [data-action=rev-copy]`: `careers-industry/assets/js/sections/review-event.js#saveTimes`
 - `click on [data-action=rev-pick]`: `careers-industry/assets/js/sections/review-event.js#keepDraft`
 - `click on [data-action=rev-save]`: `careers-industry/assets/js/sections/review-event.js#saveTimes`
 - `click on [data-action=rev-terms]`: `careers-industry/assets/js/sections/review-event.js#mineBase`
 - `click on [data-action=rev-unpick]`: `careers-industry/assets/js/sections/review-event.js#keepDraft`
 - `click on [data-action=rev-withdraw]`: `careers-industry/assets/js/sections/review-event.js#mineBase`
+- `click on [data-action=rg-copy]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.copyText` (through `site.js`'s click listener; no element on the site has this action)
+- `click on [data-action=rg-ex]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgBullet` (after `site.js` sets `S.rgEx`)
+- `click on [data-action=rg-ex]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgCamera` (after `site.js` changes the example bullet)
+- `click on [data-action=rg-go]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgGo` (through the page-wide click listener in `site.js`)
+- `click on [data-action=rg-prog]`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSetProg` (through the page-wide click listener in `site.js`)
+- `click on [data-action=save]`: `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
+- `click on [data-action=slot]`: `careers-industry/assets/js/site.js#window.CI_SITE.updateSlotSum`
+- `click on [data-action=sp-f]`: `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
+- `click on [data-action=theme]`: `careers-industry/assets/js/site.js#window.CI_SITE.toggleTheme`
+- `click on [data-action=track]`: `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+- `click on [data-action=week]`: `careers-industry/assets/js/site.js#window.CI_SITE.renderAdv`
 - `click on [data-action^=rev-]`: `careers-industry/assets/js/sections/review-event.js#draw` (volunteer, cancel, filter, pick, unpick, and after terms, withdraw and waitlist answers)
 - `click on [data-action^=rev-]`: `careers-industry/assets/js/sections/review-event.js#load` (filter, withdraw, waitlist and a Reviewer's cancel)
 - `click on [data-action^=rev-]`: `careers-industry/assets/js/sections/review-event.js#rest` (terms, withdraw, waitlist and a Reviewer's cancel)
+- `click on [data-ax="resend-verify"]`: `careers-industry/assets/js/account.js#api`
+- `click on [data-ax="resend-verify"]`: `careers-industry/assets/js/account.js#esc`
+- `click on [data-ax="resend-verify"]`: `careers-industry/assets/js/account.js#siRender`
+- `click on [data-ax="resend-verify"]`: `careers-industry/assets/js/account.js#toast`
+- `click on [data-ax="resend-verify"]`: `careers-industry/assets/js/account.js#tsToken`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#$`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#api`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#esc`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#openStudent`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#renderTab`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#siErr`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#siRender`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#siRestart`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#toast`
+- `click on [data-ax]`: `careers-industry/assets/js/account.js#val`
 - `click on [data-cic-ret-all]`: `careers-industry-core/assets/admin.js#count`
+- `click on an item of the **Add** menu`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.onClick`
+- `click on the Redo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
+- `click on the Undo button`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
+- `click on the box (capture)`: `careers-industry/assets/js/editor.js#useLive.stop`
+- `click on the window's close button or **Cancel**`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.askClose`
+- `click outside .acct-menu, or on a link in it`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+- `click outside a menu group, or on a link in one`: `careers-industry/assets/js/site.js#window.CI_SITE.closeNav`
+- `dblclick on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.dbl` (added again whenever `ver`, the type, format, page or zoom changes)
+- `document.fonts.ready`: `careers-industry/assets/js/site.js#window.CI_SITE.moveInd`
 - `dragend in [data-cic-sv-list]`: `careers-industry-core/assets/admin.js#edges`
+- `focusin on document`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl` (the same, for tabbing)
+- `focusout of .acct-menu`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+- `hashchange`: `careers-industry/assets/js/account.js#$`
+- `hashchange`: `careers-industry/assets/js/account.js#renderTab`
+- `hashchange`: `careers-industry/assets/js/account.js#tabFromHash`
+- `hashchange`: `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
+- `input (student forms)`: `careers-industry/assets/js/account.js#$`
 - `input in #expo-find`: `careers-industry-core/assets/admin.js#run`
+- `input in #f-dir-q`: `careers-industry/assets/js/account.js#drawDir`
+- `input in #home-find`: `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
+- `input in #job-q`: `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs` (150 ms after typing pauses)
+- `input in #pal-q`: `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+- `input in #pw-q`: `careers-industry/assets/js/site.js#window.CI_SITE.filterPW`
 - `input in a [data-sv="label"] field`: `careers-industry-core/assets/admin.js#names`
+- `input in a password box`: `careers-industry/assets/js/account.js#esc`
+- `input in a password box`: `careers-industry/assets/js/account.js#pwChecks`
+- `input in the box`: `careers-industry/assets/js/editor.js#useLive.input`
+- `input in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.input`
+- `keydown ArrowUp or ArrowDown in Quick find`: `careers-industry/assets/js/site.js#window.CI_SITE.markPal`
+- `keydown Ctrl+K or Cmd+K, or / outside a text box`: `careers-industry/assets/js/site.js#window.CI_SITE.openPal`
+- `keydown Enter in #home-find`: `careers-industry/assets/js/site.js#window.CI_SITE.go`
+- `keydown Enter in the link address`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.linkUi.apply`
+- `keydown Enter in the link address`: `careers-industry/assets/js/editor.js#RichText.apply`
+- `keydown Escape`: `careers-industry/assets/js/account.js#$`
+- `keydown Escape`: `careers-industry/assets/js/account.js#closeModal`
+- `keydown Escape`: `careers-industry/assets/js/site.js#window.CI_SITE.closeDrawer`
+- `keydown Escape`: `careers-industry/assets/js/site.js#window.CI_SITE.closeNav`
+- `keydown Escape`: `careers-industry/assets/js/site.js#window.CI_SITE.set~2`
+- `keydown Escape, Ctrl+K or Cmd+K`: `careers-industry/assets/js/site.js#window.CI_SITE.closePal`
+- `keydown Tab`: `careers-industry/assets/js/site.js#window.CI_SITE.trapTab`
+- `keydown in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.key`
+- `keydown on the block editor's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.k` (capture; added while the window is open)
+- `keydown on the box's window (capture)`: `careers-industry/assets/js/editor.js#useLive.keyCap`
+- `keydown on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key` (added again whenever `ver`, the type, format, page or zoom changes)
+- `keydown on the editor's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.k` (while the window is open)
+- `keyup in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.up`
+- `load of the guide-editor.js script`: `careers-industry/assets/js/editor.js#loadGuideEditor.sc.onload`
+- `message on window`: `careers-industry/assets/js/editor.js#onMsg` (while a snapshot is being taken)
+- `mousedown in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dn` (only while placing a callout)
+- `mouseenter on #nav .ng`: `careers-industry/assets/js/site.js#window.CI_SITE.openGroup` (wide screens with hover)
+- `mousemove in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.move`
+- `mousemove in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.mv` (only while placing a callout)
+- `mousemove over #pal-list`: `careers-industry/assets/js/site.js#window.CI_SITE.markPal`
+- `mouseout in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.leave`
+- `mouseover on document`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.annHl` (from the listener this file adds; `.rg-ann button` only)
+- `mouseup in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.up`
+- `pagehide`: `careers-industry/assets/js/account.js#saveNotes`
+- `pointerdown in the preview's document (capture)`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.down`
+- `pointerdown on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down` (capture; added again whenever `ver`, the type, format, page or zoom changes)
+- `pointermove in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dmove`
+- `pointermove on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.move` (added again whenever `ver`, the type, format, page or zoom changes)
+- `pointerup in the preview's document`: `careers-industry/assets/js/editor.js#ResumeGuideWindow.dup`
+- `pointerup on the canvas iframe's document`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.up` (added again whenever `ver`, the type, format, page or zoom changes)
+- `resize`: `careers-industry/assets/js/site.js#window.CI_SITE.moveInd` (once a frame)
+- `resize`: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll` (once a frame)
+- `resize on window`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply` (at most once a frame)
+- `resize on window`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply` (at most once a frame)
+- `scroll`: `careers-industry/assets/js/site.js#window.CI_SITE.onScroll` (passive)
+- `scroll on window`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgApply` (at most once a frame, from the listener this file adds)
+- `scroll on window`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgApply` (at most once a frame, from the listener this file adds)
+- `submit of #bk-form answered 409`: `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising` (the time was taken)
 - `submit of #expo-pitch-form`: `careers-industry/assets/js/sections/expo-live.js#sendPitch`
 - `submit of #expo-reg-form`: `careers-industry/assets/js/sections/expo-live.js#drawAll`
 - `submit of #expo-reg-form`: `careers-industry/assets/js/sections/expo-live.js#editing` (PATCH when there is a registration to change)
@@ -580,16 +856,113 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `submit of #rev-form`: `careers-industry/assets/js/sections/review-event.js#q`
 - `submit of form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#svDraw`
 - `submit of form.rev-sv`: `careers-industry/assets/js/sections/review-event.js#svPath`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#$`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#api`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#busy`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#clearBad`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#esc`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#renderTab`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#showBad`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#toast`
+- `submit on #rev-edit-f`: `careers-industry/assets/js/account.js#val`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#$`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#$$`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#api`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#busy`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#ciAskPicked`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#clearBad`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#esc`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#isoDay`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#markSaved`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#refreshTabs`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#renderAccount`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#renderTab`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#saveApps`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#showBad`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#toast`
+- `submit on ac- forms`: `careers-industry/assets/js/account.js#val`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#$`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#$$`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#api`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#busy`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#clearBad`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#done`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#esc`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#fail`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#get` (`ax-reset` reads `u` and `t` through `QS.get`)
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#pwChecks`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#renderJoin`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#renderTab`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#showBad`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#siErr`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#siRender`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#signinTo`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#toast`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#tsReset`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#tsToken`
+- `submit on ax- forms`: `careers-industry/assets/js/account.js#val`
+- `the feed request failing or answering with something that is not a list`: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.fail`
+- `visibilitychange`: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.typeGo` (the tab shown again)
+- `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#$`
+- `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#api`
+- `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#loadAdmin`
+- `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#renderAccount`
+- `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#renderTab`
+- `visibilitychange (coming back)`: `careers-industry/assets/js/account.js#unsaved`
+- `visibilitychange (hidden)`: `careers-industry/assets/js/account.js#saveNotes`
 
 ## page-load
 
 - `Expo Return Invitations (#expo-returns-form)`: `careers-industry-core/assets/admin.js#count`
 - `Expo check-in (#expo-find)`: `careers-industry-core/assets/admin.js#run`
+- `Your Account`: `careers-industry/assets/js/account.js#loadAccount` (the file's last line, by the `#view` element's `data-view`)
+- `a lookup in `QS` when `URLSearchParams` is missing`: `careers-industry/assets/js/site.js#window.CI_SITE.get~2` (stands in for `URLSearchParams.get`)
+- `a page with `#bk-times``: `careers-industry/assets/js/site.js#window.CI_SITE.loadAdvising` (from `setupWidgets`, when the times held are for the other type)
+- `a page with `#hj-n` or `#job-list``: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed` (from `mount`)
+- `a page with `[data-ev-booking]``: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvBooking` (an Event's own page with booking, from `setupWidgets`)
+- `a page with `[data-ev-signup]``: `careers-industry/assets/js/site.js#window.CI_SITE.fillEvSignups` (an Event's own page, from `setupWidgets`)
+- `a section file reads `A.ACCT``: `careers-industry/assets/js/site.js#window.CI_SITE.ACCT` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.ADV_DONE``: `careers-industry/assets/js/site.js#window.CI_SITE.ADV_DONE` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.ALUMNI``: `careers-industry/assets/js/site.js#window.CI_SITE.ALUMNI` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.ARR``: `careers-industry/assets/js/site.js#window.CI_SITE.ARR` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.CI``: `careers-industry/assets/js/site.js#window.CI_SITE.CI` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.COMMUNITY``: `careers-industry/assets/js/site.js#window.CI_SITE.COMMUNITY` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.EMPLOYERS``: `careers-industry/assets/js/site.js#window.CI_SITE.EMPLOYERS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.EVENTS``: `careers-industry/assets/js/site.js#window.CI_SITE.EVENTS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.FAIR_TS``: `careers-industry/assets/js/site.js#window.CI_SITE.FAIR_TS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.FOLLOWUP``: `careers-industry/assets/js/site.js#window.CI_SITE.FOLLOWUP` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.G``: `careers-industry/assets/js/site.js#window.CI_SITE.G` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.HINTS``: `careers-industry/assets/js/site.js#window.CI_SITE.HINTS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.INTERESTS``: `careers-industry/assets/js/site.js#window.CI_SITE.INTERESTS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.ME``: `careers-industry/assets/js/site.js#window.CI_SITE.ME` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.MODES``: `careers-industry/assets/js/site.js#window.CI_SITE.MODES` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.OUTCOMES``: `careers-industry/assets/js/site.js#window.CI_SITE.OUTCOMES` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.PARTNERS``: `careers-industry/assets/js/site.js#window.CI_SITE.PARTNERS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.PATH``: `careers-industry/assets/js/site.js#window.CI_SITE.PATH` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.PROJECTS``: `careers-industry/assets/js/site.js#window.CI_SITE.PROJECTS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.PROJ_STEPS``: `careers-industry/assets/js/site.js#window.CI_SITE.PROJ_STEPS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.RGP``: `careers-industry/assets/js/site.js#window.CI_SITE.RGP` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.SITE``: `careers-industry/assets/js/site.js#window.CI_SITE.SITE` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.S``: `careers-industry/assets/js/site.js#window.CI_SITE.S` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.WAYS``: `careers-industry/assets/js/site.js#window.CI_SITE.WAYS` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.opts``: `careers-industry/assets/js/site.js#window.CI_SITE.opts` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.restUrl``: `careers-industry/assets/js/site.js#window.CI_SITE.restUrl` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.toast``: `careers-industry/assets/js/site.js#window.CI_SITE.toast` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.tsBox``: `careers-industry/assets/js/site.js#window.CI_SITE.tsBox` (through `SEC_API`, the toolbox `site.js` hands every section file)
+- `a section file reads `A.upcoming``: `careers-industry/assets/js/site.js#window.CI_SITE.upcoming` (through `SEC_API`, the toolbox `site.js` hands every section file)
 - `a staff screen with a survey question editor`: `careers-industry-core/assets/admin.js#edges`
 - `a staff screen with a survey question editor`: `careers-industry-core/assets/admin.js#rows` (once, through the start-up code)
 - `a staff screen with a survey question editor`: `careers-industry-core/assets/admin.js#sync` (for every row)
+- `each section file's registration function`: `careers-industry/assets/js/site.js#window.CI_SITE.SECTION` (run by `window.CI_SITE` through `window.CI_SECS`)
 - `every theme page`: `careers-industry-core/inc/accounts/signin.php#cic_acct_front` (through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.acct`)
 - `every theme page`: `careers-industry-core/inc/accounts/signin.php#cic_me_front` (through the theme's `ci_front_data` (careers-industry/inc/setup.php), printed as `window.CI.me` before `site.js`)
+- `the Create an account page`: `careers-industry/assets/js/account.js#renderJoin` (the file's last line, by the `#view` element's `data-view`)
+- `the Sign In page`: `careers-industry/assets/js/account.js#renderSignin` (the file's last line, by the `#view` element's `data-view`)
+- `the alumni.now section`: `careers-industry/assets/js/sections/alumni.js#alumniCards` (only when `A.ALUMNI` is not empty)
+- `the block editor`: `careers-industry/assets/js/site.js#window.CI_SITE.editorApi` (`window.CI_SITE` returns it when `CI.editor` is set)
+- `the contact.form section`: `careers-industry/assets/js/sections/contact.js#inquiry` (in full, and in its `core` (feature) version, which keeps only the copy box and the form)
+- `the contact.meeting section`: `careers-industry/assets/js/sections/contact.js#meetBody` (in full and in its `core` (feature) version)
+- `the contact.meeting section`: `careers-industry/assets/js/sections/contact.js#meetDone` (when `meetBody` answers `done`, in full and in its `core` version)
 - `the events.season section`: `careers-industry/assets/js/sections/events.js#evSubscribe` (each time `site.js` draws it, in its full and its `core` (feature) version)
 - `the expo.attendees section`: `careers-industry/assets/js/sections/expo-live.js#attBox` (each time `site.js` draws it, in its full and its `core` (feature) version)
 - `the expo.exhibitors section`: `careers-industry/assets/js/sections/expo-live.js#exInner` (each time `site.js` draws it, in its full and its `core` (feature) version)
@@ -608,6 +981,12 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `the expo.status section`: `careers-industry/assets/js/sections/expo-live.js#statusBox` (each time `site.js` draws it, in its full and its `core` (feature) version)
 - `the expo.survey section`: `careers-industry/assets/js/sections/expo-live.js#surveyBox` (each time `site.js` draws it, in its full and its `core` (feature) version)
 - `the expo.when section`: `careers-industry/assets/js/sections/expo-live.js#whenHtml` (each time `site.js` draws it, in its full and its `core` (feature) version)
+- `the home.hero section`: `careers-industry/assets/js/sections/home.js#homeFinder` (each time `site.js` draws it: inside the full hero, and as the whole of its `core` (feature) version)
+- `the pathways.programs section`: `careers-industry/assets/js/sections/pathways.js#mine` (once each time it is drawn, first thing)
+- `the pathways.programs section`: `careers-industry/assets/js/sections/pathways.js#pickBox` (for every Pathway and Industry name, when `mine` found a student's ticks)
+- `the pathways.programs section`: `careers-industry/assets/js/sections/pathways.js#pickEntry` (through `pickName` and `pickBox`, once for each Pathway and Industry name drawn)
+- `the pathways.programs section`: `careers-industry/assets/js/sections/pathways.js#pickLine` (for a student, the line `#pw-pick` above the programs)
+- `the pathways.programs section`: `careers-industry/assets/js/sections/pathways.js#pickName` (for every Pathway and Industry name when the viewer is not a student with ticks, and inside `pickBox` for a name that has a page)
 - `the reviews.dates section`: `careers-industry/assets/js/sections/event-pages.js#revRows` (on the Portfolio Reviews page, each time it is drawn, only when `A.CI.revs` has at least one row)
 - `the reviews.event section`: `careers-industry/assets/js/sections/review-event.js#bookingParts` (from its drawing function, on the Review Event's own page (`site.js` `pageHtml` when `CI.rev` is set), and from its `core`, which `fillEvBooking` draws into `[data-ev-booking]` on an Event's page)
 - `the reviews.event section`: `careers-industry/assets/js/sections/review-event.js#day` (the heading's "Booking opens" line, from the section's drawing function)
@@ -1280,6 +1659,21 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `dev/checks.php`: `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_other` (lifted and run by the S4 checks)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save` (its source is read by an S4 check)
 - `dev/checks.php`: `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_view` (its source is read by an S4 check)
+- `dev/checks.php`: `careers-industry/assets/js/guides.js#window.CI_GUIDES` (`the placeholder art is in guides.js, not site.js`)
+- `dev/checks.php`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.contactEmail` (every `CI.site` key `guides.js` reads is in the resume and portfolio pages' site data)
+- `dev/checks.php`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt` (`the placeholder art is in guides.js, not site.js` (checks `pgArt: pgArt,` is handed back))
+- `dev/checks.php`: `careers-industry/assets/js/interests.js#order` (`interests.js: the student's own program comes first; Other leaves the order`)
+- `dev/checks.php`: `careers-industry/assets/js/interests.js#over` (`interests.js: over only above 5 Pathways or 8 Industries`)
+- `dev/checks.php`: `careers-industry/assets/js/interests.js#sender` (the `interests.js:` checks on sending, failing alone and `busy()`)
+- `dev/checks.php`: `careers-industry/assets/js/interests.js#toggle` (`interests.js: toggle adds once, removes, and leaves the list it was given alone`)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#ciRestUrl` (Q31: four bases and paths, with and without `?rest_route=`)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.attr` (S22: with `esc`)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.ciShowMatch` (every case of the "Show to" matrix, against `cic_expo_show_match`)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.esc` (with `attr`)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.safeUrl` (S22: seventeen addresses, the same list as account.js's copy)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.savedLoad` (S6: every case, and a run of sign-ins and sign-outs)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.signinBack` (S21: four addresses)
+- `dev/checks.php`: `careers-industry/assets/js/site.js#window.CI_SITE.signinHref` (S21: checks its source carries `signinBack( location.href )`)
 - `dev/checks.php`: `careers-industry/inc/blocks.php#ci_render_page_area` (reads this file as text: an Event goes to `ci_render_event` before any snapshot or section branch)
 - `dev/checks.php`: `careers-industry/inc/convert-admin.php#ci_conv_before_delete` (lifted and run against a stand-in `$wpdb` (Q32))
 - `dev/checks.php`: `careers-industry/inc/convert-admin.php#ci_conv_before_get` (lifted and run against a stand-in `$wpdb` (Q32))
@@ -1352,7 +1746,10 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/mu-plugins/ci-e2e.php`: `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_link` (a test-only route returns the student's survey link)
 - `tests/e2e/specs/01-public.spec.js`: `careers-industry-core/inc/advising.php#cic_adv_public` (the job feed, the Events and advising times come through)
 - `tests/e2e/specs/01-public.spec.js`: `careers-industry-core/inc/jobs.php#cic_jobs_fetch` (through `GET /wp-json/ci/v1/jobs`)
+- `tests/e2e/specs/01-public.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES` (`the guides load only where a guide is shown`)
+- `tests/e2e/specs/01-public.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection` (`the guides load only where a guide is shown`: `#rg` is visible)
 - `tests/e2e/specs/02-snapshots.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshots_page` ("rebuilding every snapshot gives visitors real content without JavaScript")
+- `tests/e2e/specs/03-forms.spec.js`: `careers-industry/assets/js/sections/contact.js#inquiry` (an inquiry reaches Industry Relations)
 - `tests/e2e/specs/04-accounts.spec.js`: `careers-industry-core/inc/accounts/convert.php#cic_pemail_request` ("a student confirms their personal email")
 - `tests/e2e/specs/05-permissions.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshot_can` ("people who can’t post raw HTML can’t store a page snapshot")
 - `tests/e2e/specs/06-admin.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_page` (opens the page and each of its tabs)
@@ -1379,16 +1776,23 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/11-admin-workflow.spec.js`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_set_status` (marks an inquiry Replied from its row)
 - `tests/e2e/specs/11-admin-workflow.spec.js`: `careers-industry-core/inc/inquiries-admin.php#cic_inq_status` (the Status column reads New, then Replied)
 - `tests/e2e/specs/12-blocks.spec.js`: `careers-industry/inc/blocks.php#ci_render_page_area` ("a page with its own H1 heading gets no page heading from the theme; one without gets the title, never the excerpt")
+- `tests/e2e/specs/13-features-in-blocks.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection` (`#pg .rg-step` shows among blocks)
+- `tests/e2e/specs/13-features-in-blocks.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.rgSection` (`#rg .rg-step` shows among blocks)
 - `tests/e2e/specs/14-site-parts.spec.js`: `careers-industry/inc/parts.php#ci_parts_migrate` ("wording saved on the old Header & footer screen moves into the parts once")
 - `tests/e2e/specs/15-convert.spec.js`: `careers-industry/inc/convert-admin.php#ci_conv_apply` (presses Convert for one page, and Convert all)
 - `tests/e2e/specs/15-convert.spec.js`: `careers-industry/inc/convert-admin.php#ci_conv_restore` (presses Restore for one page, and Restore all)
 - `tests/e2e/specs/15-convert.spec.js`: `careers-industry/inc/convert.php#ci_conv_page` (through the test-only route `GET /ci-e2e/v1/convert/<view>` in `tests/e2e/mu-plugins/ci-e2e.php`)
 - `tests/e2e/specs/15-convert.spec.js`: `careers-industry/inc/snapshot.php#ci_snapshots_page` (reads a capture nonce from the screen)
 - `tests/e2e/specs/16-privacy.spec.js`: `careers-industry-core/inc/privacy.php#cic_priv_groups` (runs every exporter and eraser through the `ci-e2e/v1/privacy/run` route)
+- `tests/e2e/specs/17-scripts.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES` (only the Resume and Portfolio pages and the student portfolio grid load `guides.js`)
+- `tests/e2e/specs/17-scripts.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.artKinds` (the editor's `META.artKinds()` equals the list of art kinds the picker offered before the art moved)
+- `tests/e2e/specs/17-scripts.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt` (`the student portfolio grid loads the guides and draws its covers, on its page and placed elsewhere`)
+- `tests/e2e/specs/19-features.spec.js`: `careers-industry/assets/js/guides.js#window.CI_GUIDES.pgSection` (the Portfolio guide block shows `.rg-wrap`)
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry-core/inc/accounts/actas.php#cic_actas_start` ("an Administrator acting as the student doesn’t see the Review Notes")
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_one` (the student's Portfolio review No-shows row)
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry-core/inc/accounts/core.php#cic_acct_retention` (runs the cron event `cic_acct_daily` through the test-only routes)
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry-core/inc/accounts/seniors.php#cic_seniors_daily` (runs the cron event `cic_acct_daily` through the test-only routes)
+- `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry/assets/js/account.js#reviewsTab` ("a reviewer's account lists their sign-ups on a Portfolio reviews tab")
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry/assets/js/sections/event-pages.js#revRows` (the reviews page links each date to its own page)
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry/assets/js/sections/review-event.js#availHtml` ("a reviewer ticks the times they offer", "a booked time can't be unticked", "copy to the other dates in the series")
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry/assets/js/sections/review-event.js#bookFormHtml` ("booking needs a portfolio and a note", "a student with no portfolio PDF books with just a link")
@@ -1402,6 +1806,9 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry/assets/js/sections/review-event.js#svHtml` ("Session Survey, answered": answering from a Reviewer's link, then "already" on a second visit)
 - `tests/e2e/specs/22-portfolio-reviews.spec.js`: `careers-industry/assets/js/sections/review-event.js#visitorBoxHtml` ("a signed-out visitor is offered both ways in, side by side")
 - `tests/e2e/specs/23-meetings.spec.js`: `careers-industry-core/inc/contact.php#cic_inquiry_allowed` (a student and a faculty member get 403 and no inquiries; signed out still gets 201)
+- `tests/e2e/specs/23-meetings.spec.js`: `careers-industry/assets/js/account.js#advisingTab` (an employer partner or alum sees Your inquiries, not Career advising)
+- `tests/e2e/specs/23-meetings.spec.js`: `careers-industry/assets/js/sections/contact.js#inquiry` (a student and a faculty member get the note instead of the form `#inq`)
+- `tests/e2e/specs/23-meetings.spec.js`: `careers-industry/assets/js/sections/contact.js#meetBody` (an employer partner and an alum book a meeting from the booker; a student and a faculty member get no `#bk-times`)
 - `tests/e2e/specs/26-expo-attendees.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_one` (saves a permission on the account page)
 - `tests/e2e/specs/26-expo-attendees.spec.js`: `careers-industry-core/inc/accounts/perms.php#cic_account_perms_section` (uses the `over[directory]` select on an account's page)
 - `tests/e2e/specs/26-expo-attendees.spec.js`: `careers-industry-core/inc/accounts/perms.php#cic_can` (a per-person "Don’t allow" for the student directory takes the Expo's attending students away from one Member)
@@ -1419,20 +1826,40 @@ What makes each function run, from the facts: WordPress hooks and filters, REST 
 - `tests/e2e/specs/30-expo-after.spec.js`: `careers-industry-core/inc/expo/day.php#cic_expo_report_csv` (the report CSV: four columns, and formulas are defused)
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions` (approving and declining a request to be Listed (`list_approve`, `list_decline`))
 - `tests/e2e/specs/32-partner-orgs.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_orgs` (an organization's row says Listed and ✓)
+- `tests/e2e/specs/32-partner-orgs.spec.js`: `careers-industry/assets/js/account.js#orgPublic` (sends the #ax-org form)
 - `tests/e2e/specs/33-site-events.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_signups_page` (an Event with a password is still listed)
 - `tests/e2e/specs/33-site-events.spec.js`: `careers-industry-core/inc/accounts/signups.php#cic_signup_open_copy` (a sign-up for a closed Event gets the closed answer and writes nothing)
 - `tests/e2e/specs/34-event-sign-ups.spec.js`: `careers-industry-core/inc/accounts/signups.php#cic_signup_add` (Sign up on the Event page)
 - `tests/e2e/specs/34-event-sign-ups.spec.js`: `careers-industry-core/inc/accounts/signups.php#cic_signup_queue_reminders` (The day before)
+- `tests/e2e/specs/34-event-sign-ups.spec.js`: `careers-industry/assets/js/account.js#eventsTab` (reads the Your sign-ups items through their `ev-cancel` button)
+- `tests/e2e/specs/35-review-events-on-events.spec.js`: `careers-industry/assets/js/account.js#revSessionItem` ("a student books and cancels a Slot from the Event's page" presses `.rev-cancel`)
 - `tests/e2e/specs/35-review-events-on-events.spec.js`: `careers-industry/assets/js/sections/review-event.js#goneHtml` (after Cancel, a personal link says it is not available)
 - `tests/e2e/specs/35-review-events-on-events.spec.js`: `careers-industry/assets/js/sections/review-event.js#load` (a Reviewer's link and two Review Events' pages one after the other)
 - `tests/e2e/specs/36-series-and-site-calendar.spec.js`: `careers-industry/assets/js/sections/events.js#evSubscribe` (checks both links, the copy and its message)
 - `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry-core/inc/accounts/admin.php#cic_accounts_one` (the Sharing and Consent record rows)
 - `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_accounts_reports` (reads the `sharing` and `interests` tables)
 - `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry-core/inc/accounts/reports.php#cic_report` (the `sharing` and `interests` reports)
+- `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry/assets/js/account.js#profileTab` (counts the five sharing boxes and ticks the Career Interests one)
+- `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry/assets/js/sections/pathways.js#pickBox` (a student ticks Pathways and Industries and they are saved; faculty, partners, alumni and staff see no ticks)
+- `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry/assets/js/sections/pathways.js#pickLine` (checks the line before and after ticking, and the note past five Pathways)
+- `tests/e2e/specs/38-career-interests.spec.js`: `careers-industry/assets/js/sections/pathways.js#pickSync` (a Pathway under both majors is one tick; a save that fails puts the box back)
 - `tests/e2e/specs/39-pathway-pages.spec.js`: `careers-industry/inc/pathway-page.php#ci_render_pathway_page` (visits Pathway and Industry pages as visitors, students and staff)
 - `tests/e2e/specs/39-pathway-pages.spec.js`: `careers-industry/inc/setup.php#ci_meta_description` (a Pathway's and an Industry's own page)
 
 ## timer
 
+- `requestAnimationFrame`: `careers-industry/assets/js/site.js#window.CI_SITE.countTo.f` (each frame for 900 ms)
+- `setInterval, every second`: `careers-industry/assets/js/site.js#window.CI_SITE.tickCountdown` (started by `setupWidgets`)
+- `setTimeout`: `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.step` (28 to 1600 ms between letters and phrases)
 - `setTimeout 0, then setInterval every 1000 ms`: `careers-industry/assets/js/sections/expo-live.js#tick` (started by `whenHtml`)
+- `setTimeout 30 s after the snapshot iframe is made`: `careers-industry/assets/js/editor.js#done`
+- `setTimeout 350 ms after a redraw`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.thumbsNow` (or at once when the type, format or page changed)
+- `setTimeout 50 ms after the canvas's fonts load`: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.bump`
 - `setTimeout( svLoad, 0 )`: `careers-industry/assets/js/sections/review-event.js#svLoad` (set by `bookingParts` for a survey link)
+- `setTimeout, 0`: `careers-industry/assets/js/account.js#dirCount` (from overview2)
+- `setTimeout, 0`: `careers-industry/assets/js/account.js#openDeep` (from studentsTab, once the list is loaded)
+- `setTimeout, 12 seconds`: `careers-industry/assets/js/site.js#window.CI_SITE.loadFeed.fail`
+- `setTimeout, 150 ms`: `careers-industry/assets/js/account.js#drawDir` (after typing in #f-dir-q pauses)
+- `setTimeout, 250 ms`: `careers-industry/assets/js/account.js#tsMount.go` (again until `window.turnstile` exists; never stops)
+- `setTimeout, 250 ms`: `careers-industry/assets/js/site.js#window.CI_SITE.tsLoad` (up to 80 tries)
+- `setTimeout, 700 ms`: `careers-industry/assets/js/account.js#saveNotes` (after typing in a note stops (the `input` listener))
