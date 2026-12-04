@@ -26,6 +26,8 @@ The list of every page the site needs, by view: its title, a short summary, the 
   - `careers-industry/inc/pages.php#ci_page_url`
   - `careers-industry/inc/section-patterns.php#ci_section_patterns`
   - `careers-industry/inc/setup.php#ci_front_data`
+  - `dev/wp_shim.php#get_the_excerpt`
+  - `dev/wp_shim.php#get_the_title`
 - Assumes:
   - PURE. Keyed by view; each entry is `[ title, lede, slug, parent view, 'blocks'? ]`. The lede becomes the new page's excerpt.
   - A parent view is always defined earlier in the list or not at all; `ci_page_path` stops at a view it doesn't know.

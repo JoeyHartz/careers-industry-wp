@@ -2,6 +2,38 @@
 
 For each function another function calls, who calls it. Worked out from the "calls" in the facts, so a caller with no facts yet is missing here (see README.md).
 
+## `.github/workflows/ci.yml#jobs.audit`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.docs`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.php`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.phpcs`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/ci.yml#jobs.site`
+
+- `.github/workflows/release.yml#jobs.checks`
+
+## `.github/workflows/e2e-suite.yml#jobs.shards`
+
+- `.github/workflows/e2e.yml#jobs.newest`
+
+## `.github/workflows/e2e.yml#jobs.e2e`
+
+- `.github/workflows/release.yml#jobs.e2e`
+
+## `.github/workflows/e2e.yml#jobs.newest`
+
+- `.github/workflows/release.yml#jobs.e2e`
+
 ## `careers-industry-core/assets/admin.js#names`
 
 - `careers-industry-core/assets/admin.js#edges`
@@ -2087,6 +2119,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
 - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
 - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/events.php#cic_ev_tz`
 
@@ -2181,6 +2214,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`
 - `careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/events.php#cic_events_for_lists`
 
@@ -3398,6 +3432,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
 - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+- `dev/checks.php#cic_expo_all`
 
 ## `careers-industry-core/inc/expo/expos.php#cic_expo_save`
 
@@ -5705,6 +5740,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
 - `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_is_expo_uid`
 
@@ -5740,6 +5776,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
 - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/reviews/events.php#cic_rev_time`
 
@@ -6232,6 +6269,7 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_done`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
 - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick`
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 
 ## `careers-industry-core/inc/reviews/sessions.php#cic_rev_book`
 
@@ -11557,6 +11595,8 @@ For each function another function calls, who calls it. Worked out from the "cal
 - `careers-industry/inc/pages.php#ci_page_url`
 - `careers-industry/inc/section-patterns.php#ci_section_patterns`
 - `careers-industry/inc/setup.php#ci_front_data`
+- `dev/wp_shim.php#get_the_excerpt`
+- `dev/wp_shim.php#get_the_title`
 
 ## `careers-industry/inc/pages.php#ci_page_path`
 
@@ -11893,3 +11933,219 @@ For each function another function calls, who calls it. Worked out from the "cal
 ## `careers-industry/inc/updater.php#CI_GitHub_Updater::verified`
 
 - `careers-industry/inc/updater.php#CI_GitHub_Updater::download`
+
+## `dev/checks.php#fn_calls`
+
+- `dev/checks.php#inline_script_calls`
+
+## `dev/wp_shim.php#WP_Error::__construct`
+
+- `dev/wp_shim.php#wp_remote_get`
+
+## `dev/wp_shim.php#_shim_clean_url`
+
+- `dev/wp_shim.php#esc_url`
+- `dev/wp_shim.php#esc_url_raw`
+
+## `tests/e2e/helpers.js#formLogin`
+
+- `tests/e2e/helpers.js#login`
+- `tests/e2e/helpers.js#saveLogins`
+
+## `tests/e2e/helpers.js#mail`
+
+- `tests/e2e/helpers.js#waitForMail`
+
+## `tests/e2e/helpers.js#saveLogin`
+
+- `tests/e2e/helpers.js#login`
+
+## `tests/e2e/helpers.js#saveLogins`
+
+- `tests/e2e/global-setup.js#module.exports`
+
+## `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_db_error`
+
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
+
+## `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_ics_time`
+
+- `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_outlook_ics`
+
+## `tests/e2e/sites.sh#down`
+
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#each`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+
+## `tests/e2e/sites.sh#logs`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#setup`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#site`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tests/e2e/sites.sh#specs`
+
+- `.github/workflows/e2e-suite.yml#jobs.shards`
+- `tests/e2e/sites.sh#each`
+
+## `tools/fonts/brotli.py#_run`
+
+- `tools/fonts/brotli.py#compress`
+- `tools/fonts/brotli.py#decompress`
+
+## `tools/guide-capture.js#measure.kind`
+
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/guide-capture.js#measure.plainBox`
+
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/guide-capture.js#measure.r2`
+
+- `tools/guide-capture.js#measure`
+
+## `tools/guide-capture.js#measure.r4`
+
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/guide-capture.js#measure.sig`
+
+- `tools/guide-capture.js#measure`
+
+## `tools/guide-capture.js#measure.walk`
+
+- `tools/guide-capture.js#measure`
+- `tools/guide-capture.js#measure.walk`
+
+## `tools/patterns.py#attrs`
+
+- `tools/patterns.py#btn`
+- `tools/patterns.py#cols`
+- `tools/patterns.py#cover`
+- `tools/patterns.py#group`
+- `tools/patterns.py#h`
+- `tools/patterns.py#image`
+- `tools/patterns.py#lst`
+- `tools/patterns.py#p`
+
+## `tools/patterns.py#btn`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#tier`
+
+## `tools/patterns.py#btns`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#tier`
+
+## `tools/patterns.py#cls`
+
+- `tools/patterns.py#btn`
+- `tools/patterns.py#cols`
+- `tools/patterns.py#cover`
+- `tools/patterns.py#group`
+- `tools/patterns.py#h`
+- `tools/patterns.py#image`
+- `tools/patterns.py#lst`
+- `tools/patterns.py#p`
+
+## `tools/patterns.py#cols`
+
+- `tools/patterns.py#grid`
+- `tools/patterns.py#split`
+
+## `tools/patterns.py#feature`
+
+- `tools/patterns.py#fsplit`
+
+## `tools/patterns.py#group`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#fact`
+- `tools/patterns.py#plain_fact`
+- `tools/patterns.py#show`
+- `tools/patterns.py#split`
+- `tools/patterns.py#tier`
+- `tools/patterns.py#tile`
+
+## `tools/patterns.py#h`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#split`
+- `tools/patterns.py#tier`
+- `tools/patterns.py#tile`
+
+## `tools/patterns.py#lst`
+
+- `tools/patterns.py#tier`
+
+## `tools/patterns.py#p`
+
+- `tools/patterns.py#card`
+- `tools/patterns.py#details`
+- `tools/patterns.py#fact`
+- `tools/patterns.py#plain_fact`
+- `tools/patterns.py#split`
+- `tools/patterns.py#tier`
+- `tools/patterns.py#tile`
+
+## `tools/patterns.py#split`
+
+- `tools/patterns.py#fsplit`
+
+## `tools/prune-sections.js#effects`
+
+- `tools/prune-sections.js#onlyWrites`
+- `tools/prune-sections.js#removable`
+
+## `tools/prune-sections.js#mentions`
+
+- `tools/prune-sections.js#writesOf`
+
+## `tools/prune-sections.js#onlyWrites`
+
+- `tools/prune-sections.js#onlyWrites`
+- `tools/prune-sections.js#removable`
+
+## `tools/prune-sections.js#prune`
+
+- `tools/prune-sections.js#selfTest`
+
+## `tools/prune-sections.js#prune.line`
+
+- `tools/prune-sections.js#prune`
+
+## `tools/prune-sections.js#reads`
+
+- `tools/prune-sections.js#removable`
+
+## `tools/prune-sections.js#removable`
+
+- `tools/prune-sections.js#prune`
+
+## `tools/prune-sections.js#root`
+
+- `tools/prune-sections.js#writes`
+
+## `tools/prune-sections.js#writes`
+
+- `tools/prune-sections.js#onlyWrites`
+- `tools/prune-sections.js#reads`
+
+## `tools/prune-sections.js#writesOf`
+
+- `tools/prune-sections.js#prune`
+- `tools/prune-sections.js#removable`

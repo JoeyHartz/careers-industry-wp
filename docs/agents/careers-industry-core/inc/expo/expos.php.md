@@ -20,6 +20,7 @@ Turns an Expo row as the database hands it back into the form the code uses: num
 - Called by:
   - `careers-industry-core/inc/expo/expos.php#cic_expo_all`
   - `careers-industry-core/inc/expo/expos.php#cic_expo_get`
+  - `dev/checks.php#cic_expo_all`
 - Assumes:
   - PURE. `$r` is a row of `wp_cic_expo_expos` as `$wpdb` gives it (every column text); `id`, `start_ts` and `end_ts` become whole numbers and `settings` a decoded list, empty when the JSON is missing or bad.
 

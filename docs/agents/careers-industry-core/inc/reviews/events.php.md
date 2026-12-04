@@ -20,6 +20,7 @@ Makes the ID of a new Review Event that isn't an Event's, from where it came fro
 - Called by:
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_next_id`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Assumes:
   - The ID is `md5( strtolower( trim( $uid ) ) . '|' . <local date Y-m-d in $tz> )`: the same UID on the same local day gives the same ID at any time of day.
 
@@ -70,6 +71,7 @@ Makes the address of a Review Event's page under Portfolio Reviews: its title, t
 - Called by:
   - `careers-industry-core/inc/events/store.php#cic_events_v3_slugs`
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_create`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Assumes:
   - `$taken` holds every slug already used by another Review Event (the slug column is UNIQUE); the result is the first of `<title>-<date>`, `-2`, `-3`… not in it.
   - The title part is `sanitize_title` cut to 119 bytes with hyphens trimmed, so the date always fits; a title that cleans to nothing gives the date alone.

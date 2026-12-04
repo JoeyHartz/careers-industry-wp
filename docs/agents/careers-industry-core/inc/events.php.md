@@ -113,6 +113,7 @@ Hands back the time zone every Event is entered and shown in: Chicago.
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_slot_label`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Writes:
   - global `static $tz`: the one `DateTimeZone` object, made on the first call
 - Assumes:
@@ -255,6 +256,7 @@ Throws away three saved copies after an Event changes: the list of Events, the S
   - `careers-industry-core/inc/expo/review.php#cic_expo_review_move`
   - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_tell`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Writes:
   - transient `cic_ev_site`: deleted: the cached lists
   - transient `cic_ev_cal`: deleted: the cached Site calendar

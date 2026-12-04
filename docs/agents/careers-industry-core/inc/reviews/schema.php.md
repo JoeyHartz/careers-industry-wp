@@ -82,6 +82,7 @@ Gives the full names of the five Portfolio reviews tables, each under a short la
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_done`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save`
   - `careers-industry-core/inc/reviews/survey.php#cic_rev_survey_tick`
+  - `tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_seed_rev_events`
 - Reads:
   - global `$wpdb`: its table prefix
 - Assumes:
