@@ -276,7 +276,7 @@ function ci_gl_clean_master( $m ) {
 		}
 	}
 	if ( isset( $m['name'] ) && is_string( $m['name'] ) ) {
-		$o['name'] = substr( sanitize_text_field( $m['name'] ), 0, 80 );
+		$o['name'] = mb_substr( sanitize_text_field( $m['name'] ), 0, 80 );
 	}
 	if ( in_array( $m['pos'] ?? '', [ 'bl', 'bc', 'br', 'tl', 'tc', 'tr' ], true ) ) {
 		$o['pos'] = $m['pos'];
@@ -439,14 +439,17 @@ function ci_gl_history( WP_REST_Request $r ) {
 	if ( ! $post || $post->post_type !== 'page' ) {
 		return new WP_Error( 'ci_not_found', 'No such page.', [ 'status' => 404 ] );
 	}
+	// the newest 200, oldest first, so each is compared with the one before it
 	$revs = array_filter(
-		wp_get_post_revisions(
-			$id,
-			[
-				'order'          => 'ASC',
-				'orderby'        => 'date ID',
-				'posts_per_page' => 200,
-			]
+		array_reverse(
+			wp_get_post_revisions(
+				$id,
+				[
+					'order'          => 'DESC',
+					'orderby'        => 'date ID',
+					'posts_per_page' => 200,
+				]
+			)
 		),
 		fn( $x ) => ! wp_is_post_autosave( $x )
 	);
