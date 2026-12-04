@@ -589,6 +589,16 @@ check( 'Q6: a Reviewer already on Zoom keeps their room, and no one is told', ! 
 $x = $z; $x['reviewers'][6]['room'] = 2; // a room left on an in-person row: Reviewer 3 has Reviewer Room 2
 $p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom' ] ], [ 'next_room' => 4 ] + $x, $before );
 check( 'Q6: a Reviewer moving to Zoom from the room never keeps a room left on their row, so it cannot collide', ! $p['error'] && 4 === $p['reviewers'][6]['room'] );
+// a room staff name is checked against the rooms taken, read under the lock (facts rooms), so two saves can't share one
+$zr = [ 'next_room' => 4, 'rooms' => [ [ 'id' => 3, 'room' => 2, 'name' => 'Rae Reviewer' ] ] ] + $z;
+$p  = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom', 'room' => 2 ] ], $zr, $before );
+check( 'room: staff naming a Reviewer Room another Reviewer has is refused, and nothing is written', 'room_taken' === ( $p['error']['rule'] ?? '' ) && 'Reviewer Room 2 is already Rae Reviewer’s. Pick another number.' === $p['error']['message'] && ! $p['reviewers'] );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 3, 'set' => [ 'mode' => 'zoom', 'room' => 2 ] ], $zr, $before );
+check( 'room: a Reviewer keeping their own Reviewer Room is not refused', ! $p['error'] && 2 === $p['reviewers'][3]['room'] );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'zoom', 'room' => 5 ] ], $zr, $before );
+check( 'room: a free Reviewer Room staff name is taken as it is', ! $p['error'] && 5 === $p['reviewers'][6]['room'] );
+$p = cic_rev_change_plan( 'reviewer_room_changed', [ 'reviewer' => 6, 'set' => [ 'mode' => 'room', 'room' => 2 ] ], $zr, $before );
+check( 'room: a room on an in-person row is not checked', ! $p['error'] );
 
 /* The Review Event lifecycle: what a Review Event's status allows */
 $row = [ 'id' => 'e1', 'status' => 'active', 'start_ts' => $T, 'end_ts' => $T + 7200, 'new_start' => 0, 'new_end' => 0, 'settings' => [ 'book_days' => 14, 'close_hours' => 24 ] ];
@@ -2562,6 +2572,34 @@ $sp6 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_profile' );
 check( 'Q6: the profile save sends mode and room through reviewer_room_changed and writes neither itself', false !== strpos( $sp6, "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false === strpos( $sp6, "'mode'    =>" ) && false === strpos( $sp6, "'room'    =>" ) && false === strpos( $sp6, 'cic_rev_next_room(' ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['next_room'] = cic_rev_next_room( \$event_id );" ) );
 check( 'Q6 (final review 8): a mode change that fails after the details are saved says the details were saved', false !== strpos( block( $sp6, 'if ( is_wp_error( $ok ) ) {' ), "return new WP_Error( \$ok->get_error_code(), 'Your details were saved, but whether you’ll be in the room or on Zoom wasn’t changed. ' . \$ok->get_error_message()" ) && false === strpos( $sp6, "if ( is_wp_error( \$ok ) ) {\n\t\t\treturn \$ok;" ) );
 check( 'Q6: the profile is written before the Session Change, so its invites carry the new name', ( $o1 = strpos( $sp6, "'name'    => \$clean['name']," ) ) !== false && before( $sp6, "'name'    => \$clean['name'],", "cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) );
+// The room a format change or staff's save gives a Reviewer is picked, and checked, inside the Session Change, under the lock
+$sm8 = fn_body( "$core/reviews/admin.php", 'cic_rev_sync_modes' );
+$dr8 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_reviewer' );
+check( 'room: a format change moving Reviewers to Zoom names no room, so each gets the next free one under the lock', false !== strpos( $sm8, "'zoom' === \$mode ? [ 'mode' => 'zoom' ] :" ) && false === strpos( $sm8, 'cic_rev_next_room(' ) );
+check( 'room: staff\'s save picks and checks no room outside the lock', false === strpos( $dr8, 'cic_rev_next_room(' ) && false === strpos( $dr8, 'cic_rev_reviewers_of(' ) && false !== strpos( $dr8, "unset( \$set['room'] );" ) && false !== strpos( fn_body( "$core/reviews/change.php", 'cic_rev_change_facts' ), "\$facts['rooms']" ) );
+// The settings save says what wasn't saved: a Reviewer's mode, or the Event Zoom Link
+$ds8 = fn_body( "$core/reviews/admin.php", 'cic_rev_do_settings' );
+check( 'settings: the save checks each mode change and the Event Zoom Link, and says which wasn\'t changed', false !== strpos( $ds8, "\$ok = cic_rev_zoom_set( \$event_id, \$zoom );" ) && false !== strpos( $ds8, "\$ok = cic_rev_change(\n\t\t\t'reviewer_room_changed'," ) && false !== strpos( $ds8, "'The settings were saved, but '" ) );
+check( 'settings: cic_rev_zoom_set returns the Session Change\'s answer', false !== strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_zoom_set' ), "return cic_rev_change(\n\t\t'zoom_changed'," ) && false === strpos( fn_body( "$core/reviews/notify.php", 'cic_rev_zoom_set' ), '): void' ) );
+// Shift and Cancel this Review Event say why they failed, not always "busy"
+$aa8 = fn_body( "$core/reviews/admin.php", 'cic_rev_admin_actions' );
+check( 'admin: a failed Shift or cancel shows the Session Change\'s own message', 2 === substr_count( $aa8, "\$res = [ false, \$ok->get_error_message() . ' Nothing was changed.' ];" ) && false === strpos( $aa8, 'This Review Event is busy right now' ) && false !== strpos( fn_body( "$core/reviews/lifecycle.php", 'cic_rev_cancel_event' ), 'return is_wp_error( $ok ) ? $ok : true;' ) );
+check( 'admin: the alert of a moved all-day Review Event shows its new time as all day', false !== strpos( fn_body( "$core/reviews/admin.php", 'cic_rev_admin_alert' ), "'allday'   => \$row['allday'] ?? 0," ) );
+// A sign-up found only by an unverified email shows nothing (S17)
+check( 'S17: the viewer\'s own sign-up and the Portfolio reviews tab match by email only once it is verified', false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_mine' ), 'cic_email_verified( $u ) ? (string) $u->user_email : \'\'' ) && false !== strpos( fn_body( "$core/reviews/reviewers.php", 'cic_rev_reviewing' ), 'cic_email_verified( $u ) ? (string) $u->user_email : \'\'' ) );
+check( 'profile: areas not sent keep the saved ones, even ones no longer on the list', false !== strpos( $sp6, "if ( ! array_key_exists( 'areas', \$in ) ) {" ) && false !== strpos( $sp6, 'cic_rev_reviewer_clean( array_intersect_key( $in, $now ) + $now, $areas,' ) );
+check( 'profile: a PATCH that saved times and then failed on the details says the times were saved', false !== strpos( (string) file_get_contents( "$core/reviews/rest.php" ), "'Your times were saved, but your details weren’t. '" ) );
+check( 'portfolio: a Reviewer with an account is given the link only when the file route would open it', false !== strpos( fn_body( "$core/reviews/sessions.php", 'cic_rev_reviewer_sessions' ), "if ( \$open && \$uid > 0 && \$terms && 'approved' === \$r['status'] && cic_rev_account_ok( \$uid ) )" ) );
+// The survey: a busy lock is not read as already answered, and a short answer is cut by characters
+check( 'survey: a busy save answers 503, and the page takes only cic_rev_survey_done as already answered', false !== strpos( fn_body( "$core/reviews/survey.php", 'cic_rev_survey_save' ), "'cic_rev_busy', 'Please try again.', [ 'status' => 503 ]" ) && false !== strpos( (string) file_get_contents( "$ROOT/careers-industry/assets/js/sections/review-event.js" ), "if (er.data && er.data.code === 'cic_rev_survey_done') {" ) );
+try { lift( "$core/reviews/survey.php", 'cic_rev_survey_value' ); } catch ( Throwable $e ) { check( 'cic_rev_survey_value exists', false ); }
+if ( function_exists( 'cic_rev_survey_value' ) ) {
+	$sv8 = cic_rev_survey_value( [ 'type' => 'short' ], str_repeat( 'a', 299 ) . 'é' . 'b' );
+	check( 'survey: a short answer is cut at 300 characters, never inside one', 'UTF-8' === mb_detect_encoding( $sv8, 'UTF-8', true ) && 300 === mb_strlen( $sv8 ) && str_ends_with( $sv8, 'é' ) );
+}
+// The invite names no Reviewer with no working email
+$ics8 = cic_rev_ics( $rev_ev, $rev_s, [ 'email' => '' ] + $rev_r, 'REQUEST' );
+check( 'rev ics: a Reviewer with no email gets no ATTENDEE line; the student keeps theirs', 1 === substr_count( $ics8, "\nATTENDEE" ) && false === strpos( $ics8, "mailto:\r" ) && false !== strpos( $ics8, 'mailto:ada@illinois.edu' ) );
 
 // Q16, P14: what is read again under the lock is checked before use; the waitlist is told after the lock
 $ss16 = fn_body( "$core/reviews/reviewers.php", 'cic_rev_set_slots' );
