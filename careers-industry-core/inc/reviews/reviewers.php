@@ -327,13 +327,13 @@ function cic_rev_event_slots( array $row ) {
 	return cic_rev_slots( (int) $row['start_ts'], (int) $row['end_ts'], (bool) $row['allday'], max( 1, (int) $row['settings']['len'] ), max( 0, (int) $row['settings']['gap'] ), cic_ev_tz() );
 }
 
-/** The viewer's own sign-up at an event (by account or by the account's email), or null. */
+/** The viewer's own sign-up at an event (by account, or by the account's email once it is verified), or null. */
 function cic_rev_mine( $event_id, $uid ) {
 	$u = get_userdata( $uid );
 	if ( ! $u ) {
 		return null;
 	}
-	$r = cic_rev_signups_of( (int) $uid, (string) $u->user_email, (string) $event_id )[0] ?? null;
+	$r = cic_rev_signups_of( (int) $uid, cic_email_verified( $u ) ? (string) $u->user_email : '', (string) $event_id )[0] ?? null; // an unverified email learns nothing (S17)
 	if ( ! $r ) {
 		return null;
 	}
@@ -580,7 +580,7 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 	if ( ! $r || ! $row ) {
 		return new WP_Error( 'cic_rev_none', 'No such sign-up.', [ 'status' => 404 ] );
 	}
-	$now                = [
+	$now   = [
 		'name'   => $r['name'],
 		'email'  => $r['email'],
 		'org'    => $r['org'],
@@ -590,7 +590,11 @@ function cic_rev_set_profile( $reviewer_id, array $in ) {
 		'public' => (bool) $r['public'],
 		'mode'   => $r['mode'],
 	];
-	[ $clean, $errors ] = cic_rev_reviewer_clean( array_intersect_key( $in, $now ) + $now, cic_rev_areas(), cic_rev_format( $row ) );
+	$areas = cic_rev_areas();
+	if ( ! array_key_exists( 'areas', $in ) ) { // areas not sent are kept as saved, even ones no longer on the list
+		$areas = array_merge( $areas, array_diff( array_map( 'strval', (array) $now['areas'] ), $areas ) );
+	}
+	[ $clean, $errors ] = cic_rev_reviewer_clean( array_intersect_key( $in, $now ) + $now, $areas, cic_rev_format( $row ) );
 	if ( $errors ) {
 		return cic_bad( 'Check the highlighted fields.', $errors );
 	}
@@ -780,13 +784,13 @@ function cic_rev_copy_slots( $reviewer_id ) {
 	return $new;
 }
 
-/** The sign-ups a person has made, with their account or its email, as the account's Portfolio reviews tab lists them. */
+/** The sign-ups a person has made, with their account or its email once verified, as the account's Portfolio reviews tab lists them. */
 function cic_rev_reviewing( $uid ) {
 	$u = get_userdata( $uid );
 	if ( ! $u ) {
 		return [];
 	}
-	$rows  = cic_rev_signups_of( (int) $uid, (string) $u->user_email );
+	$rows  = cic_rev_signups_of( (int) $uid, cic_email_verified( $u ) ? (string) $u->user_email : '' ); // an unverified email learns nothing (S17)
 	$start = [];
 	foreach ( $rows as $x ) {
 		$ev                      = cic_rev_event( $x['event_id'] );
