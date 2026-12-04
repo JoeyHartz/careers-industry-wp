@@ -1,0 +1,484 @@
+---
+title: Steps
+description: The seventh part of guide-editor.js. How the layout editor reads and changes the portfolio guide's steps - which pages each step shows in each format, its numbered pins, adding, moving and removing steps and their pages - and the guide check that lists what would show oddly.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: Steps
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+On the site, the portfolio guide walks through its steps one at a time. Each step shows some pages of the example beside it, with numbered pins on the parts it talks about. In the layout editor of [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/), the **Steps** mode lets staff choose those pages and pins, add, move and remove steps, and play the steps through.
+
+There are two kinds of step, and they live in different places:
+
+- **Shared steps** come before and after the example's own, the same for every design type ("Start", "Website or PDF", "Outcome", and so on). They are the guide's steps (`SH` in the window), which `editor.js` keeps as the section's Guide step blocks.
+- **Stages** are the example's own steps, one per stage of the project, and differ for each design type. They live in the example's wording (`TT`, the section block's `t`), as rows: `[key, name, heading, tips, the page's blocks, pins, pages]`.
+
+Among the shared steps, one entry is marked `process`. It stands for "this example's stages go here".
+
+## Where it fits
+
+[`stepList`](#fn-GuideLayoutEditor-stepList) lays the two kinds out as one list, the list the side panel shows. [`writeStep`](#fn-GuideLayoutEditor-writeStep) writes a change back to the right place. Each step says which pages it shows in two ways: `secs`, a list of sections (a stage shows its own), and `pg`, an optional list of page IDs for each format, which wins when it is there. [`shownIn`](#fn-GuideLayoutEditor-shownIn) works out the pages from those.
+
+In Steps mode, the window tells the drawing code which small pages to mark and which pins to draw (`R.current.stepIds` and `R.current.pins`); see [Drawing the page and its boxes](/codebase/careers-industry/assets/js/guide-editor/drawing/).
+
+## Before reading this
+
+Read [Pages](/codebase/careers-industry/assets/js/guide-editor/pages/) for how pages belong to sections. Inside the window, `steps` is the step list, `stI` the position of the chosen step, `it` the chosen step itself, `pairs` the pages of the format shown with their sections, `shown` the pages the step shows, `whole` whether it shows them all, and `sameNow` whether it shows the same pages in both formats.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.plain" hash="44df272d14">
+<Summary>Turns a bit of HTML into plain text: takes out the tags, and turns `&amp;` and `&nbsp;` back into characters.</Summary>
+
+**When it runs.** Wherever a step's name or a pin's label is shown as plain text, or a step's name becomes a page's label.
+
+**What goes in / what comes out.** Some HTML, or nothing. It hands back a <Term k="string">string</Term>, empty for nothing.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.plain">
+  <Step lines="1">Turns the value into a string, removes everything between `<` and `>` with a <Term k="regular-expression">regular expression</Term>, and replaces the two <Term k="html-entity">HTML entities</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Other entities, like `&lt;`, stay as they are. A name with `<i>` in it shows without the italic in the window's lists.
+
+**Related.** Called by [`stagePage`](#fn-GuideLayoutEditor-stagePage), [`addStage`](#fn-GuideLayoutEditor-addStage), [`newPageForStep`](#fn-GuideLayoutEditor-newPageForStep), [`checks`](#fn-GuideLayoutEditor-checks) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stepList" hash="e8b159251c">
+<Summary>Lists the guide's steps in order for the design type shown: the shared opening steps, this example's stages, then the shared closing steps.</Summary>
+
+**When it runs.** On every draw of the window, and whenever a function needs the steps as they are now: moving to a step, Play, the guide check, and after a step is added or moved.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of `{ kind, i, s }`: `kind` is `stage` or `shared`, `i` its place in its own list, and `s` the step.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stepList">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">An empty list, and this example's stages ([`stagesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stagesNow)).</Step>
+  <Step lines="3">Goes through the shared steps.</Step>
+  <Step lines="4">The `process` entry is replaced by the stages. Each stage row becomes a step: its key, name and heading; its own section as the one it shows; its pins (the row's sixth item, if it is a list); and its pages (the seventh, if it is an <Term k="object">object</Term>).</Step>
+  <Step lines="5">Any other shared step goes in as it is.</Step>
+  <Step lines="6-7">Hands the list back.</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The numbers in the step list, and `stp`, the chosen step, are positions in this list. They shift when a step is added or removed before them.
+
+**Related.** Uses [`stagesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stagesNow). Called by [`goStep`](#fn-GuideLayoutEditor-goStep), [`addStage`](#fn-GuideLayoutEditor-addStage), [`moveStep`](#fn-GuideLayoutEditor-moveStep), [`addShared`](#fn-GuideLayoutEditor-addShared), [`checks`](#fn-GuideLayoutEditor-checks), [`goTo`](#fn-GuideLayoutEditor-goTo) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.shownIn" hash="000afd8239">
+<Summary>Works out which pages a step shows in a format: the IDs, in page order, or `['all']` when it shows the whole example.</Summary>
+
+**When it runs.** Whenever the window needs a step's pages: on every draw for the chosen step, and in most step functions and the guide check.
+
+**What goes in / what comes out.** The step `s`, the format `F`, and `pairs`, the pages of that format in order, each with its `id` and `sec`. It hands back a list of page IDs.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.shownIn">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">The step's own page list for this format, if it has one, and its sections.</Step>
+  <Step lines="3">If whichever of the two counts starts with `all`, it shows the whole example.</Step>
+  <Step lines="4">Otherwise it keeps the pages in the list or, with no list, the pages in its sections, in the order of `pairs`.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The site has its own copy of this rule in `guides.js`. If the two worked differently, the window would mark pages for a step that the site doesn't show with it.
+
+**Related.** Called by [`setShown`](#fn-GuideLayoutEditor-setShown), [`goStep`](#fn-GuideLayoutEditor-goStep), [`newPageForStep`](#fn-GuideLayoutEditor-newPageForStep), [`checks`](#fn-GuideLayoutEditor-checks), [`goTo`](#fn-GuideLayoutEditor-goTo) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pairsOf" hash="3e393bc0c1">
+<Summary>Lists a format's pages in order, each with the section it belongs to.</Summary>
+
+**When it runs.** Before [`shownIn`](#fn-GuideLayoutEditor-shownIn), whenever a step's pages are worked out.
+
+**What goes in / what comes out.** A format. It hands back a list of `{ id, sec }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pairsOf">
+  <Step lines="1">Takes the pages from [`order`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-order) and adds each one's section from [`secOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-secOf).</Step>
+</Walkthrough>
+
+**If you changed this.** Every step's pages would follow the new list, in the window's marks and checks.
+
+**Related.** Uses [`order`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-order) and [`secOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-secOf). Called by [`setShown`](#fn-GuideLayoutEditor-setShown), [`goStep`](#fn-GuideLayoutEditor-goStep), [`newPageForStep`](#fn-GuideLayoutEditor-newPageForStep), [`goTo`](#fn-GuideLayoutEditor-goTo) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.writeStep" hash="e16842b743">
+<Summary>Changes one step where it lives: a stage in the example's wording, or a shared step in the guide's steps.</Summary>
+
+**When it runs.** Inside a [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), from [`editStep`](#fn-GuideLayoutEditor-editStep), [`pinFrame`](#fn-GuideLayoutEditor-pinFrame) and [`newPageForStep`](#fn-GuideLayoutEditor-newPageForStep).
+
+**What goes in / what comes out.** `it`, an item of [`stepList`](#fn-GuideLayoutEditor-stepList), and `fn`, a function that changes the step's `n` (name), `h` (heading), `ann` (pins) or `pg` (pages). Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.writeStep">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">For a stage:</Step>
+  <Step lines="3">A copy of the example ([`exOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exOf)) and the stage's row. Without the row it stops.</Step>
+  <Step lines="4">The stage as a step-like object, with copies of its pins and pages.</Step>
+  <Step lines="5">Runs the change on it, then writes it back into the row. With no pages, the row is cut after its pins.</Step>
+  <Step lines="6">Puts the example back into the wording, and empties `LIB` so the site's code is made again with it.</Step>
+  <Step lines="7">For a shared step, it changes the step itself, making sure it has a list of pins first, and drops `pg` when the change left it empty (`null`).</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A stage's changes go into the section block's `t`, and a shared step's into the guide's steps. When staff press **Done**, the window hands both to `editor.js`, but only if they changed.
+
+**Related.** Uses [`exOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exOf) and [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone). Called by [`editStep`](#fn-GuideLayoutEditor-editStep), [`pinFrame`](#fn-GuideLayoutEditor-pinFrame) and [`newPageForStep`](#fn-GuideLayoutEditor-newPageForStep).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.editStep" hash="02584ad3d3">
+<Summary>Changes one step as one step of undo.</Summary>
+
+**When it runs.** For the step panel's changes: the name, the heading, the pages it shows, **Go back to its usual pages**, and each pin's label, target, order and removal.
+
+**What goes in / what comes out.** The same as [`writeStep`](#fn-GuideLayoutEditor-writeStep). Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.editStep">
+  <Step lines="1">Runs [`writeStep`](#fn-GuideLayoutEditor-writeStep) inside a [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit).</Step>
+</Walkthrough>
+
+**If you changed this.** Without the commit, step changes couldn't be undone and wouldn't draw.
+
+**Related.** Uses [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit) and [`writeStep`](#fn-GuideLayoutEditor-writeStep). Called by [`setShown`](#fn-GuideLayoutEditor-setShown) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setShown" hash="0a1f56c9e5">
+<Summary>Sets the pages the chosen step shows in the format shown, and in the other format too when the two are kept the same.</Summary>
+
+**When it runs.** When staff tick **All the pages**, or tick a page on or off ([`togglePage`](#fn-GuideLayoutEditor-togglePage)), in the step panel.
+
+**What goes in / what comes out.** A list of page IDs, or `['all']`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setShown">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Changes the chosen step with [`editStep`](#fn-GuideLayoutEditor-editStep):</Step>
+  <Step lines="3">The other format, and the step's page lists so far.</Step>
+  <Step lines="4">If the other format has no list of its own, it gets the pages it shows now, so the change doesn't alter it.</Step>
+  <Step lines="5">This format gets the new list. If "The same pages in the Website and the PDF" is ticked (`sameNow`), the other gets a copy of it too.</Step>
+  <Step lines="6-7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Once a step has its own list, it no longer follows its sections: a page added to its section later isn't shown with it until it is ticked.
+
+**Related.** Uses [`editStep`](#fn-GuideLayoutEditor-editStep), [`shownIn`](#fn-GuideLayoutEditor-shownIn) and [`pairsOf`](#fn-GuideLayoutEditor-pairsOf). Called by [`togglePage`](#fn-GuideLayoutEditor-togglePage) and the **All the pages** box in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.togglePage" hash="5badf44787">
+<Summary>Adds a page to the pages the chosen step shows, or takes it out, keeping them in page order.</Summary>
+
+**When it runs.** When staff tick or untick a page under "Pages it shows" in the step panel.
+
+**What goes in / what comes out.** A page ID, and `on`, whether it is now ticked. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.togglePage">
+  <Step lines="1">Starts from the pages shown now (none, if it showed them all), adds or removes the page, then saves the format's pages that are in that set, in page order, with [`setShown`](#fn-GuideLayoutEditor-setShown).</Step>
+</Walkthrough>
+
+**If you changed this.** Unticking every page leaves the step with an empty list, and the guide check warns that the whole example shows instead.
+
+**Related.** Uses [`setShown`](#fn-GuideLayoutEditor-setShown). Called by the page boxes in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goStep" hash="3257b84c0e">
+<Summary>Chooses a step, and shows the first page it shows.</Summary>
+
+**When it runs.** When staff choose a step in the list, press **Previous** or **Next**, switch to Steps mode, or press **Play**, whose timer calls it every 2.2 seconds through `GO`.
+
+**What goes in / what comes out.** `n`, the step's position, and an optional format. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goStep">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The steps as they are now, `n` kept within them, and the format.</Step>
+  <Step lines="3">Sets the step, and stops placing a pin, clears the selection and any editing, and closes the remove question.</Step>
+  <Step lines="4">If the step shows some pages (not all), the first of them is shown.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A step that shows the whole example leaves the page shown as it was.
+
+**Related.** Uses [`stepList`](#fn-GuideLayoutEditor-stepList), [`shownIn`](#fn-GuideLayoutEditor-shownIn) and [`pairsOf`](#fn-GuideLayoutEditor-pairsOf). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pinFrame" hash="f91d41b5ce">
+<Summary>Adds a pin to the chosen step on a block, using the block's part name, and giving it a new one if it has none.</Summary>
+
+**When it runs.** When staff press **Add a pin** and then a block on the canvas ([`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down) calls it through `PICK`), or press **Pin the selected block**.
+
+**What goes in / what comes out.** `i`, the block's position on the page shown. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.pinFrame">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Gets the page and the frame. Without them, or without a chosen step, it stops.</Step>
+  <Step lines="3">The part name: the frame's `role`, or the drawn block's `data-k`.</Step>
+  <Step lines="4">One commit:</Step>
+  <Step lines="5">With no part name, the block gets a new one, `pf` and three random characters, and the page is saved with it.</Step>
+  <Step lines="6">The step gets a pin: the part name, and its label from `ROLE_NAMES` or "What this part shows".</Step>
+  <Step lines="7-8">Stops placing pins.</Step>
+  <Step lines="9">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A pin points to a part name, not to one block. On the site, it is drawn on every block with that name on the step's pages, so two blocks with the same name both get it.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`elOf`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-elOf), [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`store`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-store) and [`writeStep`](#fn-GuideLayoutEditor-writeStep). Called by [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.rolesHere" hash="1817deda1d">
+<Summary>Lists the part names found on the pages the chosen step shows in the format shown: the parts its pins can point to.</Summary>
+
+**When it runs.** On every draw in Steps mode, to fill each pin's **Points to** list.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object with a key for each part name found.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.rolesHere">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">An empty object, and the canvas's drawn example. The canvas holds every page; only the page shown is visible.</Step>
+  <Step lines="3">For each page the step shows (none, if it shows them all), every element with a `data-k` adds its name.</Step>
+  <Step lines="4-5">Hands the names back.</Step>
+</Walkthrough>
+
+**If you changed this.** A pin's target missing from these pages still shows in its list, marked "(not on these pages)" ([`roleOpts`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-roleOpts)).
+
+**Related.** Uses [`secSel`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-secSel). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stagePage" hash="5871c58740">
+<Summary>Makes the first page of a new stage: a small label with the stage's name, a line of text to replace, and a sketch drawing.</Summary>
+
+**When it runs.** When a stage is added ([`addStage`](#fn-GuideLayoutEditor-addStage)), once for each format and design type.
+
+**What goes in / what comes out.** The format, the design type, the stage's key (which becomes the page's ID) and its name. It hands back the page.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.stagePage">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">The size of a stage's page in this format ([`stdPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stdPage)).</Step>
+  <Step lines="3">The page: its ID, size, no classes, and three frames.</Step>
+  <Step lines="4">A label in the `label` style with the stage's name, at the top, its height following its text.</Step>
+  <Step lines="5">A text in the `lead` style: "What happened at this step, in a sentence or two."</Step>
+  <Step lines="6">The `sketch2` drawing across the full width of the lower half, with the part name `frames`.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new stage would start with a different page. The side panel tells staff what to expect: "a label, a line of text and a drawing to start from".
+
+**Related.** Uses [`stdPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stdPage), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid) and [`plain`](#fn-GuideLayoutEditor-plain). Called by [`addStage`](#fn-GuideLayoutEditor-addStage).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addStage" hash="2d34dbca67">
+<Summary>Adds a new stage after the chosen one, to this example or to every design type's example, each with a page of its own in both formats, and chooses it.</Summary>
+
+**When it runs.** When staff press **Add a step to this example**, which shows when the chosen step is a stage. The box above it gives the name, and **Add it to every design type's example** chooses `all`.
+
+**What goes in / what comes out.** `name`, the new stage's name ("New step" if empty), and `all`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addStage">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The name, trimmed, or "New step".</Step>
+  <Step lines="3">The key: `sf` and four random characters. `anchor`, the chosen stage's key, and `at0`, the place after it (or the end, if the chosen step isn't a stage).</Step>
+  <Step lines="4">One commit:</Step>
+  <Step lines="5">For every design type, or only this one:</Step>
+  <Step lines="6">A copy of that type's example from the site's code ([`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx)), and its list of stages.</Step>
+  <Step lines="7">Looks for the anchor stage in that type's list.</Step>
+  <Step lines="8">This type: right after the chosen stage. Another type: after its stage with the same key, or else at the same place, at most its end.</Step>
+  <Step lines="9">Puts in the new stage's row: its key, name and heading, one tip, a code page with a label and a note, and two pins, `text` and `frames`.</Step>
+  <Step lines="10">Puts the example back into the wording.</Step>
+  <Step lines="11">Saves a page for the stage in both formats ([`stagePage`](#fn-GuideLayoutEditor-stagePage)).</Step>
+  <Step lines="12-13">The end of the loop and the commit.</Step>
+  <Step lines="14">Empties the form.</Step>
+  <Step lines="15">Once the window has drawn again, finds the new stage in the step list, chooses it and shows its page.</Step>
+  <Step lines="16">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The new stage is part of the section block's wording, so it reaches the site only when **Done** hands the wording to `editor.js` and the page is updated. Its pages are saved layouts, so they are drawn from the start.
+
+**Related.** Uses [`plain`](#fn-GuideLayoutEditor-plain), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`stagesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stagesNow), [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow), [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib), `pgEx`, [`store`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-store), [`stagePage`](#fn-GuideLayoutEditor-stagePage) and [`stepList`](#fn-GuideLayoutEditor-stepList). Called by the button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.regroup" hash="5fbe631d98">
+<Summary>In a format's saved page order, swaps the runs of pages of two stages, so the pages follow when the stages swap places.</Summary>
+
+**When it runs.** When a stage is moved earlier or later ([`moveStep`](#fn-GuideLayoutEditor-moveStep)), once for each format.
+
+**What goes in / what comes out.** The format and the two stages' keys. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.regroup">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">If this format has no saved order, there is nothing to change: the pages follow the stages by themselves.</Step>
+  <Step lines="3-4">Splits the order into groups: runs of pages in the same section.</Step>
+  <Step lines="5">Finds the first group of each stage.</Step>
+  <Step lines="6">If both are there, swaps them.</Step>
+  <Step lines="7">Saves the groups, joined back into one order.</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, a stage moved in the step list would keep its pages where they were in a saved order.
+
+**Related.** Uses [`peek`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-peek), [`order`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-order), [`secOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-secOf) and [`store`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-store). Called by [`moveStep`](#fn-GuideLayoutEditor-moveStep).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.moveStep" hash="12bfe4e51a">
+<Summary>Moves the chosen step one place earlier or later in its own list, and keeps it chosen.</Summary>
+
+**When it runs.** When staff press **Earlier** or **Later** in the step panel.
+
+**What goes in / what comes out.** `dir`: `-1` or `1`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.moveStep">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Without a chosen step it stops. Notes the step's key.</Step>
+  <Step lines="3-4">A stage: the place it would move to, among this example's stages. Past either end, it stops.</Step>
+  <Step lines="5">In one commit, swaps the two stages' pages in both formats' saved orders ([`regroup`](#fn-GuideLayoutEditor-regroup)), then swaps the two rows in the example and puts it back into the wording.</Step>
+  <Step lines="6">A shared step: swaps it with its neighbor in the guide's steps. The neighbor can be the `process` entry, so a shared step moves past all of the example's stages at once.</Step>
+  <Step lines="7">Once the window has drawn again, finds the step by its key and kind, and chooses it.</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Moving a shared step moves it for every design type. Moving a stage changes only this example.
+
+**Related.** Uses [`stagesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stagesNow), [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`regroup`](#fn-GuideLayoutEditor-regroup), [`exOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exOf) and [`stepList`](#fn-GuideLayoutEditor-stepList). Called by the buttons in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.canMove" hash="aae9a6b281">
+<Summary>Says whether the chosen step can move one place earlier or later, to gray out the **Earlier** and **Later** buttons.</Summary>
+
+**When it runs.** On every draw of the step panel, once for each button.
+
+**What goes in / what comes out.** `dir`: `-1` or `1`. It hands back true or false.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.canMove">
+  <Step lines="1">No chosen step: false. A stage: true if the place it would move to is within the example's stages. A shared step: true if it isn't the first step, wouldn't become the first step, and stays within the guide's steps.</Step>
+</Walkthrough>
+
+**If you changed this.** The first step ("Start") would become movable, though the panel says "The first step always shows the whole example".
+
+**Related.** Uses [`stagesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stagesNow). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.removeStep" hash="b136d82e88">
+<Summary>Removes the chosen step. A stage goes from this example with its pages; a shared step goes from every design type.</Summary>
+
+**When it runs.** When staff press **Remove this step**, then **Remove** to confirm. The button doesn't show for the first step, or when there are fewer than three steps.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.removeStep">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Without a chosen step it stops.</Step>
+  <Step lines="3">One commit:</Step>
+  <Step lines="4-5">A stage: takes its row out of the example, and puts the example back into the wording.</Step>
+  <Step lines="6">In both formats, deletes the stage's page and every page added to it, and drops from the saved order every ID that is neither a saved page nor a default page.</Step>
+  <Step lines="7">A shared step: takes it out of the guide's steps.</Step>
+  <Step lines="8">The end of the commit.</Step>
+  <Step lines="9">Closes the question and chooses the step before (but never the first).</Step>
+  <Step lines="10">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Undo brings the step and its pages back. Removing a stage added to every design type removes it only from the example shown.
+
+**Related.** Uses [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`exOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exOf), [`store`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-store) and [`defPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defPage). Called by the **Remove** button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addShared" hash="0fe8f27ce3">
+<Summary>Adds a new shared step, shown by every design type, after the chosen shared step, and chooses it.</Summary>
+
+**When it runs.** When staff press **Add a shared step**, which shows when the chosen step is a shared one.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addShared">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">A new key, and the place: after the chosen shared step, or at the end.</Step>
+  <Step lines="3">In a commit, puts in the step: "New step", the heading `A new <i>step</i>`, one paragraph, no sections and no pins.</Step>
+  <Step lines="4">Once the window has drawn again, finds it by its key and chooses it.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A new shared step shows no pages until some are ticked. Its paragraphs are edited in the block editor's side panel, not here, as the step panel says.
+
+**Related.** Uses [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit) and [`stepList`](#fn-GuideLayoutEditor-stepList). Called by the button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.newPageForStep" hash="0cfbef51e2">
+<Summary>Adds a blank page after the last page the chosen step shows, and makes the step show it.</Summary>
+
+**When it runs.** When staff press **New page for this step** in the step panel. The button is hidden while the step shows the whole example.
+
+**What goes in / what comes out.** Nothing goes in or comes out. The new page is shown.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.newPageForStep">
+  <Step lines="1">The name, and a comment.</Step>
+  <Step lines="2">Without a step, or for one that shows every page, it stops.</Step>
+  <Step lines="3">The section the page joins: the stage's own, or the section of the last page the step shows (`cover` if it shows none). The page's ID: that section, `~f` and three random characters.</Step>
+  <Step lines="4">One commit:</Step>
+  <Step lines="5">In both formats if they are kept the same, or else in the format shown:</Step>
+  <Step lines="6">The page size, the order, and the last page the step shows there.</Step>
+  <Step lines="7">The new page: added, in that section, with one frame, a label with the step's name.</Step>
+  <Step lines="8">Goes into the order after that last page, or at the end, and the order is saved.</Step>
+  <Step lines="9">The end of the loop.</Step>
+  <Step lines="10-14">The step gets its own list of pages in both formats: what it showed before (an empty list in place of `all`), plus the new page in the formats it was added to.</Step>
+  <Step lines="15">The end of the commit.</Step>
+  <Step lines="16">Shows the new page.</Step>
+  <Step lines="17">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** From here on the step has its own list, so it no longer follows its sections.
+
+**Related.** Uses [`secOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-secOf), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid), [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`stdPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stdPage), [`order`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-order), [`shownIn`](#fn-GuideLayoutEditor-shownIn), [`pairsOf`](#fn-GuideLayoutEditor-pairsOf), [`store`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-store), [`plain`](#fn-GuideLayoutEditor-plain) and [`writeStep`](#fn-GuideLayoutEditor-writeStep). Called by the button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.checks" hash="015d75bc43">
+<Summary>The guide check: lists what would show oddly on the site, in both formats. A step that shows no pages, a pin with nothing to point to, pins on a step that shows the whole example, and pages no step shows.</Summary>
+
+**When it runs.** On every draw in Steps mode. The answer is kept until the draft or the design type changes.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of problems, each `{ lvl, n, F, page, msg }`: `warn` or `info`, the step's position, the format, a page to show, and the message.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.checks">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">If the list was made for this version of the draft and this type, it hands that back.</Step>
+  <Step lines="3">An empty list, the steps, and the drawn pages.</Step>
+  <Step lines="4-7">For each format, draws the example into a `<template>` (HTML that is read but never shown) and lists its pages: each one's ID, section and element.</Step>
+  <Step lines="8">Which pages some step shows, for each format.</Step>
+  <Step lines="9-10">For each step after the first, which always shows everything:</Step>
+  <Step lines="11-12">In each format: its pages, its name and its pins.</Step>
+  <Step lines="13">If it shows the whole example, every page counts as shown, and if it has pins, a warning: they don't show then.</Step>
+  <Step lines="14">If it shows no pages, a warning: the whole example shows instead.</Step>
+  <Step lines="15">Its pages count as shown.</Step>
+  <Step lines="16-18">For each pin, a warning if none of its pages has an element with the pin's part name.</Step>
+  <Step lines="19-21">The ends of the loops.</Step>
+  <Step lines="22">For every page no step shows, a note (`info`): it shows only at the start.</Step>
+  <Step lines="23">Keeps the list with its key and hands it back.</Step>
+  <Step lines="24">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The check only advises: nothing stops staff from pressing **Done** with problems. The step list shows each step's count of warnings ([`probOf`](/codebase/careers-industry/assets/js/guide-editor/side-panel/#fn-GuideLayoutEditor-probOf)), and **Go there** on each problem calls [`goTo`](#fn-GuideLayoutEditor-goTo).
+
+**Related.** Uses [`stepList`](#fn-GuideLayoutEditor-stepList), [`drawHtml`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-drawHtml), [`shownIn`](#fn-GuideLayoutEditor-shownIn) and [`plain`](#fn-GuideLayoutEditor-plain). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goTo" hash="cb9e185689">
+<Summary>Takes staff to where a problem from the guide check is: its format, its step and its page.</Summary>
+
+**When it runs.** When staff press **Go there** beside a problem in the Guide check panel.
+
+**What goes in / what comes out.** A problem from [`checks`](#fn-GuideLayoutEditor-checks). Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.goTo">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Switches to the problem's format if it isn't the one shown.</Step>
+  <Step lines="3">For a step's problem: chooses the step, and shows the problem's page, or else the first page the step shows.</Step>
+  <Step lines="4">For a page's problem: shows the page.</Step>
+  <Step lines="5">Clears the selection and stops placing a pin.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A problem would no longer lead to its place.
+
+**Related.** Uses [`stepList`](#fn-GuideLayoutEditor-stepList), [`shownIn`](#fn-GuideLayoutEditor-shownIn) and [`pairsOf`](#fn-GuideLayoutEditor-pairsOf). Called by the **Go there** buttons in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>

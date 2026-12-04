@@ -1,0 +1,249 @@
+---
+title: The Students directory
+description: The twelfth part of account.js. The Students tab, where approved partners, alumni, faculty and Industry Relations find students who chose to share their profiles, filter them, and open one.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Students directory
+  order: 12
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Students can share parts of their profile (their resume, portfolio, contact details, profile and [Career Interests](/domain-words/#career-interests)) on their Profile tab. This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws the **Students** tab, where the people allowed to see them find those students:
+
+1. First, the student information terms. Nobody but an Administrator sees a student until they agree.
+2. Then the list: a search box and four filters (Major, Class of, [Pathway](/domain-words/#pathway) and [Industry](/domain-words/#industry)), and a card for each student.
+3. Open profile shows one student in a dialog. The server records each opening.
+
+## Where it fits
+
+- [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) calls [`studentsTab`](#fn-studentsTab) on the Students tab, for an Administrator too.
+- The list comes from `GET /directory`, and one student from `GET /directory/<id>`, both in [`directory.php`](/codebase/careers-industry-core/inc/accounts/directory/). Each card carries only what that student shares.
+- Agreeing sends `POST /directory/terms` (the `ax-terms` form on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for)).
+- The list is kept in `DIR`, with the search words and filters. The filters' `change` and the search box's `input` listeners are on [Create an account](/codebase/careers-industry/assets/js/account/join/#what-this-part-listens-for), where they sit in the file.
+- The [Expo](/domain-words/#expo)'s list of attending students (in `expo-live.js`) links each one to Your Account with `?student=<id>#students`, which opens that student at once ([`openDeep`](#fn-openDeep)).
+
+## Before reading this
+
+Read [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) and [Partner, alumni and faculty Overview](/codebase/careers-industry/assets/js/account/partner-overview/) first.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="dirCount" hash="d580049722">
+<Summary>Fills in the Students sharing number on the Overview tab.</Summary>
+
+**When it runs.** From [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2), with `setTimeout`, so it runs once the Overview is on the page.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.studentTerms` and `DIR.list`, and changes the `[data-dirn]` element. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="dirCount">
+  <Step lines="1">Finds the number's place, or stops. Without the terms agreed (and not an Administrator) it shows "—". Otherwise it loads the list and shows how many students there are, or "—" if the list didn't load.</Step>
+</Walkthrough>
+
+**If you changed this.** It loads the whole list to count it, so the Overview asks for `GET /directory` once per page load.
+
+**Related.** Uses [`loadDir`](#fn-loadDir) and [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="loadDir" hash="c0356a71a3">
+<Summary>Loads the list of students sharing, once per page load, then runs what was waiting for it.</Summary>
+
+**When it runs.** From [`dirCount`](#fn-dirCount) and [`studentsTab`](#fn-studentsTab).
+
+**What goes in / what comes out.** A <Term k="callback">callback</Term> (optional). It sets `DIR.list` and `DIR.err`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="loadDir">
+  <Step lines="1">Already loaded: runs the callback and stops. Otherwise asks `GET /directory`. Loaded: keeps the list and clears the error. Failed: keeps the message and no list. Either way, runs the callback.</Step>
+</Walkthrough>
+
+**If you changed this.** Once loaded, the list is kept until the page reloads, so a student who starts or stops sharing shows up, or goes, only then. A failed load is tried again next time.
+
+**Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="studentsTab" hash="6c3bf02e29">
+<Summary>Draws the Students tab: the terms to agree to first, or the search, the filters and a place for the list.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Students tab.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.studentTerms` (`agreed`, and the terms as `html`), `D.user.kind`, `D.ciOptions` and `DIR`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="studentsTab">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Whether they agreed to the terms. An Administrator counts as agreed.</Step>
+  <Step lines="3-4">Not yet: Using student information, and why.</Step>
+  <Step lines="5">The terms, as the server sent them, and the `#ax-terms` form: I agree, and Agree and see students.</Step>
+  <Step lines="6">The end of that part.</Step>
+  <Step lines="7">Once this HTML is on the page, loads the list, draws it, and opens a student named in the address.</Step>
+  <Step lines="8">Students sharing, saying that opening a profile is recorded.</Step>
+  <Step lines="9">Search, Major and Class of (last year to five years ahead).</Step>
+  <Step lines="10">Pathway and Industry.</Step>
+  <Step lines="11">A line saying these two find only students who share their interests.</Step>
+  <Step lines="12">The list's place, with "Loading students…".</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The terms' HTML goes in without escaping; it is the site's own wording, from the server. The filters keep their values in `DIR`, so they survive the tab being drawn again.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`dirOpts`](#fn-dirOpts), [`loadDir`](#fn-loadDir), [`drawDir`](#fn-drawDir) and [`openDeep`](#fn-openDeep).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="dirOpts" hash="f46c969272">
+<Summary>Lists the Pathways or Industries for a filter menu, in order of name.</Summary>
+
+**When it runs.** From [`studentsTab`](#fn-studentsTab), twice.
+
+**What goes in / what comes out.** `pathways` or `industries`. It reads `D.ciOptions`. It hands back `[id, name]` pairs, sorted by name.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="dirOpts">
+  <Step lines="1">Each option's id (as text) and name, sorted by name; none when the server sent none.</Step>
+</Walkthrough>
+
+**If you changed this.** The ids are what [`dirHas`](#fn-dirHas) matches against.
+
+**Related.** Called by [`studentsTab`](#fn-studentsTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="dirHas" hash="1bd6747645">
+<Summary>Checks whether a student's list of ids holds the one a filter wants, or whether the filter is off.</Summary>
+
+**When it runs.** From [`drawDir`](#fn-drawDir), for each student, for the Pathway and Industry filters.
+
+**What goes in / what comes out.** The student's ids and the wanted id (as text, or `''`). It hands back true or false.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="dirHas">
+  <Step lines="1">True when no id is wanted, or the list holds it.</Step>
+</Walkthrough>
+
+**If you changed this.** A student who doesn't share Career Interests has no ids, so any Pathway or Industry filter leaves them out, as the comment above it says.
+
+**Related.** Called by [`drawDir`](#fn-drawDir).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="dirNames" hash="8b70b697ec">
+<Summary>Writes a student's Pathways or Industries as a list of names, each a link to its page when it has one.</Summary>
+
+**When it runs.** From [`dirInterests`](#fn-dirInterests) on the cards, and [`openStudent`](#fn-openStudent) in the dialog.
+
+**What goes in / what comes out.** `pathways` or `industries`, the names, and their ids in the same order. It reads `D.ciOptions` for each one's `url`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="dirNames">
+  <Step lines="1">The function's name, the kind, the names and the ids.</Step>
+  <Step lines="2">The options of that kind.</Step>
+  <Step lines="3">For each name:</Step>
+  <Step lines="4">finds its option by the id at the same place.</Step>
+  <Step lines="5">With a page (it [has a page](/domain-words/#has-a-page)): a link; otherwise the name alone.</Step>
+  <Step lines="6">Joined with commas.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The names and ids must come in the same order; the comment above it says the server sends them that way.
+
+**Related.** Uses [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="dirInterests" hash="fcd9532f48">
+<Summary>Writes the Pathways and Industries lines on a student's card.</Summary>
+
+**When it runs.** From [`drawDir`](#fn-drawDir), for each student shown.
+
+**What goes in / what comes out.** One student from the list. It hands back HTML, or `''` when they share no Career Interests.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="dirInterests">
+  <Step lines="1">The function's name and the student.</Step>
+  <Step lines="2">Pathways:, with the names.</Step>
+  <Step lines="3">Industries:, with the names.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Each line shows only when its list has something.
+
+**Related.** Uses [`dirNames`](#fn-dirNames).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="drawDir" hash="17c683dd31">
+<Summary>Draws the list of students that match the search and the filters, with a count and Open profile on each.</Summary>
+
+**When it runs.** From [`studentsTab`](#fn-studentsTab) once the list is loaded, when a filter changes, and 150 ms after typing in Search pauses.
+
+**What goes in / what comes out.** Nothing goes in. It reads `DIR`. It fills `#ax-dir`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="drawDir">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Finds the list's place, or stops (another tab is open).</Step>
+  <Step lines="3">A load error: shows it and stops.</Step>
+  <Step lines="4">Not loaded yet: stops.</Step>
+  <Step lines="5">The search words, in lowercase.</Step>
+  <Step lines="6">The students that match every filter, and whose name, about and major hold the words.</Step>
+  <Step lines="7">"3 of 12 students".</Step>
+  <Step lines="8">With matches, a card for each:</Step>
+  <Step lines="9">their major and class, name, about, and Career Interests;</Step>
+  <Step lines="10">a pill for each thing they share (Resume, Portfolio, Contact, Profile, Interests);</Step>
+  <Step lines="11">and Open profile (`data-ax="dir-open"`).</Step>
+  <Step lines="12">Otherwise: No students match (try fewer filters), or No students are sharing yet.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Filtering is done on the page, from the list already loaded, so it is fast but never newer than the page.
+
+**Related.** Uses [`dirHas`](#fn-dirHas), [`dirInterests`](#fn-dirInterests), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty), [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="openDeep" hash="d14f4bd3b7">
+<Summary>Opens the student named by `?student=` in the address, once, then takes it out of the address.</Summary>
+
+**When it runs.** From [`studentsTab`](#fn-studentsTab), each time the list is loaded and drawn.
+
+**What goes in / what comes out.** Nothing goes in. It reads `?student=` and `DEEP_DONE`, sets `DEEP_DONE`, and changes the address with `history.replaceState`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="openDeep">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The student's id from the address, or 0.</Step>
+  <Step lines="3">Already done, no id, or the list failed: stops.</Step>
+  <Step lines="4">Marks it done and opens the student.</Step>
+  <Step lines="5">A comment: so a reload doesn't open it again.</Step>
+  <Step lines="6">Takes `student` out of the address without reloading. A browser that can't is left as it is.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Each opening is recorded by the server, so opening it again on reload would log a second view. It doesn't check that the student is in the list; the server decides.
+
+**Related.** Uses [`openStudent`](#fn-openStudent).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="openStudent" hash="195d5d4d74">
+<Summary>Opens a student's profile in a dialog: their files, email and phone, Career Interests, portfolio link, and about, experience and education.</Summary>
+
+**When it runs.** From Open profile (`data-ax="dir-open"`) and from [`openDeep`](#fn-openDeep).
+
+**What goes in / what comes out.** The student's id. It hands back nothing. It opens the dialog and fills it.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="openStudent">
+  <Step lines="1">The function's name and the id.</Step>
+  <Step lines="2">Opens the dialog with "Loading…".</Step>
+  <Step lines="3">Asks `GET /directory/<id>`, which records the view.</Step>
+  <Step lines="4">The rows of details.</Step>
+  <Step lines="5">Email, as an email link, and a personal email too when shared.</Step>
+  <Step lines="6">Phone.</Step>
+  <Step lines="7-8">Pathways and Industries.</Step>
+  <Step lines="9">Portfolio, shown without `https://`, opening in a new tab.</Step>
+  <Step lines="10">Resume (PDF) and Portfolio (PDF) buttons, for the files shared.</Step>
+  <Step lines="11">Fills the dialog: major and class, and the name as its heading.</Step>
+  <Step lines="12">The file buttons.</Step>
+  <Step lines="13">The rows.</Step>
+  <Step lines="14">About, Experience and Education, those they wrote, with their line breaks.</Step>
+  <Step lines="15">A reminder: shared under the terms, file links work for 10 minutes, and no bulk downloads.</Step>
+  <Step lines="16">A failure (for example, the student stopped sharing): the message, in the dialog.</Step>
+  <Step lines="17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The heading's id, `ax-m-h`, is what the dialog is labeled by. The file links are signed by the server and stop working after 10 minutes, so they shouldn't be kept.
+
+**Related.** Uses [`openModal`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-openModal), [`modalBody`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-modalBody), [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`dirNames`](#fn-dirNames) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>

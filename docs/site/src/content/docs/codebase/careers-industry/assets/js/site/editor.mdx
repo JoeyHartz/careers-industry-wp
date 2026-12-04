@@ -1,0 +1,360 @@
+---
+title: What the block editor asks for
+description: The last part of site.js. editorApi, the set of functions the block editor and the guides' editor call to draw sections, guides and their steps the way the site does.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: What the block editor asks for
+  order: 13
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+In the <Term k="block-editor">block editor</Term>, each Careers & Industry section block shows the section as it will look on the site. To do that, `editor.js` runs this <Term k="file">file</Term> itself: it sets `window.CI_EDITOR`, so the file doesn't start the page on its own, then calls `window.CI_SITE` with the block's wording and `editor: true`. Instead of drawing a page, `window.CI_SITE` then hands back [`editorApi`](#fn-window-CI_SITE-editorApi)'s object.
+
+While drawing for the editor, every piece of wording is marked (see [Site text](/codebase/careers-industry/assets/js/site/site-text/)), and `KEYLOG` lists the marks, so the editor can let people click a piece of text and edit it in place. Each drawing function hands back its HTML with that list.
+
+Before the object is handed back, the file also builds `SEC_KEYS`: for each section, the beginnings of the wording keys it uses, so the block's side panel lists only that section's wording. The five kinds of Event page share one pattern.
+
+## Where it fits
+
+- `editor.js` (the section block, the guide steps, the resume layout) and `guide-editor.js` (the portfolio guide's page editor) call these functions. Each object belongs to one copy of the site's code, made for one drawing.
+- The guides' own drawing lives in `guides.js`, as `G`. Most of these functions pass a call on to it, with the example resumes `RGP` or the portfolio examples `G.PGP`.
+
+## Before reading this
+
+Read [Sections and their toolbox](/codebase/careers-industry/assets/js/site/sections/) and [Site text](/codebase/careers-industry/assets/js/site/site-text/).
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi" hash="01c7d0be90">
+<Summary>Hands the block editor what it needs: the list of sections, which wording each uses, and functions that draw a section, a guide or a step.</Summary>
+
+**When it runs.** Once per copy of the site's code made in the editor, at the end of `window.CI_SITE`, when `editor` is set.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an object. Besides the functions below, it holds `sections` (each section's ID, name, page and settings), `keys` (`SEC_KEYS`), `resumeParts`, `rgPins` and `rgPinClear` from `guides.js`, [`rsNorm`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rsNorm), and `defaults`: the guides' built-in steps.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The object:</Step>
+  <Step lines="3">`sections`: every registered section, without its drawing function.</Step>
+  <Step lines="4">`keys`: which wording each section uses.</Step>
+  <Step lines="5-13">[`render`](#fn-window-CI_SITE-editorApi-render) draws one section.</Step>
+  <Step lines="14-17">[`guideDoc`](#fn-window-CI_SITE-editorApi-guideDoc) draws a whole example resume or portfolio.</Step>
+  <Step lines="18">[`progs`](#fn-window-CI_SITE-editorApi-progs): the programs a guide has.</Step>
+  <Step lines="19">[`pgTypes`](#fn-window-CI_SITE-editorApi-pgTypes): the portfolio guide's types.</Step>
+  <Step lines="20-25">[`step`](#fn-window-CI_SITE-editorApi-step) draws one step of a guide.</Step>
+  <Step lines="26">[`resumeSections`](#fn-window-CI_SITE-editorApi-resumeSections): the resume's sections.</Step>
+  <Step lines="27">`resumeParts`, the parts of a resume, from `guides.js`.</Step>
+  <Step lines="28">The pin helpers, `rsNorm`, and [`log`](#fn-window-CI_SITE-editorApi-log).</Step>
+  <Step lines="29">[`art`](#fn-window-CI_SITE-editorApi-art): a portfolio drawing.</Step>
+  <Step lines="30">[`artKinds`](#fn-window-CI_SITE-editorApi-artKinds): the kinds of drawing.</Step>
+  <Step lines="31">[`pgPages`](#fn-window-CI_SITE-editorApi-pgPages): the portfolio's pages' names.</Step>
+  <Step lines="32">[`exHtml`](#fn-window-CI_SITE-editorApi-exHtml): an example bullet, colored.</Step>
+  <Step lines="33">[`resumeLayout`](#fn-window-CI_SITE-editorApi-resumeLayout): a resume's layout.</Step>
+  <Step lines="34">[`pgFit`](#fn-window-CI_SITE-editorApi-pgFit): fits a portfolio page.</Step>
+  <Step lines="35">[`pgMaster`](#fn-window-CI_SITE-editorApi-pgMaster): a portfolio format's master page.</Step>
+  <Step lines="36">[`pgSmartDef`](#fn-window-CI_SITE-editorApi-pgSmartDef): a smart block's defaults.</Step>
+  <Step lines="37">[`pgEx`](#fn-window-CI_SITE-editorApi-pgEx): a copy of a portfolio example.</Step>
+  <Step lines="38">[`processSteps`](#fn-window-CI_SITE-editorApi-processSteps): a portfolio's process stages.</Step>
+  <Step lines="39">`defaults`: the resume guide's steps, and the portfolio guide's opening steps, a process step and its closing steps.</Step>
+  <Step lines="40-41">The end of the object and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `editor.js` and `guide-editor.js` call these by name. Renaming one breaks the editor without breaking the site, so check the editor after a change.
+
+**Related.** Called at the end of [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE) in the editor.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.render" hash="3379b02a0e">
+<Summary>Draws one section for the editor, with its number and wording, and lists the marks in it.</Summary>
+
+**When it runs.** From `editor.js`, each time a section block is drawn or its wording changes.
+
+**What goes in / what comes out.** The section's ID and options: `page`, `num` (its number on the page), `slot` (drawn inside a guide), `fix` (a kept section's own number) and `core` (only the live part). It hands back `{ html, log }`. An ID that isn't registered gives empty HTML.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.render">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No options: an empty set. The comment explains `KEYLOG`.</Step>
+  <Step lines="3">The page's own title, marked so it can be edited in place.</Step>
+  <Step lines="4">The page's number and the counts, so the section gets the number it will have on the page.</Step>
+  <Step lines="5">The HTML.</Step>
+  <Step lines="6">The comment explains `core`.</Step>
+  <Step lines="7">A live part through [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection); otherwise the section's own function, with the editor's wording. `finally` clears `NUM_FIX`.</Step>
+  <Step lines="8">The HTML and the marks.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor's preview would stop matching the site. A whole section, not a live part, is drawn without [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection), so it has no `data-sec` mark.
+
+**Related.** Calls [`mark`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-mark) and [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.guideDoc" hash="76141faea6">
+<Summary>Draws a whole example resume or portfolio for the editor.</Summary>
+
+**When it runs.** From `editor.js` and `guide-editor.js`.
+
+**What goes in / what comes out.** The kind (`resume` or a portfolio), the program, and the portfolio's format (`pdf` or web). It hands back `{ html, log }`. An unknown program uses Industrial Design's.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.guideDoc">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`G.rgDoc` draws a resume from `RGP`; `G.pgDocL` a portfolio from `G.PGP`.</Step>
+  <Step lines="3">The HTML and the marks.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The guides' editors would show other examples.
+
+**Related.** Calls `rgDoc` and `pgDocL` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.progs" hash="c277b261c2">
+<Summary>Lists a guide's programs: for the resume guide, the example resumes; for the portfolio guide, its types.</Summary>
+
+**When it runs.** From `editor.js`, for the guide block's program menu.
+
+**What goes in / what comes out.** The kind. It hands back pairs of key and name.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.progs">
+  <Step lines="1">From `RGP`'s keys and labels, or `G.PG_TYPES`.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor's menu changes.
+
+**Related.** Called by `editor.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgTypes" hash="3c62d8f14e">
+<Summary>Lists the portfolio guide's types, with their names, whether hidden, and which built-in type each copies.</Summary>
+
+**When it runs.** From `editor.js` and `guide-editor.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of `{ k, name, short, hide, base, added, key }`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgTypes">
+  <Step lines="1">From `G.PG_TYPES`. `G.plainName` takes any tags out of the names. `added` is true for a type made from another.</Step>
+</Walkthrough>
+
+**If you changed this.** The guides' editors list types from this.
+
+**Related.** Calls `plainName` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.step" hash="1e6459cec3">
+<Summary>Draws one step of the resume or portfolio guide for the editor.</Summary>
+
+**When it runs.** From `editor.js`, for each step in a guide block.
+
+**What goes in / what comes out.** The kind, the step, its place, how many steps, the program, the format, and which example to show. It hands back `{ html, log }`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.step">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The number of steps, and the example chosen.</Step>
+  <Step lines="3">When marking, every text in the step is marked ([`markDeep`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-markDeep)).</Step>
+  <Step lines="4">`G.rgStepHtml` or `G.pgStepHtml` draws it.</Step>
+  <Step lines="5">The HTML and the marks.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Editors' steps would look different in the editor and on the site.
+
+**Related.** Calls [`markDeep`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-markDeep), and `rgStepHtml` and `pgStepHtml` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.resumeSections" hash="6d4d3ff52e">
+<Summary>Lists the resume's sections, each with its name.</Summary>
+
+**When it runs.** From `editor.js`, for the resume layout.
+
+**What goes in / what comes out.** Nothing goes in. It hands back pairs of key and name, from `G.RS_KEYS` and `G.RS_NAMES`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.resumeSections">
+  <Step lines="1">Each key with its name.</Step>
+</Walkthrough>
+
+**If you changed this.** The resume layout's list changes.
+
+**Related.** Called by `editor.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.log" hash="ff8712da19">
+<Summary>Gives the marks made so far.</Summary>
+
+**When it runs.** From `editor.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `KEYLOG`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.log">
+  <Step lines="1">The line also hands over `rgPins`, `rgPinClear` and [`rsNorm`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rsNorm). `log` is the function at its end.</Step>
+</Walkthrough>
+
+**If you changed this.** The marks point into this list by number.
+
+**Related.** Called by `editor.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.art" hash="e56de6d0c5">
+<Summary>Draws one of the portfolio guide's pictures.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** The kind and number. It hands back `G.pgArt`'s HTML.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.art">
+  <Step lines="1">It passes the call on.</Step>
+</Walkthrough>
+
+**If you changed this.** The page editor's drawings change.
+
+**Related.** Calls `pgArt` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.artKinds" hash="01617c3b43">
+<Summary>Lists the kinds of picture the portfolio guide can draw.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `G.artKinds()`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.artKinds">
+  <Step lines="1">It passes the call on.</Step>
+</Walkthrough>
+
+**If you changed this.** The page editor's choices change.
+
+**Related.** Calls `artKinds` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgPages" hash="5f4a370d2e">
+<Summary>Names the pages of a program's example portfolio: the fixed ones and each process stage.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** The program. It hands back an object of page key to name: Opening page, Contents, Project cover, Outcome, About, Closing page, and the stages' names.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgPages">
+  <Step lines="1">The fixed names, then each stage's name without tags.</Step>
+</Walkthrough>
+
+**If you changed this.** The page editor labels its pages with these.
+
+**Related.** Calls `plainName` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.exHtml" hash="fedc1785b5">
+<Summary>Draws one of a resume's example bullets ("OK", "Better", "Best") with each part colored.</Summary>
+
+**When it runs.** From `editor.js`.
+
+**What goes in / what comes out.** The program and which example. It hands back the bullet, each part escaped and the marked ones in `<span class="seg s1">`, `s2` and so on by part.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.exHtml">
+  <Step lines="1">The example (or the first), and each part: plain text, or wrapped by its letter (`x` what, `y` the result, `z` how).</Step>
+</Walkthrough>
+
+**If you changed this.** The colors show which part is which in the editor.
+
+**Related.** Calls [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.resumeLayout" hash="4208f4aa2e">
+<Summary>Works out a program's resume layout from layouts the editor is trying.</Summary>
+
+**When it runs.** From `editor.js`.
+
+**What goes in / what comes out.** The program and the layouts to try. It hands back `G.rsLayout`'s answer.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.resumeLayout">
+  <Step lines="1">It puts the layouts in `CI.resumeLayout` while `G.rsLayout` reads them, then puts back what was there.</Step>
+</Walkthrough>
+
+**If you changed this.** Without putting it back, the editor's draft layout would stick for later drawings.
+
+**Related.** Calls `rsLayout` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgFit" hash="f18edf0d80">
+<Summary>Fits a portfolio page's contents to its size.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** The page's element. It hands back `G.pgFit`'s answer.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgFit">
+  <Step lines="1">It passes the call on.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages in the page editor would overflow.
+
+**Related.** Calls `pgFit` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgMaster" hash="f63004f02e">
+<Summary>Gives a portfolio format's master page.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** The format. Anything but `pdf` is web. It hands back `G.pgMaster`'s answer.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgMaster">
+  <Step lines="1">It passes the call on, with the format made safe.</Step>
+</Walkthrough>
+
+**If you changed this.** The page editor's pages follow the master.
+
+**Related.** Calls `pgMaster` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgSmartDef" hash="5882127cfc">
+<Summary>Gives a smart block's default settings for a program's portfolio.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** The smart block's kind and the program. It hands back `G.pfSmartDef`'s answer.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgSmartDef">
+  <Step lines="1">It sets `G.PF_CUR` to this program's example, web format, while asking, then puts back what was there.</Step>
+</Walkthrough>
+
+**If you changed this.** New smart blocks would start with another program's settings.
+
+**Related.** Calls `pfSmartDef` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgEx" hash="1096fa2bfd">
+<Summary>Gives a copy of a program's example portfolio and the wording key it is saved under.</Summary>
+
+**When it runs.** From `guide-editor.js`.
+
+**What goes in / what comes out.** The program, or an unknown one for Industrial Design's. It hands back `{ key, v }`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.pgEx">
+  <Step lines="1">`JSON.parse(JSON.stringify(…))` makes a deep copy, so the editor's changes don't touch the example the guide draws from.</Step>
+</Walkthrough>
+
+**If you changed this.** Handing back the example itself would let unsaved edits show in other drawings.
+
+**Related.** Called by `guide-editor.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.processSteps" hash="4bde56fee9">
+<Summary>Lists the names of a program's portfolio process stages.</Summary>
+
+**When it runs.** From `editor.js`.
+
+**What goes in / what comes out.** The program. It hands back the stages' names.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.editorApi.processSteps">
+  <Step lines="1">The second field of each stage.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor lists the process steps from this.
+
+**Related.** Called by `editor.js`.
+</Function>

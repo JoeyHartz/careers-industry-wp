@@ -1,0 +1,219 @@
+---
+title: The side panel
+description: The ninth part of guide-editor.js. The small functions the layout editor's side panel is built from - number boxes, setting a block's position and size in pixels, bringing blocks forward and sending them back, a smart block's own settings, the step list's groups and problem counts, a pin's choices - and the Add menu.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: The side panel
+  order: 9
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The right-hand side of the layout editor in [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) is its side panel. In Layout mode it shows the selected blocks' panel, the "This page" panel, and the list of blocks on the page. In Steps mode it shows the step list, the chosen step and the guide check.
+
+Most of the panel is built straight inside [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor), from WordPress's ready-made controls (`wp.components`: `Button`, `TextControl`, `SelectControl`, `CheckboxControl` and others). The <Term k="function">functions</Term> on this page are the pieces it uses more than once, or that are big enough to have names of their own, and the handler of the **Add** menu in the top bar.
+
+## Where it fits
+
+Every control in the panel ends in a change to the draft: through [`editFrames`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-editFrames) and [`setC`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-setC) for the selected blocks, [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage) for the page, and [`editStep`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-editStep) for the steps. Each change draws the window again, and the panel with it.
+
+## Before reading this
+
+Read [The window and its draft](/codebase/careers-industry/assets/js/guide-editor/the-draft/) and [Steps](/codebase/careers-industry/assets/js/guide-editor/steps/). In <Term k="react">React</Term>, `el(C.Button, { onClick: … }, 'Remove')` makes a button: the first <Term k="argument">argument</Term> is what to make, the second its settings, and the rest what goes inside it.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.num" hash="095159babf">
+<Summary>Makes a number box for the side panel: shown to one decimal place, changed in steps of 1, and passing on only real numbers.</Summary>
+
+**When it runs.** On each draw of the panel, for every number box: a block's X, Y, Width and Height, an image's focal point, a page's height, and a sketch progression's counts.
+
+**What goes in / what comes out.** The label, the value, `set` (what to call with a new number) and a unit to show after it, like `px` or `%`. It hands back the control for React to draw.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.num">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">WordPress's number control, or a plain text box if this WordPress doesn't have it (its name starts `__experimental`, so it may change). The value is rounded to one decimal place.</Step>
+  <Step lines="3">When it changes, the text is read as a number, and `set` is called only if it is one. An empty or half-typed box changes nothing.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Every keystroke in the box calls `set`, so each one is its own change to the draft and its own step of undo.
+
+**Related.** Called by [`smartPanel`](#fn-GuideLayoutEditor-smartPanel) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor). It calls the `set` it is given, such as [`setPx`](#fn-GuideLayoutEditor-setPx) or [`setHeight`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-setHeight).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setPx" hash="aef26e021e">
+<Summary>Sets the selected block's position or size from a number of pixels typed in the side panel.</Summary>
+
+**When it runs.** When staff change X, Y, Width or Height in the panel for one selected block.
+
+**What goes in / what comes out.** `k`, which one (`l`, `t`, `w` or `h`), and `v`, the pixels. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setPx">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Changes the selected blocks through [`editFrames`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-editFrames):</Step>
+  <Step lines="3">X and Y become `x` and `y` in percent of the page. Width becomes `w`, at least 8 pixels.</Step>
+  <Step lines="4">Height becomes `h`, at least 8 pixels, and the block's height no longer follows its text (`fit` and `g` are removed).</Step>
+  <Step lines="5-6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A text block whose height is typed keeps that height even if its words grow, and the "doesn't fit" check then warns when they spill out.
+
+**Related.** Uses [`editFrames`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-editFrames) and [`r4`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-r4). Called through [`num`](#fn-GuideLayoutEditor-num).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.forward" hash="6f22ef6a07">
+<Summary>Brings the selected blocks in front of every other block on the page.</Summary>
+
+**When it runs.** When staff press **Bring forward**.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.forward">
+  <Step lines="1">Gives each selected block a `z` one above the page's highest ([`zMax`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-zMax)). The highest is worked out again for each, so several selected blocks keep climbing in turn.</Step>
+</Walkthrough>
+
+**If you changed this.** "Forward" goes all the way to the front, not one layer up.
+
+**Related.** Uses [`editFrames`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-editFrames) and [`zMax`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-zMax). Called by the **Bring forward** button.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.backward" hash="f0fccd8647">
+<Summary>Sends the selected blocks behind every other block on the page.</Summary>
+
+**When it runs.** When staff press **Send back**.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.backward">
+  <Step lines="1">For each selected block, every block that isn't selected moves up one (`z` plus 1), and the selected block gets `z` 0. Then the page is saved.</Step>
+</Walkthrough>
+
+**If you changed this.** With several blocks selected, the others move up once for each, which keeps them in their order.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by the **Send back** button.
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.smartPanel" hash="f08c96913b">
+<Summary>Builds a smart block's own settings at the foot of the Content panel: a sketch progression's counts and captions, a timeline's rows, a QR code's address, or a journey map's stages.</Summary>
+
+**When it runs.** On each draw of the Content panel, for the one selected block.
+
+**What goes in / what comes out.** The selected frame. It hands back the settings for React to draw, or `null` for any other kind of block.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.smartPanel">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Without content of its own, there is nothing to show.</Step>
+  <Step lines="3-9">[`items`](#fn-GuideLayoutEditor-smartPanel-items), an editable list used below.</Step>
+  <Step lines="10">A journey map (the drawing `journey`):</Step>
+  <Step lines="11">With no stages of its own, a button, **Name the journey's stages**, gives it five: Discover, Decide, Arrive, Use, Return.</Step>
+  <Step lines="12">With stages, a heading and the list of stages to rename, add or remove.</Step>
+  <Step lines="13-14">**Back to the plain drawing** removes them.</Step>
+  <Step lines="15">Any other block that isn't smart: nothing.</Step>
+  <Step lines="16">The block's defaults from the example, from the site's code ([`pgSmartDef`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgSmartDef)), if it has that function. And a link, **Back to the example's own**, which removes the block's own captions, counts, items and address.</Step>
+  <Step lines="17-18">A sketch progression: its captions, its own or the example's.</Step>
+  <Step lines="19-22">A heading, and two number boxes: rough sketches (shown as 12 when unset; kept between 1 and 24) and developed ones (3 when unset; 1 to 6).</Step>
+  <Step lines="23">A caption for each of the three columns, saved when staff leave the box ([`LazyText`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-LazyText)).</Step>
+  <Step lines="24-25">The link back, if anything was changed.</Step>
+  <Step lines="26-27">A timeline: its rows, its own or the example's.</Step>
+  <Step lines="28-29">A heading and the rows, each with When, Phase and What happened. The first change copies the example's rows into the block.</Step>
+  <Step lines="30-31">The link back, if it has its own rows.</Step>
+  <Step lines="32-33">A QR code: one box for its address. An address without `http://`, `https://` or `mailto:` gets `https://` in front. An empty box removes the address, and the block shows a placeholder.</Step>
+  <Step lines="34-35">Any other smart block: nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Each setting is saved into the block's content through [`setC`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-setC), and the site's code draws the block from it. Removing the block's own settings brings back the example's defaults.
+
+**Related.** Uses [`items`](#fn-GuideLayoutEditor-smartPanel-items), [`setC`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-setC), [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib), `pgSmartDef`, [`num`](#fn-GuideLayoutEditor-num), [`LazyText`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-LazyText) and [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.smartPanel.items" hash="317e4ff8b1">
+<Summary>Builds an editable list for a smart block: a row of boxes for each item, a remove button, and **Add one**.</Summary>
+
+**When it runs.** Inside [`smartPanel`](#fn-GuideLayoutEditor-smartPanel), for a journey map's stages and a timeline's rows.
+
+**What goes in / what comes out.** `list`, the items; `n`, how many boxes each item has (0 when each item is a single piece of text); `labels`, the boxes' labels; `make`, which makes a new item; and `set`, which changes the list. It hands back the list for React to draw.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.smartPanel.items">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-3">A row for each item.</Step>
+  <Step lines="4">A box for each label, numbered ("Stage 1", "When 1"), saved when staff leave it ([`LazyText`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-LazyText)).</Step>
+  <Step lines="5">A remove button, which can't be pressed when the list has only two items.</Step>
+  <Step lines="6">**Add one**, while the list has fewer than eight.</Step>
+  <Step lines="7">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The lower limit of two is only here. The upper limit of eight is kept on the server too: [`ci_gl_clean_content`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_content) in `inc/guide-layout.php` saves at most eight stages or rows, so raising it here alone would lose the extra ones when the page is updated.
+
+**Related.** Uses [`LazyText`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-LazyText). Called by [`smartPanel`](#fn-GuideLayoutEditor-smartPanel).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.probOf" hash="ba27e1b3d3">
+<Summary>Counts the guide check's warnings for one step, for its line in the step list.</Summary>
+
+**When it runs.** On each draw in Steps mode, once for each step in the list.
+
+**What goes in / what comes out.** The step's position. It hands back a <Term k="number">number</Term>.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.probOf">
+  <Step lines="1">Counts the warnings from [`checks`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-checks) whose step is this one. Notes (`info`) don't count.</Step>
+</Walkthrough>
+
+**If you changed this.** The step list shows "— 2 problems" after a step's name.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.groupOf" hash="50bd59b592">
+<Summary>Says which group of the step list a step belongs to: the opening steps, this example's steps, or the closing steps.</Summary>
+
+**When it runs.** On each draw in Steps mode, once for each step, to put a heading over each group.
+
+**What goes in / what comes out.** An item of [`stepList`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-stepList). It hands back `open`, `stage` or `close`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.groupOf">
+  <Step lines="1">A stage is in `stage`. For a shared step, it finds the `process` entry among the guide's steps: a step before it is an opening step, and one after it a closing step. With no `process` entry, every shared step is an opening step.</Step>
+</Walkthrough>
+
+**If you changed this.** The headings "Opening steps (every design type)", "This example's steps" and "Closing steps (every design type)" would fall in other places.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.roleOpts" hash="e3d5d01a1d">
+<Summary>Makes the choices for a pin's **Points to** list: the part names on the step's pages, plus the pin's own if it isn't there.</Summary>
+
+**When it runs.** On each draw of the step panel, once for each pin.
+
+**What goes in / what comes out.** The pin's part name now. It hands back a list of `{ value, label }`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.roleOpts">
+  <Step lines="1">The part names found by [`rolesHere`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-rolesHere), with the pin's own added if missing. Each is labeled with its name from `ROLE_NAMES`, or the code itself, and "(not on these pages)" if it wasn't found.</Step>
+</Walkthrough>
+
+**If you changed this.** A pin whose part isn't on the step's pages would show an empty choice, and the guide check would still warn about it.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.onClick" hash="ea38257c45">
+<Summary>The handler of each item of the **Add** menu: adds a new block of that kind.</Summary>
+
+**When it runs.** When staff choose an item in the **Add** menu in the top bar: Text, List, Quote, Stat, Image, Drawing, Color block, Sketch progression, Timeline, Journey map or QR code. (**Paste**, when blocks are copied, calls [`paste`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-paste) instead.)
+
+**What goes in / what comes out.** Nothing goes in or comes out. Each item has its own copy, which knows its kind.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.onClick">
+  <Step lines="1">The line lists the menu's items as `[kind, title]` and makes a menu control for each. Its `onClick` calls [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame) with the item's kind. The Paste item is added after them when the window's clipboard holds blocks.</Step>
+</Walkthrough>
+
+**If you changed this.** A kind added to this list needs a maker in `NEW` too (see [Settings and small helpers](/codebase/careers-industry/assets/js/guide-editor/helpers/)), or `addFrame` fails.
+
+**Related.** Uses [`addFrame`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-addFrame). Made by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>

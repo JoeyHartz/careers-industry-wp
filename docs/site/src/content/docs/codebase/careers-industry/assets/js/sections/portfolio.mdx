@@ -1,0 +1,48 @@
+---
+title: portfolio.js
+description: The Portfolio page's four sections, drawn in the browser. The page heading, the portfolio guide, student portfolios with their filter by major, and where to get feedback.
+source: careers-industry/assets/js/sections/portfolio.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Portfolio page helps a student build a portfolio and bring it in for review. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its four sections: the page heading, the portfolio guide ("Page by page"), student portfolios, and "Get feedback".
+
+The two big parts are drawn by other files. The guide comes from the theme's `assets/js/guides.js`, and the student portfolios are put in by `site.js`. This file draws the frame around them. Most of the wording is a default that staff can change, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `portfolio` is this file and the Portfolio page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`, with `guides.js` (`ci_needs_guides` says the Portfolio page needs it).
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- `A.G` is what [`guides.js`](/codebase/careers-industry/assets/js/guides/) hands to `site.js`. Its [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection) draws the portfolio guide, and `site.js` brings it to life afterwards (`G.renderPG`, when the page has `#pg`).
+- The student portfolios come from the plugin: `cic_site_data` in [`site-data.php`](/codebase/careers-industry-core/inc/site-data/) gathers them, and `sections.php` lets this page's `CI.site` hold `portfolios`. [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP) in `site.js` puts them in `#sp-grid`, and again at each press of a major's button.
+- The majors (`A.RGP`) are the example resumes in `site.js`. This page uses only their keys and names, for the filter buttons.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. [`resume.js`](/codebase/careers-industry/assets/js/sections/resume/) has the same shape for the resume guide.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps five helpers from `A` under short names (`SECTION`, `SN`, `T`, `pageHead` and `split`). `T` gives a piece of wording, staff's version when they changed it and the default otherwise. `split` lays out a section with its number and heading pinned beside its body, and `SN()` gives the number, like `4.1`.
+
+Then it registers four sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`portfolio.head`, Page heading.** Number `04`, "For students", the title "Portfolio", and the intro.
+- **`portfolio.guide`, Portfolio guide.** It draws its own frame rather than using `split`: a heading part (`rg-head`) with the number, "Page by page" and a short intro, then whatever `A.G.pgSection()` hands back. When `guides.js` isn't loaded, `A.G` has no `pgSection` and the guide is left out, so the section is only its heading.
+
+  This section is given a `core` version, the one drawn when staff place the guide as a feature on a page built from <Term k="block">blocks</Term> (Portfolio guide, in `inc/convert-features.php`). It draws the full section, then takes out the heading part with a <Term k="regular-expression">regular expression</Term>, and adds the class `ci-core-guide`. The feature's heading and intro are ordinary blocks around it.
+- **`portfolio.students`, Student portfolios.** The number, "Student portfolios" and an intro. Then a row of filter buttons: All majors, then one for each major in `A.RGP` (Industrial Design and Graphic Design). Each has `data-action="sp-f"` and its key in `data-f`, and `site.js` answers a press by keeping the choice in `S.spF` and calling `renderSP`. `aria-pressed` tells a <Term k="screen-reader">screen reader</Term> which button is on: the one `A.S.spF` names, or All majors when it names none. Under them, `#sp-count`, read out by screen readers through `aria-live`, and the empty grid `#sp-grid`.
+
+  Without the plugin (`A.SITE` is empty), the section ends with a "Sample layout." line saying the names, programs and covers are placeholders. `renderSP` then fills the grid with sample cards. Staff can also place this section as a feature (Student portfolios); there `split` draws only its body.
+- **`portfolio.feedback`, Get feedback.** The number, "Get feedback", and a box with the next Portfolio Review Night and a Book a review button to the Career advising page (`#advising`). Under it, a link to the resume guide (`#resume`). The box's date, place and time are words in the default wording, not read from an [Event](/domain-words/#event).
+
+## If you changed this
+
+The Portfolio page would show your change, for any wording staff haven't changed. Changing the `id`s `sp-grid` or `sp-count`, or `data-action="sp-f"`, means changing `site.js` too, which finds each by it. Changing the `rg-head` frame in `portfolio.guide` means checking the regular expression in its `core` version still finds the heading part, or the feature would keep the section's own heading under the blocks' one. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

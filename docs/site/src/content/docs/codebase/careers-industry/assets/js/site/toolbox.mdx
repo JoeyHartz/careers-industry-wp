@@ -1,0 +1,266 @@
+---
+title: The toolbox
+description: The first part of site.js. ciRestUrl, the file's one big function window.CI_SITE, and the small tools every other part uses to find elements, use the browser's storage, escape text, check addresses and talk to the server.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: The toolbox
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`site.js`](/codebase/careers-industry/assets/js/site/), the theme's main script. It holds:
+
+- **`ciRestUrl`**, the only <Term k="function">function</Term> outside the big one. It joins a path to the address of the plugin's <Term k="rest-api">REST API</Term>.
+- **`window.CI_SITE`**, the function that holds everything else in the <Term k="file">file</Term>. Every other function on these pages lives inside it.
+- **Small tools** the rest of the file uses all the time: `$` and `$$` find <Term k="element">elements</Term> on the page, `store` reads and writes the browser's <Term k="local-storage">local storage</Term>, `esc` and `attr` <Term k="escape">escape</Term> text, `safeUrl` checks an address, `routeUrl` finds a page's address, and `api` talks to the server.
+
+## Where it fits
+
+- Every other part of the file calls these tools, and many are handed on to the section files through `SEC_API` ([Sections and their toolbox](/codebase/careers-industry/assets/js/site/sections/)).
+- `account.js` uses `ciRestUrl` as `window.ciRestUrl`. The section files reach it as `A.restUrl`.
+- `api` talks to the routes the plugin adds under `ci/v1`: `me`, `me/saved`, `me/apps`, `signups`, `advising`, `advising/request`, `inquiry`, `expo/me`, and `snapshot`, which the theme adds itself.
+
+## Before reading this
+
+Read [About site.js](/codebase/careers-industry/assets/js/site/) first, for the whole file. [The browser and the server](/learn/00-foundations/02-browser-and-server/) explains the <Term k="request">requests</Term> `api` sends.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="ciRestUrl" hash="0db804efb5">
+<Summary>Joins a path, like `me` or `expo/rep?rep=1`, to the REST API's base address, whichever kind of address the site uses.</Summary>
+
+**When it runs.** Each time this file's [`api`](#fn-window-CI_SITE-api) sends a request, each time a section file calls `A.restUrl`, and each time `account.js` calls `window.ciRestUrl`. The checks in `dev/checks.php` run it with <Term k="javascript">JavaScript</Term>'s `node` on four cases.
+
+**What goes in / what comes out.** The base, `CI.rest`, and the path. It hands back the whole address as a <Term k="string">string</Term>. WordPress can give the REST API one of two kinds of address. With "pretty" addresses it is `https://x.test/wp-json/ci/v1/`, and `me` makes `https://x.test/wp-json/ci/v1/me`. With plain addresses it is `https://x.test/?rest_route=/ci/v1/`, which already holds a `?`, so `expo/rep?rep=1&t=2` makes `https://x.test/?rest_route=/ci/v1/expo/rep&rep=1&t=2`. An address can have only one `?`, so the path's own becomes `&`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="ciRestUrl">
+  <Step lines="1">The name, and the two things it needs.</Step>
+  <Step lines="2">Both are turned into strings, with nothing standing in for a missing one, so the next line can't fail.</Step>
+  <Step lines="3">If the base already holds a `?`, the first `?` in the path becomes `&`. Either way the two are joined.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every request the theme sends goes through it, from this file, the section files and `account.js`. A mistake would break the site only on one kind of address, which is easy to miss when testing with the other. Run the checks in `dev/checks.php`: the four cases there cover both kinds.
+
+**Related.** Called by [`api`](#fn-window-CI_SITE-api) and [`restUrl`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-restUrl), and by `account.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE" hash="9efdc7d3b4">
+<Summary>The whole script in one function. Called with the page's facts, it builds every tool, registers every section, adds the page's listeners and draws the page. In the block editor it hands back the functions the editor needs instead.</Summary>
+
+**When it runs.** Once on each page of the site: the file's last line calls it with `window.CI`, unless `window.CI_EDITOR` is set. In the block editor, `editor.js` sets `window.CI_EDITOR` and calls it itself, once for every drawing, each time with the wording of the block it draws.
+
+**What goes in / what comes out.** One <Term k="argument">argument</Term>, `CI_IN`: the page's facts. Without it, the function reads `window.CI`. On the site it hands back `null`. In the editor (`CI_IN.editor` set) it hands back [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi)'s set of functions.
+
+Everything the function makes stays inside it. A <Term k="variable">variable</Term> made inside a function can be seen only by code inside that function, so two copies made by two calls in the editor never mix. That is why this file has one big function rather than many separate ones.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE">
+  <Step lines="1">The function is stored on `window`, so `editor.js` can call it too. `CI_IN` is the page's facts.</Step>
+  <Step lines="2-24">`'use strict'` asks the browser to treat some careless code as an error. Then the small tools: `$`, `$$`, whether the visitor asked for less motion (`RM`) and has a mouse (`FINE`), `store`, `esc`, `safeUrl`, `attr` and `ARR`, the arrow drawn after a button's label. Each is explained on this page.</Step>
+  <Step lines="25-40">The page's facts as `CI`, with the pages' addresses (`ROUTES`), the site data (`SITE`) and the REST address (`REST`). `QS` reads the address's query. Then [`routeUrl`](#fn-window-CI_SITE-routeUrl) and [`api`](#fn-window-CI_SITE-api).</Step>
+  <Step lines="41-80">Site text: the page's wording gathered into `TXO`, and the functions that look it up. [Site text](/codebase/careers-industry/assets/js/site/site-text/) explains them. Last, the length of a day in milliseconds, `DAY`, and `today`, midnight of the visitor's own day.</Step>
+  <Step lines="81-140">The job feed: its address, the program names, the date helpers, sample roles, and [`normalize`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-normalize) and [`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed).</Step>
+  <Step lines="141-210">The data other parts read: `EVENTS` (from `CI.events`, or ten sample Events), `upcoming`, the lists made with `TD` (`MODES`, `WAYS`, `PROJ_STEPS`, `PROJECTS`, `PATH`, `INTENTS`), the site data's lists with fallbacks (`OUTCOMES`, `PARTNERS`, `EMPLOYERS`, `INTERESTS`, `HINTS`, `FOLLOWUP`), and the spring fair's start, `FAIR_TS`, through [`centralTs`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-centralTs).</Step>
+  <Step lines="211-311">The shared state `S`, read partly from storage, the signed-in person `ME` and the account addresses `ACCT`, then saved roles, the application tracker and Event sign-ups ([The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/)). A small function that runs at once settles whose saved roles this browser holds.</Step>
+  <Step lines="312-354">Small builders of HTML ([Drawing helpers](/codebase/careers-industry/assets/js/site/drawing-helpers/)).</Step>
+  <Step lines="355-462">Sections: `V`, the page-drawing functions; `SEC`, the registered sections; [`SECTION`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-SECTION) and the numbering; the text section `any.text`; `SEC_API`; and the line that calls each section file's function in `window.CI_SECS`.</Step>
+  <Step lines="463-640">The "I'm interested" ticks, the job board with its filters read from storage, the credit check, the spring fair's panel and countdown, the Events list and the student portfolios ([Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/)).</Step>
+  <Step lines="641-743">Advising and meetings, the listener for the booking form, the Pathways search and its listener ([Advising and the Pathways search](/codebase/careers-industry/assets/js/site/advising/)).</Step>
+  <Step lines="744-814">Builders for the partner and Event pages ([Event lists and the resume examples](/codebase/careers-industry/assets/js/site/event-lists/)).</Step>
+  <Step lines="815-897">The two example resumes, `RGP`, cleaned by [`rsNorm`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rsNorm). Then `G`: `window.CI_GUIDES` is called with the tools the guides share, or `G` is an empty object when `guides.js` isn't loaded.</Step>
+  <Step lines="898-1074">Motion and the home page's widgets, with the listeners for the tab being shown again, scrolling and resizing ([Motion and the home page](/codebase/careers-industry/assets/js/site/motion/)).</Step>
+  <Step lines="1075-1100">Dark mode: the saved choice is put back, and the button follows the computer's setting ([Dark mode and drawing the page](/codebase/careers-industry/assets/js/site/theme-and-router/)).</Step>
+  <Step lines="1101-1222">Drawing a page or a section's place, with the listeners for the address's `#` and for old `#page` links, and [`closeNav`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-closeNav).</Step>
+  <Step lines="1223-1315">[`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion), which gives blocks the site's motion.</Step>
+  <Step lines="1316-1431">"Show to", [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount), the menu groups and the account menu, and [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go) ([Blocks, Show to and the menus](/codebase/careers-industry/assets/js/site/blocks-and-show-to/)).</Step>
+  <Step lines="1432-1538">The page-wide listeners for clicks, typing, changes, Enter and the contact form ([Clicks, forms and dialogs](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/)).</Step>
+  <Step lines="1539-1566">The robot check on the two forms.</Step>
+  <Step lines="1567-1643">The job details drawer, Quick find, keeping Tab inside a dialog, their listeners, and the menu button.</Step>
+  <Step lines="1644-1720">`SEC_KEYS`, which wording each section uses, and [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi).</Step>
+  <Step lines="1721-1728">The end. A drawing function is added to `V` for `home` and each page with sections. In the editor, `editorApi()` is handed back here. On the site, the version goes to the console, [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) draws the page, [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks) fills the ticks, and the spring fair's tab marker moves once the fonts are ready.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page of the site runs it, and so does every section block in the editor. An error anywhere in its first part stops the whole page from drawing. Run the end-to-end <Term k="test">tests</Term> in `tests/e2e/` and the checks in `dev/checks.php`, which read and run parts of this file.
+
+**Related.** It calls almost every function on these pages. The ones it calls while starting are listed in its At a glance box.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.$" hash="2c8e68cb93">
+<Summary>Finds the first element on the page that matches a <Term k="selector">selector</Term>, like `#job-list`.</Summary>
+
+**When it runs.** Throughout the file, each time it needs one element.
+
+**What goes in / what comes out.** The selector, and optionally an element to look inside (the whole page if none). It hands back the element, or `null` when there is none.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.$">
+  <Step lines="1">`(r || document)` means "inside `r`, or in the whole document when `r` is missing". `querySelector` is the browser's own search.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly every function uses it. It is handed to `guides.js` too.
+
+**Related.** Used throughout the file.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.$$" hash="0c2c1ed4ea">
+<Summary>Finds every element that matches a selector, as an ordinary <Term k="array">array</Term>.</Summary>
+
+**When it runs.** Throughout the file, each time it needs all the elements of one kind.
+
+**What goes in / what comes out.** The selector, and optionally an element to look inside. It hands back an array, empty when nothing matches.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.$$">
+  <Step lines="1">`querySelectorAll` hands back a list the browser keeps, which lacks some of an array's tools, like `filter` and `map`. `Array.prototype.slice.call` copies it into a real array.</Step>
+</Walkthrough>
+
+**If you changed this.** Every `$$(…).forEach`, `.filter` and `.map` in the file would need a real array.
+
+**Related.** Used throughout the file. It is handed to `guides.js` too.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.get" hash="14a0885041">
+<Summary>Reads a value this browser saved in its local storage, or a default.</Summary>
+
+**When it runs.** As the file starts, for the saved roles, the filters, the guides' last choices and the dark mode choice; and when [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets) looks for a resume guide step to jump to. It is `store.get`, and `guides.js` gets it as part of `store`.
+
+**What goes in / what comes out.** The key, like `ci-saved-roles-v2`, and the default. It hands back the saved value, turned back from <Term k="json">JSON</Term>, or the default.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.get">
+  <Step lines="1">On a page opened to take a snapshot (`snapshot` in the facts), it always hands back the default: a snapshot must show the page as a first-time visitor sees it. Otherwise it reads the key. `try … catch` catches the error a browser throws when storage is blocked, and anything that isn't JSON, and hands back the default then too.</Step>
+</Walkthrough>
+
+**If you changed this.** Every remembered choice would be read another way. Dropping the snapshot check would let one editor's saved choices show in a snapshot every visitor sees.
+
+**Related.** Its pair is [`set`](#fn-window-CI_SITE-set).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.set" hash="def3900349">
+<Summary>Saves a value in this browser's local storage, as JSON.</Summary>
+
+**When it runs.** When a role is saved, a filter or a guide choice changes, dark mode is switched, and as the file starts when the saved roles' owner changes. It is `store.set`.
+
+**What goes in / what comes out.** The key and the value. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.set">
+  <Step lines="1">`JSON.stringify` turns the value into text. If the browser refuses (storage full or blocked), the error is caught and ignored: the page works on, and the choice is forgotten when it closes.</Step>
+</Walkthrough>
+
+**If you changed this.** Saved roles, filters, guide choices and the dark mode choice are all stored this way. Changing the format would make values saved before unreadable, and [`get`](#fn-window-CI_SITE-get) would fall back to the defaults.
+
+**Related.** Called by [`saveFilters`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-saveFilters), [`syncSaved`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-syncSaved), [`apply`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-toggleTheme-apply), [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), the click listener and `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.esc" hash="3fb1cd924a">
+<Summary>Escapes text so it can go into the page's <Term k="html">HTML</Term> as text, never as tags.</Summary>
+
+**When it runs.** Each time the file, a section file or `guides.js` puts a value someone typed (a role's title, an Event's place, a partner's name) into HTML. The checks in `dev/checks.php` run it with [`attr`](#fn-window-CI_SITE-attr).
+
+**What goes in / what comes out.** Any value. It hands back a string in which `&`, `<`, `>`, `"` and `'` are written as <Term k="html-entity">HTML entities</Term>, like `&lt;`. `null` and `undefined` become an empty string.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.esc">
+  <Step lines="1">`String(...)` makes sure it has text. The <Term k="regular-expression">regular expression</Term> `/[&<>"']/g` finds each of the five characters, and the small object gives each one's entity.</Step>
+</Walkthrough>
+
+**If you changed this.** Every place that draws something a person or an organization typed relies on it. Dropping a character from the list would let that text add its own HTML to the page, which is how a page is attacked.
+
+**Related.** Called by [`attr`](#fn-window-CI_SITE-attr) and by most drawing functions in this file and in the section files.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.safeUrl" hash="50dc151414">
+<Summary>Checks an address before it goes into a link. Web, mail, phone, in-page and same-site addresses pass; anything that could run code, or go to another site in disguise, comes back empty.</Summary>
+
+**When it runs.** Each time an address from the job feed, the site data or saved wording becomes a link: a role's posting, a partner's site and logo, a portfolio, a Series' dates, the text section's button. The checks in `dev/checks.php` run it on seventeen addresses, the same list as `account.js`'s copy.
+
+**What goes in / what comes out.** An address. It hands back the address, cleaned of spaces at its ends, or an empty string. For example `JaVaScRiPt:alert(1)`, `java` + a tab + `script:alert(1)` and `//evil.test/x` all give `''`, while `#contact`, `mailto:a@b.c`, `contact/` and ` https://x.test/a ` (with spaces) give back the address without the spaces.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.safeUrl">
+  <Step lines="1">The name. The comment above it explains why the next line reads the address the way a browser does.</Step>
+  <Step lines="2">It removes every tab, newline and carriage return, wherever they are, because a browser ignores them, so `java` + tab + `script:` is `javascript:`. Then it removes control characters and spaces at both ends.</Step>
+  <Step lines="3">Any other control character left, or two slashes or backslashes at the start in any mix (which a browser reads as another site), and the address is refused.</Step>
+  <Step lines="4">It passes if it starts with `http://`, `https://`, `mailto:`, `tel:`, `#`, `/` or `?`, or if it has no scheme at all (a relative address like `contact/`). Anything else with a scheme, like `javascript:` or `data:`, gives `''`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It guards every link built from data, so a loosened rule would let a saved address run code when clicked. `account.js` has its own copy, and `dev/checks.php` checks both give the same answers: change both, and run the checks.
+
+**Related.** Called by [`normalize`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-normalize), [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards), [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP), [`waysGrid`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid), [`evDates`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evDates), [`evDetails`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evDetails), [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer), [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs), the text section, and the section files through `A.safeUrl`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.attr" hash="6adcc172e6">
+<Summary>Gets wording ready to go inside an HTML <Term k="attribute">attribute</Term>, like `aria-label="…"`, escaped exactly once.</Summary>
+
+**When it runs.** Where the file or a section file puts wording or a checked address into an attribute: the job board's filter labels, the home page's suggestions, the text section's button link, the sign-in link on a Pathway's page. The checks in `dev/checks.php` run it.
+
+**What goes in / what comes out.** A value. Wording from [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) may already have `<` and `>` turned into `&lt;` and `&gt;` by `plain`. Escaping that again would show `&lt;` on the page. So it first turns those two back, then escapes everything once with [`esc`](#fn-window-CI_SITE-esc). `a < b & "c"` and its plain form both give `a &lt; b &amp; &quot;c&quot;`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.attr">
+  <Step lines="1">`null` and `undefined` become `''`. The two `replace` calls undo what `plain` did, and `esc` escapes the result.</Step>
+</Walkthrough>
+
+**If you changed this.** Wording in attributes would show entities, or, without the final `esc`, a `"` in wording could end the attribute early and add another.
+
+**Related.** Calls [`esc`](#fn-window-CI_SITE-esc). Called by [`chipRow`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-chipRow), [`renderHomeChips`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-renderHomeChips), [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks), the text section, and the section files through `A.attr`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.get~2" hash="d49077d17c">
+<Summary>A stand-in for reading the address's query in an old browser: it always says "not there".</Summary>
+
+**When it runs.** Only in a browser that can't make a `URLSearchParams`, the browser's tool for reading `?interest=…&q=…`. Then `QS` is a small object with this one function, and every `QS.get(…)` lands here.
+
+**What goes in / what comes out.** A name, which it ignores. It hands back `null`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.get~2">
+  <Step lines="1">The surrounding line tries `new URLSearchParams(location.search)`. If that throws, `QS` becomes `{ get: … }` with this function, so `QS.get('interest')` still works and says there is none.</Step>
+</Walkthrough>
+
+**If you changed this.** Only browsers without `URLSearchParams` would notice: they would read the contact topic and the job search from the address differently.
+
+**Related.** Read through `QS` by [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount). `QS` is handed to `guides.js` too.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.routeUrl" hash="3050d878dd">
+<Summary>Turns a page's short name, like `jobs` or `partners/levels`, into that page's real address, with the second part as a `#` anchor.</Summary>
+
+**When it runs.** When a `#…` link is clicked or rewritten, when [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go) moves to another page, and when Quick find sends a role search to the job board.
+
+**What goes in / what comes out.** A name, `home` when empty. It hands back the address from `CI.routes` (made by `ci_page_url` for each of the site's pages), plus `#` and the second part when there is one; or `null` when the name isn't one of the site's pages. `partners/levels` gives the Partner with us page's address and `#levels`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.routeUrl">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">It splits the name at `/` and looks up the first part in `ROUTES`.</Step>
+  <Step lines="3">Not a page of the site: `null`, and callers leave the link as it is.</Step>
+  <Step lines="4">The address, with `#` and the second part if there is one. A third part would be dropped.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every `#jobs`-style link in sections and saved wording would go somewhere else. The page addresses come from the theme's settings (the option `ci_pages`), so a page moved there moves here too.
+
+**Related.** Called by [`rewriteLinks`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-rewriteLinks), [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go), Quick find's role choice and the click listener for `#` links.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.api" hash="f364b20d61">
+<Summary>Sends one request to the plugin's REST API and hands back its answer, or an error with the server's message.</Summary>
+
+**When it runs.** For every change a person makes that the server keeps, and for the facts asked for after the page has loaded: saved roles, the application tracker, Event sign-ups, advising times and requests, the contact form, "Show to" groups, Career Interests ticks and page snapshots.
+
+**What goes in / what comes out.** A path, like `me/saved`, and optionally `{ method, body }`. It hands back a <Term k="promise">promise</Term>: a value that arrives later. It resolves with the answer as an object. If the server's <Term k="status-code">status code</Term> isn't a success, it is rejected with an `Error` whose message is the server's `message` (or `HTTP 500` and the like), with the whole answer as `data` and the status as `status`. An answer that isn't JSON counts as `{}`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.api">
+  <Step lines="1">The name, the path and the options.</Step>
+  <Step lines="2">No options means an empty object.</Step>
+  <Step lines="3-5">The <Term k="header">headers</Term>. It always asks for JSON. When there is a body, it says the body is JSON. When the page carries a <Term k="nonce">nonce</Term> (only for someone signed in), it sends it as `X-WP-Nonce`, so WordPress knows who is asking.</Step>
+  <Step lines="6">`fetch` sends the request to the address [`ciRestUrl`](#fn-ciRestUrl) makes. `cache: 'no-store'` stops the browser keeping a copy. `credentials: 'same-origin'` sends the person's sign-in <Term k="cookie">cookies</Term> to this site only.</Step>
+  <Step lines="7">The answer is read as JSON (or `{}`). If it isn't a success, an `Error` is made and thrown; otherwise the data is handed on.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every request this file sends goes through it, and `pathways.js` uses it as `A.api`. Dropping the nonce would make every signed-in request count as signed out. The forms read `data.data.fields` on an error to mark the wrong field, so the error's shape matters too.
+
+**Related.** Calls [`ciRestUrl`](#fn-ciRestUrl). Called by [`syncSaved`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-syncSaved), [`trackJob`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackJob), [`evSignupClick`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignupClick), [`loadAdvising`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-loadAdvising), [`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot), [`expoMe`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-expoMe), [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks) (through `CI_INTERESTS.sender`), and the advising and contact form listeners.
+</Function>

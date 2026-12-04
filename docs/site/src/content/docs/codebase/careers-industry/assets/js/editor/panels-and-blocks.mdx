@@ -1,0 +1,110 @@
+---
+title: Panels and blocks
+description: The last part of editor.js. What it sets up as it loads, after its functions - hiding the Excerpt box on pages, the Find wording and Search snippet panels, taking a page's snapshot after it is published - and the four blocks it registers.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: Panels and blocks
+  order: 11
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The end of [`editor.js`](/codebase/careers-industry/assets/js/editor/) is mostly code that runs once, as the file loads in the block editor. It adds two panels to the page's side panel, hides one of WordPress's, takes a snapshot of each page made of sections after it is published, and registers the theme's four <Term k="block">blocks</Term>. Only four small <Term k="function">functions</Term> in it have names: two for the snapshot and two that tell the editor which kind of section block is which.
+
+## Where it fits
+
+These run in the block editor only. WordPress loads the file as the `ci-editor` script, with `window.CI_ED` written before it (see [`sections.php`](/codebase/careers-industry/inc/sections/editor/)). The blocks' `edit` functions are on earlier pages: [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) and [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit).
+
+## Before reading this
+
+Read [What is WordPress](/learn/00-foundations/06-what-is-wordpress/) for blocks and the block editor, and [Setup](/codebase/careers-industry/assets/js/editor/setup/) for the short names (`el`, `reg`, `data`, `C`, `BE`) used here.
+
+## What runs when the file loads
+
+**No Excerpt box on pages.** A listener on the editor's store hides WordPress's Excerpt panel (`post-excerpt`) whenever the post being edited is a page and the panel isn't hidden yet. A page's intro is part of its heading, and what search results show is its Search snippet.
+
+**Find wording.** A panel in the page's side panel, **Find wording**, shown when the page has at least one `ci/section` block. Staff type words or a field's name. With two characters or more, it looks through every section on the page: its title (from [`secTitle`](/codebase/careers-industry/assets/js/editor/setup/#fn-secTitle)), and the text of each of its wording keys (from [`keysFor`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-keysFor) and [`fieldText`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-fieldText)), using the page's own value or the default. It lists up to 40 matches, each the section's name and the field's. Clicking one selects that block and scrolls it into view, in the editor's page or in its canvas <Term k="iframe">iframe</Term>. With no match it says "Nothing on this page matches. The header and footer are edited in Appearance › Editor; message wording is in Site Content › Site messages."
+
+**Search snippet.** On pages only, a panel **Search snippet** with a box "Shown in search results and link previews", for the page's `_ci_snippet` <Term k="post-meta">post meta</Term>. Its help counts: "Search engines show about 160 characters", with the length when it is longer, or, when the box is empty, "A page needs a search snippet to be published." Each change goes into the page's unsaved edits with `editPost`. The rule that a page needs one is on the server ([`inc/snippet.php`](/codebase/careers-industry/inc/snippet/)).
+
+**Taking a snapshot.** A second listener on the editor's store. It works only when `CI_ED.snapNonce` is set, which the server does for staff who may save unfiltered HTML. When a save that isn't an autosave has finished and succeeded, and the post is a published page that is not in `CI_ED.snapSkip`, has an address and holds a `ci/section` or `ci/view` block, it opens the page in a hidden iframe, 1280 by 900 pixels, off the screen, with `?ci_snapshot=` and the nonce. The page draws itself as a visitor sees it and sends its HTML to the server, which keeps it to print in the page (see [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/)). An earlier hidden iframe is removed first. [`done`](#fn-done) removes this one when the page says it has finished, or after 30 seconds.
+
+**`ci/section`, the Careers & Industry section.** Its attributes: `s`, which section (default `any.text`); `t`, the page's own wording; `l`, layouts; `h`; `num`; and `c`, whether it is a feature (a section's live part) rather than a whole section. Its variations are every section in `META.sections` (named by `secTitle`, described as "From the" and its page's name and "page." or, for `any`, "Eyebrow, heading, text and an optional button."), which the inserter doesn't offer, and every feature in `CI_ED.features`, which it does. The first feature is the default. Whole sections come as patterns instead. Its label in the editor is the feature's name or the section's title. It draws with `SectionEdit` and saves only its inner blocks: the page itself is drawn from the attributes on the server.
+
+**`ci/guide-step`, a Guide step.** Only inside a `ci/section`. Attributes: `kind` (default `resume`) and `step` (default "New step", with the heading `A new <i>step</i>`, one paragraph and no sections). Its label is "Design type’s process steps" or "Step: " and the step's name. It draws with `StepEdit` and saves nothing: the section reads its steps.
+
+**`ci/view`, the old format.** A page from before sections, drawn as one piece. The inserter doesn't offer it. It shows "Old format", the page's name, and **Switch to sections**, which replaces it with one `ci/section` block per section of that page (leaving out extras), each guide section with its default steps as Guide step blocks.
+
+**`ci/page`, Page content.** Not offered by the inserter. In the editor it is a card reading "Theme", "Page content" and "Each page’s sections appear here." The site's header and footer blocks are registered in [`block-options.js`](/codebase/careers-industry/assets/js/block-options/).
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="done" hash="f5ad79a358">
+<Summary>Removes the hidden iframe that took a page's snapshot, and stops listening for its message.</Summary>
+
+**When it runs.** When the page in the iframe says its snapshot is stored ([`onMsg`](#fn-onMsg)), or 30 seconds after the iframe was made, whichever comes first. It can run twice: the second time it changes nothing.
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="done">
+  <Step lines="1">Stops listening for messages, removes the iframe if it is still there, and forgets it when it is still the latest.</Step>
+</Walkthrough>
+
+**If you changed this.** Hidden iframes would pile up in the editor, each a whole copy of the page.
+
+**Related.** Called by [`onMsg`](#fn-onMsg) and a timer.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="onMsg" hash="5ffb5b56ab">
+<Summary>Listens for the snapshot's page saying it has finished.</Summary>
+
+**When it runs.** On every message sent to the editor's window while a snapshot is being taken.
+
+**What goes in / what comes out.** The message event. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="onMsg">
+  <Step lines="1">Only a message from the site's own address, carrying `ciSnapshot`: it calls [`done`](#fn-done).</Step>
+</Walkthrough>
+
+**If you changed this.** Checking where the message came from keeps other pages from ending the snapshot. The message is sent by the site's code in the iframe, `site.js`.
+
+**Related.** Calls [`done`](#fn-done).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="isActive" hash="e608685111">
+<Summary>Tells the block editor which whole-section variation a section block is: the one for its section, when it isn't a feature.</Summary>
+
+**When it runs.** When the block editor names or shows a `ci/section` block, once per variation it checks.
+
+**What goes in / what comes out.** `a`, the block's attributes, and `v`, the variation's. It hands back `true` for a match.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="isActive">
+  <Step lines="1">The same section, and not a feature.</Step>
+</Walkthrough>
+
+**If you changed this.** A block could show the wrong title or icon in the editor's lists.
+
+**Related.** One of the variations made at registration. The other kind is [`isActive~2`](#fn-isActive~2).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="isActive~2" hash="0c660600b8">
+<Summary>Tells the block editor which feature variation a section block is: the one for its section, when it is a feature.</Summary>
+
+**When it runs.** When the block editor names or shows a `ci/section` block, once per variation it checks.
+
+**What goes in / what comes out.** `a`, the block's attributes, and `v`, the variation's. It hands back `true` for a match.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="isActive~2">
+  <Step lines="1">The same section, and a feature.</Step>
+</Walkthrough>
+
+**If you changed this.** A feature and the whole section it comes from share their `s`. Only `c` tells them apart.
+
+**Related.** The other kind is [`isActive`](#fn-isActive).
+</Function>

@@ -1,0 +1,241 @@
+---
+title: The account page and its tabs
+description: The third part of account.js. Loading the account, choosing what to draw for each kind of account, the tab row and its counts, drawing one tab, and refreshing quietly when someone comes back to the page.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: The account page and its tabs
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`account.js`](/codebase/careers-industry/assets/js/account/) is the frame of **Your Account**. It:
+
+- asks the server for the account, with `GET /me` ([`loadAccount`](#fn-loadAccount));
+- decides what the person sees first: a blocked account's page, setup, the one-time question about [Career Interests](/domain-words/#career-interests), the wait for approval, new terms to agree to, or the account with its tabs ([`renderAccount`](#fn-renderAccount));
+- draws the tab row, with counts beside some tabs ([`tabCount`](#fn-tabCount), [`refreshTabs`](#fn-refreshTabs)), and the open tab ([`renderTab`](#fn-renderTab));
+- refreshes the account when someone comes back to the browser tab after a while, unless they are in the middle of typing ([`unsaved`](#fn-unsaved), [`markSaved`](#fn-markSaved)).
+
+Each tab is a link to `#` and its name, like `#apps`. The part of the address after `#` says which tab is open, so a tab can be linked to and the browser's Back button moves between tabs.
+
+## Where it fits
+
+- The file's last line calls [`loadAccount`](#fn-loadAccount) on Your Account.
+- `GET /me` is answered by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data). Its `tabs` list comes from [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), the same list the header's account menu shows.
+- The answer is kept in `D`, which every tab reads. Many buttons and forms get a fresh copy of the same object back from the server and put it in `D` before drawing again.
+- The tabs themselves are drawn by functions on other pages: a student's on [A student's tabs](/codebase/careers-industry/assets/js/account/student-tabs/), an Administrator's on [The Administrator dashboard](/codebase/careers-industry/assets/js/account/administrator-dashboard/), and everyone else's on [Tabs and Overview for faculty, partners and alumni](/codebase/careers-industry/assets/js/account/partner-overview/) and the pages after it.
+
+## Before reading this
+
+Read [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) first.
+
+## What this part listens for
+
+Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#fn-markSaved) and the setup form:
+
+- **`visibilitychange` on the page.** When the person comes back to this browser tab, at least 20 seconds after the page opened or last refreshed this way, it asks for `GET /me` again and draws the open tab (or the whole account, for an account that is pending or needs to agree). It does nothing when the page isn't Your Account, the account hasn't loaded, an advising time is being moved, a follow-up is open, a dialog is open, a field has <Term k="focus">focus</Term>, a form has changes not saved yet ([`unsaved`](#fn-unsaved)), or a note is waiting to be saved. For an Administrator it also reloads the dashboard ([`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin)), because the queue changes while they are away. A failure is ignored.
+- **`hashchange` on the window.** When the part after `#` changes (a tab is chosen), it sets `TAB` with [`tabFromHash`](#fn-tabFromHash), draws the tab with [`renderTab`](#fn-renderTab), and scrolls back up to the tab row if it has scrolled out of view. It does nothing for an account that is pending or must agree to new terms.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="tabsFor" hash="30118644f8">
+<Summary>Decides which tabs a person sees, in order, as `[hash, label]` pairs.</Summary>
+
+**When it runs.** Each time [`renderAccount`](#fn-renderAccount) draws the account.
+
+**What goes in / what comes out.** The kind of account: `student`, `admin`, `faculty`, `employer`, `community` or `alumni`. It reads `D.tabs` and `D.can`, what the person may do. It hands back a list like `[['overview', 'Overview'], ['profile', 'Profile'], …]`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tabsFor">
+  <Step lines="1">The function's name and the kind of account.</Step>
+  <Step lines="2">When the server sent a list of tabs, that list is used as it is.</Step>
+  <Step lines="3">Otherwise it works one out here, from `D.can`.</Step>
+  <Step lines="4">A student: Overview and Profile, Saved jobs and Applications when they may track jobs, Jobs, Proposals, Events and Invite when they may, and Advising.</Step>
+  <Step lines="5">An Administrator: the six tabs of their dashboard.</Step>
+  <Step lines="6">Anyone else: [`tabsFor2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-tabsFor2).</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server always sends `tabs` for a signed-in account (an empty list only when the account can't be found), so the lists made here are a fallback. To change which tabs people see, change [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs) in the plugin, which the header's menu uses too.
+
+**Related.** Called by [`renderAccount`](#fn-renderAccount). Calls [`tabsFor2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-tabsFor2).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tabFromHash" hash="41cf0bdd06">
+<Summary>Reads which tab to open from the part of the address after `#`. A link to one application, `#app-<id>`, opens Applications and remembers which one.</Summary>
+
+**When it runs.** When [`renderAccount`](#fn-renderAccount) draws the account, and when the `hashchange` listener sees the address change.
+
+**What goes in / what comes out.** Nothing goes in. It reads the address's `#` part, and sets `FOCUS_APP` for an `#app-` link. It hands back the tab's name, or `overview` when there is none.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tabFromHash">
+  <Step lines="1">Drops the `#`. For `app-…`, keeps the rest in `FOCUS_APP` and hands back `apps`. Otherwise hands back what is there, or `overview`.</Step>
+</Walkthrough>
+
+**If you changed this.** The job board's "Tracking ✓" links point at `#app-<id>`, and [`renderTab`](#fn-renderTab) uses `FOCUS_APP` to scroll to that application and light it up.
+
+**Related.** Called by [`renderAccount`](#fn-renderAccount) and the `hashchange` listener.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="loadAccount" hash="139e18544d">
+<Summary>Starts Your Account: sends someone signed out to Sign In, and otherwise asks the server for the account and draws it.</Summary>
+
+**When it runs.** Once, when the file starts on Your Account, and again when the person presses Try again after the account failed to load.
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.me` (whether someone is signed in) and the address's `m`. It fills `#view`, keeps the answer in `D`, and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="loadAccount">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">No one signed in: replaces the page with Sign In, with `to` set to this page, so they come back here. `location.replace` keeps the account page out of the browser's history.</Step>
+  <Step lines="3">Draws the heading and "Loading your account…".</Step>
+  <Step lines="4">Asks for `GET /me`. The answer goes in `D`, with empty entries taken out of the saved jobs, and [`renderAccount`](#fn-renderAccount) draws it. When the address has an `m` that `MSGS` knows (like `pemail-ok`, after a personal email is confirmed), that message shows for a moment.</Step>
+  <Step lines="5">If it fails: a banner with the server's message and a Try again button.</Step>
+  <Step lines="6-7">The end of the failure and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Everything on the page waits for this answer. The end-to-end test `04-accounts.spec.js`, "a student confirms their personal email", follows the confirmation link until the address carries `m=pemail-ok`, then opens `#profile` here again.
+
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`renderAccount`](#fn-renderAccount), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by the file's last line and by the Try again button's listener.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderAccount" hash="222aa2b468">
+<Summary>Draws the whole account page: whichever step a new or blocked account is at, or the heading, the person's name and badge, the tab row, and the open tab.</Summary>
+
+**When it runs.** When the account has loaded ([`loadAccount`](#fn-loadAccount)); when a refresh comes back for an account that is pending or must agree; after setup, the Career Interests question, agreeing, or cancelling a [Review Session](/domain-words/#review-session); and when Change my answers or Cancel is pressed on setup.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D`, `EDIT_SETUP` (whether setup was opened again to change it) and `CI.acct`'s addresses. It fills `#view` and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderAccount">
+  <Step lines="1-2">The function's name, and the person's details from `D.user`.</Step>
+  <Step lines="3">A pending account that is suspended, removed from its organization, or hasn't confirmed its email: [`renderBlocked`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-renderBlocked).</Step>
+  <Step lines="4">A partner or alum waiting for approval: [`renderWaiting`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderWaiting). They answered everything when they joined.</Step>
+  <Step lines="5">A student or faculty member who hasn't set up their account, or who chose to change their answers: [`renderSetup`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderSetup).</Step>
+  <Step lines="6">A student who has finished setting up and not yet been asked about Career Interests: [`renderInterestsAsk`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderInterestsAsk).</Step>
+  <Step lines="7">Any other pending account: [`renderWaiting`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderWaiting).</Step>
+  <Step lines="8">Someone who must agree to changed terms: [`renderAgree`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderAgree).</Step>
+  <Step lines="9-11">Otherwise the account itself. The tabs from [`tabsFor`](#fn-tabsFor), and the open tab from the address. A tab this person doesn't have becomes Overview.</Step>
+  <Step lines="12-13">The line under their name ([`heroSub`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-heroSub)), then their badge with [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials), their name, that line, their NetID or email, and Sign out.</Step>
+  <Step lines="14">An Administrator also gets buttons to Accounts and to the <Term k="wordpress">WordPress</Term> <Term k="dashboard">dashboard</Term> (the Accounts address with `admin.php…` cut off).</Step>
+  <Step lines="15">Fills the page with the heading: the kind of account above, "Hi, Ada." as the title, and the badge after it.</Step>
+  <Step lines="16">The tab row: one link per tab, `aria-current` on the open one, and its count from [`tabCount`](#fn-tabCount).</Step>
+  <Step lines="17">An empty `#ac-body`, where the tab goes.</Step>
+  <Step lines="18">Draws the open tab with [`renderTab`](#fn-renderTab).</Step>
+  <Step lines="19">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The order of the checks is the order of a new account's steps. Moving the Career Interests question below the pending check would mean no student is ever asked, because every student waiting for approval is pending. The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", follow those steps.
+
+**Related.** Uses [`renderBlocked`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-renderBlocked), [`renderWaiting`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderWaiting), [`renderSetup`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderSetup), [`ciAskNow`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciAskNow), [`renderInterestsAsk`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderInterestsAsk), [`renderAgree`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderAgree), [`tabsFor`](#fn-tabsFor), [`tabFromHash`](#fn-tabFromHash), [`heroSub`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-heroSub), [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials), [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`tabCount`](#fn-tabCount) and [`renderTab`](#fn-renderTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tabCount" hash="ec37062570">
+<Summary>Works out the small number beside a tab's name: how many things there wait or are active.</Summary>
+
+**When it runs.** For each tab, when [`renderAccount`](#fn-renderAccount) draws the row and when [`refreshTabs`](#fn-refreshTabs) updates it.
+
+**What goes in / what comes out.** The tab's name. It reads `D`, and for an Administrator `A`, the dashboard. It hands back ` <span class="ac-n">3</span>`, or `''` when the count is 0.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tabCount">
+  <Step lines="1-2">The function's name and the tab. The count starts at 0.</Step>
+  <Step lines="3-8">An Administrator: nothing until the dashboard has loaded. Then To review counts the queue, and Advising & inquiries the requests waiting to confirm.</Step>
+  <Step lines="9">Saved jobs: once the job board's roles have loaded, only the saved ones still listed; before that, every saved one.</Step>
+  <Step lines="10">Applications: those not Closed.</Step>
+  <Step lines="11">Events: sign-ups not yet [Past](/domain-words/#past).</Step>
+  <Step lines="12">Jobs: jobs on the board or waiting for review.</Step>
+  <Step lines="13">Proposals: those waiting for a decision.</Step>
+  <Step lines="14-15">The number in a small badge, or nothing for 0.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the badges change. [`refreshTabs`](#fn-refreshTabs) strips a number at the end of a tab's text before adding the new one, so a tab name ending in a number would lose it.
+
+**Related.** Uses [`jobByKey`](/codebase/careers-industry/assets/js/account/overview/#fn-jobByKey). Called by [`renderAccount`](#fn-renderAccount) and [`refreshTabs`](#fn-refreshTabs).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="refreshTabs" hash="400d0c1251">
+<Summary>Updates the tab row without drawing it again: which tab is open, each count, and scrolls the row so the open tab shows on a narrow screen.</Summary>
+
+**When it runs.** After [`renderTab`](#fn-renderTab) draws a tab, after the dashboard loads, after a save that changes a count ([`saveApps`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveApps), [`saveSaved`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveSaved), the student profile, and [`done`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-done)).
+
+**What goes in / what comes out.** Nothing goes in. It reads `TAB` and the tab links. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="refreshTabs">
+  <Step lines="1">Finds the row, or stops. For each link: sets `aria-current` to whether it is the open tab, takes the number off the end of its text, and writes the name again with its new count from [`tabCount`](#fn-tabCount). Then, if the row is wider than the screen, scrolls it so the open tab sits in the middle.</Step>
+</Walkthrough>
+
+**If you changed this.** `aria-current="true"` is what the styles and a <Term k="screen-reader">screen reader</Term> use to know the open tab.
+
+**Related.** Uses [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$), [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and [`tabCount`](#fn-tabCount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderTab" hash="7030d1dee1">
+<Summary>Draws the open tab into `#ac-body`, choosing the function that draws it from `TAB` and the kind of account.</Summary>
+
+**When it runs.** After [`renderAccount`](#fn-renderAccount) draws the frame; when the tab changes (`hashchange`); after a refresh; when the job board's roles, My Expo or the dashboard arrive; and after almost every button or form changes something.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D`, `TAB`, `JOBS` and `FOCUS_APP`. It fills `#ac-body` and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderTab">
+  <Step lines="1-3">The function's name. Finds `#ac-body`, or stops when the account frame isn't drawn. `html` collects the tab.</Step>
+  <Step lines="4">A student in their last year with no personal email, on any tab but Profile, sees a banner first: their NetID stops working after they graduate.</Step>
+  <Step lines="5">`std`: a student or an Administrator, who get the student versions of Profile and Overview.</Step>
+  <Step lines="6">An Administrator, on any tab but Students: [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab), then the counts, and the dashboard is loaded if it isn't yet. Nothing more.</Step>
+  <Step lines="7">Profile: [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab) for a student, [`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2) for anyone else.</Step>
+  <Step lines="8-18">One line per tab: Students, Jobs, Proposals, Invite, Organization, Security, Saved jobs, Applications, Events, Portfolio reviews and Advising, each with its own function.</Step>
+  <Step lines="19">Anything else is Overview: [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab) for a student, [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) for anyone else.</Step>
+  <Step lines="20-21">Puts the tab on the page and updates the row with [`refreshTabs`](#fn-refreshTabs).</Step>
+  <Step lines="22">Opened from an `#app-<id>` link: finds that application, lights it up, scrolls it into the middle (smoothly, unless the person asked for less motion), and puts focus on its Stage menu.</Step>
+  <Step lines="23">On Saved jobs, Applications and Overview, loads the job board's roles once ([`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs)).</Step>
+  <Step lines="24">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every tab is drawn through here. Each tab's function is only ever given the whole `D`, so a tab never needs anything passed in. The function draws whatever `TAB` holds: [`renderAccount`](#fn-renderAccount) checks it against the person's tabs, but the `hashchange` listener doesn't (the Known quirk below).
+
+**Related.** Calls each tab's function, [`refreshTabs`](#fn-refreshTabs), [`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin) and [`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="unsaved" hash="569db07f14">
+<Summary>Says whether any form on the open tab holds a change that hasn't been saved yet.</Summary>
+
+**When it runs.** In the `visibilitychange` listener, before it refreshes the account, so a refresh never wipes out something typed.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when a box, menu or tick in `#ac-body` differs from what it was drawn with.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="unsaved">
+  <Step lines="1-2">The function's name, and the open tab's box.</Step>
+  <Step lines="3">Checks every box, menu and text area in it; `some` stops at the first that has changed.</Step>
+  <Step lines="4">Skips the ones that aren't edits to keep: an application's note and Stage (each saved as it changes), file boxes, the directory's search, hidden boxes, and the directory's filters.</Step>
+  <Step lines="5">A menu: changed when the chosen item isn't the one it was drawn with.</Step>
+  <Step lines="6">A tick box or a round choice: changed when it is ticked differently.</Step>
+  <Step lines="7">Anything else: changed when its text differs from what it was drawn with.</Step>
+  <Step lines="8-9">The end of the check and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A refresh could wipe out a half-typed profile, or never happen at all. Forms saved without being drawn again use [`markSaved`](#fn-markSaved), so they don't count as changed afterwards.
+
+**Related.** Uses [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$) and [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$). The opposite of [`markSaved`](#fn-markSaved).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="markSaved" hash="d0f7dc8b7e">
+<Summary>Makes what a form holds now count as its starting values, so [`unsaved`](#fn-unsaved) no longer sees a change.</Summary>
+
+**When it runs.** After a student's profile is saved (the `#ac-prof` form), which isn't drawn again.
+
+**What goes in / what comes out.** The form. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="markSaved">
+  <Step lines="1-2">The function's name, and every box in the form.</Step>
+  <Step lines="3">A menu: each item's "chosen at the start" becomes whether it is chosen now.</Step>
+  <Step lines="4">A tick box or round choice: its starting tick becomes its tick now.</Step>
+  <Step lines="5">Any other box but a file box: its starting text becomes its text now.</Step>
+  <Step lines="6-7">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** After saving the profile, the page would think it still had unsaved changes and never refresh when the person comes back.
+
+**Related.** Uses [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$). Called by the `submit` listener on [Saving and what students do](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for).
+</Function>

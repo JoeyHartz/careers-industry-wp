@@ -1,0 +1,52 @@
+---
+title: jobs.js
+description: The Open roles page's two sections, drawn in the browser. The page heading, and the job board's filters, search and empty list that site.js fills from the job feed.
+source: careers-industry/assets/js/sections/jobs.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Open roles page lists internships, co-ops and entry-level roles for design students. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its two sections: the page heading and the job board.
+
+The job board section draws the frame only: the filters, the search box, the Saved roles switch and empty places for the count, the list and the page buttons. The roles themselves come from the job feed, and `site.js` puts them in. Most of the wording is a default that staff can change, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `jobs` is this file and the Open roles page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- When a page has `#job-list`, `site.js` fetches the feed with [`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed), and [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs) fills the board: the count, the list, the page buttons and the feed's status line. It runs again at each filter, search or Saved roles change.
+- The filters' choices are in `site.js` too, in its list `JF`, and [`chipRow`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-chipRow) draws each row of them.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. [site.js: page widgets](/codebase/careers-industry/assets/js/site/page-widgets/) explains how the board is filled.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps five helpers from `A` under short names (`SECTION`, `T`, `chipRow`, `esc` and `pageHead`). `T` gives a piece of wording, staff's version when they changed it and the default otherwise.
+
+Then it registers two sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`jobs.head`, Page heading.** Number `01`, "For students", the title "Open roles", and the intro, which says the listings are checked every weekday morning.
+- **`jobs.board`, Job board.** Two columns. On the left, the filters (`<aside class="filters">`):
+  - A big count, `#job-count`, which starts as "…" and which `renderJobs` counts up to the number of roles shown, with "open positions" under it.
+  - Three rows of filter buttons from `chipRow`: PROGRAM (`prog`), TYPE (`level`) and WHERE (`region`). Each button has `data-action="jf"`, and `site.js` answers a press by changing the filter, remembering it in the browser, and filling the list again.
+  - SEARCH, a search box `#job-q`. It starts with the search already typed (`A.S.jq`), so the text stays when the page is drawn again. `site.js` keeps it only while the page is open, and fills it in at the start from a `?q=` in the page's address. Its placeholder, "Company, title or city", goes through `A.attr`, which makes wording safe inside an <Term k="attribute">attribute</Term>; the search text goes through `esc`, which <Term k="escape">escapes</Term> it.
+  - A Saved roles switch, `#t-saved`, ticked when the visitor has chosen to see only saved roles (`A.S.savedOnly`, kept only while the page is open), with the number of roles they saved (`A.S.saved.length`) in `#saved-n`. The saved roles themselves are remembered: in the browser, or in the account of someone signed in.
+  - A note that the listings come from an automated search and can close without notice, and to check visa rules with the employer for roles outside the US.
+
+  On the right, three empty places for `site.js`: `#feed-status`, the line that says whether the feed is live, a sample, or couldn't load; `#job-list`, the roles; and `#job-pager`, the page buttons, `hidden` until there are roles. `role="status"` and `aria-live="polite"` make a <Term k="screen-reader">screen reader</Term> read out changes there.
+
+## If you changed this
+
+The Open roles page would show your change, for any wording staff haven't changed. Changing an `id` like `job-list`, `job-count`, `job-q`, `t-saved` or `saved-n` means changing `site.js` too, which finds each place by it. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
+
+The check `S22` in `dev/checks.php` reads this file, with three other section files, to make sure wording put inside an attribute is escaped.
+
+Staff can place the job board on a page built from <Term k="block">blocks</Term> as a feature (Job board, in `inc/convert-features.php`). It draws the same there: the section doesn't use `split`, so it has no heading to leave out.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

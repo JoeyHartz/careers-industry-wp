@@ -1,0 +1,327 @@
+---
+title: Partner and alumni sign-in
+description: The ninth part of account.js. The bot check, the password rules shown as people type, and the Email and password card's steps (sign in, code, two-step setup, forgotten password and reset).
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Partner and alumni sign-in
+  order: 9
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Students and faculty sign in with their NetID. [Employer Partners, Community Partners](/domain-words/#partner-organization) and Alumni sign in with an email and a password, then a 6-digit code (two-step verification). This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws that card, one step at a time, and the small pieces its forms share:
+
+- **The page's query** (`QS`), with a stand-in [`get`](#fn-get) for browsers that can't read it.
+- **The bot check** ([`tsBox`](#fn-tsBox), [`tsMount`](#fn-tsMount), [`tsToken`](#fn-tsToken), [`tsReset`](#fn-tsReset)): Cloudflare Turnstile, a box that checks the visitor is a person, on the forms anyone can send.
+- **A trap field** ([`trap`](#fn-trap)): a hidden box named `website` that people never see. A bot that fills it in gives itself away.
+- **The password rules** ([`pwChecks`](#fn-pwChecks), [`pwField`](#fn-pwField)): a list under the password box, each rule ticked as it is met.
+- **The Email and password card** ([`partnerCard`](#fn-partnerCard), [`siRender`](#fn-siRender), [`siRestart`](#fn-siRestart), [`siErr`](#fn-siErr)).
+
+## Where it fits
+
+The card's state is kept in `SI`: `step` (which form shows), `email`, `method` (`app` or `email`, for the code), `setup` (what the server sent to set up an authenticator app), `msg` (a line shown at the top of the card, as HTML) and `welcome`.
+
+The steps, and what moves between them:
+
+| Step | Shows | Next |
+|---|---|---|
+| `form` | Email, Password, Keep me signed in, Sign in | The server's answer gives `verify` or `setup` |
+| `verify` | Enter the code from your app, or from your email | Your Account, or the `?to=` page |
+| `setup` | Two buttons: Authenticator app, or Code by email | `setup-app` or `setup-email` |
+| `setup-app` | A QR code and its key, and a box for the code | Your Account, or the `?to=` page |
+| `setup-email` | A box for the code that was emailed | The same |
+| `forgot` | Email, and Send the link | `sent` |
+| `reset` | New password (from an emailed link) | `form`, with "Password changed." |
+| `sent` | Only the message, and Back to sign in | `form` |
+
+[`renderSignin`](/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin) chooses the first step from `?m=` in the address: `reset` or `welcome` (with `u` and `t`) opens `reset`, and `forgot` opens `forgot`. Any other `?m=` that `MSGS` knows shows its message at the top of the card:
+
+| `?m=` | Message |
+|---|---|
+| `verified` | Email confirmed. Sign in to set up two-step verification. Then Industry Relations reviews your account. |
+| `link-expired` | That link has expired or was already used. Sign in to continue, or ask for a new link. |
+| `2fa-reset` | Two-step verification was reset. Sign in with your password to set it up again. |
+| `emp-confirmed` | Work email confirmed. Industry Relations will review your request. |
+| `pemail-ok` | Personal email confirmed. It's how you'll sign in after you graduate. |
+
+[`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount) shows the same messages as a toast on Your Account.
+
+The card's buttons and forms (`data-ax` and `ax-` ids) are answered on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for). The plugin's routes are in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/routes/), under [Signing in](/codebase/careers-industry-core/inc/accounts/external/routes/#signing-in), [Setting up two-step verification](/codebase/careers-industry-core/inc/accounts/external/routes/#setting-up-two-step-verification) and [Forgot password and reset](/codebase/careers-industry-core/inc/accounts/external/routes/#forgot-password-and-reset).
+
+The Turnstile script is loaded by the theme's [`setup.php`](/codebase/careers-industry/inc/setup/) on Sign In and Create an account, only when the plugin has its keys. Its site key reaches this file as `CI.acct.tsKey`; without it, none of the bot check is drawn.
+
+## Before reading this
+
+Read [Sign in with a NetID](/codebase/careers-industry/assets/js/account/sign-in/) and [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) first.
+
+## What this part listens for
+
+**`input` on the page.** When someone types in a password box drawn by [`pwField`](#fn-pwField) (it carries `data-pw-rules`), the rules under it are drawn again from [`pwChecks`](#fn-pwChecks): a rule that is met gets a ✓ and the class `ok`. The list is marked `aria-live`, so a <Term k="screen-reader">screen reader</Term> reads the change.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="get" hash="d49077d17c">
+<Summary>A stand-in for reading the page's query, for a browser that can't: every name reads as missing.</Summary>
+
+**When it runs.** Only in a browser without `URLSearchParams`. There, every `QS.get(...)` call in the file lands here: in [`renderSignin`](/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin), [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount), [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin), [`openDeep`](/codebase/careers-industry/assets/js/account/students-directory/#fn-openDeep) and the `ax-reset` form.
+
+**What goes in / what comes out.** A name, which it ignores. It hands back `null`, as `URLSearchParams` does for a name that isn't there.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="get">
+  <Step lines="1">`QS` tries to read the address's query. If that throws, it is a small object whose `get` always hands back `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** With this, the pages still draw in such a browser; they act as if the address had no query.
+
+**Related.** Stands in for the browser's `URLSearchParams`.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tsBox" hash="c48a905e13">
+<Summary>Draws the empty place for a bot check, and a place for its error.</Summary>
+
+**When it runs.** From [`partnerCard`](#fn-partnerCard) (the sign-in, forgot and reset forms) and [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin) (the join and resend forms).
+
+**What goes in / what comes out.** A short id, such as `si`. It reads `CI.acct.tsKey`. It hands back `div#ts-<id>` and a `data-err="turnstile"` line, or `''` without a site key.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tsBox">
+  <Step lines="1">With a site key, the empty box and the error line; otherwise nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** The box stays empty until [`tsMount`](#fn-tsMount) draws the check into it. A server error for the field `turnstile` shows in the error line, through [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad).
+
+**Related.** [`tsMount`](#fn-tsMount) fills it.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tsMount" hash="e887ef6026">
+<Summary>Draws the Turnstile check into its box once the Turnstile script has loaded.</Summary>
+
+**When it runs.** Right after the forms are drawn: from [`renderSignin`](/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin), [`siRender`](#fn-siRender) (for `si`, `fg` and `rs`) and [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin) (for `jn` and `rsd`).
+
+**What goes in / what comes out.** The short id. It hands back nothing. It keeps the widget, and later its <Term k="token">token</Term>, in `TS[id]`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tsMount">
+  <Step lines="1">The function's name and the id.</Step>
+  <Step lines="2">Without a site key, it stops.</Step>
+  <Step lines="3">Finds the box. If this step of the card has no such box, it stops.</Step>
+  <Step lines="4-7">[`go`](#fn-tsMount-go) draws the check, or waits for the script.</Step>
+  <Step lines="8">Tries it now.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`siRender`](#fn-siRender) calls it for all three ids each time; only the one whose box is on the card draws anything.
+
+**Related.** Uses [`tsMount.go`](#fn-tsMount-go). The script is the one `setup.php` loads, with `render=explicit` so it waits to be told where to draw.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tsMount.go" hash="28a4424880">
+<Summary>Draws the Turnstile widget, or tries again in a quarter of a second while the script is still loading.</Summary>
+
+**When it runs.** Once from [`tsMount`](#fn-tsMount), and again every 250 ms until `window.turnstile` exists.
+
+**What goes in / what comes out.** Nothing goes in. It reads the box, `CI.acct.tsKey` and the page's light or dark theme. It sets `TS[id]` to the widget and an empty token. Turnstile's <Term k="callback">callbacks</Term> later set the token when the check passes, and clear it when it expires.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tsMount.go">
+  <Step lines="1">The function, kept in `go`.</Step>
+  <Step lines="2">No Turnstile yet: try again in 250 ms.</Step>
+  <Step lines="3">Draws the widget into the box with the site key and the theme, and keeps the token it gives. An error is ignored.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It never gives up: when the Turnstile script can't load, it keeps trying every 250 ms while the page is open, and each new drawing of the card starts another one for the bot check it shows (the Known quirk below).
+
+**Related.** Called by [`tsMount`](#fn-tsMount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tsToken" hash="a30ea71eae">
+<Summary>Hands back the bot check's token for a form, or an empty string.</Summary>
+
+**When it runs.** When the sign-in, forgot, reset, join and resend forms are sent, and from the Send it again button.
+
+**What goes in / what comes out.** The short id. It hands back the token, or `''` when the check hasn't passed or isn't there.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tsToken">
+  <Step lines="1">The token kept in `TS[id]`, or an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** An empty token is still sent. The server decides whether a check is needed.
+
+**Related.** [`tsMount.go`](#fn-tsMount-go) stores the token.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tsReset" hash="0894334f43">
+<Summary>Starts a form's bot check over, so the next try gets a fresh token.</Summary>
+
+**When it runs.** When the sign-in, forgot, reset, join or resend form fails, and after the link is sent again.
+
+**What goes in / what comes out.** The short id. It resets the widget and clears `TS[id].token`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tsReset">
+  <Step lines="1">With a widget and Turnstile loaded, resets the widget (ignoring an error) and clears the token.</Step>
+</Walkthrough>
+
+**If you changed this.** A token is good for one check only, so a second try with the same one would be refused.
+
+**Related.** Uses Turnstile's own `reset`.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="trap" hash="d83908774b">
+<Summary>Draws the hidden `website` box that only bots fill in.</Summary>
+
+**When it runs.** From [`partnerCard`](#fn-partnerCard) and [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin), on each form anyone can send.
+
+**What goes in / what comes out.** Nothing goes in. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="trap">
+  <Step lines="1">A box labeled "Leave this empty", hidden from screen readers (`aria-hidden`), out of the Tab order, with no autofill.</Step>
+</Walkthrough>
+
+**If you changed this.** The `submit` listener sends its value as `website`. Its class `ax-trap` hides it in the style sheet; if that rule were lost, people would see it.
+
+**Related.** Read by the `submit` listener on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="pwChecks" hash="a8cd672277">
+<Summary>Checks a password against the site's rules: length, a capital letter, a lowercase letter, a number and a symbol.</Summary>
+
+**When it runs.** From [`pwField`](#fn-pwField) (to list the rules), the `input` listener (to tick them), and the join form's check before sending.
+
+**What goes in / what comes out.** The password. It reads `PW`, the rules from `CI.acct.pwRules` (or 12 characters and all four kinds). It hands back five pairs: whether the rule is met, and its words, such as `[true, '12+ characters']`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="pwChecks">
+  <Step lines="1">The function's name and the password.</Step>
+  <Step lines="2">Each rule: long enough; a capital letter, a lowercase letter, a number and a symbol, each counted as met when the rules don't ask for it. Accented capitals and lowercase letters count, and an accented letter is not a symbol.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server checks the same rules again, so a change here should match the plugin's. These words are only a guide.
+
+**Related.** Used by [`pwField`](#fn-pwField).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="pwField" hash="04f3188b18">
+<Summary>Draws a new-password box with Show, and the list of rules under it.</Summary>
+
+**When it runs.** From [`partnerCard`](#fn-partnerCard) (the reset step), [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin) and [`securityTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-securityTab).
+
+**What goes in / what comes out.** The box's id and label. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="pwField">
+  <Step lines="1">The function's name, the id and the label.</Step>
+  <Step lines="2">The field: the label marked as needed, a password box asking for a new password (so password managers offer one), and Show (`data-ax="pw-show"`).</Step>
+  <Step lines="3">The rules, none ticked yet, read out as they change, and a place for an error.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The box's `data-pw-rules` is how the `input` listener finds the list to tick.
+
+**Related.** Uses [`pwChecks`](#fn-pwChecks) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="partnerCard" hash="655aa12ad0">
+<Summary>Draws the Email and password card for the step `SI.step` names.</Summary>
+
+**When it runs.** From [`renderSignin`](/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin), and each time [`siRender`](#fn-siRender) draws the card again.
+
+**What goes in / what comes out.** Nothing goes in. It reads `SI`, `CI.acct` (the join page's address and whether accounts are open) and `window.CIQR`, the QR code maker from `qr.js`. It hands back `div#ax-partner`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="partnerCard">
+  <Step lines="1-2">The function's name. The step, and the card's body.</Step>
+  <Step lines="3">The message in `SI.msg`, as a status line with a ✓. It is HTML, set only by this file.</Step>
+  <Step lines="4-5">`form`: the `#ax-signin` form, starting with the message.</Step>
+  <Step lines="6">Email, filled in with the last one used.</Step>
+  <Step lines="7">Password, with Show.</Step>
+  <Step lines="8">Keep me signed in on this device, the bot check and the trap.</Step>
+  <Step lines="9">Sign in, and Forgot password? (`data-ax="si-forgot"`).</Step>
+  <Step lines="10">"New here? Create an account", with "(by invitation for now)" while accounts aren't open.</Step>
+  <Step lines="11-13">`verify`: whether the code comes from an app. The `#ax-verify` form, saying where the code is (an email works for 10 minutes).</Step>
+  <Step lines="14">The code box, for one-time codes, numbers only.</Step>
+  <Step lines="15">Verify, and Email me a code instead, or Send a new code (`si-emailcode`).</Step>
+  <Step lines="16">Lost your phone? or Can't get the email?, with Reset two-step verification (`si-lost`) and Start over (`si-restart`).</Step>
+  <Step lines="17-18">`setup`: why two-step verification is needed.</Step>
+  <Step lines="19">Authenticator app, marked Recommended (`setup-app`).</Step>
+  <Step lines="20">Code by email, marked Fallback (`setup-email`).</Step>
+  <Step lines="21">Start over.</Step>
+  <Step lines="22-24">`setup-app`: what the server sent. The `#ax-setup` form, and the steps to add an account.</Step>
+  <Step lines="25">The QR code, from `window.CIQR`, when it loaded and there is an address.</Step>
+  <Step lines="26">The key, to type in by hand.</Step>
+  <Step lines="27">On a phone: a link that opens the authenticator app.</Step>
+  <Step lines="28">The code box.</Step>
+  <Step lines="29">Turn on two-step verification, and Back (`si-setupback`).</Step>
+  <Step lines="30-31">`setup-email`: the `#ax-setup` form, saying a code was emailed.</Step>
+  <Step lines="32">The code box.</Step>
+  <Step lines="33">Turn on email codes, Send a new code, and Back.</Step>
+  <Step lines="34-35">`forgot`: the `#ax-forgot` form, with Email, the bot check and the trap.</Step>
+  <Step lines="36">Send the link, and Back to sign in.</Step>
+  <Step lines="37-38">`reset`: the `#ax-reset` form, with "Welcome back as an alum." for a new alum's first password, a new password with its rules, the bot check and the trap.</Step>
+  <Step lines="39">Save new password.</Step>
+  <Step lines="40-42">`sent`: only the message and Back to sign in.</Step>
+  <Step lines="43">The card around it: "Partners & alumni", Email and password, and the body.</Step>
+  <Step lines="44">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `SI.msg` goes in without escaping, so whatever sets it must escape what came from outside, as the listeners do with [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). The `#ax-setup` id is shared by both setup steps, and one `submit` branch sends both.
+
+**Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`tsBox`](#fn-tsBox), [`trap`](#fn-trap), [`pwField`](#fn-pwField) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="siRender" hash="2360908b8f">
+<Summary>Draws the Email and password card again for its current step, starts its bot checks, and moves focus into it.</Summary>
+
+**When it runs.** From [`siRestart`](#fn-siRestart), and from the listeners on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for) whenever the step or message changes.
+
+**What goes in / what comes out.** `focus`, a <Term k="selector">selector</Term> to put focus on. No caller passes it. It replaces `#ax-partner` on the page. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="siRender">
+  <Step lines="1">The function's name and `focus`.</Step>
+  <Step lines="2">Finds the card. Not on this page: it stops.</Step>
+  <Step lines="3">Draws the card from [`partnerCard`](#fn-partnerCard) and puts it in the old one's place.</Step>
+  <Step lines="4">Starts the bot check for whichever of sign-in, forgot and reset is shown.</Step>
+  <Step lines="5">Puts focus on the first box or choice, except on the first step, so the page doesn't jump to it.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the card is drawn again; the NetID card beside it stays.
+
+**Related.** Uses [`partnerCard`](#fn-partnerCard), [`tsMount`](#fn-tsMount) and [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="siRestart" hash="c1b9c435dc">
+<Summary>Goes back to the card's first step, with an optional message.</Summary>
+
+**When it runs.** From Start over and Back to sign in (`data-ax="si-restart"`), and from [`siErr`](#fn-siErr) when the server says to start again.
+
+**What goes in / what comes out.** A message, as HTML (optional). It sets `SI.step` and `SI.msg`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="siRestart">
+  <Step lines="1">Sets the step to `form` and the message, and draws the card.</Step>
+</Walkthrough>
+
+**If you changed this.** The email typed earlier stays in `SI.email`, so it is filled in again.
+
+**Related.** Uses [`siRender`](#fn-siRender).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="siErr" hash="44cd70b352">
+<Summary>Shows an error from the server on a partner form: start over, mark the fields, or show the message at the top of the form.</Summary>
+
+**When it runs.** From the partner forms' `submit` listener (through [`fail`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-fail) and directly) and from the `data-ax` `click` listener.
+
+**What goes in / what comes out.** The error from [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api) and the form (or the card). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="siErr">
+  <Step lines="1">The function's name, the error and the form.</Step>
+  <Step lines="2">When the server says `restart` (for example, the sign-in has expired), back to the first step, with the message.</Step>
+  <Step lines="3">With field errors, marks them with [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad). Otherwise, the message in a `p.ax-formerr` at the top of the form, made if it isn't there, and read out at once (`role="alert"`).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It checks that the field list is not empty, so the server's empty `fields` still shows the message (the student forms' listeners don't; see [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad)). The `submit` listener removes an old `.ax-formerr` before each send.
+
+**Related.** Uses [`siRestart`](#fn-siRestart), [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$).
+</Function>

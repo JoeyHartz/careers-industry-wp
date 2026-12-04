@@ -1,0 +1,4266 @@
+{
+ "ciRestUrl": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "Q31: four bases and paths, with and without `?rest_route=`"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/account.js",
+    "note": "as `window.ciRestUrl`"
+   }
+  ],
+  "assumes": [
+   "PURE. Only the first `?` of the path is turned into `&`."
+  ]
+ },
+ "window.CI_SITE": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "last line: `window.CI_SITE(window.CI)` unless `window.CI_EDITOR` is set"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "`lib()`, once per drawing in the block editor, with `editor: true`"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.on",
+   "window.CI_SITE.TD",
+   "window.CI_SITE.TR",
+   "window.CI_SITE.isoDay",
+   "window.CI_SITE.centralTs",
+   "window.CI_SITE.savedLoad",
+   "window.CI_SITE.syncSaved",
+   "window.CI_SITE.SECTION",
+   "window.CI_SITE.rsNorm",
+   "window.CI_SITE.syncThemeBtn",
+   "window.CI_SITE.editorApi",
+   "window.CI_SITE.mount",
+   "window.CI_SITE.pageTicks",
+   "window.CI_SITE.moveInd",
+   "window.CI_SITE.pageHtml",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI",
+    "note": "the page's facts from `ci_front_data` (or `CI_IN` from the editor)"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_SECS",
+    "note": "each section file's registration function"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_GUIDES",
+    "note": "from guides.js, when loaded"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_EDITOR"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-saved-roles-v2"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-saved-roles-who"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-remind"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-rg-prog"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-pg-fmt"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-pg-type"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-xyz"
+   },
+   {
+    "kind": "storage",
+    "name": "ijb-filters"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-theme"
+   },
+   {
+    "kind": "request",
+    "name": "location.search",
+    "note": "kept as `QS`"
+   },
+   {
+    "kind": "other",
+    "name": "matchMedia",
+    "note": "`prefers-reduced-motion`, `pointer: fine`, `prefers-color-scheme: dark`, hover width"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "window.ciRestUrl",
+    "note": "set beside it, on the file's first lines"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-saved-roles-v2",
+    "note": "on a signed-in page, or when the owner changed"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-saved-roles-who"
+   },
+   {
+    "kind": "dom",
+    "name": "html[data-theme]",
+    "note": "from `ci-theme`, outside the editor"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-rg-jump",
+    "note": "by the `pg-rs` button, so the resume guide opens at a step"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-pg-type",
+    "note": "by the `rg-pf` button, the resume guide’s program carried to the portfolio guide"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "console.info",
+    "note": "`[Careers & Industry] site.js` and the version"
+   },
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/advising/request",
+    "note": "the booking form (`#bk-form`) listener"
+   },
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/inquiry",
+    "note": "the contact form (`#inq`) listener"
+   }
+  ],
+  "assumes": [
+   "In the editor it returns `editorApi()` before drawing anything; on the site it returns `null`.",
+   "Every listener added through `on` is skipped in the editor."
+  ]
+ },
+ "window.CI_SITE.$": {},
+ "window.CI_SITE.$$": {},
+ "window.CI_SITE.get": {
+  "reads": [
+   {
+    "kind": "storage",
+    "name": "any key it is given"
+   },
+   {
+    "kind": "global",
+    "name": "CI.snapshot",
+    "note": "a page snapshot reads nothing from storage"
+   }
+  ],
+  "assumes": [
+   "Anything stored that is not JSON, or storage that throws, gives the default."
+  ]
+ },
+ "window.CI_SITE.set": {
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "any key it is given",
+    "note": "as JSON; a full or blocked storage is ignored"
+   }
+  ]
+ },
+ "window.CI_SITE.esc": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "with `attr`"
+   }
+  ],
+  "assumes": [
+   "PURE. Escapes `&`, `<`, `>`, `\"` and `'`; `null` and `undefined` become `''`."
+  ]
+ },
+ "window.CI_SITE.safeUrl": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "S22: seventeen addresses, the same list as account.js's copy"
+   }
+  ],
+  "assumes": [
+   "PURE. Keeps web, mail, phone, in-page, same-site and relative addresses; anything else is `''`."
+  ]
+ },
+ "window.CI_SITE.attr": {
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "S22: with `esc`"
+   }
+  ],
+  "assumes": [
+   "PURE. Undoes only `&lt;` and `&gt;` (what `plain` adds) before escaping once."
+  ]
+ },
+ "window.CI_SITE.get~2": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a lookup in `QS` when `URLSearchParams` is missing",
+    "note": "stands in for `URLSearchParams.get`"
+   }
+  ],
+  "assumes": [
+   "Always `null`."
+  ]
+ },
+ "window.CI_SITE.routeUrl": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.routes",
+    "note": "kept as `ROUTES`: each view's page address"
+   }
+  ],
+  "assumes": [
+   "Only the part before the first `/` is looked up; the second part becomes a `#` anchor and any further parts are dropped."
+  ]
+ },
+ "window.CI_SITE.api": {
+  "calls": [
+   "ciRestUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.rest",
+    "note": "kept as `REST`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.nonce",
+    "note": "sent as `X-WP-Nonce` when there is one"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the REST API, ci/v1",
+    "note": "`fetch` with `cache: no-store` and same-origin credentials; JSON in and out"
+   }
+  ],
+  "assumes": [
+   "A failed answer rejects with an `Error` whose message is the server's `message` (or `HTTP` and the status), with `data` and `status` added. An answer that is not JSON counts as `{}`."
+  ]
+ },
+ "window.CI_SITE.on": {
+  "assumes": [
+   "In the editor (`CI.editor`) it adds nothing, so the editor's copies of the site never answer clicks.",
+   "A missing element is skipped."
+  ]
+ },
+ "window.CI_SITE.raw": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TXO",
+    "note": "the page's wording: each block's own edits (`CI.blocks[].t`) and `CI.text`"
+   }
+  ]
+ },
+ "window.CI_SITE.mark": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.mark"
+   },
+   {
+    "kind": "global",
+    "name": "CI.lock",
+    "note": "wording edited on another page"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "KEYLOG",
+    "note": "one entry per marked text, its key, place and default"
+   }
+  ],
+  "assumes": [
+   "Only the block editor marks text; on the site it hands back the text unchanged."
+  ]
+ },
+ "window.CI_SITE.isCode": {
+  "assumes": [
+   "PURE. Up to 14 lowercase letters, digits and `_#.-`, but not a number of two or more digits."
+  ]
+ },
+ "window.CI_SITE.markDeep": {
+  "calls": [
+   "window.CI_SITE.isCode",
+   "window.CI_SITE.mark",
+   "window.CI_SITE.markDeep"
+  ]
+ },
+ "window.CI_SITE.fill": {
+  "assumes": [
+   "PURE. A placeholder with no value stays as it is."
+  ]
+ },
+ "window.CI_SITE.hasTag": {
+  "assumes": [
+   "PURE. Keys starting `Resume guide|` or `Resume|Section by section` always count as rich."
+  ]
+ },
+ "window.CI_SITE.plain": {
+  "assumes": [
+   "PURE. Turns only `<` and `>` into entities; anything not a string is handed back as it is."
+  ]
+ },
+ "window.CI_SITE.plainDeep": {
+  "calls": [
+   "window.CI_SITE.plain",
+   "window.CI_SITE.plainDeep"
+  ]
+ },
+ "window.CI_SITE.T": {
+  "calls": [
+   "window.CI_SITE.raw",
+   "window.CI_SITE.hasTag",
+   "window.CI_SITE.plain",
+   "window.CI_SITE.mark"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TXO"
+   }
+  ],
+  "assumes": [
+   "`tools/site-text.js` reads each call’s key and default from the source without running it, so each must be a plain value written in the call."
+  ]
+ },
+ "window.CI_SITE.TR": {
+  "calls": [
+   "window.CI_SITE.raw",
+   "window.CI_SITE.hasTag",
+   "window.CI_SITE.plain"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TXO"
+   }
+  ],
+  "assumes": [
+   "`tools/site-text.js` reads each call’s key and default from the source without running it, so each must be a plain value written in the call."
+  ]
+ },
+ "window.CI_SITE.TD": {
+  "calls": [
+   "window.CI_SITE.raw",
+   "window.CI_SITE.hasTag",
+   "window.CI_SITE.plainDeep",
+   "window.CI_SITE.markDeep"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TXO"
+   },
+   {
+    "kind": "global",
+    "name": "CI.mark"
+   }
+  ],
+  "assumes": [
+   "`tools/site-text.js` reads each call’s key and default, and column labels, from the source without running it, so each must be a plain value written in the call.",
+   "A saved value of another type than the default (a list for a list, a string for a string) is ignored."
+  ]
+ },
+ "window.CI_SITE.isoDay": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "today",
+    "note": "midnight of the visitor's own day"
+   }
+  ],
+  "assumes": [
+   "Days are counted as 86,400,000 milliseconds from local midnight."
+  ]
+ },
+ "window.CI_SITE.parseD": {
+  "assumes": [
+   "PURE. Reads only the first ten characters, `YYYY-MM-DD`, as a local date."
+  ]
+ },
+ "window.CI_SITE.fmtD": {
+  "assumes": [
+   "PURE but for the browser's calendar: `Feb 10`, in US English."
+  ]
+ },
+ "window.CI_SITE.normalize": {
+  "calls": [
+   "window.CI_SITE.parseD",
+   "window.CI_SITE.safeUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "today"
+   }
+  ],
+  "assumes": [
+   "A role whose apply-by date has passed is dropped; the rest are sorted newest first, then by company."
+  ]
+ },
+ "window.CI_SITE.loadFeed": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a page with `#hj-n` or `#job-list`",
+    "note": "from `mount`"
+   },
+   {
+    "kind": "js-event",
+    "name": "Quick find opening",
+    "note": "from `openPal`"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.loadFeed.get",
+   "window.CI_SITE.loadFeed.finish",
+   "window.CI_SITE.loadFeed.fail"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   },
+   {
+    "kind": "global",
+    "name": "CI.feedRaw",
+    "note": "only without the plugin's REST API"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/jobs",
+    "note": "the site's own copy of the job feed; the raw feed address when there is no REST API"
+   }
+  ],
+  "assumes": [
+   "It runs once per page (`feedStarted`)."
+  ]
+ },
+ "window.CI_SITE.loadFeed.finish": {
+  "calls": [
+   "window.CI_SITE.normalize",
+   "window.CI_SITE.onFeed"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "FEED_STATE"
+   },
+   {
+    "kind": "global",
+    "name": "FEED_NEW"
+   }
+  ],
+  "assumes": [
+   "Only the first of the answer, the failure and the 12-second timer counts."
+  ]
+ },
+ "window.CI_SITE.loadFeed.fail": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 12 seconds"
+   },
+   {
+    "kind": "js-event",
+    "name": "the feed request failing or answering with something that is not a list"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.loadFeed.finish"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.demo",
+    "note": "nothing in the theme or plugin sets it"
+   }
+  ]
+ },
+ "window.CI_SITE.loadFeed.get": {
+  "sends": [
+   {
+    "kind": "http",
+    "name": "the address it is given",
+    "note": "`fetch`; rejects on a status that is not OK"
+   }
+  ]
+ },
+ "window.CI_SITE.centralTs": {
+  "calls": [
+   "window.CI_SITE.centralTs.sun"
+  ],
+  "assumes": [
+   "PURE. The US daylight-time rule: from 2 am on the second Sunday of March to 2 am on the first Sunday of November.",
+   "A value it cannot read gives `0`."
+  ]
+ },
+ "window.CI_SITE.centralTs.sun": {
+  "assumes": [
+   "PURE. Counts in UTC, so the visitor's own time zone does not matter."
+  ]
+ },
+ "window.CI_SITE.savedLoad": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "S6: every case, and a run of sign-ins and sign-outs"
+   }
+  ],
+  "assumes": [
+   "PURE. `who` is `''`, `anon`, `pend:<id>` or `acct`."
+  ]
+ },
+ "window.CI_SITE.syncSaved": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "when `savedLoad` asks for it, on a first sign-in"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=save]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.api",
+   "window.CI_SITE.set",
+   "window.CI_SITE.toast",
+   "window.CI_SITE.TR"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.saved"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ci-saved-roles-who",
+    "note": "`acct` once the account has the list"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/saved",
+    "note": "only when signed in"
+   }
+  ]
+ },
+ "window.CI_SITE.signinBack": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "S21: four addresses"
+   }
+  ],
+  "assumes": [
+   "PURE. Drops `r`, `t`, `survey` and `w` from the query; an address it cannot read is handed back as it is."
+  ]
+ },
+ "window.CI_SITE.signinHref": {
+  "calls": [
+   "window.CI_SITE.signinBack"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.signin",
+    "note": "kept as `ACCT.signin`"
+   },
+   {
+    "kind": "request",
+    "name": "location.href"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "S21: checks its source carries `signinBack( location.href )`"
+   }
+  ]
+ },
+ "window.CI_SITE.trackHref": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.trackedIds"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.account"
+   }
+  ]
+ },
+ "window.CI_SITE.trackBtn": {
+  "calls": [
+   "window.CI_SITE.esc",
+   "window.CI_SITE.trackHref"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.tracked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a \"Tracking ✓\" link or a Track application button",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.trackJob": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=track]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.api",
+   "window.CI_SITE.isoDay",
+   "window.CI_SITE.trackBtn",
+   "window.CI_SITE.trackHref",
+   "window.CI_SITE.toast",
+   "window.CI_SITE.TR",
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "ME.tracked"
+   },
+   {
+    "kind": "global",
+    "name": "ME.trackedIds"
+   },
+   {
+    "kind": "dom",
+    "name": "the button",
+    "note": "replaced by `trackBtn`'s link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/me",
+    "note": "for the tracker as saved"
+   },
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/apps",
+    "note": "the whole list, with the new application first"
+   }
+  ],
+  "assumes": [
+   "Two tabs adding at once can each save a list without the other's new application: it reads, then writes the whole list."
+  ]
+ },
+ "window.CI_SITE.evSignupKey": {
+  "assumes": [
+   "PURE. `<event key>:<start timestamp>`, the same key `ME.signups` uses."
+  ]
+ },
+ "window.CI_SITE.evSignup": {
+  "calls": [
+   "window.CI_SITE.esc",
+   "window.CI_SITE.signinHref",
+   "window.CI_SITE.evSignupKey"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.visible",
+    "note": "accounts are shown"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.canEvents"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.signups"
+   },
+   {
+    "kind": "other",
+    "name": "the clock",
+    "note": "`Date.now()`: an Event that has started has no button"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a Sign up button, or a \"Sign in to sign up\" link",
+    "note": "returned HTML; `''` when there is nothing to offer"
+   }
+  ]
+ },
+ "window.CI_SITE.fillEvSignups": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a page with `[data-ev-signup]`",
+    "note": "an Event's own page, from `setupWidgets`"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.evSignup"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ev-signup]",
+    "note": "`data-key` and `data-ts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-ev-signup]",
+    "note": "its contents"
+   }
+  ]
+ },
+ "window.CI_SITE.fillEvBooking": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a page with `[data-ev-booking]`",
+    "note": "an Event's own page with booking, from `setupWidgets`"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.renderSection"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ev-booking]",
+    "note": "`data-rev`, `data-drawn`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-ev-booking]",
+    "note": "its contents, `hidden` and `data-drawn`"
+   }
+  ]
+ },
+ "window.CI_SITE.evSignupClick": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=ev-signup]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.api",
+   "window.CI_SITE.toast",
+   "window.CI_SITE.TR",
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "EVENTS"
+   },
+   {
+    "kind": "global",
+    "name": "CI.page.title"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.signups"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "ME.signups"
+   },
+   {
+    "kind": "dom",
+    "name": "[data-action=ev-signup] with the same key and time",
+    "note": "disabled while waiting; then its label, `aria-pressed` and title"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/signups",
+    "note": "`{ key, ts, cancel }`"
+   },
+   {
+    "kind": "other",
+    "name": "window.confirm",
+    "note": "before cancelling"
+   }
+  ]
+ },
+ "window.CI_SITE.tag": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TAGL"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "span.tag",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.dlText": {
+  "calls": [
+   "window.CI_SITE.fmtD"
+  ]
+ },
+ "window.CI_SITE.urgent": {},
+ "window.CI_SITE.pageHead": {
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.page"
+   },
+   {
+    "kind": "global",
+    "name": "BLOCKS"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PAGE_NUM"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_N"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "section.wrap.phead",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.split": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CORE"
+   },
+   {
+    "kind": "global",
+    "name": "BODY_ONLY"
+   },
+   {
+    "kind": "global",
+    "name": "CI.bodyOnly"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.split",
+    "note": "returned HTML"
+   }
+  ],
+  "assumes": [
+   "`h2` and `body` are HTML already: it does not escape them."
+  ]
+ },
+ "window.CI_SITE.marquee": {
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PARTNERS",
+    "note": "`SITE.strip`, or five sample company names when there is no site data"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.marquee",
+    "note": "returned HTML; `''` with no names"
+   }
+  ]
+ },
+ "window.CI_SITE.initials": {
+  "assumes": [
+   "PURE. The first letter of the first two words, in capitals."
+  ]
+ },
+ "window.CI_SITE.partnerCards": {
+  "calls": [
+   "window.CI_SITE.safeUrl",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.initials"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.pt-grid",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.countdownDays": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "today"
+   }
+  ]
+ },
+ "window.CI_SITE.art": {
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.art",
+    "note": "returned HTML: one of three drawings, with \"IMAGE PLACEHOLDER\""
+   }
+  ],
+  "assumes": [
+   "`i` is 0, 1 or 2."
+  ]
+ },
+ "window.CI_SITE.SECTION": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "the text section, `any.text`"
+   },
+   {
+    "kind": "page-load",
+    "name": "each section file's registration function",
+    "note": "run by `window.CI_SITE` through `window.CI_SECS`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SEC"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_LIST"
+   }
+  ],
+  "assumes": [
+   "The first registration of an id wins; a second is ignored."
+  ]
+ },
+ "window.CI_SITE.SN": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "NUM_FIX"
+   },
+   {
+    "kind": "global",
+    "name": "PAGE_NUM"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "SEC_N"
+   }
+  ]
+ },
+ "window.CI_SITE.HN": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "NUM_FIX"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "HOME_N"
+   }
+  ]
+ },
+ "window.CI_SITE.renderSection": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SEC"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "TXO",
+    "note": "for the length of one section, with a repeated section's own wording"
+   },
+   {
+    "kind": "global",
+    "name": "CORE"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_MISSING"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "console.warn",
+    "note": "once per missing section"
+   }
+  ],
+  "assumes": [
+   "The section's HTML starts with a tag: `data-sec` (and `data-ci-core`) is added to the first one."
+  ]
+ },
+ "window.CI_SITE.pageHtml": {
+  "calls": [
+   "window.CI_SITE.renderSection"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "BLOCKS"
+   },
+   {
+    "kind": "global",
+    "name": "VIEW"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_LIST"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rev"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "PAGE_NUM"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_N"
+   },
+   {
+    "kind": "global",
+    "name": "HOME_N"
+   }
+  ]
+ },
+ "window.CI_SITE.blockSteps": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "BLOCKS"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guides.js",
+    "note": "handed to `CI_GUIDES` as `blockSteps`"
+   }
+  ]
+ },
+ "window.CI_SITE.ACCT": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.ACCT`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ACCT",
+    "note": "CI.acct: the account pages' addresses and whether accounts are shown"
+   }
+  ]
+ },
+ "window.CI_SITE.ADV_DONE": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.ADV_DONE`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ADV_DONE",
+    "note": "the advising or meeting request just sent, or null"
+   }
+  ]
+ },
+ "window.CI_SITE.ALUMNI": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.ALUMNI`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ALUMNI",
+    "note": "SITE.alumni"
+   }
+  ]
+ },
+ "window.CI_SITE.ARR": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.ARR`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ARR",
+    "note": "the arrow drawn after a button's label"
+   }
+  ]
+ },
+ "window.CI_SITE.CI": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.CI`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI",
+    "note": "the page's facts"
+   }
+  ]
+ },
+ "window.CI_SITE.COMMUNITY": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.COMMUNITY`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "COMMUNITY",
+    "note": "SITE.community"
+   }
+  ]
+ },
+ "window.CI_SITE.EMPLOYERS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.EMPLOYERS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "EMPLOYERS",
+    "note": "SITE.employers"
+   }
+  ]
+ },
+ "window.CI_SITE.EVENTS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.EVENTS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "EVENTS",
+    "note": "the Events for the lists, from CI.events"
+   }
+  ]
+ },
+ "window.CI_SITE.FAIR_TS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.FAIR_TS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FAIR_TS",
+    "note": "the spring fair's start, as milliseconds"
+   }
+  ]
+ },
+ "window.CI_SITE.FOLLOWUP": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.FOLLOWUP`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FOLLOWUP",
+    "note": "SITE.followup"
+   }
+  ]
+ },
+ "window.CI_SITE.G": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.G`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "G",
+    "note": "what guides.js shares, or {}"
+   }
+  ]
+ },
+ "window.CI_SITE.HINTS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.HINTS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "HINTS",
+    "note": "the contact form's hint for each topic"
+   }
+  ]
+ },
+ "window.CI_SITE.INTERESTS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.INTERESTS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "INTERESTS",
+    "note": "the contact form's topics"
+   }
+  ]
+ },
+ "window.CI_SITE.ME": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.ME`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ME",
+    "note": "CI.me: the signed-in person, or null"
+   }
+  ]
+ },
+ "window.CI_SITE.MODES": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.MODES`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "MODES",
+    "note": "the internship credit list \"What can count\""
+   }
+  ]
+ },
+ "window.CI_SITE.OUTCOMES": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.OUTCOMES`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "OUTCOMES",
+    "note": "SITE.pathways or the built-in list"
+   }
+  ]
+ },
+ "window.CI_SITE.PARTNERS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.PARTNERS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PARTNERS",
+    "note": "`SITE.strip`, or five sample company names when there is no site data"
+   }
+  ]
+ },
+ "window.CI_SITE.PATH": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.PATH`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PATH",
+    "note": "the home page's years"
+   }
+  ]
+ },
+ "window.CI_SITE.PROJECTS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.PROJECTS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PROJECTS",
+    "note": "the example sponsored projects"
+   }
+  ]
+ },
+ "window.CI_SITE.PROJ_STEPS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.PROJ_STEPS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PROJ_STEPS",
+    "note": "the sponsored studio timeline"
+   }
+  ]
+ },
+ "window.CI_SITE.RGP": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.RGP`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RGP",
+    "note": "the two example resumes"
+   }
+  ]
+ },
+ "window.CI_SITE.S": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.S`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S",
+    "note": "the shared state"
+   }
+  ]
+ },
+ "window.CI_SITE.SITE": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.SITE`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SITE",
+    "note": "CI.site"
+   }
+  ]
+ },
+ "window.CI_SITE.WAYS": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.WAYS`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "WAYS",
+    "note": "the ways to partner"
+   }
+  ]
+ },
+ "window.CI_SITE.restUrl": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.restUrl`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "calls": [
+   "ciRestUrl"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   }
+  ]
+ },
+ "window.CI_SITE.upcoming": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.upcoming`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "upcoming",
+    "note": "the Events still to come, without the Expo"
+   }
+  ]
+ },
+ "window.CI_SITE.pageTicks": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "after `mount`, on the site only"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.$",
+   "window.CI_SITE.on",
+   "window.CI_SITE.toast",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.attr",
+   "window.CI_SITE.signinHref",
+   "window.CI_SITE.api",
+   "careers-industry/assets/js/interests.js#sender",
+   "careers-industry/assets/js/interests.js#sender.change",
+   "careers-industry/assets/js/interests.js#sender.change.busy"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-tick]",
+    "note": "`data-kind` and `data-id`"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.careerInterests"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_INTERESTS"
+   },
+   {
+    "kind": "global",
+    "name": "CI.acct.visible"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-tick]",
+    "note": "an \"I'm interested\" box, a sign-in link, or removed"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/me/career-interests",
+    "note": "through `CI_INTERESTS.sender`, one per change"
+   }
+  ]
+ },
+ "window.CI_SITE.saveFilters": {
+  "calls": [
+   "window.CI_SITE.set"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.prog"
+   },
+   {
+    "kind": "global",
+    "name": "S.level"
+   },
+   {
+    "kind": "global",
+    "name": "S.region"
+   },
+   {
+    "kind": "global",
+    "name": "S.per"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ijb-filters",
+    "note": "`{ disc, level, region, per }`"
+   }
+  ]
+ },
+ "window.CI_SITE.chipRow": {
+  "calls": [
+   "window.CI_SITE.attr",
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "JF"
+   },
+   {
+    "kind": "global",
+    "name": "S"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.fgroup of chips",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.matchJob": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S",
+    "note": "the filters, the search and the saved list"
+   }
+  ]
+ },
+ "window.CI_SITE.renderFeedStatus": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.TR",
+   "window.CI_SITE.fill"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FEED_STATE"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "FEED_NEW"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#feed-status"
+   }
+  ]
+ },
+ "window.CI_SITE.pageList": {
+  "assumes": [
+   "PURE. Always the first and last page and the pages beside `p`, with `null` for a gap."
+  ]
+ },
+ "window.CI_SITE.renderJobs": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=jf], [data-action=jpage], [data-action=save] (with \"Saved only\" on)"
+   },
+   {
+    "kind": "js-event",
+    "name": "input in #job-q",
+    "note": "150 ms after typing pauses"
+   },
+   {
+    "kind": "js-event",
+    "name": "change of #t-saved or #job-per"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.renderFeedStatus",
+   "window.CI_SITE.matchJob",
+   "window.CI_SITE.countTo",
+   "window.CI_SITE.tag",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.fmtD",
+   "window.CI_SITE.urgent",
+   "window.CI_SITE.dlText",
+   "window.CI_SITE.safeUrl",
+   "window.CI_SITE.T",
+   "window.CI_SITE.pageList"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "FEED_STATE"
+   },
+   {
+    "kind": "global",
+    "name": "S"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#job-list"
+   },
+   {
+    "kind": "dom",
+    "name": "#job-pager"
+   },
+   {
+    "kind": "dom",
+    "name": "#saved-n"
+   },
+   {
+    "kind": "dom",
+    "name": "#job-count"
+   },
+   {
+    "kind": "dom",
+    "name": "#job-count-l"
+   },
+   {
+    "kind": "global",
+    "name": "S.page",
+    "note": "kept inside the pages there are"
+   }
+  ]
+ },
+ "window.CI_SITE.updateHomeJobs": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.countTo",
+   "window.CI_SITE.tag",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.fmtD"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "FEED_STATE"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#hj-k"
+   },
+   {
+    "kind": "dom",
+    "name": "#hj-n"
+   },
+   {
+    "kind": "dom",
+    "name": "#hj-list"
+   }
+  ],
+  "assumes": [
+   "`#hj-k` and `#hj-list` are on the page whenever `#hj-n` is."
+  ]
+ },
+ "window.CI_SITE.onFeed": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.renderJobs",
+   "window.CI_SITE.updateHomeJobs"
+  ]
+ },
+ "window.CI_SITE.renderElig": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change of an [data-elig] box"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.T",
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.elig"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#elig-result"
+   }
+  ]
+ },
+ "window.CI_SITE.renderFairPanel": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=fair-tab]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.TD",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.T",
+   "window.CI_SITE.$$",
+   "window.CI_SITE.moveInd"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "S.fairTab"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#fair-panel"
+   },
+   {
+    "kind": "dom",
+    "name": "#fair-tabs [role=tab]",
+    "note": "`aria-selected`"
+   }
+  ]
+ },
+ "window.CI_SITE.renderEvents": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=ev-aud]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.evDates",
+   "window.CI_SITE.T",
+   "window.CI_SITE.evLink"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "EVENTS"
+   },
+   {
+    "kind": "global",
+    "name": "S.evAud"
+   },
+   {
+    "kind": "global",
+    "name": "S.remind"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ev-list"
+   }
+  ]
+ },
+ "window.CI_SITE.tickCountdown": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setInterval, every second",
+    "note": "started by `setupWidgets`"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "FAIR_TS"
+   },
+   {
+    "kind": "other",
+    "name": "document.hidden"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#cd-d, #cd-h, #cd-m, #cd-s"
+   }
+  ],
+  "assumes": [
+   "`#cd-h`, `#cd-m` and `#cd-s` are on the page whenever `#cd-d` is."
+  ]
+ },
+ "window.CI_SITE.renderSP": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=sp-f]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.$$",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.safeUrl",
+   "window.CI_SITE.T",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SITE.portfolios",
+    "note": "kept as `SPD`"
+   },
+   {
+    "kind": "global",
+    "name": "RGP"
+   },
+   {
+    "kind": "global",
+    "name": "S.spF"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#sp-grid"
+   },
+   {
+    "kind": "dom",
+    "name": "#sp-count"
+   },
+   {
+    "kind": "dom",
+    "name": "[data-action=\"sp-f\"]",
+    "note": "`aria-pressed`"
+   }
+  ]
+ },
+ "window.CI_SITE.canAdvising": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.kind"
+   }
+  ]
+ },
+ "window.CI_SITE.canMeeting": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.kind"
+   }
+  ]
+ },
+ "window.CI_SITE.canInquire": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.kind"
+   }
+  ]
+ },
+ "window.CI_SITE.advType": {
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#bk-times",
+    "note": "`data-type`"
+   }
+  ]
+ },
+ "window.CI_SITE.loadAdvising": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a page with `#bk-times`",
+    "note": "from `setupWidgets`, when the times held are for the other type"
+   },
+   {
+    "kind": "js-event",
+    "name": "submit of #bk-form answered 409",
+    "note": "the time was taken"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.advType",
+   "window.CI_SITE.renderAdv",
+   "window.CI_SITE.api"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "ADV"
+   },
+   {
+    "kind": "global",
+    "name": "ADV_STATE"
+   },
+   {
+    "kind": "global",
+    "name": "ADV_SEL"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/advising",
+    "note": "or `advising?type=meeting`"
+   },
+   {
+    "kind": "log",
+    "name": "console.warn",
+    "note": "when the times fail to load"
+   }
+  ],
+  "assumes": [
+   "After 15 seconds without an answer it shows the error; a later answer is ignored."
+  ]
+ },
+ "window.CI_SITE.opts": {
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.opts`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ]
+ },
+ "window.CI_SITE.advDays": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ADV.days"
+   }
+  ],
+  "assumes": [
+   "Keeps only open times, and only days that still have one."
+  ]
+ },
+ "window.CI_SITE.renderAdv": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=week]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.TR",
+   "window.CI_SITE.T",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.advType",
+   "window.CI_SITE.advDays",
+   "window.CI_SITE.fill",
+   "window.CI_SITE.updateSlotSum"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ADV"
+   },
+   {
+    "kind": "global",
+    "name": "ADV_STATE"
+   },
+   {
+    "kind": "global",
+    "name": "ADV_SEL"
+   },
+   {
+    "kind": "global",
+    "name": "S.week"
+   },
+   {
+    "kind": "global",
+    "name": "CI.advisingBackup"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#bk-times"
+   },
+   {
+    "kind": "dom",
+    "name": "#bk-topics"
+   },
+   {
+    "kind": "dom",
+    "name": "#bk-formats"
+   },
+   {
+    "kind": "dom",
+    "name": "#bf-format",
+    "note": "`hidden` with fewer than two formats"
+   },
+   {
+    "kind": "dom",
+    "name": "#bk-form",
+    "note": "or its section, hidden when the times are unavailable"
+   },
+   {
+    "kind": "global",
+    "name": "S.week"
+   }
+  ]
+ },
+ "window.CI_SITE.slotLabel": {
+  "calls": [
+   "window.CI_SITE.advDays"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "ADV_SEL.ts"
+   }
+  ]
+ },
+ "window.CI_SITE.updateSlotSum": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=slot]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.slotLabel"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#slot-sum"
+   },
+   {
+    "kind": "dom",
+    "name": "#confirm",
+    "note": "`disabled` until a time is chosen"
+   }
+  ]
+ },
+ "window.CI_SITE.filterPW": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in #pw-q"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#pw-q"
+   },
+   {
+    "kind": "dom",
+    "name": ".pw li",
+    "note": "`data-r`, the lowercase name"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".pw, .pw-g, .pw li, .pw-ind, .pw-grid",
+    "note": "`hidden`"
+   },
+   {
+    "kind": "dom",
+    "name": ".pw-n"
+   },
+   {
+    "kind": "dom",
+    "name": "#pw-count"
+   },
+   {
+    "kind": "dom",
+    "name": "#pw-empty"
+   }
+  ]
+ },
+ "window.CI_SITE.waysGrid": {
+  "calls": [
+   "window.CI_SITE.esc",
+   "window.CI_SITE.safeUrl"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.now.ways",
+    "note": "returned HTML; `w.t` is not escaped"
+   }
+  ]
+ },
+ "window.CI_SITE.rows": {
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "dl.rows",
+    "note": "returned HTML; each second value is not escaped"
+   }
+  ]
+ },
+ "window.CI_SITE.evRows": {
+  "calls": [
+   "window.CI_SITE.T",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.evDates",
+   "window.CI_SITE.evLink"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "today"
+   },
+   {
+    "kind": "global",
+    "name": "S.remind"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "article.ev for each Event",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.evDates": {
+  "calls": [
+   "window.CI_SITE.safeUrl",
+   "window.CI_SITE.esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "p.ev-dates",
+    "note": "returned HTML; `''` for a single date"
+   }
+  ]
+ },
+ "window.CI_SITE.nextUp": {
+  "calls": [
+   "window.CI_SITE.T",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.countdownDays",
+   "window.CI_SITE.evLink"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "today"
+   },
+   {
+    "kind": "global",
+    "name": "S.remind"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.nextup",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.evLink": {
+  "calls": [
+   "window.CI_SITE.evSignup",
+   "window.CI_SITE.evDetails"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Event's buttons",
+    "note": "returned HTML"
+   }
+  ]
+ },
+ "window.CI_SITE.revLabel": {
+  "calls": [
+   "window.CI_SITE.T"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me.status"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.kind"
+   }
+  ]
+ },
+ "window.CI_SITE.evDetails": {
+  "calls": [
+   "window.CI_SITE.safeUrl",
+   "window.CI_SITE.revLabel",
+   "window.CI_SITE.esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a Details link",
+    "note": "returned HTML; `''` without an address"
+   }
+  ]
+ },
+ "window.CI_SITE.hostBlock": {
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "p.lead-p and a button",
+    "note": "returned HTML; `text` is not escaped"
+   }
+  ]
+ },
+ "window.CI_SITE.rsNorm": {
+  "calls": [
+   "window.CI_SITE.rsNorm.arr"
+  ],
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "the two example resumes, `RGP.id` and `RGP.gd`"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "`META.rsNorm`, handed on by `editorApi`"
+   }
+  ],
+  "assumes": [
+   "PURE. Copies the object (one level, and one level of each entry) rather than changing it."
+  ]
+ },
+ "window.CI_SITE.rsNorm.arr": {
+  "assumes": [
+   "PURE. A list stays a list; `null`, `undefined` and `''` become `[]`; anything else becomes a list of one."
+  ]
+ },
+ "window.CI_SITE.countTo": {
+  "calls": [
+   "window.CI_SITE.countTo.f"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "prefers-reduced-motion",
+    "note": "kept as `RM`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the element",
+    "note": "its text and `data-cur`"
+   }
+  ]
+ },
+ "window.CI_SITE.countTo.f": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "requestAnimationFrame",
+    "note": "each frame for 900 ms"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the element",
+    "note": "its text"
+   }
+  ]
+ },
+ "window.CI_SITE.setupReveals": {
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.fire"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-reveal], [data-count], #timeline, .timeline"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "[data-reveal]",
+    "note": "class `pending` until seen"
+   },
+   {
+    "kind": "global",
+    "name": "io",
+    "note": "the one IntersectionObserver"
+   }
+  ]
+ },
+ "window.CI_SITE.fire": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "IntersectionObserver",
+    "note": "an element scrolls into view"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.countTo"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the element",
+    "note": "class `pending` removed, `go` on a timeline, a count started"
+   }
+  ],
+  "assumes": [
+   "Its second argument, `immediate`, is not read."
+  ]
+ },
+ "window.CI_SITE.moveInd": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "resize",
+    "note": "once a frame"
+   },
+   {
+    "kind": "js-event",
+    "name": "document.fonts.ready"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ind",
+    "note": "its `left` and `width`"
+   }
+  ]
+ },
+ "window.CI_SITE.setupMagnetic": {
+  "calls": [
+   "window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".magnetic",
+    "note": "`data-mag` and, as the pointer moves, `transform`"
+   }
+  ],
+  "assumes": [
+   "Only with a fine pointer and motion allowed."
+  ]
+ },
+ "window.CI_SITE.burst": {
+  "calls": [
+   "window.CI_SITE.burst.anim.onfinish"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "26 `span.particle` elements, each removed when its animation ends"
+   }
+  ]
+ },
+ "window.CI_SITE.burst.anim.onfinish": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "an animation's finish"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "span.particle",
+    "note": "removed"
+   }
+  ]
+ },
+ "window.CI_SITE.toast": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.toast`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#toast",
+    "note": "its HTML and class `show` for 2.6 seconds"
+   }
+  ],
+  "assumes": [
+   "`#toast` is on every page (`wp_footer` in inc/parts.php).",
+   "Its argument is HTML: callers escape anything a person typed."
+  ]
+ },
+ "window.CI_SITE.typewriter": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.typewriter.step"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "prefers-reduced-motion"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#home-find",
+    "note": "`placeholder`"
+   },
+   {
+    "kind": "global",
+    "name": "typeT, typeIO, typeGo"
+   }
+  ]
+ },
+ "window.CI_SITE.typewriter.step": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout",
+    "note": "28 to 1600 ms between letters and phrases"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#home-find",
+    "note": "`placeholder`"
+   }
+  ]
+ },
+ "window.CI_SITE.typewriter.typeGo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "visibilitychange",
+    "note": "the tab shown again"
+   },
+   {
+    "kind": "js-event",
+    "name": "IntersectionObserver",
+    "note": "the box back on screen"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.typewriter.step"
+  ]
+ },
+ "window.CI_SITE.matchIntents": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "INTENTS"
+   }
+  ],
+  "assumes": [
+   "Every word typed must appear in the suggestion, its page or who it is for; nothing typed gives every suggestion."
+  ]
+ },
+ "window.CI_SITE.renderHomeChips": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in #home-find"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.matchIntents",
+   "window.CI_SITE.attr",
+   "window.CI_SITE.esc"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#home-chips"
+   }
+  ]
+ },
+ "window.CI_SITE.setupPath": {
+  "calls": [
+   "window.CI_SITE.updatePath"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "pathIO"
+   },
+   {
+    "kind": "global",
+    "name": "activeCh"
+   }
+  ]
+ },
+ "window.CI_SITE.updatePath": {
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.setChapter",
+   "window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".chapter",
+    "note": "their positions"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#rail",
+    "note": "`transform`"
+   }
+  ]
+ },
+ "window.CI_SITE.setChapter": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PATH"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pnum"
+   },
+   {
+    "kind": "dom",
+    "name": "#pwhen"
+   },
+   {
+    "kind": "dom",
+    "name": ".chapter",
+    "note": "class `dim`"
+   },
+   {
+    "kind": "dom",
+    "name": ".ticks button",
+    "note": "`aria-current`"
+   }
+  ]
+ },
+ "window.CI_SITE.setupScroller": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.on"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#scroller",
+    "note": "`data-bound`, class `drag`, `scrollLeft`"
+   }
+  ]
+ },
+ "window.CI_SITE.onScroll": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "scroll",
+    "note": "passive"
+   },
+   {
+    "kind": "js-event",
+    "name": "resize",
+    "note": "once a frame"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.updatePath",
+   "window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#progress",
+    "note": "`transform`"
+   },
+   {
+    "kind": "dom",
+    "name": ".stack .scard",
+    "note": "`transform` and `filter`"
+   },
+   {
+    "kind": "dom",
+    "name": "#steps-line",
+    "note": "`transform`"
+   },
+   {
+    "kind": "dom",
+    "name": "#steps .step",
+    "note": "class `lit`"
+   },
+   {
+    "kind": "dom",
+    "name": ".ci-steps-live",
+    "note": "its line and each item's `lit`"
+   }
+  ],
+  "assumes": [
+   "`#steps-line` is on the page whenever `#steps` is."
+  ]
+ },
+ "window.CI_SITE.effTheme": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "html[data-theme]"
+   },
+   {
+    "kind": "other",
+    "name": "prefers-color-scheme: dark"
+   }
+  ]
+ },
+ "window.CI_SITE.syncThemeBtn": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "on the site only"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.effTheme"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#theme-btn",
+    "note": "class `is-dark`, `aria-label` and `title`"
+   }
+  ]
+ },
+ "window.CI_SITE.toggleTheme": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=theme]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.effTheme",
+   "window.CI_SITE.toggleTheme.apply",
+   "window.CI_SITE.toast"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "html",
+    "note": "classes `vt-theme` or `theme-fade` for the change"
+   }
+  ]
+ },
+ "window.CI_SITE.toggleTheme.apply": {
+  "calls": [
+   "window.CI_SITE.set",
+   "window.CI_SITE.syncThemeBtn"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "html[data-theme]"
+   },
+   {
+    "kind": "storage",
+    "name": "ci-theme",
+    "note": "`dark` or `light`"
+   }
+  ]
+ },
+ "window.CI_SITE.onSys": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change of prefers-color-scheme",
+    "note": "on the site only"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.syncThemeBtn"
+  ]
+ },
+ "window.CI_SITE.scrollToAnchor": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "hashchange"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "pendingAnchor"
+   },
+   {
+    "kind": "dom",
+    "name": "#sec-<name>, or the section in `ANCHORS`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "pendingAnchor",
+    "note": "cleared"
+   }
+  ]
+ },
+ "window.CI_SITE.closeNav": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click outside a menu group, or on a link in one"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#nav .ng",
+    "note": "class `open`; its button's `aria-expanded`"
+   }
+  ]
+ },
+ "window.CI_SITE.openGroup": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on .ng-btn"
+   },
+   {
+    "kind": "js-event",
+    "name": "mouseenter on #nav .ng",
+    "note": "wide screens with hover"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.closeNav"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the menu group",
+    "note": "class `open`; `aria-expanded`"
+   }
+  ]
+ },
+ "window.CI_SITE.route": {
+  "calls": [
+   "window.CI_SITE.closeNav",
+   "window.CI_SITE.scrollToAnchor",
+   "window.CI_SITE.route.doRender"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "location.hash"
+   },
+   {
+    "kind": "global",
+    "name": "V"
+   }
+  ],
+  "assumes": [
+   "Nothing calls it."
+  ]
+ },
+ "window.CI_SITE.route.doRender": {
+  "calls": [
+   "window.CI_SITE.render"
+  ]
+ },
+ "window.CI_SITE.sendSnapshot": {
+  "calls": [
+   "window.CI_SITE.sendSnapshot.tell",
+   "window.CI_SITE.api"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.snapshot.id"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "snapSent"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /ci/v1/snapshot",
+    "note": "`{ id, html }` or `{ id, mounts }`"
+   }
+  ]
+ },
+ "window.CI_SITE.sendSnapshot.tell": {
+  "sends": [
+   {
+    "kind": "event",
+    "name": "postMessage { ciSnapshot, id }",
+    "note": "to the opening window, same origin only"
+   }
+  ]
+ },
+ "window.CI_SITE.render": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.rewriteLinks",
+   "window.CI_SITE.sendSnapshot",
+   "window.CI_SITE.tsMount",
+   "window.CI_SITE.$$",
+   "window.CI_SITE.closeNav",
+   "window.CI_SITE.setupWidgets",
+   "window.CI_SITE.setupReveals",
+   "window.CI_SITE.setupMagnetic",
+   "window.CI_SITE.onScroll",
+   "window.CI_SITE.scrollToAnchor"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "V"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#view",
+    "note": "the whole page"
+   },
+   {
+    "kind": "dom",
+    "name": "#nav a",
+    "note": "`aria-current`"
+   },
+   {
+    "kind": "dom",
+    "name": "#nav .ng",
+    "note": "class `cur`"
+   },
+   {
+    "kind": "dom",
+    "name": "#menu-btn"
+   },
+   {
+    "kind": "global",
+    "name": "current"
+   },
+   {
+    "kind": "global",
+    "name": "first"
+   }
+  ]
+ },
+ "window.CI_SITE.mountSection": {
+  "calls": [
+   "window.CI_SITE.renderSection",
+   "window.CI_SITE.tsMount"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "BLOCKS"
+   },
+   {
+    "kind": "dom",
+    "name": ".ci-mount",
+    "note": "`data-ci-n`, `data-ci-sec`, `data-sec-n`, `data-home-n`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ci-mount",
+    "note": "its HTML, numbering attributes and class `ci-h-off`"
+   },
+   {
+    "kind": "dom",
+    "name": ".wp-block-group.is-style-section",
+    "note": "`hidden` when a feature has nothing to show"
+   },
+   {
+    "kind": "global",
+    "name": "BODY_ONLY"
+   },
+   {
+    "kind": "global",
+    "name": "NUM_FIX"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_N"
+   },
+   {
+    "kind": "global",
+    "name": "HOME_N"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "log",
+    "name": "console.error",
+    "note": "when a section throws"
+   }
+  ]
+ },
+ "window.CI_SITE.nativeView": {
+  "calls": [
+   "window.CI_SITE.$"
+  ]
+ },
+ "window.CI_SITE.hasMount": {
+  "calls": [
+   "window.CI_SITE.nativeView",
+   "window.CI_SITE.$$"
+  ]
+ },
+ "window.CI_SITE.rerender": {
+  "calls": [
+   "window.CI_SITE.nativeView",
+   "window.CI_SITE.render",
+   "window.CI_SITE.$$",
+   "window.CI_SITE.mountSection",
+   "window.CI_SITE.setupWidgets",
+   "window.CI_SITE.rewriteLinks",
+   "window.CI_SITE.setupReveals",
+   "window.CI_SITE.setupMagnetic",
+   "window.CI_SITE.onScroll"
+  ]
+ },
+ "window.CI_SITE.setupWidgets": {
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.renderHomeChips",
+   "window.CI_SITE.typewriter",
+   "window.CI_SITE.setupPath",
+   "window.CI_SITE.setupScroller",
+   "window.CI_SITE.updateHomeJobs",
+   "window.CI_SITE.renderJobs",
+   "window.CI_SITE.renderElig",
+   "window.CI_SITE.renderFairPanel",
+   "window.CI_SITE.renderEvents",
+   "window.CI_SITE.fillEvSignups",
+   "window.CI_SITE.fillEvBooking",
+   "window.CI_SITE.tickCountdown",
+   "window.CI_SITE.renderSP",
+   "window.CI_SITE.get",
+   "window.CI_SITE.set",
+   "window.CI_SITE.advType",
+   "window.CI_SITE.renderAdv",
+   "window.CI_SITE.loadAdvising",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.renderPG",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.renderRG",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.rgGo"
+  ],
+  "reads": [
+   {
+    "kind": "storage",
+    "name": "ci-rg-jump"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "storage",
+    "name": "ci-rg-jump",
+    "note": "cleared once used"
+   }
+  ]
+ },
+ "window.CI_SITE.rewriteLinks": {
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.routeUrl"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a[href^=\"#\"]",
+    "note": "to the page's real address, except links to the page drawn"
+   }
+  ]
+ },
+ "window.CI_SITE.setupMotion": {
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.$",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.art"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the blocks of a page built from blocks",
+    "note": "rising headings, the path meter, stacked cards, timelines, steps lines, marquees, counting figures, shapes, drawn placeholder art, gallery strips, reveals and magnetic buttons"
+   },
+   {
+    "kind": "dom",
+    "name": "[data-motion]",
+    "note": "set once per root"
+   }
+  ]
+ },
+ "window.CI_SITE.ciShowMatch": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "every case of the \"Show to\" matrix, against `cic_expo_show_match`"
+   }
+  ],
+  "assumes": [
+   "PURE. Mirrors `cic_expo_show_match` in careers-industry-core/inc/expo/rules.php exactly."
+  ]
+ },
+ "window.CI_SITE.expoMe": {
+  "calls": [
+   "careers-industry/assets/js/sections/expo-live.js#A.expoMe",
+   "window.CI_SITE.api"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SEC_API.expoMe",
+    "note": "set by expo-live.js"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me"
+   },
+   {
+    "kind": "global",
+    "name": "CI.rest"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "expoMeOnce"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/expo/me",
+    "note": "once, when expo-live.js is not on the page"
+   }
+  ]
+ },
+ "window.CI_SITE.ciShow": {
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.ciShow.needs",
+   "window.CI_SITE.ciShow.set",
+   "window.CI_SITE.ciShowMatch",
+   "window.CI_SITE.expoMe"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[data-ci-show]",
+    "note": "not yet decided"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me"
+   }
+  ]
+ },
+ "window.CI_SITE.ciShow.set": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the group",
+    "note": "`data-ci-show-on` or `data-ci-show-off`"
+   }
+  ]
+ },
+ "window.CI_SITE.ciShow.needs": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.me"
+   }
+  ]
+ },
+ "window.CI_SITE.mount": {
+  "triggers": [
+   {
+    "kind": "file-load",
+    "name": "careers-industry/assets/js/site.js",
+    "note": "on the site only, after the editor check"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.ciShow",
+   "window.CI_SITE.$",
+   "window.CI_SITE.$$",
+   "window.CI_SITE.mountSection",
+   "window.CI_SITE.setupMotion",
+   "window.CI_SITE.setupWidgets",
+   "window.CI_SITE.loadFeed",
+   "window.CI_SITE.rewriteLinks",
+   "window.CI_SITE.sendSnapshot",
+   "window.CI_SITE.setupReveals",
+   "window.CI_SITE.setupMagnetic",
+   "window.CI_SITE.onScroll",
+   "window.CI_SITE.scrollToAnchor",
+   "window.CI_SITE.render"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view",
+    "note": "class `ci-native` and `data-view`"
+   },
+   {
+    "kind": "request",
+    "name": "interest",
+    "note": "from the address, the contact form's topic"
+   },
+   {
+    "kind": "request",
+    "name": "q",
+    "note": "from the address, the job search, on a page site.js draws whole"
+   },
+   {
+    "kind": "request",
+    "name": "location.hash"
+   },
+   {
+    "kind": "global",
+    "name": "CI.snapshot"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "S.interest"
+   },
+   {
+    "kind": "global",
+    "name": "S.jq"
+   },
+   {
+    "kind": "global",
+    "name": "pendingAnchor"
+   },
+   {
+    "kind": "global",
+    "name": "first"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "postMessage { ciSnapshot: 'skip' }",
+    "note": "to the opening window, when a snapshot has nothing to keep"
+   }
+  ]
+ },
+ "window.CI_SITE.set~2": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on .acct-btn"
+   },
+   {
+    "kind": "js-event",
+    "name": "click outside .acct-menu, or on a link in it"
+   },
+   {
+    "kind": "js-event",
+    "name": "focusout of .acct-menu"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".acct-pop",
+    "note": "`hidden`"
+   },
+   {
+    "kind": "dom",
+    "name": ".acct-btn",
+    "note": "`aria-expanded`"
+   }
+  ]
+ },
+ "window.CI_SITE.go": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown Enter in #home-find"
+   },
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=intent], [data-action=inquire], [data-action=pg-rs], [data-action=rg-pf]"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.routeUrl"
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the view's page",
+    "note": "`location.href`, with `?interest=` for a contact topic"
+   }
+  ]
+ },
+ "window.CI_SITE.done": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=copy]",
+    "note": "once the clipboard has the address"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.toast",
+   "window.CI_SITE.TR",
+   "window.CI_SITE.esc"
+  ]
+ },
+ "window.CI_SITE.selectText": {
+  "calls": [
+   "window.CI_SITE.toast",
+   "window.CI_SITE.TR"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the page selection"
+   }
+  ]
+ },
+ "window.CI_SITE.bad": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the field",
+    "note": "class `bad` and its `.err` text"
+   }
+  ],
+  "assumes": [
+   "The field with that id, and its `.err`, are on the page."
+  ]
+ },
+ "window.CI_SITE.tsBox": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "a section file reads `A.tsBox`",
+    "note": "through `SEC_API`, the toolbox `site.js` hands every section file"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.acct.tsKey",
+    "note": "kept as `TSK`, only signed out and outside the editor"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "div.ts-field",
+    "note": "returned HTML; `''` without a key"
+   }
+  ]
+ },
+ "window.CI_SITE.tsLoad": {
+  "calls": [
+   "window.CI_SITE.tsLoad"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.turnstile"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "script#cf-ts",
+    "note": "added to the document head once"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "https://challenges.cloudflare.com/turnstile/v0/api.js",
+    "note": "the robot check's script"
+   }
+  ],
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout, 250 ms",
+    "note": "up to 80 tries"
+   }
+  ]
+ },
+ "window.CI_SITE.tsMount": {
+  "calls": [
+   "window.CI_SITE.$$",
+   "window.CI_SITE.tsLoad",
+   "window.CI_SITE.$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".ts-box"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": ".ts-box",
+    "note": "a Turnstile widget, `data-on`"
+   },
+   {
+    "kind": "global",
+    "name": "TSW",
+    "note": "each widget and its answer token"
+   }
+  ]
+ },
+ "window.CI_SITE.tsToken": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TSW"
+   }
+  ]
+ },
+ "window.CI_SITE.tsReset": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.turnstile"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "TSW",
+    "note": "the token cleared"
+   }
+  ]
+ },
+ "window.CI_SITE.tsMissing": {
+  "calls": [
+   "window.CI_SITE.tsToken",
+   "window.CI_SITE.bad"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "TSK",
+    "note": "the site key, set only for a signed-out visitor outside the editor"
+   }
+  ]
+ },
+ "window.CI_SITE.openDrawer": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=job]"
+   },
+   {
+    "kind": "js-event",
+    "name": "a Quick find role chosen on the job board page"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.fmtD",
+   "window.CI_SITE.$",
+   "window.CI_SITE.tag",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.T",
+   "window.CI_SITE.safeUrl",
+   "window.CI_SITE.trackBtn"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "S.saved"
+   },
+   {
+    "kind": "global",
+    "name": "CI.me.canTrack"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#drawer-panel"
+   },
+   {
+    "kind": "dom",
+    "name": "#drawer",
+    "note": "`hidden` off"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "`overflow: hidden`"
+   }
+  ]
+ },
+ "window.CI_SITE.closeDrawer": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=close-drawer]"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Escape"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#drawer",
+    "note": "`hidden`"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "`overflow` back"
+   }
+  ]
+ },
+ "window.CI_SITE.openPal": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=palette]"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Ctrl+K or Cmd+K, or / outside a text box"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.loadFeed",
+   "window.CI_SITE.$",
+   "window.CI_SITE.renderPal"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pal",
+    "note": "`hidden` off"
+   },
+   {
+    "kind": "dom",
+    "name": "#pal-q",
+    "note": "emptied"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "`overflow: hidden`"
+   }
+  ]
+ },
+ "window.CI_SITE.closePal": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on [data-action=close-pal]"
+   },
+   {
+    "kind": "js-event",
+    "name": "keydown Escape, Ctrl+K or Cmd+K"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pal",
+    "note": "`hidden`"
+   },
+   {
+    "kind": "dom",
+    "name": "body",
+    "note": "`overflow` back"
+   }
+  ]
+ },
+ "window.CI_SITE.renderPal": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "input in #pal-q"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.matchIntents",
+   "window.CI_SITE.renderPal.has",
+   "window.CI_SITE.esc",
+   "window.CI_SITE.markPal"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#pal-q"
+   },
+   {
+    "kind": "global",
+    "name": "CI.palPages",
+    "note": "or the built-in list"
+   },
+   {
+    "kind": "global",
+    "name": "JOBS"
+   },
+   {
+    "kind": "global",
+    "name": "EVENTS"
+   },
+   {
+    "kind": "global",
+    "name": "TAGL"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pal-list"
+   },
+   {
+    "kind": "global",
+    "name": "palItems"
+   },
+   {
+    "kind": "global",
+    "name": "palIdx"
+   }
+  ]
+ },
+ "window.CI_SITE.renderPal.has": {},
+ "window.CI_SITE.renderPal.go": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "a Quick find suggestion chosen (click or Enter)"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.go"
+  ]
+ },
+ "window.CI_SITE.renderPal.go~2": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "a Quick find page chosen"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.go"
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the menu link's address",
+    "note": "when it has no view"
+   }
+  ]
+ },
+ "window.CI_SITE.renderPal.go~3": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "a Quick find role chosen"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.openDrawer",
+   "window.CI_SITE.routeUrl"
+  ],
+  "sends": [
+   {
+    "kind": "redirect",
+    "name": "the job board page with `?q=`",
+    "note": "when the page drawn is not `jobs`"
+   }
+  ]
+ },
+ "window.CI_SITE.renderPal.go~4": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "a Quick find Event chosen"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.go"
+  ]
+ },
+ "window.CI_SITE.markPal": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown ArrowUp or ArrowDown in Quick find"
+   },
+   {
+    "kind": "js-event",
+    "name": "mousemove over #pal-list"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.$$"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#pal-list [data-pi]",
+    "note": "class `act`, `aria-selected`"
+   },
+   {
+    "kind": "dom",
+    "name": "#pal-q",
+    "note": "`aria-activedescendant`"
+   }
+  ]
+ },
+ "window.CI_SITE.trapTab": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown Tab"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.$",
+   "window.CI_SITE.$$"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ac-modal [role=dialog], #pal .box, #drawer-panel"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi": {
+  "triggers": [
+   {
+    "kind": "page-load",
+    "name": "the block editor",
+    "note": "`window.CI_SITE` returns it when `CI.editor` is set"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "SEC_LIST"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_KEYS"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.render": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "`META.render` and `L.render`: a section block drawn"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.mark",
+   "window.CI_SITE.renderSection"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.page.raw"
+   },
+   {
+    "kind": "global",
+    "name": "CI.text"
+   },
+   {
+    "kind": "global",
+    "name": "KEYLOG"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CI.page.title"
+   },
+   {
+    "kind": "global",
+    "name": "PAGE_NUM"
+   },
+   {
+    "kind": "global",
+    "name": "SEC_N"
+   },
+   {
+    "kind": "global",
+    "name": "HOME_N"
+   },
+   {
+    "kind": "global",
+    "name": "GUIDE_SLOT"
+   },
+   {
+    "kind": "global",
+    "name": "NUM_FIX"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.guideDoc": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "a guide drawn as one document"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "the portfolio layout editor"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.rgDoc",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgDocL"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RGP"
+   },
+   {
+    "kind": "global",
+    "name": "G.PGP"
+   },
+   {
+    "kind": "global",
+    "name": "KEYLOG"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.progs": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the program list in a guide block"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RGP"
+   },
+   {
+    "kind": "global",
+    "name": "G.PG_TYPES"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.pgTypes": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the portfolio design types"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "the portfolio design types"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.plainName"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "G.PG_TYPES"
+   },
+   {
+    "kind": "global",
+    "name": "G.PGT_HIDE"
+   },
+   {
+    "kind": "global",
+    "name": "G.PGT_BASE"
+   },
+   {
+    "kind": "global",
+    "name": "G.PGP_KEY"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.step": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "a Guide step block drawn"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.markDeep",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.rgStepHtml",
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgStepHtml"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI.mark"
+   },
+   {
+    "kind": "global",
+    "name": "KEYLOG"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "STEP_TOTAL"
+   },
+   {
+    "kind": "global",
+    "name": "S.rgEx"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.resumeSections": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the resume guide's section names"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "G.RS_KEYS"
+   },
+   {
+    "kind": "global",
+    "name": "G.RS_NAMES"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.log": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the markers of a drawing"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "KEYLOG"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.art": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "a drawing's preview"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgArt"
+  ]
+ },
+ "window.CI_SITE.editorApi.artKinds": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "the list of drawings"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.artKinds"
+  ]
+ },
+ "window.CI_SITE.editorApi.pgPages": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "the portfolio pages' names"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.plainName"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "G.PGP"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.exHtml": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the resume bullet example"
+   }
+  ],
+  "calls": [
+   "window.CI_SITE.esc"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "RGP"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.resumeLayout": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the resume layout editor"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.rsLayout"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CI.resumeLayout",
+    "note": "for the call only, then put back"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.pgFit": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "fitting a page's text"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgFit"
+  ]
+ },
+ "window.CI_SITE.editorApi.pgMaster": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "the master page"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgMaster"
+  ]
+ },
+ "window.CI_SITE.editorApi.pgSmartDef": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "a smart block's defaults"
+   }
+  ],
+  "calls": [
+   "careers-industry/assets/js/guides.js#window.CI_GUIDES.pfSmartDef"
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "G.PF_CUR",
+    "note": "for the call only, then put back"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.pgEx": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/guide-editor.js",
+    "note": "a design type's example, as a copy"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "G.PGP"
+   },
+   {
+    "kind": "global",
+    "name": "G.PGP_KEY"
+   }
+  ]
+ },
+ "window.CI_SITE.editorApi.processSteps": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/assets/js/editor.js",
+    "note": "the portfolio process steps"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "G.PGP"
+   }
+  ]
+ }
+}

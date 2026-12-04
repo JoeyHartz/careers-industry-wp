@@ -1,0 +1,476 @@
+---
+title: Clicks, forms and dialogs
+description: The twelfth part of site.js. The page-wide listeners for clicks, typing, changes and keys, the contact form, the robot check, the job details drawer and Quick find.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Clicks, forms and dialogs
+  order: 12
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Instead of giving every button its own <Term k="event-listener">listener</Term>, the file adds one listener for each kind of event to the whole page. A button says what it does with `data-action="…"`, and the click listener looks that up. Buttons drawn later, after any change, work without setting anything up.
+
+This part also holds the two dialogs printed on every page by the footer ([parts.php](/codebase/careers-industry/inc/parts/)):
+
+- **The job details drawer** (`#drawer`), opened from a role on the job board ([`openDrawer`](#fn-window-CI_SITE-openDrawer)).
+- **Quick find** (`#pal`), opened with Ctrl+K, ⌘K or `/`, which searches suggestions, pages, roles and [Events](/domain-words/#event) ([`renderPal`](#fn-window-CI_SITE-renderPal)).
+
+And the **robot check**, Cloudflare Turnstile, on the advising, contact and Review Event forms, once the site has its keys. Signed-in people skip it.
+
+## The page-wide listeners
+
+None of these are named functions, so they have no entries of their own.
+
+**Clicks** on an element with `data-action`. Each action and what it does:
+
+| Action | What it does |
+|---|---|
+| `theme` | [`toggleTheme`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-toggleTheme) |
+| `palette`, `close-pal` | open or close Quick find |
+| `jf` | sets a job filter, goes back to page 1, remembers it ([`saveFilters`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-saveFilters)), marks the chip, and draws the board |
+| `jpage` | goes to a page of the board and scrolls to its top |
+| `clear-filters` | clears every filter and the search, and draws the board again |
+| `save` | saves or unsaves a role: the list in local storage, sent to the account ([`syncSaved`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-syncSaved)), marked `anon` when signed out, every bookmark for it updated, a toast |
+| `job`, `close-drawer` | open or close the job details drawer |
+| `track` | [`trackJob`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackJob) |
+| `ev-signup` | [`evSignupClick`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignupClick) |
+| `faq` | opens one question of the credit page's FAQ, closing the others |
+| `fair-tab`, `ev-aud`, `sp-f` | the fair's tabs, the Events list's audience, the portfolios' major |
+| `rg-go`, `rg-ex`, `rg-prog`, `rg-copy`, `pg-prog`, `pg-go`, `pg-fmt` | the resume and portfolio guides, through `G` from `guides.js` |
+| `pg-rs`, `rg-pf` | move between the guides, with [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go) |
+| `bk-topic`, `bk-fmt`, `week`, `slot` | the advising booker's topic, format, week and time |
+| `inquire` | picks a contact-form interest; draws the form again when it is on this page, or goes to the contact page |
+| `intent` | goes to the page a suggestion names |
+| `interest`, `new-inquiry` | the contact form's interest chips, and "Send another" |
+| `copy` | copies the email address; see [`done`](#fn-window-CI_SITE-done) |
+| `path-go`, `scroll-dates` | scroll to a year of the path, or along the row of dates |
+
+**Typing** (`input`): in the job search, the board is drawn 150 milliseconds after typing stops; in the home page's search, the chips; in Quick find, its results. Typing in a field with an error clears the error.
+
+**Changes** (`change`): "Saved only", the page size, and the credit check's boxes.
+
+**Keys** (`keydown`): Enter in the home page's search goes to the first suggestion. In Quick find, see [Quick find's keys](#quick-finds-keys).
+
+**The contact form** (`submit` of `#inq`): it checks a name and an email address of the right shape, stops if the robot check isn't done, and sends `POST inquiry` to the plugin ([contact.php](/codebase/careers-industry-core/inc/contact/)) with the interest, name, organization, email, message, the hidden `website` trap field and the robot check's answer. On success it keeps what was sent in `S.sent`, draws the form again (it then thanks them) and throws confetti. On an error it resets the robot check and shows the server's messages under the fields, or in a toast.
+
+### Quick find's keys
+
+Ctrl+K or ⌘K opens or closes it. `/` opens it, unless the person is typing in a box. Escape closes Quick find and the drawer. Tab stays inside an open dialog ([`trapTab`](#fn-window-CI_SITE-trapTab)). With Quick find open, the arrow keys move the highlight and Enter chooses. A click on a result chooses it; moving the mouse over one highlights it. The menu button (`#menu-btn`) on small screens opens and closes the menu.
+
+## Where it fits
+
+- The forms come from section files: `contact.js` (the contact form and meeting booker), `advising.js` (the booking form), `review-event.js` (a Review Event's reviewer form). They place the robot check with `A.tsBox` and read it with `A.tsToken`.
+- The plugin checks the robot check's answer with Cloudflare (`cic_turnstile_check` in [accounts/external.php](/codebase/careers-industry-core/inc/accounts/external/)).
+- Quick find's pages are the main menu's links, `CI.palPages`, from `inc/setup.php`, or a built-in list.
+
+## Before reading this
+
+Read [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/) for the job board, which the drawer opens from.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.done" hash="3e539bdf6f">
+<Summary>Says "Copied." with the email address, once it is copied.</Summary>
+
+**When it runs.** When the copy button is pressed (`data-action="copy"`) and the browser has copied the text of `#email-text`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.done">
+  <Step lines="1">A toast with the editable "Copied." and the address, escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** When the browser won't copy, [`selectText`](#fn-window-CI_SITE-selectText) selects the address instead.
+
+**Related.** Calls [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast), [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR) and [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.selectText" hash="26283aa5a0">
+<Summary>Selects the text of an element and says "Selected. Press Ctrl+C to copy."</Summary>
+
+**When it runs.** When copying the email address fails, or the browser can't copy.
+
+**What goes in / what comes out.** The <Term k="element">element</Term>. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.selectText">
+  <Step lines="1">A range around the element's text becomes the page's selection, and a toast says so. Any error is ignored.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the fallback for browsers without the clipboard, or that refuse it.
+
+**Related.** Calls [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast) and [`TR`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-TR).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.bad" hash="707236e8f8">
+<Summary>Marks a form field as wrong, with a message under it.</Summary>
+
+**When it runs.** From the contact and booking forms' checks, from the server's answers, and from [`tsMissing`](#fn-window-CI_SITE-tsMissing).
+
+**What goes in / what comes out.** The field's ID and the message. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.bad">
+  <Step lines="1">The field gets `bad`, and its `.err` the message, which is set as text, so a server's message can't add HTML. Most `.err` lines have `aria-live`, so <Term k="screen-reader">screen readers</Term> read the message when it appears.</Step>
+</Walkthrough>
+
+**If you changed this.** It expects the field and its `.err` to exist; a missing one throws an error.
+
+**Related.** Called by the forms' listeners and [`tsMissing`](#fn-window-CI_SITE-tsMissing).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsBox" hash="1b9c4eb117">
+<Summary>Draws the place for a form's robot check, or nothing when the check isn't on.</Summary>
+
+**When it runs.** From the section files that draw forms (`A.tsBox`): `advising.js`, `contact.js` and `review-event.js`.
+
+**What goes in / what comes out.** The form's short ID (`adv`, `inq`, `rev`). It hands back the place's HTML, or `''`. The check is on (`TSK`) only with the site's key, outside the editor, for a signed-out visitor.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsBox">
+  <Step lines="1">A field `tsf-<id>` with the box `ts-<id>`, which [`tsMount`](#fn-window-CI_SITE-tsMount) fills, and an error line.</Step>
+</Walkthrough>
+
+**If you changed this.** The IDs are what `tsMount`, `tsToken` and [`bad`](#fn-window-CI_SITE-bad) look for.
+
+**Related.** Read by the section files.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsLoad" hash="002b79b923">
+<Summary>Loads Cloudflare's robot check script once, and runs a function as soon as it is ready, trying for up to 20 seconds.</Summary>
+
+**When it runs.** From [`tsMount`](#fn-window-CI_SITE-tsMount), then from its own timer every 250 milliseconds until the script is there.
+
+**What goes in / what comes out.** The function to run, and how many tries so far. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsLoad">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The script is ready (`window.turnstile`): run the function.</Step>
+  <Step lines="3">Not yet added to the page: a `<script>` from `challenges.cloudflare.com` is added, once (`cf-ts`).</Step>
+  <Step lines="4">Up to 80 tries, 250 milliseconds apart. The comment says the server lets the form through if Cloudflare is down; the form itself refuses to send without an answer ([`tsMissing`](#fn-window-CI_SITE-tsMissing)), and so does the server. A code note records this.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Cloudflare's script loads only on pages with one of these forms, so other pages make no request to Cloudflare.
+
+**Related.** Calls itself through `setTimeout`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsMount" hash="a495bc8849">
+<Summary>Puts Cloudflare's robot check into each place for it, and keeps its answer for the form.</Summary>
+
+**When it runs.** After drawing: from [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) and [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection), and from `review-event.js` (`A.tsMount`).
+
+**What goes in / what comes out.** The part of the page to look in. Nothing comes back. Each answer is kept in `TSW`, by form.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsMount">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The check isn't on: nothing.</Step>
+  <Step lines="3">For each place:</Step>
+  <Step lines="4">The form's ID, from the box's ID without `ts-`.</Step>
+  <Step lines="5">Once the script is ready ([`tsLoad`](#fn-window-CI_SITE-tsLoad)):</Step>
+  <Step lines="6">A box already filled, or gone from the page, is skipped. Otherwise it is marked.</Step>
+  <Step lines="7">`try`, since the script may fail:</Step>
+  <Step lines="8">No answer yet.</Step>
+  <Step lines="9-11">`turnstile.render` draws the check with the site's key, light or dark to match the page. When it is solved, the answer is kept and any error on the field is cleared. When the answer expires, it is forgotten.</Step>
+  <Step lines="12">Errors are ignored.</Step>
+  <Step lines="13-14">The end of the inner function and of the loop.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The answer works once; after a failed send, [`tsReset`](#fn-window-CI_SITE-tsReset) asks for a new one.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`tsLoad`](#fn-window-CI_SITE-tsLoad) and [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsToken" hash="7fbf0d7c03">
+<Summary>Gives a form's robot check answer, or `''`.</Summary>
+
+**When it runs.** When the contact, booking or reviewer form is sent, and from [`tsMissing`](#fn-window-CI_SITE-tsMissing).
+
+**What goes in / what comes out.** The form's ID. It hands back the answer, which the form sends as `turnstile`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsToken">
+  <Step lines="1">From `TSW`, or `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** The plugin reads the `turnstile` field.
+
+**Related.** Called by the forms and [`tsMissing`](#fn-window-CI_SITE-tsMissing).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsReset" hash="5fd57e8ad0">
+<Summary>Clears a form's robot check, so the person solves it again.</Summary>
+
+**When it runs.** After a form fails to send: the contact, booking and reviewer forms.
+
+**What goes in / what comes out.** The form's ID. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsReset">
+  <Step lines="1">With a check drawn and the script there, `turnstile.reset` clears it, and the kept answer is forgotten.</Step>
+</Walkthrough>
+
+**If you changed this.** Cloudflare accepts each answer once; sending the old one again would fail.
+
+**Related.** Called by the forms' listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsMissing" hash="43e5e28a7d">
+<Summary>Says whether the robot check is on but not yet solved, and if so marks it with "Complete the check that you're not a robot."</Summary>
+
+**When it runs.** When the contact or booking form is sent, after its other checks pass.
+
+**What goes in / what comes out.** The form's ID. It hands back `true` when the form should stop.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.tsMissing">
+  <Step lines="1">Not on, or answered: `false`. Otherwise the field is marked by [`bad`](#fn-window-CI_SITE-bad), and `true`.</Step>
+</Walkthrough>
+
+**If you changed this.** While Cloudflare's script can't load, no answer comes, and signed-out visitors can't send these forms.
+
+**Related.** Calls [`tsToken`](#fn-window-CI_SITE-tsToken) and [`bad`](#fn-window-CI_SITE-bad).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openDrawer" hash="5b139498aa">
+<Summary>Opens the job details drawer for a role: its details, a note, the internship credit note, and its buttons.</Summary>
+
+**When it runs.** When a role's title or Details button is pressed (`data-action="job"`), and when a role is chosen in Quick find on the job board page.
+
+**What goes in / what comes out.** The role's number in `JOBS`, and the button pressed (focus goes back to it on closing). Nothing comes back. It fills `#drawer-panel` and shows `#drawer`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.openDrawer">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No such role: nothing. The button is remembered.</Step>
+  <Step lines="3">Whether it is saved, and whether it is an internship or co-op.</Step>
+  <Step lines="4">The rows: program, type, where, term, pay, apply by (with days left), and when it was posted. Empty ones are dropped.</Step>
+  <Step lines="5">The close button.</Step>
+  <Step lines="6">The [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), NEW, and where it came from.</Step>
+  <Step lines="7">The title (`dr-title`, which names the dialog), the company and the place.</Step>
+  <Step lines="8">The rows, escaped.</Step>
+  <Step lines="9">The role's note.</Step>
+  <Step lines="10">For an internship, the editable note about course credit.</Step>
+  <Step lines="11">The editable reminder that listings can close.</Step>
+  <Step lines="12">The buttons: View posting (a safe link only), Save role, Track application for those who may ([`trackBtn`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackBtn)), and for an internship, Credit steps.</Step>
+  <Step lines="13">The drawer shows, and the page behind stops scrolling.</Step>
+  <Step lines="14">Focus moves to the close button.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The drawer is a dialog (`role="dialog"`, `aria-modal`); focus must go into it and back out, and Tab stays inside ([`trapTab`](#fn-window-CI_SITE-trapTab)).
+
+**Related.** Calls [`fmtD`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fmtD), [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc), [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T), [`safeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-safeUrl) and [`trackBtn`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackBtn).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.closeDrawer" hash="909a2e48b1">
+<Summary>Closes the job details drawer and puts focus back where it was.</Summary>
+
+**When it runs.** When the close button or the dimmed page behind is pressed (`data-action="close-drawer"`), and on Escape.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.closeDrawer">
+  <Step lines="1">Already closed: nothing. Otherwise it is hidden, the page scrolls again, and focus goes back to the button that opened it, if it is still on the page.</Step>
+</Walkthrough>
+
+**If you changed this.** Keyboard users would lose their place.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openPal" hash="238b2c75e3">
+<Summary>Opens Quick find, empty, with the cursor in its search box.</Summary>
+
+**When it runs.** When the Quick find button is pressed (`data-action="palette"`), on Ctrl+K or ⌘K, and on `/` outside a text box.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.openPal">
+  <Step lines="1">It remembers where focus was, asks for the job feed so roles can be found ([`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed), once per page), shows the dialog, stops the page scrolling, clears the box, draws the suggestions, and focuses the box.</Step>
+</Walkthrough>
+
+**If you changed this.** Roles show only once the feed has come.
+
+**Related.** Calls [`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed), [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`renderPal`](#fn-window-CI_SITE-renderPal).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.closePal" hash="0792898413">
+<Summary>Closes Quick find and puts focus back where the person was.</Summary>
+
+**When it runs.** On the close button or the dimmed page (`data-action="close-pal"`), Escape, Ctrl+K or ⌘K, and before a chosen result runs.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.closePal">
+  <Step lines="1">Already closed: nothing. Otherwise hidden, the page scrolls again, and focus goes back, unless it was on the page's body or that element has gone.</Step>
+</Walkthrough>
+
+**If you changed this.** A chosen result may draw or leave the page; closing first keeps focus sensible.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal" hash="c7ac0e423e">
+<Summary>Draws Quick find's results for what's typed, in four groups: things to do, pages, roles and Events.</Summary>
+
+**When it runs.** From [`openPal`](#fn-window-CI_SITE-openPal), and each time someone types in `#pal-q`.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It fills `#pal-list` and `palItems`, the results with what each does.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">What's typed, in lower case.</Step>
+  <Step lines="3">The comment: the menu's links, or a built-in list.</Step>
+  <Step lines="4">The pages: `CI.palPages` (label, page, address), or the built-in list.</Step>
+  <Step lines="5">[`has`](#fn-window-CI_SITE-renderPal-has) checks every word typed is in a text.</Step>
+  <Step lines="6">The results start empty.</Step>
+  <Step lines="7">The groups:</Step>
+  <Step lines="8">"Do something": the home page's suggestions ([`matchIntents`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-matchIntents)), five before typing, six after. Each goes to its page with [`go`](#fn-window-CI_SITE-renderPal-go).</Step>
+  <Step lines="9">"Pages": up to five matching pages, only once something is typed. Each goes to its page ([`go`](#fn-window-CI_SITE-renderPal-go~2)).</Step>
+  <Step lines="10">"Open roles": up to four matching roles. Each opens the drawer on the jobs page, or goes there with the title as the search ([`go`](#fn-window-CI_SITE-renderPal-go~3)).</Step>
+  <Step lines="11">"Events": up to three matching Events. Each goes to the Fairs & Events page ([`go`](#fn-window-CI_SITE-renderPal-go~4)).</Step>
+  <Step lines="12">The end of the groups.</Step>
+  <Step lines="13">The HTML.</Step>
+  <Step lines="14">For each group:</Step>
+  <Step lines="15">An empty group is left out.</Step>
+  <Step lines="16">Its heading.</Step>
+  <Step lines="17">Each result is kept in `palItems` and drawn as an option, with its number, its words and its kind, escaped.</Step>
+  <Step lines="18">The end of the loop.</Step>
+  <Step lines="19">The list, or "No results. Try "credit", "fair" or a company name."</Step>
+  <Step lines="20">The first result is highlighted ([`markPal`](#fn-window-CI_SITE-markPal)).</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The results are options in a listbox, and focus stays in the search box; keep `role="option"` and the IDs [`markPal`](#fn-window-CI_SITE-markPal) points to. The theme sends the Events list (`CI.events`) only to pages that show Events; on any other page `EVENTS` holds the ten sample Events, so the Events group searches those. A code note records this.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`matchIntents`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-matchIntents), [`has`](#fn-window-CI_SITE-renderPal-has), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`markPal`](#fn-window-CI_SITE-markPal).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.has" hash="12263c0879">
+<Summary>Says whether every word typed in Quick find is in a text.</Summary>
+
+**When it runs.** From [`renderPal`](#fn-window-CI_SITE-renderPal), for each page, role and Event.
+
+**What goes in / what comes out.** A text. It hands back `true` when nothing is typed, or when every word is in it.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.has">
+  <Step lines="1">The words typed, split at spaces; each must be in the text, in lower case.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages, roles and Events are matched this way; suggestions use `matchIntents`, which works the same.
+
+**Related.** Called by [`renderPal`](#fn-window-CI_SITE-renderPal).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go" hash="e34b85125e">
+<Summary>A "Do something" result: goes to its page, with its contact-form interest.</Summary>
+
+**When it runs.** When that result is chosen, by click or Enter.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go">
+  <Step lines="1">[`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go) with the suggestion's page and interest.</Step>
+</Walkthrough>
+
+**If you changed this.** The suggestions are the same list as the home page's chips.
+
+**Related.** Calls [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~2" hash="8d2613e6c8">
+<Summary>A "Pages" result: goes to that page.</Summary>
+
+**When it runs.** When that result is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~2">
+  <Step lines="1">A page the site draws goes through [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go); a menu link with no page name goes to its address.</Step>
+</Walkthrough>
+
+**If you changed this.** Menu links to other sites come through the second path.
+
+**Related.** Calls [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~3" hash="99a6ec44d6">
+<Summary>An "Open roles" result: opens the role's drawer on the job board page, or goes to the job board searching for its title.</Summary>
+
+**When it runs.** When that result is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~3">
+  <Step lines="1">When the open page (`current`) is the job board, [`openDrawer`](#fn-window-CI_SITE-openDrawer). Otherwise the job board's address with `?q=` and the title, which [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) puts in the search.</Step>
+</Walkthrough>
+
+**If you changed this.** `current` is set only on pages made only of sections. On a job board built from blocks it is empty, so this goes to the address instead, and that page doesn't read `?q=`. A code note records this.
+
+**Related.** Calls [`openDrawer`](#fn-window-CI_SITE-openDrawer) and [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~4" hash="ac1576bfcd">
+<Summary>An "Events" result: goes to the Fairs & Events page.</Summary>
+
+**When it runs.** When that result is chosen.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.renderPal.go~4">
+  <Step lines="1">[`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go) to `events`. It doesn't go to the Event's own page.</Step>
+</Walkthrough>
+
+**If you changed this.** Each Event in `EVENTS` has its own address (`url`), which could be used instead.
+
+**Related.** Calls [`go`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-go).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.markPal" hash="e459330060">
+<Summary>Highlights Quick find's current result, and tells screen readers which it is.</Summary>
+
+**When it runs.** From [`renderPal`](#fn-window-CI_SITE-renderPal), on the arrow keys in Quick find, and when the mouse moves over a result.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `palIdx`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.markPal">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The search box, and the highlighted result's ID.</Step>
+  <Step lines="3">Each result: the current one gets `act` and `aria-selected="true"`, and is scrolled into view.</Step>
+  <Step lines="4">The comment: focus stays in the box.</Step>
+  <Step lines="5">`aria-activedescendant` on the box names the highlighted result, which screen readers announce.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Moving focus to the results would stop the person typing.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.trapTab" hash="39a55790eb">
+<Summary>Keeps Tab and Shift+Tab inside an open dialog: an account page's dialog, Quick find, or the job details drawer.</Summary>
+
+**When it runs.** On every Tab key press.
+
+**What goes in / what comes out.** The key event. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.trapTab">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The open dialog: an account page's (`#ac-modal`), then Quick find, then the drawer.</Step>
+  <Step lines="3">None: nothing; Tab works as usual.</Step>
+  <Step lines="4">Everything in it that can take focus and is shown (`offsetParent` is `null` for hidden elements).</Step>
+  <Step lines="5">Nothing: nothing.</Step>
+  <Step lines="6">The first and last.</Step>
+  <Step lines="7">Focus outside the dialog: it goes to the first.</Step>
+  <Step lines="8">Shift+Tab on the first: to the last.</Step>
+  <Step lines="9">Tab on the last: to the first.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, keyboard users could Tab into the page behind a dialog they can't see past.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>

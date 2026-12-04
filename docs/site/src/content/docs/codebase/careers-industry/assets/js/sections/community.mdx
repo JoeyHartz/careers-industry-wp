@@ -1,0 +1,50 @@
+---
+title: community.js
+description: The Community page's five sections, drawn in the browser. Why working together helps both sides, the ways in, the community partners the program works with, and an example project.
+source: careers-industry/assets/js/sections/community.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Community page invites nonprofits and public organizations in Champaign-Urbana and Champaign County to work with design students. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its five sections: the page heading, "Good for both sides", "Work together", the community partners the program works with, and a recent example project.
+
+Every piece of wording here is a default. Staff can change each one, and the section shows their version instead.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `community` is this file and the Community page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- The community partners come from the plugin. [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) gathers every [Listed](/domain-words/#listed) community [Partner Organization](/domain-words/#partner-organization), and `sections.php` lets this page's `CI.site` hold only `community`. `site.js` gives the list to this file as `A.COMMUNITY`.
+- The example project is one of the Partner with us page's example projects (`A.PROJECTS`, in `site.js`). That list is shared wording: staff edit it once, in the Sponsored studios section of Partner with us, and [`inc/shared-text.php`](/codebase/careers-industry/inc/shared-text/) gives their version to this page too. [`partners.js`](/codebase/careers-industry/assets/js/sections/partners/) shows the whole list.
+- The Employers page, [`employers.js`](/codebase/careers-industry/assets/js/sections/employers/), has the same shape for employers.
+- Staff can turn the page into ordinary <Term k="block">blocks</Term> on Appearance › Convert pages. The theme's [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/) then writes blocks for Good for both sides and Work together, and [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) writes one for the example project, from the same wording.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it is a section file with a function of its own to walk through. The tour [Partners](/learn/05-features/07-partners/) explains Partner Organizations and how one becomes Listed.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps ten helpers from `A` under short names (`SECTION`, `T`, `TD`, `art`, `esc`, `pageHead`, `partnerCards`, `rows`, `split` and `waysGrid`). `T` gives a piece of wording, staff's version when they changed it and the default otherwise, and `TD` does the same for a table. `split` lays out a section with its eyebrow and heading pinned beside its body.
+
+Then it registers five sections with `SECTION`. Each drawing function inside is anonymous, so none has a name of its own to explain here:
+
+- **`community.head`, Page heading.** The eyebrow "Partners — For community partners" (a group name, which staff can change, stands where student pages have a number), the title "Community", and the intro.
+- **`community.why`, Good for both sides.** Two columns, For your organization and For students, each a list of a topic and its detail, drawn by [`rows`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rows). Each list is a table staff can change through `TD`. The third thing given to `TD`, the column names `['Topic', 'Detail']`, is not used here: `tools/site-text.js` copies it, and the block editor's side panel shows it.
+- **`community.ways`, Work together.** Four tiles drawn by [`waysGrid`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid), from a table staff can change: Bring a project (to `#partners/studios`), Host an intern (to `#credit`), Meet students (to `#events`), and Start a conversation. The last has an `action`, so it is a button that opens the Contact <Term k="form">form</Term> with "Other" chosen. The spring fair's date on Meet students is words in the default wording, not read from an [Event](/domain-words/#event).
+- **`community.partners`, Partner logos.** When there is at least one Listed community partner, "Who we work with" and a card for each, drawn by [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards) with the kind `community`: a logo or initials, the name, its focus and place, and its summary. A card with a website links to it. With none, the section is left out.
+- **`community.example`, Recent work.** One example project. It takes the first of `A.PROJECTS` whose name or program has the word "Community" in it (with a capital C: the <Term k="regular-expression">regular expression</Term> `/Community/` cares about capitals), or the first project when none does. It shows the project's placeholder picture, drawn by [`art`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-art) in the style its third column names (0, 1 or 2), with its name and program under it. The name and program go through `esc`, which <Term k="escape">escapes</Term> them.
+
+  This section expects at least one project, and a style of 0, 1 or 2. When staff empty the example projects on Partner with us, `ex` is `undefined`; when the style is another number, `art` finds no style. Either way the section stops with an error: on a page made only of sections the whole page fails to draw, and on a page built from blocks `site.js` writes the error to the <Term k="console">console</Term> and leaves the section as it was. The PHP converter in `convert-drawn.php` guards against the empty list; this file doesn't.
+
+## If you changed this
+
+The Community page would show your change, for any wording staff haven't changed. A change to how the cards look in `partnerCards` or `waysGrid` means changing `site.js`, and it reaches the Employers page too, which draws its cards and tiles with the same helpers. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date. The converter on Appearance › Convert pages reads its defaults from that copy.
+
+Staff can place Partner logos on a page built from blocks as a feature (Community partner logos, in `inc/convert-features.php`). There `split` draws only the section's body, without its eyebrow and heading, which are ordinary blocks around it.
+
+## Functions
+
+This file has no named functions: each section's drawing function is anonymous, and is explained in the list above.

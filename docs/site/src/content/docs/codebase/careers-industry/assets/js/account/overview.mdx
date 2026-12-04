@@ -1,0 +1,247 @@
+---
+title: Jobs, My Expo and a student's Overview
+description: The fifth part of account.js. The job board's roles for saved jobs and suggestions, the small helpers every tab draws with, the My Expo card, the Return Invitations switch, and a student's Overview.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Jobs, My Expo and Overview
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`account.js`](/codebase/careers-industry/assets/js/account/) holds:
+
+- **The job board's roles** ([`loadJobs`](#fn-loadJobs), [`jobByKey`](#fn-jobByKey), [`tag`](#fn-tag)). A student's saved jobs are kept as keys; the roles themselves come from the job board, so the account can show their details and notice which are no longer listed.
+- **Three small helpers every tab draws with**: a section ([`sec`](#fn-sec)), an empty-state box ([`empty`](#fn-empty)) and a number with its label ([`stat`](#fn-stat)).
+- **The My Expo card** ([`myExpoCard`](#fn-myExpoCard)): a link to [My Expo](/domain-words/#my-expo) for anyone taking part in the current [Expo](/domain-words/#expo), until it ends.
+- **The Return Invitations switch** ([`expoInvitesCard`](#fn-expoInvitesCard)): "Don't invite me to future Illinois Design Expos", the one promotional email anyone can turn off. A [Return Invitation](/domain-words/#return-invitation) goes only to people who took part in the last Expo.
+- **A student's Overview** ([`overviewTab`](#fn-overviewTab)): four numbers, the two cards above, Next steps, and New roles they haven't saved.
+
+## Where it fits
+
+- `GET /jobs` is the job board's own list, from the plugin's [`jobs.php`](/codebase/careers-industry-core/inc/jobs/). A role's key is its link, title, company and location joined with `|`; the job board's Save button in `site.js` uses the same key, so a role saved there shows here.
+- `GET /expo/me` is answered in the plugin's `inc/expo/rest.php`. Only its `taking_part` is read here.
+- `POST /me/expo-invites` is the same switch as the opt-out link in a Return Invitation's email, also in `inc/expo/rest.php`.
+- Faculty, partners and alumni have their own Overview, [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2), which draws the same two cards.
+
+## Before reading this
+
+Read [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) first.
+
+## What this part listens for
+
+One <Term k="event-listener">event listener</Term>, on `change` anywhere on the page, for the tick box `#f-expo-inv`. It turns the box off while it sends `POST /me/expo-invites` with `{ out: true }` (ticked) or `false`. When the answer comes, it sets `D.user.expoInvites`, ticks the box to match what the server now holds, makes that its starting value (so [`unsaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-unsaved) doesn't count it), and says "Saved." with what it means. When it fails, it puts the box back and shows "Not saved." with the server's message. The end-to-end test "the account shows the opt-out ticked, unticking turns invitations back on, and a failed save puts the box back" in `31-expo-return.spec.js` checks all three.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="loadJobs" hash="7249079857">
+<Summary>Loads the job board's roles once, keeps the ones still open in `JOBS`, and draws the tab again.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), the first time Saved jobs, Applications or Overview is drawn.
+
+**What goes in / what comes out.** Nothing goes in. It asks for `GET /jobs`. It fills `JOBS` with roles shaped for this file (`key`, `title`, `company`, `location`, `program`, `type`, `link`, `applyBy`, `found`), sets `JOBS_LOADED`, and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="loadJobs">
+  <Step lines="1-2">The function's name. `JOBS` becomes an empty list at once. [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) calls this only while `JOBS` is `null`, so it isn't called again while the answer is on its way.</Step>
+  <Step lines="3">Asks for the job board's list.</Step>
+  <Step lines="4">Today at midnight, in the person's own time.</Step>
+  <Step lines="5-7">Shapes each role. Its apply-by and found dates are read as midnight that day. Its key joins link, title, company and location. Missing fields get plain defaults (a program of `ID + GD`, a type of `Position`). The link goes through [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl).</Step>
+  <Step lines="8">Drops roles whose apply-by date has passed.</Step>
+  <Step lines="9-10">Marks the roles as loaded, and draws the tab again if it is one that shows them.</Step>
+  <Step lines="11">If it fails: marked as loaded all the same (so "Loading roles…" goes away), and Saved jobs or Overview is drawn again.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A role's key must match the job board's, or saved roles would all show as "No longer listed". The roles are loaded once per page; a role that closes while the page is open stays until a reload.
+
+**Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl) and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="jobByKey" hash="b52bdd310d">
+<Summary>Finds a role on the job board by its key.</Summary>
+
+**When it runs.** Wherever saved jobs are matched to the board: the Saved jobs count ([`tabCount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-tabCount)), Overview's number, [`savedTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-savedTab), and the Track application and Remove all closed roles buttons.
+
+**What goes in / what comes out.** A key. It hands back the role from `JOBS`, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="jobByKey">
+  <Step lines="1">Filters `JOBS` (or an empty list before it loads) for the key and takes the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Callers use it with `filter` to keep only listed roles, so it must hand back `null` (or another value that counts as false) when there is no match.
+
+**Related.** Called by [`tabCount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-tabCount), [`overviewTab`](#fn-overviewTab), [`savedTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-savedTab) and the `click` listener.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="tag" hash="0678a2b055">
+<Summary>Makes a role's small program badge: ID, GD, UI/UX or ID+GD.</Summary>
+
+**When it runs.** From [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow), for each role shown.
+
+**What goes in / what comes out.** A role. It reads `PROG_KEY` (each program's short name) and `TAGL` (each short name's label). It hands back a `span.tag`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tag">
+  <Step lines="1">Looks up the role's program, `Both` when it isn't known, and draws the badge with its class (`t-ID`, `t-GD`, `t-UX` or `t-Both`) and label.</Step>
+</Walkthrough>
+
+**If you changed this.** The badge's color comes from its class in the theme's `site.css`, the same badges the job board shows.
+
+**Related.** Called by [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="sec" hash="f634d1d7bd">
+<Summary>Wraps part of a tab in a section with a heading and an optional line of introduction.</Summary>
+
+**When it runs.** In nearly every tab: it is how a tab is split into its parts.
+
+**What goes in / what comes out.** The heading (as HTML, so a word can be in italics with `<i>`), the introduction (HTML, or `''`) and the inside (HTML). It hands back a `section.ac-sec`. Nothing is escaped here: callers escape anything typed by a person first.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="sec">
+  <Step lines="1">The section, its `h2`, the introduction in a grey paragraph when there is one, and the inside.</Step>
+</Walkthrough>
+
+**If you changed this.** Every tab's look changes. Escaping here would show the `<i>` tags as text.
+
+**Related.** Called by most tab functions.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="empty" hash="d33cad3ea8">
+<Summary>Draws a box for "nothing here yet", with an explanation and a button when there are.</Summary>
+
+**When it runs.** In the tabs, whenever a list has nothing in it.
+
+**What goes in / what comes out.** The bold line, an explanation and a button, all as HTML; the last two may be `''`. It hands back a `div.ac-empty`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="empty">
+  <Step lines="1">The bold line, then the explanation and the button, each only when given.</Step>
+</Walkthrough>
+
+**If you changed this.** Every empty list changes. Like [`sec`](#fn-sec), it escapes nothing.
+
+**Related.** Called by most tab functions and by [`drawDir`](/codebase/careers-industry/assets/js/account/students-directory/#fn-drawDir).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="stat" hash="daad116dda">
+<Summary>Draws one of the big numbers at the top of an Overview, as a link to the tab it counts.</Summary>
+
+**When it runs.** From the Overviews: [`overviewTab`](#fn-overviewTab), [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).
+
+**What goes in / what comes out.** The number (or HTML standing in for one), its label, a small line under it (or `''`) and the link. It hands back an `a.ac-stat`. The label and the small line are escaped; the number and link aren't.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="stat">
+  <Step lines="1">A link holding the number in even-width digits (`tabnum`), the bold label and the small line.</Step>
+</Walkthrough>
+
+**If you changed this.** [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2) passes `<span data-dirn>…</span>` as the number, which [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) fills in later, so escaping the number would break it.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="expoOver" hash="fae29bbd63">
+<Summary>Says whether there is no current Expo, or it has ended.</Summary>
+
+**When it runs.** From [`loadMyExpo`](#fn-loadMyExpo) and [`myExpoCard`](#fn-myExpoCard).
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.expo` and its `end` (a <Term k="timestamp">timestamp</Term>). It hands back `true` when there is no Expo or `end` has passed.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="expoOver">
+  <Step lines="1">No Expo: over. Otherwise over when it has an end and the clock, in seconds, is past it.</Step>
+</Walkthrough>
+
+**If you changed this.** The My Expo card would show after the day, or never.
+
+**Related.** Called by [`loadMyExpo`](#fn-loadMyExpo) and [`myExpoCard`](#fn-myExpoCard).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="loadMyExpo" hash="1042c0bf65">
+<Summary>Asks the server once whether this person takes part in the current Expo, and draws Overview again if they do.</Summary>
+
+**When it runs.** From [`myExpoCard`](#fn-myExpoCard), each time an Overview is drawn; it does nothing after the first time.
+
+**What goes in / what comes out.** Nothing goes in. It asks for `GET /expo/me` and keeps the answer in `MYX` (an empty object when it fails). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="loadMyExpo">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Stops when the answer is in, already on its way, the Expo is over, or the site has no My Expo page.</Step>
+  <Step lines="3">Marks the question as on its way.</Step>
+  <Step lines="4">Asks. The answer, or `{}` on failure, goes in `MYX`.</Step>
+  <Step lines="5-6">Either way: no longer on its way, and when they take part and Overview is still open, it is drawn again, now with the card.</Step>
+  <Step lines="7-8">The end of the answer and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The comment above says it: asked once per page load, and nothing shows while it is on its way or if it fails. Other pages ask `/expo/me` through their own scripts (`expo-live.js` and `site.js`); this card asks for itself.
+
+**Related.** Uses [`expoOver`](#fn-expoOver), [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$) and [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab). Called by [`myExpoCard`](#fn-myExpoCard).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="myExpoCard" hash="5e792ffb97">
+<Summary>Draws the My Expo card for someone taking part in the current Expo, with a button to their My Expo page.</Summary>
+
+**When it runs.** From both Overviews, [`overviewTab`](#fn-overviewTab) and [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).
+
+**What goes in / what comes out.** Nothing goes in. It reads `MYX`, `CI.expo` and `CI.routes['expo-my']`. It hands back the card, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="myExpoCard">
+  <Step lines="1-2">The function's name. Starts [`loadMyExpo`](#fn-loadMyExpo), which does nothing after the first time.</Step>
+  <Step lines="3">Nothing until the answer says they take part, and nothing once the Expo is over.</Step>
+  <Step lines="4-6">The card, in `#ac-myexpo`: "Your day at" the Expo's title (or the Illinois Design Expo), what it holds, and Open My Expo.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The end-to-end test "the account shows a My Expo card to someone taking part, and not to anyone else" in `29-expo-day.spec.js` checks who sees `#ac-myexpo`.
+
+**Related.** Uses [`loadMyExpo`](#fn-loadMyExpo), [`expoOver`](#fn-expoOver), [`sec`](#fn-sec) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="expoInvitesCard" hash="3dc0d66a68">
+<Summary>Draws the tick box "Don't invite me to future Illinois Design Expos", ticked when Return Invitations are off.</Summary>
+
+**When it runs.** From both Overviews.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user.expoInvites`, which is true while invitations are on. It hands back a section, or `''` for an Administrator.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="expoInvitesCard">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Nothing without an account, or for an Administrator.</Step>
+  <Step lines="3">The section and the tick box `#f-expo-inv`, ticked only when `expoInvites` is exactly `false`.</Step>
+  <Step lines="4">A line explaining that only people who took part in the last Expo get an invitation, and that everything else about an Expo they're part of still reaches them.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The listener above sends the change as soon as the box is ticked; there is no Save button.
+
+**Related.** Uses [`sec`](#fn-sec).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="overviewTab" hash="282042a8ea">
+<Summary>Draws a student's Overview: four numbers, the My Expo and Return Invitations cards, Next steps, and New roles they haven't saved.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Overview tab, for a student. (An Administrator gets [`adminTab`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-adminTab) instead, and faculty get [`overview2`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-overview2).)
+
+**What goes in / what comes out.** Nothing goes in. It reads `D` (sign-ups, advising, applications, profile, files, sharing, saved jobs), `JOBS` and `CI.routes`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="overviewTab">
+  <Step lines="1-2">The function's name, the person and their kind.</Step>
+  <Step lines="3-4">Their sign-ups not yet [Past](/domain-words/#past), and advising appointments still to come that are waiting or confirmed.</Step>
+  <Step lines="5-8">For faculty: one number, the two cards, and a "Coming next" note. This branch never runs; see the Known quirk below.</Step>
+  <Step lines="9-10">The profile and files, the applications not Closed, and how many are at Interviewing.</Step>
+  <Step lines="11-18">Next steps, each `[done?, words, button]`: a profile with a resume; something shared with partners; three saved roles; an application past Saved; any advising appointment or meeting, past or to come; an [Event](/domain-words/#event) sign-up. An Administrator gets none.</Step>
+  <Step lines="19">A student in their last year gets a first step: add a personal email, or confirm the one they added.</Step>
+  <Step lines="20">How many steps are done.</Step>
+  <Step lines="21-22">Suggested roles: for an Industrial Design or Graphic Design student, roles for their program; for anyone else, all. Only roles they haven't saved, newest first, at most three.</Step>
+  <Step lines="23">The numbers: Saved jobs (the ones still listed, once the roles have loaded), Active applications with how many are interviewing, Event sign-ups and Advising. Then the two cards.</Step>
+  <Step lines="24">Next steps, "3 of 6 done.", each done step ticked and the rest with their button. With no steps, an Administrator's tools; see the Known quirk.</Step>
+  <Step lines="25">New roles: "Loading roles…", the three roles with Save buttons ([`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow)) and a link to all, or an empty box.</Step>
+  <Step lines="26">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only students see it. The steps are worked out each time from `D`, so a step ticks itself as soon as the thing is done and the tab is drawn again.
+
+**Related.** Uses [`stat`](#fn-stat), [`myExpoCard`](#fn-myExpoCard), [`expoInvitesCard`](#fn-expoInvitesCard), [`sec`](#fn-sec), [`empty`](#fn-empty), [`jobByKey`](#fn-jobByKey), [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>

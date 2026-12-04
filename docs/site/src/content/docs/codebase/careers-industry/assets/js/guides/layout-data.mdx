@@ -1,0 +1,395 @@
+---
+title: Saved layouts
+description: The fifth part of guides.js. How each page of the example portfolio is laid out from layout data saved in the layout editor, frames with content of their own, smart blocks, and the footer line every page carries.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: Saved layouts
+  order: 5
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fifth part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc) draws each example page with the page's own flow: blocks one under another. Staff can rearrange those pages in the [layout editor](/codebase/careers-industry/assets/js/guide-editor/). What they save is layout data: for each page, a list of boxes called frames, each with a position and a size as percentages of the page.
+
+This part takes `pgDoc`'s pages and places their blocks where the layout data says. The words, drawings and pins still come from `pgDoc`; the data only says where each block sits. A frame can also hold content of its own: text, a list, a quote, a number, a color, a drawing, an image from the Media Library, a smart block, or a block copied as <Term k="html">HTML</Term>.
+
+The layout data has two layers:
+
+- **Defaults**, one file per design type: `careers-industry/assets/data/pg-layout-<type>.json`. `tools/guide-capture.js` measures them from `pgDoc`'s pages, so they draw the same pages.
+- **Saved changes**, made in the layout editor and saved with the Portfolio page.
+
+`careers-industry/inc/guide-layout.php` puts both on the page as `CI.pgLayout`: whether layouts are on (`mode`), the defaults' address (`url`) and version (`v`), the defaults it already has (`ex`), and the saved changes (`saved`). `?pglayout=classic` in the address, or the classic setting, turns layouts off, and every page is drawn by the code alone.
+
+A page is drawn by the code alone, too, when its wording or blocks no longer match what was measured, and while its type's defaults haven't arrived.
+
+## Where it fits
+
+- [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection) draws the example with [`pgDocL`](#fn-window-CI_GUIDES-pgDocL). When a type's defaults arrive later, [`pgRedraw`](#fn-window-CI_GUIDES-pgRedraw) draws it again.
+- In the block editor, `editorApi` in `site.js` passes on `pgDocL`, `pgMaster` and `pfSmartDef`, so the layout editor draws pages with this same code and shows a smart block's defaults.
+
+## Before reading this
+
+Read [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/) first. The layout editor's page, [guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/), explains pages and frames from the editing side.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgKeyOf" hash="47079c0972">
+<Summary>Finds which design type an example portfolio belongs to.</Summary>
+
+**When it runs.** In [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), to find the type's layout, and in [`pfSmart`](#fn-window-CI_GUIDES-pfSmart) and [`pgBlockOf`](#fn-window-CI_GUIDES-pgBlockOf), to look in that type first.
+
+**What goes in / what comes out.** `P`, an example. It hands back its code in `PGP`, or `id` when it isn't one of them.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgKeyOf">
+  <Step lines="1">A <Term k="loop">loop</Term> over `PGP`. `===` is true only for the very same <Term k="object">object</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** An example would be laid out with another type's layout.
+
+**Related.** The resume's version is [`rsKey`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rsKey).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgTextSig" hash="0cae494fdb">
+<Summary>A short code made from a page's words, which changes when the words change.</Summary>
+
+**When it runs.** In [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), for a page laid out from the defaults, to check its wording is still what was measured.
+
+**What goes in / what comes out.** `el`, the page. It hands back a short string of letters and digits. This kind of code is a <Term k="hash">hash</Term>.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgTextSig">
+  <Step lines="1">Takes the page's text, removes the invisible markers the editor adds around editable wording, squeezes runs of spaces to one, and trims the ends. Then each character is mixed into `h`, starting from 5381. `>>> 0` keeps it a positive whole number. It is written in base 36.</Step>
+</Walkthrough>
+
+**If you changed this.** It must give the same answer as the `sig` in `tools/guide-capture.js`, which stored each default page's `tx` the same way. If they differed, no page would match, and every page would be drawn by the code alone.
+
+**Related.** Called by [`pgDocL`](#fn-window-CI_GUIDES-pgDocL).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgLayData" hash="ce6c0b12f1">
+<Summary>The layout for one design type and format: its pages by ID (the defaults, with saved changes and added pages on top) and their order.</Summary>
+
+**When it runs.** In [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), each time an example is drawn.
+
+**What goes in / what comes out.** `k`, the type's code, and `F`, the format. It hands back `{ pages, order }`, or `null` when layouts are off or the type's defaults aren't here yet.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgLayData">
+  <Step lines="1-2">With layouts off, `null`.</Step>
+  <Step lines="3">A type added in the layout editor uses the defaults of the type it started from (`PGT_BASE`). When those haven't arrived, [`pgLayLoad`](#fn-window-CI_GUIDES-pgLayLoad) fetches them, and the answer for now is `null`.</Step>
+  <Step lines="4">The defaults for this format must have a list of pages.</Step>
+  <Step lines="5">`sv` is what staff saved for this type and format, and `svp` its pages.</Step>
+  <Step lines="6">Each default page, replaced by its saved version when there is one (marked `saved`). Their IDs, in order.</Step>
+  <Step lines="7-8">Saved pages that aren't defaults and aren't deleted: an added page (`add`), whose ID joins the list, or a page of its own for a stage with no default layout (`own`).</Step>
+  <Step lines="9-10">The saved order, keeping only pages that exist, then any page it left out.</Step>
+  <Step lines="11-12">Hands back the pages and the order.</Step>
+</Walkthrough>
+
+**If you changed this.** Saved layouts would be read differently, on the site and in the editor.
+
+**Related.** Calls [`pgLayLoad`](#fn-window-CI_GUIDES-pgLayLoad). Called by [`pgDocL`](#fn-window-CI_GUIDES-pgDocL).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgLayLoad" hash="abfa814dd4">
+<Summary>Fetches a design type's default layouts from the theme's files, then redraws the example if that type is showing.</Summary>
+
+**When it runs.** In [`pgLayData`](#fn-window-CI_GUIDES-pgLayData), when a type's defaults aren't on the page yet. On the Portfolio page, only the Product Design defaults come with the page, so switching to another type fetches its file.
+
+**What goes in / what comes out.** `k`, a type's code. Nothing comes out at once. When the file arrives, the defaults are kept in `PGL_DATA`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgLayLoad">
+  <Step lines="1-2">Stops if this type is already being fetched, or there is nowhere to fetch from. Otherwise it notes that it is fetching, so it asks only once.</Step>
+  <Step lines="3-4">`fetch` sends a <Term k="request">request</Term> for `pg-layout-<type>.json`, with the theme's version on the end so a new release isn't served from an old <Term k="cache">cache</Term>. An answer that isn't OK counts as a failure; otherwise it is read as <Term k="json">JSON</Term>.</Step>
+  <Step lines="5-6">The defaults are kept. On the site, when the type showing is this one, or is based on it, the example is drawn again with [`pgRedraw`](#fn-window-CI_GUIDES-pgRedraw). A failure is ignored, and the page stays drawn by the code alone.</Step>
+</Walkthrough>
+
+**If you changed this.** Other design types would show their code drawing, not their layout, until the page is reloaded. A failed fetch isn't tried again on that page.
+
+**Related.** Calls [`pgK`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgK) and [`pgRedraw`](#fn-window-CI_GUIDES-pgRedraw). Called by [`pgLayData`](#fn-window-CI_GUIDES-pgLayData).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfImg" hash="a3bf974564">
+<Summary>Draws an image from the Media Library in a frame: its sizes for different screens, its crop, its focal point and its zoom.</Summary>
+
+**When it runs.** In [`pfHtml`](#fn-window-CI_GUIDES-pfHtml), for an `image` frame and for each image inside a copied block.
+
+**What goes in / what comes out.** `c`, the frame's content: `url`, `sizes` (each `{ u, w }`), `alt`, `fit`, the focal point `fx` and `fy` (percentages), and `z`, the zoom. `wpx`, the frame's width on the page. It hands back an `<img>` tag.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfImg">
+  <Step lines="1-2">The image's address, kept only if `safeUrl` allows it. `srcset` lists the other sizes with their widths, so the browser can pick the smallest that looks sharp.</Step>
+  <Step lines="3">The focal point, 50% each way when missing, and the zoom, from 1 to 4.</Step>
+  <Step lines="4-5">The tag. `data-ci` keeps the whole content, encoded, so a copied block can be read back later. `sizes` tells the browser the image shows at about one and a half times the frame's width. Every value is <Term k="escape">escaped</Term>. The image loads only when it is near the screen. It fills its frame (`cover`) unless set to `contain`, centered on the focal point, and scaled up when zoomed.</Step>
+</Walkthrough>
+
+**If you changed this.** Every saved image on the example pages would change.
+
+**Related.** Called by [`pfHtml`](#fn-window-CI_GUIDES-pfHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmart" hash="11c8866bdd">
+<Summary>A smart block as the code draws it for this design type: the sketch progression, the timeline or the QR code, copied out of the type's example.</Summary>
+
+**When it runs.** In [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC), for a smart block with no settings of its own.
+
+**What goes in / what comes out.** `kind`: `prog`, `tl` or `qr`. It hands back that block's HTML from the current type's example, or from the first type that has one, with `data-smart` added to it. With none anywhere, an empty box.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmart">
+  <Step lines="1-2">The <Term k="selector">selector</Term> that finds this kind on a page. An unknown kind, or no page at all, gets an empty box.</Step>
+  <Step lines="3">The types to look in: the one being drawn (`PF_CUR`), then every other.</Step>
+  <Step lines="4-5">For each, a key like `prog|id|web`.</Step>
+  <Step lines="6">The first time, it draws that type's whole example with [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc) inside a `<template>`, an element whose content the browser doesn't show, and keeps the block's HTML (or nothing) in `PF_SMART`.</Step>
+  <Step lines="7-8">When it found one, it hands it back with `data-smart="prog"` added to its first tag and its first `data-k` taken off.</Step>
+  <Step lines="9-10">Nothing found: an empty box.</Step>
+</Walkthrough>
+
+**If you changed this.** Smart blocks would show something else. `PF_SMART` keeps each answer, so a type's example is drawn for this once per page.
+
+**Related.** Calls [`pgKeyOf`](#fn-window-CI_GUIDES-pgKeyOf) and [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc). Called by [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgBlockOf" hash="4b22675768">
+<Summary>Finds the first block of a given type in the examples, looking in the current design type first.</Summary>
+
+**When it runs.** In [`pfSmartDef`](#fn-window-CI_GUIDES-pfSmartDef) and [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC), for the settings a smart block starts from.
+
+**What goes in / what comes out.** `t`, a block type, like `prog` or `timeline`. It hands back the block, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgBlockOf">
+  <Step lines="1-2">The types to look in, current first.</Step>
+  <Step lines="3">Goes through each type's stages and each stage page's blocks. `some` stops at the first `true`, so the first match ends the search.</Step>
+  <Step lines="4-5">Hands back the block found.</Step>
+</Walkthrough>
+
+**If you changed this.** A new smart block would start from another example's captions or items.
+
+**Related.** Calls [`pgKeyOf`](#fn-window-CI_GUIDES-pgKeyOf).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartDef" hash="9cb2cb56cf">
+<Summary>The settings a smart block shows before staff change them, for the layout editor.</Summary>
+
+**When it runs.** In the layout editor, through `editorApi.pgSmartDef` in `site.js`, which sets `PF_CUR` to the type being edited for the call.
+
+**What goes in / what comes out.** `kind`: `prog`, `tl` or `qr`. It hands back the settings: for `prog`, three captions and the counts 12 and 3; for `tl`, a copy of the example's timeline items, or two placeholder weeks; for `qr`, an empty address.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartDef">
+  <Step lines="1-2">Finds the example's block of that kind (a timeline is called `timeline` in the examples).</Step>
+  <Step lines="3">A sketch progression: its first three captions, or three empty ones.</Step>
+  <Step lines="4">A timeline: a deep copy of its items, so editing them can't change the example.</Step>
+  <Step lines="5-6">A QR code: no address.</Step>
+</Walkthrough>
+
+**If you changed this.** The layout editor would show other starting values.
+
+**Related.** Calls [`pgBlockOf`](#fn-window-CI_GUIDES-pgBlockOf). Called from `site.js` by [`editorApi.pgSmartDef`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgSmartDef).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartC" hash="185b84752a">
+<Summary>Draws a smart block frame: with its own settings when it has them, or as the code draws it.</Summary>
+
+**When it runs.** In [`pfHtml`](#fn-window-CI_GUIDES-pfHtml), for a frame whose content is `smart`.
+
+**What goes in / what comes out.** `c`, the frame's content: `s`, the kind, and its settings (`caps`, `nr`, `nm` for a sketch progression; `items` for a timeline; `url` for a QR code). It hands back the block's HTML.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartC">
+  <Step lines="1-2">`s`, the kind. [`tag`](#fn-window-CI_GUIDES-pfSmartC-tag) marks the result as a smart block.</Step>
+  <Step lines="3">A sketch progression with its own captions or counts: drawn by [`pgProg`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgProg) with the drawings of the first example progression [`pgBlockOf`](#fn-window-CI_GUIDES-pgBlockOf) finds (or the `rough`, `sketch2` and `refined` drawings when none is found), and these settings.</Step>
+  <Step lines="4">A timeline with its own items: drawn by [`pgTl`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgTl).</Step>
+  <Step lines="5">A QR code with an address: a real one from [`pgQr`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgQr), when it can be made.</Step>
+  <Step lines="6-7">Anything else: [`pfSmart`](#fn-window-CI_GUIDES-pfSmart), the code's own.</Step>
+</Walkthrough>
+
+**If you changed this.** Smart blocks staff have set up would draw differently.
+
+**Related.** Calls [`tag`](#fn-window-CI_GUIDES-pfSmartC-tag), [`pgBlockOf`](#fn-window-CI_GUIDES-pgBlockOf), [`pgProg`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgProg), [`pgTl`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgTl), [`pgQr`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgQr) and [`pfSmart`](#fn-window-CI_GUIDES-pfSmart).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartC.tag" hash="a8dfd53277">
+<Summary>Marks a smart block's HTML with its kind and takes off its pin code.</Summary>
+
+**When it runs.** Inside [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC), for a sketch progression or a timeline with settings of its own.
+
+**What goes in / what comes out.** `h`, the block's HTML. It hands back the HTML with `data-smart` on its first tag and its first `data-k` removed.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfSmartC.tag">
+  <Step lines="1">Two <Term k="regular-expression">regular expressions</Term>: one adds the attribute after the first tag's name, one removes the first ` data-k="…"`.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor tells a smart block by `data-smart`. Without the pin code removed, a step's pin could land on the copy as well as the original.
+
+**Related.** Part of [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC). [`pfSmart`](#fn-window-CI_GUIDES-pfSmart) does the same on its own.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfArt" hash="8e2d8714a6">
+<Summary>Turns the drawing placeholders in a copied block back into drawings.</Summary>
+
+**When it runs.** In [`pfHtml`](#fn-window-CI_GUIDES-pfHtml), for an `html` frame: a block staff copied out of the code's drawing in the layout editor.
+
+**What goes in / what comes out.** `html`, the block. Its drawings were saved as `<i data-art="kind:n"></i>`, short placeholders. It hands back the HTML with each placeholder replaced by [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt)'s drawing.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfArt">
+  <Step lines="1">A regular expression finds each placeholder and reads its kind and number. An empty number means none.</Step>
+</Walkthrough>
+
+**If you changed this.** Copied blocks would show empty boxes where their drawings were.
+
+**Related.** Calls [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfHtml" hash="5e5c528027">
+<Summary>Draws a frame that has content of its own: text, a list, a quote, a number, a color, a smart block, a drawing, an image or a copied block.</Summary>
+
+**When it runs.** In [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), for every frame with content (`c`).
+
+**What goes in / what comes out.** `c`, the content, whose `k` says what it is, and `wpx`, the frame's width on the page. It hands back its HTML, with the class `pf`.
+
+The theme's `careers-industry/inc/guide-layout.php` cleans saved content with `wp_kses` before it reaches the page, so the HTML put in here is what that allows.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pfHtml">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The caption, when there is one. The text style from `PF_TEXT` (heading, label, lead, body or caption; body when unknown), whether the colors are turned around (`inv`), and the alignment, center or right.</Step>
+  <Step lines="3">`switch` on the kind.</Step>
+  <Step lines="4-6">`text`: the style's tag and class. `list`: a list. `quote`: a quotation.</Step>
+  <Step lines="7-8">`stat`: a big number and its words, with a ring chart from [`pgDonut`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDonut) when a percentage is set. `color`: a box in one of the brand colors.</Step>
+  <Step lines="9-11">`smart`: [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC). `art`: a drawing, or a journey map with its own stages from [`pgJourney`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgJourney). `image`: [`pfImg`](#fn-window-CI_GUIDES-pfImg), or an empty "Image" box until one is chosen.</Step>
+  <Step lines="12-13">`html`: the copied block, its drawings put back by [`pfArt`](#fn-window-CI_GUIDES-pfArt), and each saved image redrawn by `pfImg` from its `data-ci`. An image whose data can't be read is dropped.</Step>
+  <Step lines="14-15">Any other kind: an empty box.</Step>
+</Walkthrough>
+
+**If you changed this.** Every frame staff gave content to would change on the Portfolio page and in the layout editor.
+
+**Related.** Calls [`pgDonut`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDonut), [`pfSmartC`](#fn-window-CI_GUIDES-pfSmartC), [`pgJourney`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgJourney), [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt), [`pfImg`](#fn-window-CI_GUIDES-pfImg) and [`pfArt`](#fn-window-CI_GUIDES-pfArt).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL" hash="313ff784f5">
+<Summary>Draws an example portfolio and lays out each page from its frames: the code's drawing first, then every block moved, resized, hidden, removed or added as the layout says, and the footer line on each page.</Summary>
+
+**When it runs.** Whenever the example portfolio is drawn: in [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection) and [`pgRedraw`](#fn-window-CI_GUIDES-pgRedraw). In the editor, through `editorApi.guideDoc` in `site.js`.
+
+**What goes in / what comes out.** `P`, the example, and `F`, the format. It hands back the HTML of every page. Without a layout, it is [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc)'s HTML unchanged. It also sets `PF_CUR`, which smart blocks read to know which type they are in.
+
+A frame points at a block of the code's drawing by its path among the page's children: `src: "1.0"` is the first child of the page's second child. A frame with content of its own (`c`) is drawn by [`pfHtml`](#fn-window-CI_GUIDES-pfHtml) instead.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL">
+  <Step lines="1-2">The code's drawing, the layout from [`pgLayData`](#fn-window-CI_GUIDES-pgLayData), and `PF_CUR`.</Step>
+  <Step lines="3">With no layout, or nowhere to build pages (no `document`), the code's drawing is the answer.</Step>
+  <Step lines="4-5">The HTML goes into a `<template>`, where the browser builds the elements without showing them. `body` is `.pd-body`, the pages' box.</Step>
+  <Step lines="6-7">[`at`](#fn-window-CI_GUIDES-pgDocL-at) follows a path to a block. [`n4`](#fn-window-CI_GUIDES-pgDocL-n4) writes a number with up to four decimals.</Step>
+  <Step lines="8-9">`code` holds the code's pages by their `data-sec`. [`make`](#fn-window-CI_GUIDES-pgDocL-make) builds an element from HTML.</Step>
+  <Step lines="10-11">The order to lay pages out in. A code page the layout doesn't know, like a stage added since, goes in right after the code page before it.</Step>
+  <Step lines="12-13">For each page: when the layout has no entry for it, the code's page is moved to the end as it is, which keeps the order.</Step>
+  <Step lines="14-16">`pg` is the page's layout entry, and `sec` its code page. The check on `pg` repeats the one above it, so its `return` never runs. A page the layout deleted is removed.</Step>
+  <Step lines="17-20">A page with no code page is drawn only if it was added in the editor. It gets a new `<section>`, with its class, section and ID cleaned to safe characters, and a footer on by default.</Step>
+  <Step lines="21">The page is moved to the end, so pages end up in the saved order.</Step>
+  <Step lines="22-23">A page with no frames stays as the code drew it. A page of its own (`own`) or one replaced in the editor (`rep`) is emptied first, since all its blocks come from frames.</Step>
+  <Step lines="24">A page still on the defaults whose wording no longer matches what was measured (compared with [`pgTextSig`](#fn-window-CI_GUIDES-pgTextSig)) stays as the code drew it.</Step>
+  <Step lines="25-28">The checks before laying out. `kids` holds how many children each part of the page had when measured; they must all still match. Each frame's block is found by its path. A copy sits beside its original (`near`). If anything doesn't match, the page stays as the code drew it.</Step>
+  <Step lines="29-31">The page gets the class `lay` and a fixed height. The wrappers that were measured get `lay-x`, which the style sheet flattens so their blocks can be placed. `pw` is the page's width in pixels: 610 for a PDF, 612 for the website.</Step>
+  <Step lines="32">For each frame:</Step>
+  <Step lines="33-34">A deleted frame's block is removed.</Step>
+  <Step lines="35-41">A frame with content is drawn by [`pfHtml`](#fn-window-CI_GUIDES-pfHtml), at its width in pixels. It replaces the block it points at, or goes beside its original, or at the end of the page. A block copied with its surroundings is placed by its inner element. Its role becomes its `data-k`, so pins can find it.</Step>
+  <Step lines="42-43">Every placed block gets the class `lay-f` and its frame's ID, and its role when it differs.</Step>
+  <Step lines="44-46">The position, as percentages: left, top, width and height. A frame whose height follows its text (`fit`) has no height, and grows the way it did in the page's flow: down from its top, up from its bottom (`up`), or both ways from its middle (`mid`). Then its layer (`z`) and whether it is hidden.</Step>
+  <Step lines="47-48">The end of the frames and of the pages.</Step>
+  <Step lines="49-52">The footer line settings come from [`pgMaster`](#fn-window-CI_GUIDES-pgMaster). Then a loop over the pages, in their laid-out order.</Step>
+  <Step lines="53-55">For each page: its number, the footer the code gave it, its layout entry, and its project. A page with no project takes the last project seen (`last`), or "Portfolio". A page can turn its footer off (`nm` 1) or on (`nm` 0); otherwise it has one when the code gave it one (every page but the first).</Step>
+  <Step lines="56-58">With the master off, or the page's footer off, the footer is empty. Otherwise it is the standard wording, the project and the page number with two digits, like "Your Name · 01 Dash · 05" (the project is its number and title), or, with a custom name or some parts turned off, the parts left joined by " · ".</Step>
+  <Step lines="59-60">Where the footer sits (`data-mpos`): always set on the website, and in a PDF when it isn't the usual bottom left.</Step>
+  <Step lines="61-62">Hands back the laid-out HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Every laid-out page on the Portfolio page and in the layout editor would change. Its many "draw by the code alone" exits are what keep a page readable when its wording or blocks change after a layout was saved: the page loses its layout, not its content. The defaults are measured by `tools/guide-capture.js`; `node tools/guide-capture.js --check` against a site says whether they still match.
+
+**Related.** Calls [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc), [`pgLayData`](#fn-window-CI_GUIDES-pgLayData), [`pgKeyOf`](#fn-window-CI_GUIDES-pgKeyOf), [`at`](#fn-window-CI_GUIDES-pgDocL-at), [`n4`](#fn-window-CI_GUIDES-pgDocL-n4), [`make`](#fn-window-CI_GUIDES-pgDocL-make), [`pgTextSig`](#fn-window-CI_GUIDES-pgTextSig), [`pfHtml`](#fn-window-CI_GUIDES-pfHtml) and [`pgMaster`](#fn-window-CI_GUIDES-pgMaster).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL.at" hash="2b8411710d">
+<Summary>Follows a path of child positions, like `"1.0"`, from a page to one of its blocks.</Summary>
+
+**When it runs.** Inside [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), for each frame's block, for copies' originals, and for the checks.
+
+**What goes in / what comes out.** `sec`, the page, and `src`, the path. It hands back the element, or `null` when the path leads nowhere.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL.at">
+  <Step lines="1">Splits the path at each dot and steps into that child each time. Once a step finds nothing, the rest find nothing too.</Step>
+</Walkthrough>
+
+**If you changed this.** No saved frame would find its block, and every page would be drawn by the code alone.
+
+**Related.** Part of [`pgDocL`](#fn-window-CI_GUIDES-pgDocL).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL.n4" hash="9907311507">
+<Summary>Writes a number with at most four decimals and no trailing zeros.</Summary>
+
+**When it runs.** Inside [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), for each frame's position and size.
+
+**What goes in / what comes out.** A value. It hands back text: `12.5` for 12.50001, `0` for anything that isn't a number.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL.n4">
+  <Step lines="1">`toFixed(4)` keeps four decimals, then a regular expression trims trailing zeros, and the dot when nothing follows it.</Step>
+</Walkthrough>
+
+**If you changed this.** Positions would be written with more or fewer decimals.
+
+**Related.** Part of [`pgDocL`](#fn-window-CI_GUIDES-pgDocL).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL.make" hash="4611d8bf15">
+<Summary>Builds one element from a piece of HTML.</Summary>
+
+**When it runs.** Inside [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), for each frame with content.
+
+**What goes in / what comes out.** `h`, the HTML. It hands back its first element, or an empty `<div>`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgDocL.make">
+  <Step lines="1">Puts the HTML in a `<template>` and takes the first element out.</Step>
+</Walkthrough>
+
+**If you changed this.** Frames with content couldn't be placed.
+
+**Related.** Part of [`pgDocL`](#fn-window-CI_GUIDES-pgDocL).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgMaster" hash="a9a24ea14c">
+<Summary>The footer line settings for a format, called the master: the defaults, with whatever staff saved on top.</Summary>
+
+**When it runs.** In [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), each time pages are laid out. In the editor, through `editorApi.pgMaster` in `site.js`.
+
+**What goes in / what comes out.** `F`, the format. It hands back `{ on, name, raw, std, nm, pj, pn, pos }`: whether there is a footer, the name, the standard wording, whether the name is the standard one, whether to show the name, the project and the page number, and where it sits (`bl` is bottom left; `bc`, `br`, `tl`, `tc` and `tr` are the others).
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgMaster">
+  <Step lines="1-2">What staff saved for this format, and the standard wording "Your Name · " (editable as site text).</Step>
+  <Step lines="3">The defaults: on for a PDF, off for the website, the name without the separator at its end (like ` · `), every part shown, bottom left.</Step>
+  <Step lines="4">Saved on/off settings, stored as 0 or 1, become `true` or `false`.</Step>
+  <Step lines="5">A saved name replaces the standard one.</Step>
+  <Step lines="6">A saved position is used only when it is one of the six.</Step>
+  <Step lines="7-8">Hands back the settings.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page's footer would change, on the Portfolio page and in the editor.
+
+**Related.** Called by [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), and from `site.js` by [`editorApi.pgMaster`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgMaster).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgRedraw" hash="6a14a28459">
+<Summary>Draws the example portfolio again in place, once its type's layout has arrived.</Summary>
+
+**When it runs.** In [`pgLayLoad`](#fn-window-CI_GUIDES-pgLayLoad), when the layout of the type showing arrives after the page was drawn.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgRedraw">
+  <Step lines="1-2">Stops when the example isn't on the page.</Step>
+  <Step lines="3">Replaces its pages with [`pgDocL`](#fn-window-CI_GUIDES-pgDocL)'s, forgets the step shown, and shows the current step again in full with [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A design type whose layout arrived late would stay drawn by the code alone until the reader switched away and back.
+
+**Related.** Calls [`pgDocL`](#fn-window-CI_GUIDES-pgDocL), [`pgP`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgP), [`pgF`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgF) and [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply).
+</Function>

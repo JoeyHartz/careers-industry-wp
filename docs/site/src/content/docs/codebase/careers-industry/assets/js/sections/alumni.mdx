@@ -1,0 +1,64 @@
+---
+title: alumni.js
+description: The Alumni page's five sections, drawn in the browser, and the cards of alumni who chose to show their profile.
+source: careers-industry/assets/js/sections/alumni.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The Alumni page invites graduates to stay connected and help the next class. It is drawn in the <Term k="browser">browser</Term> by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>, and this <Term k="file">file</Term> holds its five sections: the page heading, ways to help, where alumni are now, events to come back for, and "Stay in touch".
+
+"Where they are now" shows a card for each [Public Alumni Profile](/domain-words/#public-alumni-profile): an alum's own account profile that they chose to show here. [`alumniCards`](#fn-alumniCards) draws them.
+
+## Where it fits
+
+- The theme's `assets/js/site.js` runs the site's pages. Each page's sections live in a file of their own in `assets/js/sections/`, and only the files a page needs are loaded. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks them from the list `CI_SECTION_FILES`, where `alumni` is this file and the Alumni page. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before `site.js`.
+- The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls each of them with `SEC_API`, its shared toolbox, called `A` here. [`events.js`](/codebase/careers-industry/assets/js/sections/events/) explains this with its own sections.
+- The profiles come from the plugin. [`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public) gathers them, keeping only what each alum chose to show, and `cic_site_data` hands them to the page as `CI.site.alumni`. `site.js` gives them to this file as `A.ALUMNI`. `sections.php` lets this page's `CI.site` hold only `alumni` and `majors`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. Read [`events.js`](/codebase/careers-industry/assets/js/sections/events/) first: it explains how a section file registers its sections. [`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/) explains how an alum's profile becomes public.
+
+## What runs when the file loads
+
+The whole file is one <Term k="anonymous-function">anonymous function</Term>, added to `window.CI_SECS`. `(window.CI_SECS = window.CI_SECS || [])` makes the array first if no other section file has. When `site.js` calls the function, it keeps seven helpers from `A` under short names (`SECTION`, `T`, `TD`, `evRows`, `pageHead`, `split` and `waysGrid`). `split` lays out a section with its eyebrow and heading pinned beside its body. Then it registers five sections with `SECTION`:
+
+- **`alumni.head`, Page heading.** The eyebrow "Partners — For alumni" (a group name, which staff can change, stands where other pages have a number), the title "Alumni", and the intro.
+- **`alumni.help`, Ways to help.** Four tiles drawn by `waysGrid`: Mentor a student, Review portfolios, Speak to students, and Hire Illinois designers. The tiles are a table staff can change, through `TD`. A tile with an `action` is a button that opens the Contact <Term k="form">form</Term> with that interest chosen ("Mentoring (alumni)"); the others link to a page (`#reviews`, `#speakers`, `#employers`).
+- **`alumni.now`, Where they are now.** When there is at least one Public Alumni Profile, [`alumniCards`](#fn-alumniCards)'s cards under "Where they are now". With none, the section is left out.
+- **`alumni.events`, Come back (events).** The [Events](/domain-words/#event) from `A.EVENTS` that are not the [Expo](/domain-words/#expo)'s entry and either mention "alumni" in their title or description (in any mix of capitals, which the `i` in `/alumni/i` allows) or belong to the Portfolio Reviews page. `evRows` draws them, past ones marked Past, or "More dates to be announced" when there are none.
+- **`alumni.touch`, Stay in touch.** "Tell us where you are", a paragraph, a Send an update button that opens the Contact form with "Mentoring (alumni)" chosen, and a link to Pathways.
+
+## If you changed this
+
+The Alumni page would show your change, for any wording staff haven't changed. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` and `TD(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
+
+## Functions
+
+<Function file="careers-industry/assets/js/sections/alumni.js" name="alumniCards" hash="fcafc33079">
+<Summary>Draws a grid of cards, one for each Public Alumni Profile: a photo or initials, the name, job, major and year, a few words about them, a portfolio link, and the ways they help.</Summary>
+
+**When it runs.** When the `alumni.now` section is drawn and `A.ALUMNI` is not empty.
+
+**What goes in / what comes out.** `list` is the profiles, each an <Term k="object">object</Term> with `name`, `photo`, `title`, `company`, `majors`, `year`, `about`, `url` and `ways`. Any of them but the name can be empty. It hands back the grid's <Term k="html">HTML</Term> as a <Term k="string">string</Term>.
+
+<Walkthrough file="careers-industry/assets/js/sections/alumni.js" name="alumniCards">
+  <Step lines="1">The name, and the list it is given.</Step>
+  <Step lines="2">The grid, and `map`, which makes one card for each profile; `join('')` puts them together.</Step>
+  <Step lines="3">The photo when there is one. `alt=""` tells a <Term k="screen-reader">screen reader</Term> to skip it, because the name follows, and `loading="lazy"` waits to load it until it is near the screen. With no photo, the person's initials from `initials`, in a circle the screen reader skips.</Step>
+  <Step lines="4">The majors as short names, like "GD", from `A.SITE.majors`. A major the site doesn't know is shown in capitals. More than one would be joined with " + ", though the plugin sends one at most.</Step>
+  <Step lines="5">The card, in one long line. The name. The title and company, joined with ", ", leaving out whichever is empty (`filter(Boolean)`). The majors and the year as `’27` (`slice(-2)` keeps its last two digits). The about text, when there is one. A Portfolio link only when the address starts `http://` or `https://`; it opens in a new tab, and `nofollow` tells search engines not to count the link. Last, the ways they help. Everything the alum wrote goes through `A.esc`, which <Term k="escape">escapes</Term> it.</Step>
+  <Step lines="6-7">The end of the grid, and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Alumni page's cards would change. The cards show only what the plugin sends, so to show more about each alum you change [`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public) too, and check it still keeps out what the alum chose to hide.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`initials`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-initials). Its list comes from [`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public). The same kind of card for a Partner Organization is drawn by [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards).
+</Function>

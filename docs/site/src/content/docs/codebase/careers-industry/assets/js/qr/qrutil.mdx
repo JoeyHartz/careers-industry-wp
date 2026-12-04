@@ -1,0 +1,207 @@
+---
+title: The rules of the standard
+description: The third part of qr.js. QRUtil, the module that knows the QR standard's fixed rules - where the alignment squares go, the eight masks, the check bits of the type info, how many bits the length takes, and the score that picks a mask.
+source: careers-industry/assets/js/qr.js
+sidebar:
+  label: The rules of the standard
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`qr.js`](/codebase/careers-industry/assets/js/qr/), the <Term k="file">file</Term> that makes QR codes in the <Term k="browser">browser</Term>. It is one <Term k="module">module</Term>, `QRUtil`: an <Term k="object">object</Term> holding the fixed rules of the QR standard, and the <Term k="function">functions</Term> that apply them.
+
+- **Where things go.** A table of where the alignment squares sit in each size of code.
+- **Check bits.** The type info (the level and the mask) and the type number are written with extra bits, so a phone can tell when it misread them. Three numbers and three functions make those bits.
+- **Masks.** The rule for each of the eight masks, and the score [`getBestMaskPattern`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-getBestMaskPattern) uses to pick one.
+- **Sizes.** How many bits the text's length takes, and the fixed polynomial error correction divides by.
+
+## Where it fits
+
+Every function here is called by [`QRCode`](/codebase/careers-industry/assets/js/qr/qrcode/), on the next page, while it builds a code. None of them keeps anything between calls.
+
+## Before reading this
+
+Read [About qr.js](/codebase/careers-industry/assets/js/qr/) first, for the words for the parts of a QR code, and [The loader and the small modules](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/), for how a module is wrapped and the signs `>>>`, `<<`, `&`, `|` and `^`.
+
+## Functions
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~9" hash="3604aa2bfe">
+<Summary>The module `QRUtil`: the QR standard's fixed rules, as tables, numbers and functions.</Summary>
+
+**When it runs.** Once, when [`fn~10`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn~10) asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for it while the file loads.
+
+**What goes in / what comes out.** `R` hands it `module`, `exports` and `require`. It sets `module.exports` to the object `QRUtil`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~9">
+  <Step lines="1">Puts the module in `M` under `QRUtil`.</Step>
+  <Step lines="2-6">Asks for four modules: [`QRMode`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~6), [`QRPolynomial`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~7), [`QRMath`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~5) and [`QRMaskPattern`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~4).</Step>
+  <Step lines="7-8">The start of the object.</Step>
+  <Step lines="9-51">`PATTERN_POSITION_TABLE`: for each size from 1 to 40, the rows and columns where alignment squares are centered. Size 1 has none, size 2 has `[6, 18]`, and the biggest have seven numbers. A square goes at every pairing of two numbers from the list, except where a corner square already is.</Step>
+  <Step lines="52-55">Three fixed numbers for the check bits: `G15` and `G18`, which the type info and the type number are divided by, and `G15_MASK`, the pattern `101010000010010` the standard XORs onto the type info so it is never all 0s.</Step>
+  <Step lines="56-271">The functions, explained below, and the end of the object.</Step>
+  <Step lines="272-275">Shares `QRUtil`, and closes the module.</Step>
+</Walkthrough>
+
+**If you changed this.** These numbers come from the QR standard. A change to any of them would make codes, or codes of some sizes, that phones can't read.
+
+**Related.** Asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for [`fn~4`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~4), [`fn~5`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~5), [`fn~6`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~6) and [`fn~7`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~7).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getBCHTypeInfo" hash="ad81d2349f">
+<Summary>Turns the five bits of the type info (the level and the mask) into the 15 bits written into the code: the five, ten check bits, and the standard's XOR pattern.</Summary>
+
+**When it runs.** In [`setupTypeInfo`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupTypeInfo), each time a code is laid out.
+
+**What goes in / what comes out.** The five bits as a number: the level's two bits, then the mask's three. It hands back a 15-bit number.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getBCHTypeInfo">
+  <Step lines="1">The function's name and the five bits.</Step>
+  <Step lines="2">Moves them left ten places, to make room for ten check bits.</Step>
+  <Step lines="3-5">Long division in bits: while `d` is at least as long as `G15`, it XORs `G15`, moved to line up with `d`'s first 1, onto `d`. What is left is shorter than `G15`: ten bits.</Step>
+  <Step lines="6-7">Puts the five bits and the ten check bits together, then XORs `G15_MASK` onto them.</Step>
+</Walkthrough>
+
+**If you changed this.** A phone reads these 15 bits first, to learn the level and the mask. With wrong check bits, it would read neither, and fail.
+
+**Related.** Calls [`getBCHDigit`](#fn-fn-getBCHDigit). Called by [`setupTypeInfo`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupTypeInfo).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getBCHTypeNumber" hash="fb629d25d0">
+<Summary>Turns the type number (the size, 7 or more) into the 18 bits written into big codes: the six bits of the number and twelve check bits.</Summary>
+
+**When it runs.** In [`setupTypeNumber`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupTypeNumber), only for codes of size 7 or more.
+
+**What goes in / what comes out.** The type number. It hands back an 18-bit number.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getBCHTypeNumber">
+  <Step lines="1">The function's name and the type number.</Step>
+  <Step lines="2">Moves it left twelve places, for twelve check bits.</Step>
+  <Step lines="3-5">The same long division as [`getBCHTypeInfo`](#fn-fn-getBCHTypeInfo), by `G18`.</Step>
+  <Step lines="6-7">Puts the number and the check bits together. Unlike the type info, nothing is XORed onto them.</Step>
+</Walkthrough>
+
+**If you changed this.** Codes of size 7 and up, which the site makes for texts of 107 characters or more, would carry a size phones can't trust, and many would fail to read.
+
+**Related.** Calls [`getBCHDigit`](#fn-fn-getBCHDigit). Called by [`setupTypeNumber`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupTypeNumber).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getBCHDigit" hash="24f65b17ee">
+<Summary>Counts how many bits a number needs: the place of its first 1, counting from the right.</Summary>
+
+**When it runs.** In the long division of [`getBCHTypeInfo`](#fn-fn-getBCHTypeInfo) and [`getBCHTypeNumber`](#fn-fn-getBCHTypeNumber), several times a step.
+
+**What goes in / what comes out.** A number. It hands back a count: 0 for 0, 1 for 1, 3 for 5 (`101`).
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getBCHDigit">
+  <Step lines="1-4">The function's name and the number, and a count that starts at 0.</Step>
+  <Step lines="5-8">While the number isn't 0, adds one to the count and moves the number right by one bit, dropping its last bit.</Step>
+  <Step lines="9-11">Hands back the count.</Step>
+</Walkthrough>
+
+**If you changed this.** The long division would line up wrong, and the check bits of every code would be wrong.
+
+**Related.** Called by [`getBCHTypeInfo`](#fn-fn-getBCHTypeInfo) and [`getBCHTypeNumber`](#fn-fn-getBCHTypeNumber).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getPatternPosition" hash="0b87f5c930">
+<Summary>Finds where the alignment squares go in a code of a given size.</Summary>
+
+**When it runs.** In [`setupPositionAdjustPattern`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupPositionAdjustPattern), each time a code is laid out.
+
+**What goes in / what comes out.** The type number. It hands back that size's list from `PATTERN_POSITION_TABLE`, like `[6, 22, 38]` for size 7.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getPatternPosition">
+  <Step lines="1">The function's name and the type number.</Step>
+  <Step lines="2-3">The table counts from 0 and the sizes from 1, so it takes away 1.</Step>
+</Walkthrough>
+
+**If you changed this.** Codes from size 2 up would have their alignment squares in the wrong place. Phones use them to straighten a code seen at an angle.
+
+**Related.** Called by [`setupPositionAdjustPattern`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-setupPositionAdjustPattern).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getMask" hash="0353b53c06">
+<Summary>Says whether a mask flips the module at a given row and column.</Summary>
+
+**When it runs.** In [`mapData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-mapData), once for every module that holds data, each time a code is laid out: nine times per code, eight to try the masks and one for the code that is kept.
+
+**What goes in / what comes out.** The mask's number (0 to 7), the row `i` and the column `j`. It hands back `true` when the module is to be flipped.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getMask">
+  <Step lines="1-4">The function's name, what it is given, and a `switch` on the mask.</Step>
+  <Step lines="5-12">The eight rules, from the QR standard. `%` is what is left after dividing. Mask 0 flips every module whose row and column add up to an even number, which is a checkerboard. Mask 1 flips every other row, mask 2 every third column, and the rest make other repeating patterns.</Step>
+  <Step lines="13-17">Any other number stops everything with an <Term k="exception">exception</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The mask's number is written into the code, and a phone undoes the mask by the standard's rule. A changed rule would scramble every code that uses that mask.
+
+**Related.** Called by [`mapData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-mapData). Its names come from [`QRMaskPattern`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~4).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getErrorCorrectPolynomial" hash="83aeae4257">
+<Summary>Builds the fixed polynomial a block is divided by to get a given number of error correction bytes.</Summary>
+
+**When it runs.** In [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes), once for each block.
+
+**What goes in / what comes out.** How many error correction bytes the block needs. It hands back a `QRPolynomial` one longer than that.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getErrorCorrectPolynomial">
+  <Step lines="1-4">The function's name, and `a`, the polynomial 1 to start from.</Step>
+  <Step lines="5-7">Multiplies `a` by (x + 2⁰), (x + 2¹), (x + 2²) and so on, once for each byte, with [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply). Each 2 to a power comes from [`gexp`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-gexp).</Step>
+  <Step lines="8-10">Hands back the product.</Step>
+</Walkthrough>
+
+**If you changed this.** Every error correction byte would be wrong. The polynomial is the same each time for the same count, so the work is repeated for each block of every code; codes are small, so that costs little.
+
+**Related.** Calls [`QRPolynomial`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRPolynomial), [`multiply`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-multiply) and [`gexp`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-gexp). Called by [`QRCode.createBytes`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createBytes).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getLengthInBits~2" hash="ea499f076c">
+<Summary>Says how many bits the text's length takes in the code, which depends on the mode and the size.</Summary>
+
+**When it runs.** In [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make), for each size it tries, and in [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData).
+
+**What goes in / what comes out.** The mode and the type number. It hands back a count of bits. For byte mode, the one the site uses, that is 8 for sizes 1 to 9 and 16 for sizes 10 to 40.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getLengthInBits~2">
+  <Step lines="1-2">The function's name, the mode and the size. The `~2` in its name on this site tells it apart from [`QRBitBuffer`'s `getLengthInBits`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-getLengthInBits), a different function with the same name.</Step>
+  <Step lines="3-15">Sizes 1 to 9: 10 bits for numbers, 9 for letters and numbers, 8 for bytes and for Kanji. Any other mode stops with an exception.</Step>
+  <Step lines="16-28">Sizes 10 to 26: 12, 11, 16 and 10. The test is only "below 27", so a size below 1 lands here too, but [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) always sets a size of 1 or more first.</Step>
+  <Step lines="29-41">Sizes 27 to 40: 14, 13, 16 and 12.</Step>
+  <Step lines="42-45">A size of 41 or more stops with an exception.</Step>
+</Walkthrough>
+
+**If you changed this.** A phone reads the length using the same rule, so a different count would make it read the wrong length and the wrong text.
+
+**Related.** Called by [`make`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-make) and [`QRCode.createData`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-QRCode-createData). Its modes come from [`QRMode`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~6).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getLostPoint" hash="49ecc20a63">
+<Summary>Scores a laid-out code for how hard it might be to read: a higher score is worse. The mask with the lowest score is kept.</Summary>
+
+**When it runs.** In [`getBestMaskPattern`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-getBestMaskPattern), once for each of the eight masks.
+
+**What goes in / what comes out.** The `QRCode` being built, laid out with one mask. It hands back the score, a number.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getLostPoint">
+  <Step lines="1-6">The function's name, the code's width in modules, a score of 0, and a row and column to count with.</Step>
+  <Step lines="7-45">Level 1: for each module, it counts how many of the up to eight around it have the same color. When more than five do, it adds 3, plus 1 for each over five. Big patches of one color score high.</Step>
+  <Step lines="46-60">Level 2: every two-by-two square of one color adds 3.</Step>
+  <Step lines="61-76">Level 3, across: every dark, light, three dark, light, dark run in a row adds 40. That is the shape of a corner square seen from the side, which could confuse a phone.</Step>
+  <Step lines="77-90">The same, down each column.</Step>
+  <Step lines="91-102">Level 4: counts the dark modules.</Step>
+  <Step lines="103-104">How far the share of dark modules is from half, in steps of 5%, times 10. A code that is 60% dark adds 20.</Step>
+  <Step lines="105-107">Hands back the score.</Step>
+</Walkthrough>
+
+**If you changed this.** A different mask might be kept for some codes. Any of the eight masks makes a code that phones can read, so this changes only how clean the picture is. The four levels follow the standard's four rules loosely: the standard counts runs of five or more in a row or column rather than neighbors, wants light space beside the corner-square shape, and counts the dark share in whole 5% steps. So this library sometimes keeps a different mask than another QR maker would.
+
+**Related.** Calls [`getModuleCount`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-getModuleCount) and [`isDark`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-isDark). Called by [`getBestMaskPattern`](/codebase/careers-industry/assets/js/qr/qrcode/#fn-fn-getBestMaskPattern).
+</Function>

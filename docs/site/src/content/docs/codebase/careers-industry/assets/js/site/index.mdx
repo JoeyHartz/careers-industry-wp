@@ -1,0 +1,80 @@
+---
+title: site.js
+description: The theme's main script. It draws the site's own pages and their sections in the browser, brings pages built from blocks to life, and answers what visitors press, type and send.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: About site.js
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+Every page of the site loads this <Term k="file">file</Term>. It is the <Term k="theme">theme</Term>'s main <Term k="javascript">JavaScript</Term>, and it runs in the visitor's <Term k="browser">browser</Term>.
+
+It does four jobs. It draws the site's own pages, the ones made only of sections, from the facts the page carries. On a page built from <Term k="block">blocks</Term>, it fills each section's place and gives the blocks the site's motion. It answers what people do: the job board's filters, the Quick find box, dark mode, the advising and contact <Term k="form">forms</Term>, [Event](/domain-words/#event) sign-ups. And in the <Term k="block-editor">block editor</Term>, it draws each section so editors see the page as it will look.
+
+The file keeps nothing secret. Everything it knows about the person looking comes from the page's facts or from the plugin's <Term k="rest-api">REST API</Term>, asked by the person's own browser.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) | `ciRestUrl`, the whole file's one big <Term k="function">function</Term> `window.CI_SITE`, and the small tools every part uses: finding elements, the browser's storage, escaping, safe addresses and talking to the server. |
+| [Site text](/codebase/careers-industry/assets/js/site/site-text/) | How every piece of wording is looked up, kept as plain text, and marked for editing in place: `T`, `TR` and `TD`. |
+| [The job feed and accounts](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/) | Dates, the job feed, the spring fair's time, saved roles, the application tracker and Event sign-up buttons. |
+| [Drawing helpers](/codebase/careers-industry/assets/js/site/drawing-helpers/) | Small builders of HTML the sections share: tags, page headings, the heading-and-body layout, the strip of names, partner cards. |
+| [Sections and their toolbox](/codebase/careers-industry/assets/js/site/sections/) | How sections are registered and drawn, how a page's list of sections is chosen, and `SEC_API`, what every section file is handed. |
+| [Lists and widgets](/codebase/careers-industry/assets/js/site/page-widgets/) | The "I'm interested" ticks, the job board, the credit check, the spring fair's panel and countdown, the Events list and the student portfolios. |
+| [Advising and the Pathways search](/codebase/careers-industry/assets/js/site/advising/) | The advising and meeting booker, its form, and the search on the Pathways page. |
+| [Event lists and the resume examples](/codebase/careers-industry/assets/js/site/event-lists/) | Ways-to-partner tiles, Event rows and their buttons, and the two example resumes. |
+| [Motion and the home page](/codebase/careers-industry/assets/js/site/motion/) | Counting figures, things that fade in as they scroll into view, the confetti, the toast, the home page's search box and year-by-year path, and everything that follows the scroll. |
+| [Dark mode and drawing the page](/codebase/careers-industry/assets/js/site/theme-and-router/) | Dark mode, the menu groups, drawing a whole page or one section's place, and page snapshots. |
+| [Blocks, Show to and the menus](/codebase/careers-industry/assets/js/site/blocks-and-show-to/) | The motion given to blocks, the "Show to" setting on Group blocks, `mount` (where the page starts), and the menus. |
+| [Clicks, forms and dialogs](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/) | The page-wide <Term k="event-listener">event listeners</Term>, the contact form, the robot check, the job details drawer and Quick find. |
+| [What the block editor asks for](/codebase/careers-industry/assets/js/site/editor/) | `editorApi`, the set of functions the block editor calls to draw sections and guides. |
+
+## Where it fits
+
+- `careers-industry/inc/setup.php` loads it on every page of the site ([setup.php](/codebase/careers-industry/inc/setup/)). Before it, the page gets `window.CI`, the page's facts, from `ci_front_data`: the addresses of the site's pages, the REST API's address, the signed-in person (`me`), the Events for the lists, the site data the sections read, and more. Filters in `inc/sections.php` and `inc/snapshot.php` add the view, the version, the edited messages, the page's blocks and a snapshot's ID.
+- Each page's sections live in their own files, `assets/js/sections/<page>.js`, and only the ones a page shows are loaded, before this file ([sections.php](/codebase/careers-industry/inc/sections/)). Each adds a function to `window.CI_SECS`, and this file calls each with its toolbox, `SEC_API`. [events.js](/codebase/careers-industry/assets/js/sections/events/) is a small example; [expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/) a large one.
+- `guides.js` (the resume and portfolio guides) and `interests.js` (Career Interests ticks) load only where they are needed, also before this file. This file finds them as `window.CI_GUIDES` and `window.CI_INTERESTS`.
+- `account.js` uses this file's `window.ciRestUrl`. `editor.js`, in the block editor, sets `window.CI_EDITOR` and calls `window.CI_SITE` itself, once for each drawing.
+- The job details drawer, the Quick find box and the toast are printed on every page by `wp_footer` in [parts.php](/codebase/careers-industry/inc/parts/). The menu, the dark mode button and the scroll progress bar come from [chrome.php](/codebase/careers-industry/inc/chrome/).
+
+Follow a visit to a page the file draws whole. Choose Next to go through it.
+
+<Flow title="A visit to the job board">
+  <Stage label="Page" who="theme">WordPress sends a page with an empty `<main id="view" class="ci-view" data-view="jobs">`, `window.CI` before the scripts, and the job board's section file, `jobs.js`.</Stage>
+  <Stage label="Start" who="browser">The last line of this file calls `window.CI_SITE(window.CI)`. It reads the saved filters and saved roles from the browser's storage, registers every section, and calls `mount`.</Stage>
+  <Stage label="Draw" who="browser">`mount` sees `data-view="jobs"` and calls `render`, which puts the page's sections into `#view`. `setupWidgets` finds `#job-list` and draws its loading lines.</Stage>
+  <Stage label="Ask" who="plugin">`loadFeed` asks `GET /ci/v1/jobs` for the site's copy of the job feed. The plugin answers with the list it keeps.</Stage>
+  <Stage label="Show" who="browser">`normalize` cleans each role and drops those whose apply-by date has passed. `renderJobs` draws the first page of roles, with the filters the visitor chose last time.</Stage>
+</Flow>
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains what runs where, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line. Read [events.js](/codebase/careers-industry/assets/js/sections/events/) first for a small section file. Part 2, JavaScript, will cover the language in depth.
+
+## What runs when the file loads
+
+The file's first lines define `ciRestUrl` and share it as `window.ciRestUrl`. Then `window.CI_SITE` is defined, and the last line calls it, unless `window.CI_EDITOR` is set (the block editor calls it itself). When it runs on the site, roughly in this order, it:
+
+- makes the small tools, reads `window.CI` into `CI`, and reads the address's query into `QS`.
+- gathers the page's wording into `TXO`: each block's own edits, then `CI.text`.
+- builds its data: the Events for the lists (`EVENTS`, from `CI.events`, or ten sample Events when the page's facts carry no Events list), the Events still to come (`upcoming`), and the wording lists other sections read (`WAYS`, `PATH`, `PROJECTS` and others). It works out the spring fair's start, `FAIR_TS`, from its editable date.
+- makes `S`, the shared state. It reads from the browser's storage the saved roles (`ci-saved-roles-v2`), and the resume and portfolio guides' last choices (`ci-rg-prog`, `ci-pg-fmt`, `ci-pg-type`).
+- settles whose saved roles this browser holds, with `savedLoad`, writes the answer back, and, on a first sign-in, sends them to the account with `syncSaved`.
+- registers the text section, `any.text`, then calls every function in `window.CI_SECS` with `SEC_API`, so each section file registers its own sections.
+- reads the job board's saved filters, `ijb-filters`, into `S`.
+- makes the two example resumes, `RGP`, and calls `window.CI_GUIDES` (when `guides.js` is loaded) to get `G`, what the guides share.
+- adds the page-wide event listeners, spread through the file beside the code they serve (the booking form's and the Pathways search's come early): clicks, typing, changes, keys, forms sent, scrolling, resizing, the address's `#` changing and the tab being shown again. In the editor none of these are added.
+- outside the editor, puts back the visitor's dark or light choice, `ci-theme`, and sets the dark mode button.
+- adds a page-drawing function to `V` for `home` and for every page that has sections.
+- in the editor, hands back [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) and stops there.
+- on the site, writes the version to the browser's <Term k="console">console</Term>, calls [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) to draw the page, then [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks), and moves the spring fair's tab marker once the fonts have loaded.

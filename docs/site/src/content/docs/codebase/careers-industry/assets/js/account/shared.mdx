@@ -1,0 +1,342 @@
+---
+title: Shared helpers
+description: The first part of account.js. Finding things on the page, escaping text, checking a web address, talking to the server, short messages, dates and sizes, the page heading, and the helpers for form fields and their errors.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Shared helpers
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`account.js`](/codebase/careers-industry/assets/js/account/), the <Term k="file">file</Term> that draws the Sign In, Create an Account and Your Account pages. It holds small helpers every other part uses:
+
+- **Finding things on the page**: [`$`](#fn-$) and [`$$`](#fn-$$).
+- **Making text safe**: [`esc`](#fn-esc) for text, [`safeUrl`](#fn-safeUrl) for web addresses.
+- **Talking to the server**: [`api`](#fn-api), the one <Term k="function">function</Term> that sends a <Term k="request">request</Term> to the plugin's <Term k="rest-api">REST API</Term>.
+- **Small pieces of wording**: a short message in the corner ([`toast`](#fn-toast)), dates, file sizes and initials.
+- **Forms**: the page heading ([`phead`](#fn-phead)), one field with its label and error ([`field`](#fn-field)), reading a field ([`val`](#fn-val)), showing and clearing errors, and a button that says it is busy.
+
+## Where it fits
+
+Every other part of the file calls these. None of them keeps anything between calls, except [`toast`](#fn-toast), which remembers its timer in `toastT`.
+
+## Before reading this
+
+Read [About account.js](/codebase/careers-industry/assets/js/account/) first, for the whole file. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="$" hash="2c8e68cb93">
+<Summary>Finds the first thing on the page that matches a <Term k="selector">selector</Term>.</Summary>
+
+**When it runs.** Almost everywhere: every part of the file finds buttons, fields and boxes with it.
+
+**What goes in / what comes out.** A selector, like `'#ac-body'`, and, if you like, an <Term k="element">element</Term> to search inside (the whole page otherwise). It hands back the first element that matches, or `null` when none does.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="$">
+  <Step lines="1">The function is kept in a <Term k="variable">variable</Term> named `$`. It asks `querySelector` of `r`, or of `document` when no `r` was given.</Step>
+</Walkthrough>
+
+**If you changed this.** Nearly every part of the file would change with it. A `$` that searched only part of the page would stop finding things outside that part.
+
+**Related.** [`$$`](#fn-$$) finds every match instead of the first.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="$$" hash="0c2c1ed4ea">
+<Summary>Finds everything on the page that matches a selector, as a list.</Summary>
+
+**When it runs.** When a part of the file needs every match: all the fields of a form ([`unsaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-unsaved)), every tab link ([`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs)), every ticked box.
+
+**What goes in / what comes out.** A selector and, if you like, an element to search inside. It hands back an ordinary <Term k="array">array</Term> of the elements that match, empty when none do.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="$$">
+  <Step lines="1">`querySelectorAll` hands back a list that isn't a true array. `Array.prototype.slice.call` copies it into one, so the callers can use `map`, `filter` and `some` on it.</Step>
+</Walkthrough>
+
+**If you changed this.** Every caller uses array methods on the result, so handing back the browser's own list would break them.
+
+**Related.** [`$`](#fn-$) finds only the first match.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="esc" hash="3fb1cd924a">
+<Summary>Makes text safe to put in a page: the five characters that mean something in <Term k="html">HTML</Term> become their codes.</Summary>
+
+**When it runs.** Every time a part of the file puts a name, a title, a message or an address into HTML it is building.
+
+**What goes in / what comes out.** Any value. `null` and `undefined` become empty text. It hands back a <Term k="string">string</Term> in which `&`, `<`, `>`, `"` and `'` are written as `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&#39;`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="esc">
+  <Step lines="1">Turns the value into text, then finds each of the five characters with a <Term k="regular-expression">regular expression</Term> and swaps it for its code from the small table.</Step>
+</Walkthrough>
+
+**If you changed this.** This is what keeps a name like `<script>` from running as code on someone's account page. Leaving out a character would let text typed by one person break, or run in, the page of another, such as an Administrator reading a queue. The end-to-end tests in `08-security.spec.js` check that a script typed into a title never runs.
+
+**Related.** Called by almost every function in the file. [`safeUrl`](#fn-safeUrl) checks addresses before they are escaped.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="safeUrl" hash="50dc151414">
+<Summary>Checks that a web address is one the page may link to, and hands back an empty string for anything else, such as a `javascript:` address.</Summary>
+
+**When it runs.** When a link comes from outside the file's control: a role's link on the job board ([`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs), [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow)), an application's link ([`appsTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-appsTab)), and a [Pathway](/domain-words/#pathway)'s or [Industry](/domain-words/#industry)'s own page ([`ciMine.chips`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciMine-chips), [`dirNames`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirNames)).
+
+**What goes in / what comes out.** An address. It hands back the cleaned address when it starts with `http://`, `https://`, `mailto:`, `tel:`, `#`, `/` or `?`, or has no scheme at all (like `jobs/123`). Otherwise it hands back `''`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="safeUrl">
+  <Step lines="1">The function's name and the address it is given.</Step>
+  <Step lines="2">Cleans the address the way a browser reads it: tabs and line breaks are dropped anywhere, and control characters and spaces are cut from both ends. A browser would read `java` + tab + `script:` as `javascript:`, so this does too.</Step>
+  <Step lines="3">Any control character left, or two slashes or backslashes at the start (an address on another site, like `//example.com`), and the address isn't used.</Step>
+  <Step lines="4">Keeps the address if it starts with one of the allowed beginnings, or if it has no scheme (`word:` at the start). Anything else, `javascript:` among them, becomes `''`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A wider list would let an address typed by someone else run code when clicked. The comment above the function says the same. Callers still pass the result through [`esc`](#fn-esc), which this function doesn't do.
+
+**Related.** Called by [`ciMine.chips`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciMine-chips), [`loadJobs`](/codebase/careers-industry/assets/js/account/overview/#fn-loadJobs), [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow), [`appsTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-appsTab) and [`dirNames`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirNames).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="api" hash="a6c565bfce">
+<Summary>Sends one request to the plugin's REST API and hands back its answer, or an error carrying the server's message.</Summary>
+
+**When it runs.** Every time the page asks the server for something or saves something: loading the account, the job board's roles, the Administrator's dashboard, every button and form that changes something, and signing in.
+
+**What goes in / what comes out.** A path under `ci/v1/`, like `'me'` or `'reviews/session/12'`, and options: `body` (an <Term k="object">object</Term> sent as <Term k="json">JSON</Term>), `form` (a file upload), `method`, and `keepalive`. Without a `method`, it sends `POST` when there is a body or form, and `GET` otherwise. It hands back a <Term k="promise">promise</Term> of the answer. When the server says no, the promise fails with an `Error` whose message is the server's, with `data` (the error's details, like `fields`) and `status`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="api">
+  <Step lines="1">The function's name, the path and the options.</Step>
+  <Step lines="2">No options means an empty object.</Step>
+  <Step lines="3">The <Term k="header">headers</Term> start with "send me JSON". `body` will hold what is sent.</Step>
+  <Step lines="4">A file upload is sent as it is. Otherwise a body is turned into JSON text, with a header saying so.</Step>
+  <Step lines="5">The page's REST <Term k="nonce">nonce</Term>, `CI.nonce`, goes in the `X-WP-Nonce` header when there is one. That is how <Term k="wordpress">WordPress</Term> knows the request comes from this signed-in person's own page.</Step>
+  <Step lines="6">Sends the request with `fetch`. `window.ciRestUrl`, from `site.js`, joins the path to the REST address. `cache: 'no-store'` keeps the browser from reusing an old answer, `credentials: 'same-origin'` sends the sign-in <Term k="cookie">cookie</Term>, and `keepalive` lets a request finish after the page closes.</Step>
+  <Step lines="7">Reads the answer as JSON, or an empty object when it isn't JSON. If the answer's <Term k="status-code">status code</Term> isn't a success, it makes an error with the server's message (or "Something went wrong (500)." and the like), its `data` and its status, and fails with it. Otherwise it hands back the answer.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every request in the file goes through here. Dropping the nonce would make WordPress treat each request as signed out, and nearly every route would refuse it. Callers show `e.message` to people and read `e.data.fields` to mark fields, so the error's shape must stay the same.
+
+**Related.** Uses `ciRestUrl` in `site.js`. Called by most parts of the file, and given to `CI_INTERESTS.sender` in `interests.js`, which sends Career Interests with it.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="toast" hash="15a1783a3f">
+<Summary>Shows a short message at the edge of the screen for about three seconds.</Summary>
+
+**When it runs.** After most changes: "Saved.", "Sign-up cancelled.", an error's message, and so on.
+
+**What goes in / what comes out.** The message, as HTML (callers escape anything typed by a person). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="toast">
+  <Step lines="1">Finds the page's `#toast` box, or stops when there is none. Puts the message in, adds the class `show`, cancels any timer still running from an earlier message, and sets a new one that removes `show` after 3.2 seconds.</Step>
+</Walkthrough>
+
+**If you changed this.** The box itself is printed by the theme's `inc/parts.php`, as a `role="status"` box a screen reader reads out, and the class `show` is what makes it appear. A message arriving while another is up replaces it and starts the 3.2 seconds again.
+
+**Related.** Called by most listeners, by [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount), [`saveApps`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveApps), [`saveSaved`](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#fn-saveSaved) and [`done`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-done).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="isoDay" hash="6dfb39acec">
+<Summary>Writes a date as `YYYY-MM-DD` in the person's own <Term k="time-zone">time zone</Term>, today's when none is given.</Summary>
+
+**When it runs.** When a new application is added (its date), when the Add form fills in today's date ([`appsTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-appsTab)), and when [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow) shows a role's apply-by date.
+
+**What goes in / what comes out.** A `Date`, or nothing. It hands back text like `2027-02-09`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="isoDay">
+  <Step lines="1">Uses today when no date was given, then joins the year, the month (counted from 0 in JavaScript, so `+ 1`) and the day, each with two digits.</Step>
+</Walkthrough>
+
+**If you changed this.** The application tracker saves dates in this form, and the server refuses any other (it puts today's date instead).
+
+**Related.** Called by [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow) and [`appsTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-appsTab), and by the listeners that add an application.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="fmtDate" hash="dc6e80390c">
+<Summary>Writes a date the short way, like "Feb 9", adding the year only when it isn't this year.</Summary>
+
+**When it runs.** Wherever a date is shown: an application's date, a file's upload date, an inquiry, a job's apply-by date, and [`ago`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-ago) for anything older than two weeks.
+
+**What goes in / what comes out.** Either a <Term k="timestamp">timestamp</Term> (a number of seconds) or text that starts with a date (`2027-02-09…`). It hands back text like `Feb 9` or `Feb 9, 2026`, or `''` for nothing or a date it can't read.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="fmtDate">
+  <Step lines="1">Nothing in means nothing out. A number is read as seconds. Text is cut to its first ten characters and read at noon on that day, in the person's own time zone. The month is short and the day a number, and the year is left out when it is this year.</Step>
+</Walkthrough>
+
+**If you changed this.** Every date on the account page changes with it. Reading the date alone (`2027-02-09`, without the `T12:00:00`) would make the browser read it as midnight in London's winter time (UTC), which is still the day before in the Americas.
+
+**Related.** Called by [`ago`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-ago), [`jobRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-jobRow), [`appsTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-appsTab), [`inqItem`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-inqItem), [`profileTab.fileRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab-fileRow), [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab), [`jobsTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-jobsTab), [`propsTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-propsTab) and [`inviteTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-inviteTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="size" hash="d223de7b58">
+<Summary>Writes a file's size in KB, or in MB once it is over one megabyte.</Summary>
+
+**When it runs.** When [`profileTab.fileRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab-fileRow) shows a resume's or portfolio's size, and the largest file allowed.
+
+**What goes in / what comes out.** A number of bytes. It hands back text like `340 KB` or `2.5 MB`, never less than `1 KB`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="size">
+  <Step lines="1">Over 1,048,576 bytes (one megabyte), divides and keeps one decimal. Otherwise divides by 1,024, rounds, and shows at least 1.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the words on the Profile tab change.
+
+**Related.** Called by [`profileTab.fileRow`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab-fileRow).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="initials" hash="2936996830">
+<Summary>Makes a person's or organization's initials, for the round badge shown when there is no picture.</Summary>
+
+**When it runs.** For the badge beside a person's name at the top of their account ([`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount)), an alum without a photo ([`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2)) and an organization without a logo ([`orgPublic`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-orgPublic)).
+
+**What goes in / what comes out.** A name. It hands back the first letter of the first word and of the last word, in capitals: `Ada Lovelace` gives `AL`, `Ada` gives `A`, and no name gives `?`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="initials">
+  <Step lines="1">Splits the name into words at spaces. Takes the first word's first letter, adds the last word's first letter when there are two words or more, and makes them capitals.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the badges change.
+
+**Related.** Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), [`orgPublic`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-orgPublic) and [`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="phead" hash="60134d7248">
+<Summary>Builds the top of each page: the trail back to Home, a small line above the title, the title and an introduction.</Summary>
+
+**When it runs.** Each time one of the three pages is drawn from the top: Sign In, Create an Account, the account loading or failing, the account itself, setup, the Career Interests question, waiting, agreeing to new terms, and a blocked account.
+
+**What goes in / what comes out.** The small line (`eyebrow`), the title, an introduction (`lede`, which may be empty) and `extra`, HTML to add at the end (the account page puts the person's badge and the tab row there). It hands back the heading's HTML. All but `extra` are escaped.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="phead">
+  <Step lines="1">The function's name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">A `section` with the trail: a link to `CI.home`, then the title. With `extra`, the section loses its bottom space and line, so the tabs sit tight under it.</Step>
+  <Step lines="3">The eyebrow, the `h1` title, the introduction when there is one, and `extra`, unescaped.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page this file draws starts with it, so its look changes everywhere at once. `extra` goes in as it is, so only HTML the file built itself may go there.
+
+**Related.** Called by [`renderSignin`](/codebase/careers-industry/assets/js/account/sign-in/#fn-renderSignin), [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount), [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), [`renderSetup`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderSetup), [`renderInterestsAsk`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderInterestsAsk), [`renderWaiting`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderWaiting), [`renderAgree`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderAgree), [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin) and [`renderBlocked`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-renderBlocked).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="field" hash="2d7fca4883">
+<Summary>Builds one form field: its label, its box (a text box, a menu or a larger text area) and an empty place for its error.</Summary>
+
+**When it runs.** Whenever a form is drawn: setup, the profile, the application tracker, moving an advising time, a follow-up, the delete dialog, the sign-in card, Join, jobs, proposals, invitations, the organization's details and Security.
+
+**What goes in / what comes out.** A short `id` (the box gets `f-<id>`, the field `ff-<id>`), the label, and options in `o`:
+
+- `options` makes a menu, from a list of values or `[value, label]` pairs, with `blank` as an empty first choice. `value` picks the chosen one.
+- `rows` makes a text area that tall, with `ph` as its grey example text.
+- Otherwise a text box, of `type` (text, email, url, date…), with `value`, `ac` (what the browser may fill in), `ph`, `ro` (read only) and `extra` (more attributes as they are).
+- `req` adds a `*` to the label, `hint` adds a small grey hint, and `hidden` hides the whole field.
+
+It hands back the field's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="field">
+  <Step lines="1">The function's name: the id, the label and the options.</Step>
+  <Step lines="2">No options means an empty object.</Step>
+  <Step lines="3">The star for a required field, the hint, and the value, empty when there is none.</Step>
+  <Step lines="4">With `options`: a `select` menu. Each choice is a value or a `[value, label]` pair, and the one whose value matches is `selected`.</Step>
+  <Step lines="5">With `rows`: a `textarea`, tall enough for that many lines.</Step>
+  <Step lines="6">Otherwise: an `input`. The id, `type`, `ac` and `extra` go in as they are; the value and `ph` are escaped.</Step>
+  <Step lines="7">Wraps it all in `div.field#ff-<id>`, with the label and an empty `span.err` for an error, which a <Term k="screen-reader">screen reader</Term> reads out when it fills (`aria-live`).</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every form on the three pages changes with it. [`showBad`](#fn-showBad) finds a field by its `ff-<id>` and its error by `.err`, and [`val`](#fn-val) reads `f-<id>`, so those names must stay. The id, `type`, `rows`, `ac` and `extra` are not escaped (only the label, the hint, the value, `ph` and the menu's choices are), so they may only hold the file's own text.
+
+**Related.** Uses [`esc`](#fn-esc). Called by every function that draws a form.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="val" hash="3dabe26d08">
+<Summary>Reads what is typed or chosen in the field `f-<id>`, without spaces at the ends.</Summary>
+
+**When it runs.** When a form is sent, to read its fields, and when the Students directory's filters change.
+
+**What goes in / what comes out.** The field's short id. It hands back its value as text, or `''` when there is no such field.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="val">
+  <Step lines="1">Finds `#f-<id>` on the whole page. When it is there, hands back its value trimmed; otherwise `''`.</Step>
+</Walkthrough>
+
+**If you changed this.** It searches the whole page, not one form, so two forms with the same field id would read the first. Leaving out the trim would send spaces typed by mistake to the server.
+
+**Related.** Uses [`$`](#fn-$). Called by the `submit` and `change` listeners, and by the Forgot password button.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="clearBad" hash="6c8fbe4083">
+<Summary>Clears every error shown in a form before it is checked again.</Summary>
+
+**When it runs.** At the start of each form's `submit` listener, before the form is checked.
+
+**What goes in / what comes out.** The form. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="clearBad">
+  <Step lines="1">For each `.field.bad` in the form, removes `bad` and empties its `.err`. Then empties every `.ac-err`, the errors that sit under a tick box rather than in a field.</Step>
+</Walkthrough>
+
+**If you changed this.** Errors from the last try would stay on fields that are now right.
+
+**Related.** Uses [`$`](#fn-$) and [`$$`](#fn-$$). The opposite of [`showBad`](#fn-showBad).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="showBad" hash="448749b485">
+<Summary>Shows each error beside its field and moves <Term k="focus">focus</Term> to the first field with one.</Summary>
+
+**When it runs.** When a form's own check finds a problem, and when the server answers with `fields`, its list of field errors.
+
+**What goes in / what comes out.** The form, and an object of errors keyed by field id: `{ 'si-email': 'Enter your email.' }`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="showBad">
+  <Step lines="1">The function's name, the form and the errors.</Step>
+  <Step lines="2">`first` will hold the first box with an error.</Step>
+  <Step lines="3">Goes through each error's key.</Step>
+  <Step lines="4">Looks for the field `#ff-<key>` in the form.</Step>
+  <Step lines="5">When there is one: marks it `bad`, writes the message in its `.err`, and remembers its box if it is the first.</Step>
+  <Step lines="6">When there isn't: looks for a place marked `data-err="<key>"`, like the one under the agree box, writes the message there, and remembers the box beside it.</Step>
+  <Step lines="7">The end of the loop.</Step>
+  <Step lines="8">Moves focus to the first box with an error, so a keyboard or screen reader user lands on it.</Step>
+  <Step lines="9">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An error whose key has neither a field nor a `data-err` place is not shown at all, and an empty object shows nothing. Some `submit` listeners pass the server's `fields` straight in and show the server's message only when `fields` is missing, so an error that comes with an empty `fields` is never shown (the Known quirk below).
+
+**Related.** Uses [`$`](#fn-$). Called by [`siErr`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siErr) and by the `submit` listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="busy" hash="32e1de261b">
+<Summary>Turns a button off while something is sent, with words like "Saving…", and back on afterwards with its own label.</Summary>
+
+**When it runs.** Before a form is sent and after its answer arrives, and around file uploads, where the "button" is the label of the file box.
+
+**What goes in / what comes out.** The button, `on` (true to turn it off, false to turn it back on) and the words to show while busy (optional). It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="busy">
+  <Step lines="1">No button, nothing to do. Turning busy on: keeps the button's own HTML in `data-label`, turns it off, and shows the new words when given. Turning it off: turns the button back on and puts its own HTML back.</Step>
+</Walkthrough>
+
+**If you changed this.** People could press Send twice and send a form twice. The label is kept on the button itself, so a form drawn again loses it, which is fine because the new button has its own.
+
+**Related.** Called by the `submit` and `change` listeners, [`fail`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-fail) and [`done`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-done).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="years" hash="b78c304f03">
+<Summary>Makes a list of years for a menu, from one year to another.</Summary>
+
+**When it runs.** For the graduation year menus: setup and a student's profile (last year to seven years ahead), the directory's Class of filter (last year to five ahead), and an alum's year (1960 to this year, newest first).
+
+**What goes in / what comes out.** The first year and the last. It hands back `[[2026, '2026'], [2027, '2027'], …]`, pairs [`field`](#fn-field) uses as value and label.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="years">
+  <Step lines="1">A <Term k="loop">loop</Term> from `from` to `to`, adding each year as a pair.</Step>
+</Walkthrough>
+
+**If you changed this.** The menus' choices change. The server checks the year again, so a year it doesn't accept is refused there.
+
+**Related.** Called by [`renderSetup`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderSetup), [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab), [`renderJoin`](/codebase/careers-industry/assets/js/account/join/#fn-renderJoin), [`studentsTab`](/codebase/careers-industry/assets/js/account/students-directory/#fn-studentsTab) and [`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2).
+</Function>

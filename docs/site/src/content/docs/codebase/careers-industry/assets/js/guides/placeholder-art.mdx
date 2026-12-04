@@ -1,0 +1,183 @@
+---
+title: The placeholder drawings
+description: The first part of guides.js. The small drawings that stand in for photos of a student's work in the example portfolios and the student portfolio grid, how they fit their frames, and the list of kinds the layout editor offers.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: Placeholder drawings
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). The example portfolios need pictures: sketches, renders, phone screens, posters, packaging. Nobody has photographed real work for them, so the <Term k="file">file</Term> draws each one in code, as an <Term k="svg">SVG</Term>: a picture described as shapes in text, which the <Term k="browser">browser</Term> draws at any size.
+
+Every drawing is asked for by a kind and a number: `pgArt('render', 2)` is the third version of a render of the desk caddy. The kind picks the picture. The number varies it: another colorway, another rotation, another sketch.
+
+- [`pgArt0`](#fn-window-CI_GUIDES-pgArt0) draws a kind, with two helpers inside it: a plain background and the desk caddy.
+- [`pgArt`](#fn-window-CI_GUIDES-pgArt) is what the rest of the code calls. It stretches a drawing's full-width bands so they reach the edges of any box.
+- [`kettleG`](#fn-window-CI_GUIDES-kettleG) draws the electric kettle used by the color, material and finish example.
+- [`pgFit`](#fn-window-CI_GUIDES-pgFit) decides, once the drawings are on the page, whether each fills its box or is shown whole.
+- [`artKinds`](#fn-window-CI_GUIDES-artKinds) lists every kind, for the picker in the layout editor.
+
+## Where it fits
+
+- The example portfolio, drawn by [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc), calls `pgArt` for its covers, galleries, sketch progressions and colorways. A frame saved in the layout editor can hold a drawing of its own too ([`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml)).
+- The student portfolio grid, in [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP) in `site.js`, draws a cover for each student portfolio that has no image.
+- In the <Term k="block-editor">block editor</Term>, [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) in `site.js` passes on `pgArt`, `artKinds` and `pgFit` to the [layout editor](/codebase/careers-industry/assets/js/guide-editor/).
+
+## Before reading this
+
+Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first, for how the file is built. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt0" hash="8203fdd4ab">
+<Summary>Draws one placeholder picture of a given kind, as SVG text, varied by a number.</Summary>
+
+**When it runs.** Only through [`pgArt`](#fn-window-CI_GUIDES-pgArt), which every drawing on the site goes through. [`artKinds`](#fn-window-CI_GUIDES-artKinds) reads this function's own text, but never runs it.
+
+**What goes in / what comes out.** `kind`, a name such as `'render'`, `'wire'` or `'lockup'`, and `n`, a number that picks a version (it may be missing). It hands back a <Term k="string">string</Term> of SVG: an `<svg>` tag with the class `pd-art`, a 300 by 200 drawing space, and the shapes inside. A kind it doesn't know gets a simple picture of a circle and a quarter-circle in one of four color sets.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt0">
+  <Step lines="1">The function's name, and the kind and number it is given.</Step>
+  <Step lines="2">`C`, the brand colors every drawing uses: navy, orange, a pale orange tint, a gray-blue mist, paper white and a darker orange.</Step>
+  <Step lines="3">`sk` is `true` for the sketch kinds, and for a wireframe numbered 100 or more. A <Term k="regular-expression">regular expression</Term> checks the kind against the list.</Step>
+  <Step lines="4">`o` is the opening tag. Its `data-art` <Term k="attribute">attribute</Term> records the kind and number, as `kind:n`, so other code can tell which drawing it is. A sketch is shown whole (`meet`); anything else fills its box and is cropped (`slice`). `aria-hidden` keeps <Term k="screen-reader">screen readers</Term> from reading the shapes. `c` is the closing tag.</Step>
+  <Step lines="5-6">Two helpers: [`bg`](#fn-window-CI_GUIDES-pgArt0-bg), a background color, and [`spat`](#fn-window-CI_GUIDES-pgArt0-spat), the desk caddy.</Step>
+  <Step lines="7">`switch` jumps to the `case` that matches the kind.</Step>
+  <Step lines="8-24">The color, material and finish example, an electric kettle: its colorways (`kcw`, eight sets of three colors chosen by `n`), a dark studio shot, the kettle in a kitchen, a teardown and color swatches.</Step>
+  <Step lines="25-37">The marketing example, a refill campaign: the campaign image, a row of bottles, posters outdoors, a video frame and an email.</Step>
+  <Step lines="38-58">The UI/UX example, a dining hall app: a user flow, wireframes and phone screens (each varied by `n`), and a kit of buttons and controls.</Step>
+  <Step lines="59-97">The Product Design example, Dash, a desk caddy: desks in context and in clutter, a hand lifting a cup, benchmarking, rough sketches varied by `n`, developed and refined sketches, a dimensioned drawing, manufacturing, two CAD views and a positioning map.</Step>
+  <Step lines="98-115">The Branding example, a bakery called Hearth & Grain: the mark with its construction lines, four lockups, a shop wall, labels, sketches of the mark and the packaging before. Then the caddy's colorways (`cw`).</Step>
+  <Step lines="116-199">Kinds every example can use: dark and product shots, a phone, tickets, a magazine spread, renders, a portrait, posters, plans, sketches, models, prototypes, a type specimen, mood boards, a style guide, packaging, maps, a journey map, a stakeholder map, a storyboard, a roadmap and a workshop, among others. Each hands back `o`, its shapes and `c`; the longer ones build their shapes in `s` first, often with a <Term k="loop">loop</Term>.</Step>
+  <Step lines="200-202">`default`, for any other kind (the examples use `shapes`): one of four color sets, chosen by `n`.</Step>
+  <Step lines="203-204">The end of the `switch` and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every drawing in the example portfolios, the layout editor and the student portfolio grid could change. A new `case` shows up in the editor's picker by itself, through `artKinds`. The end-to-end <Term k="test">test</Term> `17-scripts` checks the list of kinds the picker offers against a fixed list, so adding or renaming a kind means updating that list. `dev/checks.php` checks that this function is in `guides.js` and not in `site.js`.
+
+**Related.** Calls [`bg`](#fn-window-CI_GUIDES-pgArt0-bg), [`spat`](#fn-window-CI_GUIDES-pgArt0-spat) and [`kettleG`](#fn-window-CI_GUIDES-kettleG). Called by [`pgArt`](#fn-window-CI_GUIDES-pgArt).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt0.bg" hash="befc7b1995">
+<Summary>A background: one rectangle the size of the whole drawing, in the color it is given.</Summary>
+
+**When it runs.** Inside [`pgArt0`](#fn-window-CI_GUIDES-pgArt0), at the start of most drawings.
+
+**What goes in / what comes out.** A color, `f`. It hands back an SVG `<rect>` 300 wide and 200 high.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt0.bg">
+  <Step lines="1">Builds the rectangle's tag with the color as its fill.</Step>
+</Walkthrough>
+
+**If you changed this.** Most drawings' backgrounds would change. Its width of 300 matters: [`pgArt`](#fn-window-CI_GUIDES-pgArt) finds full-width bands by that width and stretches them.
+
+**Related.** Part of [`pgArt0`](#fn-window-CI_GUIDES-pgArt0).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt0.spat" hash="e802990096">
+<Summary>Draws Dash, the desk caddy of the Product Design example, moved and scaled as asked, in the colors asked.</Summary>
+
+**When it runs.** Inside [`pgArt0`](#fn-window-CI_GUIDES-pgArt0), for the drawings that show the caddy: in context, in a hand, colorways, dark and product shots, renders and packaging.
+
+**What goes in / what comes out.** `t`, a transform such as `'translate(10 36) scale(.9)'`; `sc`, the accent color; and `hc`, the body color. Without colors it uses orange and navy. It hands back an SVG group, `<g>`, holding the caddy's shapes.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt0.spat">
+  <Step lines="1">The transform goes on the group, with any `rotate(…)` taken out first: the caller's rotation is dropped. Then the base, three pens, the phone slot, the tray, the cup and two faint lines.</Step>
+</Walkthrough>
+
+**If you changed this.** Every picture of the caddy would change at once. The feature callout drawn in [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc) has its own copy of these shapes, so it would not follow.
+
+**Related.** Part of [`pgArt0`](#fn-window-CI_GUIDES-pgArt0).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt" hash="20a29d14f4">
+<Summary>Draws a placeholder picture, with its full-width bands (backgrounds, floors, desks, skies) stretched far past its edges, so the picture still reads as one when its box is wider or taller than the drawing.</Summary>
+
+**When it runs.** Whenever a drawing is put on a page: the example portfolio's pages, a sketch progression, a frame holding a drawing, the student portfolio grid's covers, and the layout editor's picker and previews.
+
+**What goes in / what comes out.** The same `kind` and `n` as [`pgArt0`](#fn-window-CI_GUIDES-pgArt0). It hands back that drawing's SVG, with every full-width rectangle widened.
+
+A drawing shown whole (`meet`) in a box of another shape leaves empty space beside it. Stretching the bands fills that space with floor, desk or sky, because SVG draws shapes outside its drawing space as long as they are inside the element's box.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgArt">
+  <Step lines="1-2">Draws the picture with `pgArt0`, then looks at every `<rect …/>` in it. The <Term k="regular-expression">regular expression</Term> captures the rectangle's attributes as `a`.</Step>
+  <Step lines="3">Leaves a rectangle alone unless it is 300 wide and starts at the left edge (no `x`, or `x="0"`).</Step>
+  <Step lines="4">Reads its `y` and `height`, as numbers, or 0 when missing.</Step>
+  <Step lines="5">A band at the top is moved 400 up and made 400 taller. A band that reaches the bottom is made 400 taller downward.</Step>
+  <Step lines="6">Rebuilds the tag: from 600 left of the drawing to 600 past its right edge (1,500 wide), with the new `y` and `height`.</Step>
+  <Step lines="7-8">The end of the replacement and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Backgrounds in wide or tall frames would stop at the drawing's edges, leaving blank strips. `dev/checks.php` checks that `guides.js` hands this function back as `pgArt`. The end-to-end test `17-scripts` checks that the student portfolio grid still draws its covers on a page that loads `guides.js`.
+
+**Related.** Calls [`pgArt0`](#fn-window-CI_GUIDES-pgArt0). Called by [`pgProg`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgProg), [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc), [`pfArt`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfArt), [`pfHtml`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pfHtml), and from `site.js` by [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP) and [`editorApi.art`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-art).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.kettleG" hash="14c3875605">
+<Summary>Draws the electric kettle of the color, material and finish example, in the colors it is given.</Summary>
+
+**When it runs.** Inside [`pgArt0`](#fn-window-CI_GUIDES-pgArt0) for the kettle drawings (`kcw`, `kdark`, `kcontext`), and in [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc) for a feature callout whose `art` is `kettle`.
+
+**What goes in / what comes out.** `body`, `acc` (the lid and knob), `base`, and `hand`, the handle's color, which is the accent color when left out. It hands back the kettle's SVG shapes, without an `<svg>` tag around them.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.kettleG">
+  <Step lines="1">The function's name and its four colors.</Step>
+  <Step lines="2">The shapes in drawing order: the base, the spout, the body, the lid, the knob, the handle and a white highlight. Each colored part takes one of the colors.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every kettle in the CMF example would change, and so would a kettle callout.
+
+**Related.** Called by [`pgArt0`](#fn-window-CI_GUIDES-pgArt0) and [`blocks`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc-blocks) inside `pgDoc`.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgFit" hash="92fd4251db">
+<Summary>Looks at each drawing on the page and decides whether it fills its box, cropped, or is shown whole.</Summary>
+
+**When it runs.** When the portfolio guide's state is redrawn in full: [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply) calls it whenever it is told to redraw (`force`). In the layout editor, through `editorApi.pgFit`, once a page is showing.
+
+**What goes in / what comes out.** `root`, the element holding the drawings. Nothing comes out: it changes each drawing's `preserveAspectRatio` attribute.
+
+A drawing is 300 by 200, a ratio of 1.5. In a box of another shape it either fills the box and loses its edges (`slice`), or shows all of itself and leaves space (`meet`).
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgFit">
+  <Step lines="1-2">Stops when there is no element.</Step>
+  <Step lines="3">Finds every drawing that isn't a sketch. Sketches are always shown whole already.</Step>
+  <Step lines="4">Reads the drawing's width and height on the page. A hidden one measures 0 and is skipped.</Step>
+  <Step lines="5">`r` is the box's ratio. `crop` is how much of the drawing filling it would lose: 0 when the box is 1.5, more as it differs. `lab` is set for a drawing with words in it (a dimensioned drawing, manufacturing, the positioning map, a lockup, a type specimen), whose words must not be cut off.</Step>
+  <Step lines="6-7">A portrait sits on the bottom edge (`xMidYMax`), so a head and shoulders never float. Anything else is centered. It is shown whole when filling would crop more than a quarter, or when it has words.</Step>
+  <Step lines="8-9">The end of the loop and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Drawings in odd-shaped frames would crop differently. Because it measures the page, it has to run after the drawings are showing, which is why the editor calls it once a page is on screen.
+
+**Related.** Called by [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply), and from `site.js` by [`editorApi.pgFit`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgFit).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.artKinds" hash="4908c9fac6">
+<Summary>Lists every kind of drawing `pgArt0` can make, for the layout editor's picker.</Summary>
+
+**When it runs.** When the layout editor's drawing picker opens, through `editorApi.artKinds` in `site.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of kinds, in the order they appear in `pgArt0`, each once.
+
+It finds them by reading the code itself. In <Term k="javascript">JavaScript</Term>, a function can be turned back into its own text, so the list never needs updating by hand.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.artKinds">
+  <Step lines="1-2">`seen` remembers the kinds already listed.</Step>
+  <Step lines="3">`pgArt0.toString()` is the function's text. The regular expression finds every `case 'name'`, the quotes and `case` are cut away, and `filter` drops repeats. The `default` drawing has no name, so it isn't listed.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The editor's picker would offer other kinds. The end-to-end test `17-scripts` reads this list through the editor and compares it with the kinds the picker offered before the drawings moved into this file.
+
+**Related.** Reads [`pgArt0`](#fn-window-CI_GUIDES-pgArt0)'s text. Called from `site.js` by [`editorApi.artKinds`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-artKinds).
+</Function>

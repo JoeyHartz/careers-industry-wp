@@ -1,0 +1,196 @@
+---
+title: The Administrator dashboard
+description: The sixth part of account.js. What an Administrator sees on Your Account. What waits for a decision, advising requests and inquiries, Event sign-ups, account counts, measures, recent activity and shortcuts.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: The Administrator dashboard
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+An Administrator's Your Account is a small dashboard. This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws its tabs:
+
+- **Overview**: four numbers, what needs a decision, this week, accounts, measures of success, recent activity and shortcuts.
+- **To review**: new accounts, Employer Partner requests, jobs and proposals waiting, oldest first, each with a Review link into the <Term k="wordpress">WordPress</Term> <Term k="dashboard">dashboard</Term>.
+- **Advising & inquiries**: requests waiting to be confirmed, appointments coming up, and recent inquiries.
+- **Event sign-ups**: upcoming [Events](/domain-words/#event) people have signed up for.
+- **Shortcuts**: links to the dashboard screens staff use most.
+
+The Students tab is the same directory partners see, on [The Students directory](/codebase/careers-industry/assets/js/account/students-directory/). Nothing here changes anything: every decision is made in the dashboard, which the links open.
+
+## Where it fits
+
+- `GET /me/admin` is answered in the plugin's [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), only for someone who may manage the site. Its answer, kept in `A`, holds `queue`, `advising` (`pending` and `upcoming`), `inquiries` (`month` and `recent`), `events`, `accounts`, `activity`, `measures` and `links`.
+- `links` is a fixed list of `[name, description, address]`. [`adminTab`](#fn-adminTab) picks some of them by place: the first is Accounts, the second Reports, the fourth Event sign-ups and the fifth Advising.
+- [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) draws [`adminTab`](#fn-adminTab) for an Administrator on any tab but Students, and starts [`loadAdmin`](#fn-loadAdmin).
+
+## Before reading this
+
+Read [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) first.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="loadAdmin" hash="2f233c889b">
+<Summary>Asks the server for the Administrator's dashboard, keeps it in `A`, and draws the tab again.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) while `A` is empty; from the `visibilitychange` listener when an Administrator comes back to the page (forced); and when Try again is pressed after it failed.
+
+**What goes in / what comes out.** `force`: ask again even when `A` is already there. It asks for `GET /me/admin`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="loadAdmin">
+  <Step lines="1">The function's name and `force`.</Step>
+  <Step lines="2">Stops when a request is already on its way, or when `A` is there and nothing forces it. Otherwise marks a request as on its way.</Step>
+  <Step lines="3">The answer goes in `A`. On an Administrator's account, on any tab but Students, the tab is drawn again; otherwise only the counts are updated.</Step>
+  <Step lines="4">If it fails: a banner in `#ac-body` with the server's message and a Try again button (`data-ac="admin-reload"`).</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Asking without the "on its way" check would send a request for each drawing while the first is still out.
+
+**Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), [`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs), [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ago" hash="3f1bdc4797">
+<Summary>Says how long ago something happened: "today", "yesterday", "5 days ago", or the date once it is two weeks old.</Summary>
+
+**When it runs.** From [`qRow`](#fn-qRow), [`inqRow`](#fn-inqRow) and [`adminTab`](#fn-adminTab) (the oldest request, and each line of recent activity).
+
+**What goes in / what comes out.** A <Term k="timestamp">timestamp</Term> in seconds. It hands back the words, or `''` for none.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ago">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Nothing in, nothing out. Otherwise the number of whole days since then.</Step>
+  <Step lines="3">0 or less is today, 1 yesterday, up to 13 "days ago", and older the date from [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Days are counted as 24-hour spans from now, not calendar days, so something from late last night can still be "today".
+
+**Related.** Uses [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="waitClass" hash="e4d0b43623">
+<Summary>Makes "Waiting since" orange and bold when a request has waited three days or more.</Summary>
+
+**When it runs.** From [`qRow`](#fn-qRow), for each request waiting for a decision.
+
+**What goes in / what comes out.** When the request arrived, as a timestamp. It hands back a `style` <Term k="attribute">attribute</Term>, or `''`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="waitClass">
+  <Step lines="1">Days since then; from three, the orange, bold style.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the color of the line changes. Despite its name it gives a style, not a class.
+
+**Related.** Called by [`qRow`](#fn-qRow).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="qRow" hash="710d44cff5">
+<Summary>Draws one request waiting for a decision: its kind, how long it has waited, its name, and a Review link.</Summary>
+
+**When it runs.** From [`adminTab`](#fn-adminTab), on To review and in Overview's "Needs your decision".
+
+**What goes in / what comes out.** One item of `A.queue`: `type`, `since`, `name`, `detail` and `url`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="qRow">
+  <Step lines="1">The function's name and the item.</Step>
+  <Step lines="2">The kind in bold, "Waiting since" with [`ago`](#fn-ago) and [`waitClass`](#fn-waitClass)'s color, the name, and the detail when there is one.</Step>
+  <Step lines="3">Review, to the item's screen in the dashboard.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both lists change together.
+
+**Related.** Uses [`ago`](#fn-ago), [`waitClass`](#fn-waitClass) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="advRow" hash="eff5478dbd">
+<Summary>Draws one advising request or meeting: when, who, the topic and email, and Confirm and Decline when it is waiting.</Summary>
+
+**When it runs.** From [`adminTab`](#fn-adminTab), on Advising & inquiries and in Overview's "This week".
+
+**What goes in / what comes out.** One request (`when`, `type`, `org`, `format`, `name`, `topic`, `email`, `confirm`, `decline`) and `pending`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="advRow">
+  <Step lines="1">The function's name, the request and whether it is waiting.</Step>
+  <Step lines="2">The time in bold, "Meeting" and the organization for a meeting, the format, the person's name, the topic, and their email as a `mailto:` link.</Step>
+  <Step lines="3">Waiting: Confirm and Decline, each the request's own link, opened in a new tab. Otherwise "Confirmed".</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Confirm and Decline are links the plugin made for the request; this function only shows them. The plugin's [`advising.php`](/codebase/careers-industry-core/inc/advising/) explains what they do.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="evRow" hash="f751911e55">
+<Summary>Draws one upcoming Event with its sign-ups: how many of how many, the waitlist, whether it is full, and a link to its people and check-in.</Summary>
+
+**When it runs.** From [`adminTab`](#fn-adminTab), on Event sign-ups and in Overview's "This week".
+
+**What goes in / what comes out.** One item of `A.events`: `when`, `loc`, `title`, `confirmed`, `cap`, `waitlist` and `url`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="evRow">
+  <Step lines="1-2">The function's name, and whether the Event has a limit and has reached it.</Step>
+  <Step lines="3">The time, the place, the title, "12 of 20 signed up", the waitlist, and "full".</Step>
+  <Step lines="4">People & check-in, to the Event's sign-ups in the dashboard.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Both lists change together. The numbers come from the server as they are.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="inqRow" hash="0a119f3eb3">
+<Summary>Draws one recent inquiry: how long ago, its title, and an Open link.</Summary>
+
+**When it runs.** From [`adminTab`](#fn-adminTab), on Advising & inquiries.
+
+**What goes in / what comes out.** One inquiry: `at`, `title` and `url`. It hands back a `div.ac-item`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="inqRow">
+  <Step lines="1">[`ago`](#fn-ago), the title, and Open, to the full message in the dashboard.</Step>
+</Walkthrough>
+
+**If you changed this.** The inquiry's message isn't shown here on purpose: replies go by email from the dashboard.
+
+**Related.** Uses [`ago`](#fn-ago) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="adminTab" hash="389592d1c9">
+<Summary>Draws whichever tab of the Administrator's dashboard is open, from `A`.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), for an Administrator on any tab but Students.
+
+**What goes in / what comes out.** The tab's name: `review`, `advising`, `events`, `tools`, or anything else for Overview. It reads `A` and `CI.acct.admin`. It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="adminTab">
+  <Step lines="1-2">The function's name. Until `A` arrives: "Loading the dashboard…".</Step>
+  <Step lines="3-4">Short names for the queue, advising, Events and links, and a link to everything in Accounts.</Step>
+  <Step lines="5-8">To review: the whole queue with [`qRow`](#fn-qRow) and the Accounts link, or "All caught up."</Step>
+  <Step lines="9-16">Advising & inquiries: requests waiting for confirmation ([`advRow`](#fn-advRow) with Confirm and Decline), confirmed appointments in the next three weeks, the number of inquiries in the last 30 days with the recent ones ([`inqRow`](#fn-inqRow)), and a link to the advising screen (the fifth link).</Step>
+  <Step lines="17-20">Event sign-ups: each Event with [`evRow`](#fn-evRow), or an empty box linking to the sign-ups screen (the fourth link).</Step>
+  <Step lines="21-23">Shortcuts: every link, with its description.</Step>
+  <Step lines="24-27">Overview: the account counts and measures, the oldest request's age, and the total of confirmed sign-ups across the upcoming Events.</Step>
+  <Step lines="28-29">Four numbers with [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat): To review, Advising requests, Inquiries and Event sign-ups.</Step>
+  <Step lines="30-31">Needs your decision: the five oldest, with "All 12" when there are more.</Step>
+  <Step lines="32-34">This week: up to three requests waiting, up to three appointments in the next seven days, and up to three Events; or "A quiet week."</Step>
+  <Step lines="35-36">Accounts: how many were approved in the last 30 days, and how many students, faculty, partners and alumni there are, with a link to Accounts (the first link).</Step>
+  <Step lines="37-38">Measures of success since a date, each row from the server, with a link to Reports (the second link).</Step>
+  <Step lines="39-41">Recent activity: what happened, how long ago and by whom, and who it was about (a link when there is one).</Step>
+  <Step lines="42">The first six shortcuts, and a link to all of them.</Step>
+  <Step lines="43">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The links are picked by their place in `cic_dash_links`'s list, so reordering that list in the plugin moves these links too. Everything here is read-only; the numbers are as fresh as the last `GET /me/admin`.
+
+**Related.** Uses [`qRow`](#fn-qRow), [`advRow`](#fn-advRow), [`evRow`](#fn-evRow), [`inqRow`](#fn-inqRow), [`ago`](#fn-ago), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty), [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab).
+</Function>

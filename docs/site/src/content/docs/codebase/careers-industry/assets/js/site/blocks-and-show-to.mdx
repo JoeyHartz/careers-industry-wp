@@ -1,0 +1,273 @@
+---
+title: Blocks, Show to and the menus
+description: The eleventh part of site.js. The site's motion given to pages built from blocks, the "Show to" setting on Group blocks, mount (where every page starts), the menus, and going to another page.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Blocks, Show to and menus
+  order: 11
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+- **Motion on blocks.** A page built from <Term k="block">blocks</Term> keeps the site's look in motion. Block styles (a Heading set to "Rising", a List set to "Timeline"…) are given the markup the site's own effects use, as the page is drawn. The saved blocks don't change. That is [`setupMotion`](#fn-window-CI_SITE-setupMotion).
+- **Show to.** A Group block can be set to show only to some people: signed-out visitors, students, partners, [Exhibitors](/domain-words/#exhibitor) and more. The server marks each such group with `data-ci-show`, and the theme's CSS hides it until this file decides ([`ciShow`](#fn-window-CI_SITE-ciShow)). It tailors the page; it is not access control, since the group's content is in the page for anyone who looks.
+- **Where every page starts.** [`mount`](#fn-window-CI_SITE-mount) runs once as the page opens and chooses how to draw it.
+- **The menus.** The menu's groups open on click, on hover on a wide screen, and close on Escape or a click outside. The account menu in the header (signed in) opens on click and closes the same ways ([`set`](#fn-window-CI_SITE-set~2)). [`go`](#fn-window-CI_SITE-go) goes to another page.
+
+## Where it fits
+
+- `inc/block-styles.php` adds the block styles and marks "Show to" groups ([block-styles.php](/codebase/careers-industry/inc/block-styles/)).
+- [`ciShowMatch`](#fn-window-CI_SITE-ciShowMatch) must give the same answers as the plugin's [`cic_expo_show_match`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_show_match). The checks in `dev/checks.php` run both on the same cases, this one with node.
+- Exhibitor, [Expo Attendee](/domain-words/#expo-attendee) and presenter come from the plugin's `GET /ci/v1/expo/me`. When the Expo's sections are on the page, [expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/) shares its one request through `A.expoMe`.
+
+## Before reading this
+
+Read [Dark mode and drawing the page](/codebase/careers-industry/assets/js/site/theme-and-router/) for [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) and [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection).
+
+## The menus
+
+These <Term k="event-listener">listeners</Term> are not named functions, so they have no entries:
+
+- A click on a group's button opens it ([`openGroup`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-openGroup)), or closes it when already open, unless the mouse opened it within the last half second (so a click right after hovering doesn't close it again). A click on a link in a group, or outside the menu, closes all.
+- Escape closes an open group and puts <Term k="focus">focus</Term> back on its button.
+- On a wide screen that can hover (at least 1081 pixels), moving the mouse into a group opens it; leaving it closes it after 160 milliseconds, unless focus is inside. Focus leaving a group closes it.
+- The account menu: its button opens and closes it, and focuses the first link; a click outside, a click on a link, focus leaving, or Escape closes it.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMotion" hash="610a77544a">
+<Summary>Gives the blocks of a page built from blocks the site's motion: rising headlines, the year-by-year path, stacking cards, timelines, steps, a names strip, counting figures, shapes, drawn pictures, and buttons that lean.</Summary>
+
+**When it runs.** Once, from [`mount`](#fn-window-CI_SITE-mount), on a page built from blocks.
+
+**What goes in / what comes out.** The view. Nothing comes back. It changes the drawn page only; the blocks saved in WordPress stay as they are.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupMotion">
+  <Step lines="1-2">The name. Done before (`data-motion`): nothing.</Step>
+  <Step lines="3-12">**Rising headlines.** A heading with the Rising style, or the hero's `h1`, is split at its line breaks. Each line is wrapped so it can rise in turn (`--k`). A line all in bold gets `b`; a line all in italics gets `i` and the orange swash drawn under it. The <Term k="regular-expression">regular expressions</Term> spot a whole line in `<em>`, `<i>`, `<strong>` or `<b>`, and take those tags off.</Step>
+  <Step lines="13-22">**Year by year.** The first Columns block with the Path style (or holding `.ci-chapter` groups): the right column's groups become chapters, each named from its eyebrow without the leading number. The left column gets the big number, the year's name, the rail and a button for each year. [`updatePath`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-updatePath) then follows the scroll.</Step>
+  <Step lines="23-38">**Stacking cards.** A Group with the Stack style, or the ways-in tiles whose text says "commitment N of 5", becomes a stack. Each card gets the stack's colors, smallest commitment first. Its eyebrow loses "commitment N of 5", and a five-part bar shows it instead, with a label for <Term k="screen-reader">screen readers</Term>.</Step>
+  <Step lines="39-51">The link at the card's foot becomes its button, escaped and given the arrow. The rest of the card is moved into one column beside it.</Step>
+  <Step lines="52-62">**Timeline.** A list with the Timeline style: each item's first bold text is its "when" and its second its title; the rest is its text. A timeline (up to five across) is drawn after the list, and the list is hidden. The items' HTML is used as it is, since editors wrote it.</Step>
+  <Step lines="63-64">**Steps.** A numbered list with the Steps style gets a line that [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll) draws down as you scroll.</Step>
+  <Step lines="65-71">**Names strip.** A list with the Marquee style becomes a moving strip, like [`marquee`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-marquee)'s, and the list is hidden.</Step>
+  <Step lines="72-76">**Counting figures.** A paragraph with the Big number style that starts with a number ("30+", "3.3", "45 hrs") gets `data-count`, its decimals and the words after it, so it counts up when seen.</Step>
+  <Step lines="77-78">**Shapes.** The Expo's banner gets its floating orb and quarter circle.</Step>
+  <Step lines="79-83">**Drawn pictures.** An Image block still showing the theme's placeholder (`/assets/patterns/placeholder.svg`) is hidden, and one of [`art`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-art)'s pictures is shown in its place, labeled with the image's alt text.</Step>
+  <Step lines="84-85">**Photo strip.** A Gallery with the Strip style scrolls sideways, so it is made reachable by keyboard (`tabindex="0"`) and labeled.</Step>
+  <Step lines="86-88">The body column of a Split or Path columns block fades in (`data-reveal`), and every button leans toward the pointer (`magnetic`).</Step>
+  <Step lines="89">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It runs on the page as WordPress printed it, so it must cope with whatever editors put in their blocks. The snapshot of such a page holds only each section's place, so none of this is in it.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`art`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-art).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShowMatch" hash="206fa3c351">
+<Summary>Says whether a "Show to" group is for this viewer.</Summary>
+
+**When it runs.** From [`ciShow`](#fn-window-CI_SITE-ciShow), once per group. The checks in `dev/checks.php` run it with node beside the plugin's own rule.
+
+**What goes in / what comes out.** The audience (`''`, `signed-out`, `students`, `faculty`, `alumni`, `partners`, `exhibitors`, `attendees` or `presenters`) and the viewer: `signed_in`, `kind`, `approved`, `alum_employer`, `exhibitor`, `attending`, `presenter`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShowMatch">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The viewer's kind.</Step>
+  <Step lines="3">No audience: everyone. A signed-in admin sees every group.</Step>
+  <Step lines="4">"Signed out": only those not signed in.</Step>
+  <Step lines="5">Every other audience needs an approved account.</Step>
+  <Step lines="6">By audience:</Step>
+  <Step lines="7">Students.</Step>
+  <Step lines="8">Faculty.</Step>
+  <Step lines="9">Alumni.</Step>
+  <Step lines="10">Partners: employer and community partners, and alumni who work for an employer partner.</Step>
+  <Step lines="11">Exhibitors.</Step>
+  <Step lines="12">Expo Attendees.</Step>
+  <Step lines="13">Presenters.</Step>
+  <Step lines="14">The end of the choices.</Step>
+  <Step lines="15">An audience it doesn't know: nobody.</Step>
+  <Step lines="16">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Change the plugin's `cic_expo_show_match` the same way, or `dev/checks.php` fails. The page's groups and the plugin's own uses must agree.
+
+**Related.** Called by [`ciShow`](#fn-window-CI_SITE-ciShow). Mirrors [`cic_expo_show_match`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_show_match).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.expoMe" hash="d5838664b2">
+<Summary>Gets the viewer's Expo facts (`GET expo/me`) once per page: through the Expo's sections when they're on the page, otherwise with one request of its own.</Summary>
+
+**When it runs.** From [`ciShow`](#fn-window-CI_SITE-ciShow), when a group is for Exhibitors, Expo Attendees or presenters and the viewer could be one.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="promise">promise</Term> of the answer. Signed out, without the REST API, or in the editor, the promise fails.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.expoMe">
+  <Step lines="1">The name. The comment says why it shares.</Step>
+  <Step lines="2">`expo-live.js` adds its own `expoMe` to `SEC_API`; when it's there, that is used, so the page asks once.</Step>
+  <Step lines="3">Otherwise one request, kept so a second call reuses it.</Step>
+  <Step lines="4">The promise.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Two requests for the same answer would slow the page and could disagree.
+
+**Related.** Calls [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api), or `A.expoMe` from [expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShow" hash="5e610860d7">
+<Summary>Shows or hides each "Show to" group for the person looking, asking the Expo's facts only for groups that need them.</Summary>
+
+**When it runs.** First thing in [`mount`](#fn-window-CI_SITE-mount), once per page.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Each group gets `data-ci-show-on` (shown) or `data-ci-show-off` (kept hidden).
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShow">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Groups not yet decided.</Step>
+  <Step lines="3">None: nothing.</Step>
+  <Step lines="4">The viewer's kind, and whether their account is approved.</Step>
+  <Step lines="5">The viewer's facts. The Expo ones start false.</Step>
+  <Step lines="6">[`set`](#fn-window-CI_SITE-ciShow-set) marks a group.</Step>
+  <Step lines="7">The comment explains `needs`.</Step>
+  <Step lines="8-14">[`needs`](#fn-window-CI_SITE-ciShow-needs) says whether a group must wait for the Expo's facts.</Step>
+  <Step lines="15">Groups that don't need them are decided now; the rest are kept for later.</Step>
+  <Step lines="16">None waiting: done.</Step>
+  <Step lines="17">It asks for the Expo's facts ([`expoMe`](#fn-window-CI_SITE-expoMe)).</Step>
+  <Step lines="18-20">Exhibitor, attending and presenter, from the answer. The server decides each.</Step>
+  <Step lines="21">The waiting groups are decided.</Step>
+  <Step lines="22">If the request fails, they stay hidden.</Step>
+  <Step lines="23">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A group waiting on the Expo's facts stays hidden until they come, so it never flashes up for the wrong person.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`needs`](#fn-window-CI_SITE-ciShow-needs), [`set`](#fn-window-CI_SITE-ciShow-set), [`ciShowMatch`](#fn-window-CI_SITE-ciShowMatch) and [`expoMe`](#fn-window-CI_SITE-expoMe).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShow.set" hash="923f1dcbec">
+<Summary>Marks a group shown or hidden.</Summary>
+
+**When it runs.** From [`ciShow`](#fn-window-CI_SITE-ciShow), once per group.
+
+**What goes in / what comes out.** The group and whether to show it. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShow.set">
+  <Step lines="1">It removes the other mark and adds this one. The CSS in `blocks.css` shows groups marked `data-ci-show-on`.</Step>
+</Walkthrough>
+
+**If you changed this.** The two marks must never both be on a group.
+
+**Related.** Called by [`ciShow`](#fn-window-CI_SITE-ciShow).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShow.needs" hash="a5d1782c77">
+<Summary>Says whether a group must wait for the Expo's facts: only Exhibitors, Expo Attendees and presenters groups, and only for viewers who could be one.</Summary>
+
+**When it runs.** From [`ciShow`](#fn-window-CI_SITE-ciShow), once per group.
+
+**What goes in / what comes out.** The group's audience. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.ciShow.needs">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Signed out, not approved, or an admin: no. [`ciShowMatch`](#fn-window-CI_SITE-ciShowMatch) decides those without the facts.</Step>
+  <Step lines="3">Exhibitors: only partners and alumni could be one.</Step>
+  <Step lines="4">Expo Attendees: students, faculty and alumni.</Step>
+  <Step lines="5">Presenters: any approved account.</Step>
+  <Step lines="6">Any other audience: no.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Saying no for someone who could match would hide the group from them for good; saying yes too often only adds a request.
+
+**Related.** Called by [`ciShow`](#fn-window-CI_SITE-ciShow).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.mount" hash="a4dec5ed44">
+<Summary>Starts the page: decides the "Show to" groups, then either brings a page built from blocks to life or draws a page made only of sections, and asks for the job feed when the page shows roles.</Summary>
+
+**When it runs.** Once, as the <Term k="file">file</Term> starts on the site (not in the block editor).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads `#view`, its `data-view` and class, and the address's query (`QS`): `interest` picks the contact form's interest, and on the jobs page `q` fills the search.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.mount">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">"Show to" groups ([`ciShow`](#fn-window-CI_SITE-ciShow)).</Step>
+  <Step lines="3">The view.</Step>
+  <Step lines="4">No view (a page the theme doesn't draw): done.</Step>
+  <Step lines="5">The comment: WordPress drew this page.</Step>
+  <Step lines="6">A page built from blocks:</Step>
+  <Step lines="7">No first-page effects.</Step>
+  <Step lines="8">The comment: sections placed among the blocks fill their places in page order.</Step>
+  <Step lines="9">The page's number, for section numbers, and the counts back to 0.</Step>
+  <Step lines="10">Each place is drawn ([`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection)).</Step>
+  <Step lines="11">The blocks get their motion ([`setupMotion`](#fn-window-CI_SITE-setupMotion)).</Step>
+  <Step lines="12">The contact form's interest, from `?interest=`.</Step>
+  <Step lines="13">The live parts ([`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets)).</Step>
+  <Step lines="14">With roles to show, the job feed ([`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed)).</Step>
+  <Step lines="15">The comment: a snapshot of such a page keeps what each section drew.</Step>
+  <Step lines="16">For a snapshot:</Step>
+  <Step lines="17">A map of places.</Step>
+  <Step lines="18">Each place's links are rewritten and its HTML kept under its number.</Step>
+  <Step lines="19">With any, they are sent ([`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot)).</Step>
+  <Step lines="20">With none, the window that asked is told `skip`, so it doesn't wait.</Step>
+  <Step lines="21">The end of the snapshot.</Step>
+  <Step lines="22">Links, fading in, leaning buttons, scroll effects, and the section the address names.</Step>
+  <Step lines="23-24">Done with this kind of page.</Step>
+  <Step lines="25">A page made only of sections: its name.</Step>
+  <Step lines="26">`outcomes` is the old name of `pathways`.</Step>
+  <Step lines="27">A page with no drawing function (the account pages):</Step>
+  <Step lines="28">No first-page effects.</Step>
+  <Step lines="29">The comment explains the next line.</Step>
+  <Step lines="30">For a snapshot, the window that asked is told `skip`.</Step>
+  <Step lines="31-32">Done.</Step>
+  <Step lines="33">The contact form's interest.</Step>
+  <Step lines="34">On the jobs page, `?q=` fills the search. Quick find sends people here this way.</Step>
+  <Step lines="35">The section named after `#`, to scroll to.</Step>
+  <Step lines="36">The page is drawn ([`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render)).</Step>
+  <Step lines="37">With roles to show, the job feed.</Step>
+  <Step lines="38">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render) sets `current`, the open page, and only the second path reads `?q=`. On a page built from blocks, `current` stays empty, so code that asks "is this the jobs page?" says no. A code note records what that does to Quick find.
+
+**Related.** Calls [`ciShow`](#fn-window-CI_SITE-ciShow), [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection), [`setupMotion`](#fn-window-CI_SITE-setupMotion), [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), [`loadFeed`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-loadFeed), [`rewriteLinks`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-rewriteLinks), [`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot), [`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals), [`setupMagnetic`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupMagnetic), [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll), [`scrollToAnchor`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-scrollToAnchor) and [`render`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-render).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.set~2" hash="27abeaadaa">
+<Summary>Opens or closes the header's account menu.</Summary>
+
+**When it runs.** When the account button is pressed, on a click outside the menu or on a link in it, when focus leaves the menu, and on Escape. It exists only when the page has `.acct-menu` (signed in).
+
+**What goes in / what comes out.** Whether to open. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.set~2">
+  <Step lines="1">The menu's panel is shown or hidden, and the button's `aria-expanded` says which.</Step>
+</Walkthrough>
+
+**If you changed this.** It is a second function called `set`, inside its own small function, apart from the storage [`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set).
+
+**Related.** Called by the account menu's listeners.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.go" hash="24abe43eec">
+<Summary>Goes to another page of the site, with a contact-form interest when given; for the page already open with no interest, scrolls to the top.</Summary>
+
+**When it runs.** From the home page's chips and Enter key, buttons that ask for the contact form (`data-action="inquire"`) when it isn't on this page, the guides' buttons that move between the resume and portfolio guides, and Quick find's suggestions, pages and Events.
+
+**What goes in / what comes out.** The page's name and an optional interest. Nothing comes back. It sets `location.href`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.go">
+  <Step lines="1">[`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl) gives the page's address; none, nothing. The interest is added as `?interest=`, encoded. The open page with no interest: scroll to the top. Otherwise, go.</Step>
+</Walkthrough>
+
+**If you changed this.** [`mount`](#fn-window-CI_SITE-mount) reads `?interest=` on the next page.
+
+**Related.** Calls [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl).
+</Function>

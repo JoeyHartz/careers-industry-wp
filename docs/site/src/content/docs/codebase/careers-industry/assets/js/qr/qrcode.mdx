@@ -1,0 +1,375 @@
+---
+title: Building the code
+description: The fourth part of qr.js. QRCode, which picks the size of a QR code, places every fixed pattern, turns the text into bytes with error correction, tries the eight masks and lays the bytes into the grid.
+source: careers-industry/assets/js/qr.js
+sidebar:
+  label: Building the code
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`qr.js`](/codebase/careers-industry/assets/js/qr/), the <Term k="file">file</Term> that makes QR codes in the <Term k="browser">browser</Term>. It is the <Term k="module">module</Term> the library calls `index`, and it holds `QRCode`, the piece that builds a whole code. Everything on the earlier pages exists to serve it.
+
+A `QRCode` <Term k="object">object</Term> keeps the code's grid in `modules`: an <Term k="array">array</Term> of rows, each an array of modules. A module is `true` for dark, `false` for light, or `null` while nothing has been put there yet.
+
+## Where it fits
+
+[`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) makes a `QRCode` with no size (`-1`) and level M, gives it the text with [`addData`](#fn-fn-addData), and calls [`make`](#fn-fn-make). Then it reads the grid with [`getModuleCount`](#fn-fn-getModuleCount) and [`isDark`](#fn-fn-isDark). In between, the code is built in this order:
+
+1. [`make`](#fn-fn-make) finds the smallest size the text fits.
+2. [`getBestMaskPattern`](#fn-fn-getBestMaskPattern) lays the code out with each of the eight masks, scores each one, and keeps the best.
+3. [`makeImpl`](#fn-fn-makeImpl) lays it out for real: the fixed patterns, the type info, and then the bytes from [`QRCode.createData`](#fn-fn-QRCode-createData), put in place by [`mapData`](#fn-fn-mapData).
+
+## Before reading this
+
+Read [About qr.js](/codebase/careers-industry/assets/js/qr/) first, for the words for the parts of a QR code. The earlier pages explain the pieces this part uses: [the list of bits](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~2), [the blocks and error correction](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/), and [the rules of the standard](/codebase/careers-industry/assets/js/qr/qrutil/).
+
+## Functions
+
+<Function file="careers-industry/assets/js/qr.js" name="fn~10" hash="89ff0c92cb">
+<Summary>The module `index`: the <Term k="constructor-function">constructor</Term> `QRCode`, the functions every code shares, and the two that turn text into bytes.</Summary>
+
+**When it runs.** Once, when the line before `window.CIQR` asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for `index` while the file loads. That is the first thing to ask for a module, so this module's `require` lines start every other module.
+
+**What goes in / what comes out.** `R` hands it `module`, `exports` and `require`. It sets `module.exports` to `QRCode`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn~10">
+  <Step lines="1">Puts the module in `M` under `index`.</Step>
+  <Step lines="2-19">The library's own comment: its name, its author, its license and the QR Code trademark. "Modified to work in node for this project" is from the qrcode-terminal package, which first wrapped the library for Node.js. Here it runs in the browser.</Step>
+  <Step lines="20-25">Asks for five modules: [`QR8bitByte`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn), [`QRUtil`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn~9), [`QRPolynomial`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~7), [`QRRSBlock`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~8) and [`QRBitBuffer`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~2).</Step>
+  <Step lines="26-34">The constructor [`QRCode`](#fn-fn-QRCode).</Step>
+  <Step lines="35-340">`QRCode.prototype`: the functions every code shares, explained below in the file's order.</Step>
+  <Step lines="341-343">`PAD0` and `PAD1`, the two bytes the standard uses to fill a code's empty space: `0xEC` (`11101100`) and `0x11` (`00010001`).</Step>
+  <Step lines="344-397">[`QRCode.createData`](#fn-fn-QRCode-createData), kept on the constructor.</Step>
+  <Step lines="398-462">[`QRCode.createBytes`](#fn-fn-QRCode-createBytes), kept on the constructor.</Step>
+  <Step lines="463-465">Shares `QRCode`, and closes the module.</Step>
+</Walkthrough>
+
+**If you changed this.** Every QR code on the site is built here, so a change here reaches the authenticator codes and the portfolio guide's QR blocks alike.
+
+**Related.** Asks [`R`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-R) for [`fn`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn), [`fn~2`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~2), [`fn~7`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~7), [`fn~8`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn~8) and [`fn~9`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn~9).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRCode" hash="8a6b4f6e73">
+<Summary>Makes a new, empty QR code of a given size and level.</Summary>
+
+**When it runs.** With `new QRCode(-1, EC.M)` in [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR), once for each code drawn.
+
+**What goes in / what comes out.** `typeNumber`, the size from 1 to 40, or a number below 1 to have [`make`](#fn-fn-make) choose. `errorCorrectLevel`, one of the four from [`QRErrorCorrectLevel`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn~3). It hands back the new code.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRCode">
+  <Step lines="1">The constructor's name and what it is given.</Step>
+  <Step lines="2-3">Keeps the size and the level.</Step>
+  <Step lines="4-7">No grid yet, a width of 0, no bytes worked out yet (`dataCache`), and no text (`dataList`).</Step>
+  <Step lines="8">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The other functions read these <Term k="property">properties</Term> by name, so renaming one would break them.
+
+**Related.** Made by [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.addData" hash="521d47da9f">
+<Summary>Adds text to the code, to be stored byte by byte.</Summary>
+
+**When it runs.** In [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR), once, with the text to draw.
+
+**What goes in / what comes out.** The text. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.addData">
+  <Step lines="1">The function's name and the text.</Step>
+  <Step lines="2-3">Wraps the text in a [`QR8bitByte`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QR8bitByte) and adds it to the list. A code can hold several pieces one after another, but the site adds one.</Step>
+  <Step lines="4-5">Forgets any bytes worked out before, so they are made again with the new text.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the only way text gets into a code. Nothing checks the text. `null` or `undefined` instead of a <Term k="string">string</Term> makes [`make`](#fn-fn-make) fail later, and a number makes a code that holds no text at all.
+
+**Related.** Calls [`QR8bitByte`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QR8bitByte). Called by [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.isDark" hash="0aad481912">
+<Summary>Says whether the module at a row and column is dark.</Summary>
+
+**When it runs.** Thousands of times per code. [`getLostPoint`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLostPoint) reads every module several times for each of the eight masks, and [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) reads each one once to draw it.
+
+**What goes in / what comes out.** The row and the column, from 0. It hands back `true` for dark and `false` for light.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.isDark">
+  <Step lines="1">The function's name, the row and the column.</Step>
+  <Step lines="2-4">A place outside the grid stops everything with an <Term k="exception">exception</Term> that names it.</Step>
+  <Step lines="5-6">Hands back what the grid holds there.</Step>
+</Walkthrough>
+
+**If you changed this.** It is how both the score and the drawing see the grid. Handing back the opposite would draw every code as its negative, which many phones can't read.
+
+**Related.** Called by [`getLostPoint`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLostPoint) and [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getModuleCount" hash="5248c51919">
+<Summary>Says how many modules wide the code is.</Summary>
+
+**When it runs.** In [`getLostPoint`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLostPoint), and in [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) after [`make`](#fn-fn-make).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `moduleCount`: 21 for size 1, and 4 more for each size after.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getModuleCount">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-3">Hands back the width.</Step>
+</Walkthrough>
+
+**If you changed this.** The picture's size in `window.CIQR` and the score's loops both depend on it.
+
+**Related.** Called by [`getLostPoint`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLostPoint) and [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.make" hash="c2e5401449">
+<Summary>Builds the code: picks the smallest size the text fits when none was given, picks the best mask, and lays the code out.</Summary>
+
+**When it runs.** In [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR), once per code, and in [`createMovieClip`](#fn-fn-createMovieClip), which nothing calls.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes back. When it ends, `modules` holds the finished grid and `typeNumber` the size.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.make">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2-5">A size below 1 means "choose one". It tries sizes from 1 up.</Step>
+  <Step lines="6-12">For this size and level, the blocks from [`getRSBlocks`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRRSBlock-getRSBlocks), a new empty [list of bits](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QRBitBuffer), and how many bytes of text the blocks hold together.</Step>
+  <Step lines="13-19">Writes each piece of text into the list the way [`QRCode.createData`](#fn-fn-QRCode-createData) will: its mode in 4 bits, its length in the bits [`getLengthInBits`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLengthInBits~2) says, then its bytes.</Step>
+  <Step lines="20-22">If the bits fit in the text bytes, this size will do, and the loop stops. The loop stops at 39, so if nothing fits by then, the size is left at 40 without a test.</Step>
+  <Step lines="23-24">Keeps the size it found.</Step>
+  <Step lines="25-26">Finds the best mask with [`getBestMaskPattern`](#fn-fn-getBestMaskPattern), then lays the code out for real with it, through [`makeImpl`](#fn-fn-makeImpl). `false` means "not a test".</Step>
+</Walkthrough>
+
+**If you changed this.** The size decides how big the picture's dots are on screen, because the site's styles give each code a fixed width whatever its size. A text too long even for size 40 isn't caught here: [`QRCode.createData`](#fn-fn-QRCode-createData) stops with an exception instead. At level M that means more than 2,331 plain characters.
+
+**Related.** Calls [`getRSBlocks`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRRSBlock-getRSBlocks), [`QRBitBuffer`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QRBitBuffer), [`put`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-put), [`getLength`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-getLength), [`QRUtil.getLengthInBits`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLengthInBits~2), [`write`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-write), [`QRBitBuffer`'s `getLengthInBits`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-getLengthInBits), [`getBestMaskPattern`](#fn-fn-getBestMaskPattern) and [`makeImpl`](#fn-fn-makeImpl). Called by [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.makeImpl" hash="344e43a1fe">
+<Summary>Lays out the whole grid with one mask: a fresh empty grid, every fixed pattern, the type info, and the bytes.</Summary>
+
+**When it runs.** Nine times per code: eight times from [`getBestMaskPattern`](#fn-fn-getBestMaskPattern), once with each mask as a test, then once from [`make`](#fn-fn-make) with the mask it chose.
+
+**What goes in / what comes out.** `test`, which is `true` while masks are being tried, and the mask's number. It hands back nothing: it fills `modules`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.makeImpl">
+  <Step lines="1-2">The function's name and what it is given.</Step>
+  <Step lines="3-14">Works out the width (size times 4, plus 17) and makes a new grid of that many rows and columns, every module `null`. The comment at the end of the inner line is an old test value left in a comment.</Step>
+  <Step lines="15-17">The three corner squares, through [`setupPositionProbePattern`](#fn-fn-setupPositionProbePattern): top left, bottom left and top right.</Step>
+  <Step lines="18-21">The alignment squares ([`setupPositionAdjustPattern`](#fn-fn-setupPositionAdjustPattern)), the timing lines ([`setupTimingPattern`](#fn-fn-setupTimingPattern)) and the type info ([`setupTypeInfo`](#fn-fn-setupTypeInfo)).</Step>
+  <Step lines="22-25">From size 7, the block that records the size ([`setupTypeNumber`](#fn-fn-setupTypeNumber)).</Step>
+  <Step lines="26-29">The bytes, from [`QRCode.createData`](#fn-fn-QRCode-createData), worked out only the first time and kept in `dataCache` for the other eight layouts.</Step>
+  <Step lines="30-31">Puts the bytes into the free modules with the mask, through [`mapData`](#fn-fn-mapData).</Step>
+</Walkthrough>
+
+**If you changed this.** The order matters: each pattern skips modules an earlier one has taken, and [`mapData`](#fn-fn-mapData) fills only the modules still `null`. Reordering the steps would put patterns on top of each other or data on top of patterns.
+
+**Related.** Calls [`setupPositionProbePattern`](#fn-fn-setupPositionProbePattern), [`setupPositionAdjustPattern`](#fn-fn-setupPositionAdjustPattern), [`setupTimingPattern`](#fn-fn-setupTimingPattern), [`setupTypeInfo`](#fn-fn-setupTypeInfo), [`setupTypeNumber`](#fn-fn-setupTypeNumber), [`QRCode.createData`](#fn-fn-QRCode-createData) and [`mapData`](#fn-fn-mapData). Called by [`make`](#fn-fn-make) and [`getBestMaskPattern`](#fn-fn-getBestMaskPattern).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.setupPositionProbePattern" hash="e863b3f96d">
+<Summary>Draws one of the three big corner squares, with a light border round it.</Summary>
+
+**When it runs.** In [`makeImpl`](#fn-fn-makeImpl), three times per layout.
+
+**What goes in / what comes out.** The row and column of the square's top-left corner. It hands back nothing: it sets modules in the grid.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.setupPositionProbePattern">
+  <Step lines="1-6">The function's name and the corner. It goes over the rows from one above the square to one below (9 rows in all), skipping any that fall outside the grid.</Step>
+  <Step lines="7-10">And over the columns the same way.</Step>
+  <Step lines="11-17">Dark for the square's outer ring (seven modules across) and its solid three-by-three middle, light for everything else: the ring between them and the one-module border outside.</Step>
+  <Step lines="18-20">The ends of the loops and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Phones look for these three squares first. Without them, or with the wrong shape, no phone would find the code.
+
+**Related.** Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.getBestMaskPattern" hash="601b140b18">
+<Summary>Tries all eight masks and hands back the one whose layout scores lowest.</Summary>
+
+**When it runs.** In [`make`](#fn-fn-make), once per code.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the mask's number, 0 to 7.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.getBestMaskPattern">
+  <Step lines="1-5">The function's name, the lowest score so far, and its mask.</Step>
+  <Step lines="6-11">For each mask, lays out the code as a test with [`makeImpl`](#fn-fn-makeImpl) and scores it with [`getLostPoint`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLostPoint).</Step>
+  <Step lines="12-16">Keeps the first score, and any later score that is lower. On a tie, the lower-numbered mask stays.</Step>
+  <Step lines="17-19">Hands back the mask.</Step>
+</Walkthrough>
+
+**If you changed this.** Always using one mask would save the eight test layouts, but some codes would have blank patches or false corner shapes that make them harder to read.
+
+**Related.** Calls [`makeImpl`](#fn-fn-makeImpl) and [`getLostPoint`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLostPoint). Called by [`make`](#fn-fn-make).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.createMovieClip" hash="8fb1a079f4">
+<Summary>Draws the code in Adobe Flash, the old browser plug-in. Nothing in the file or the site calls it.</Summary>
+
+**When it runs.** Never. It came with the library, which once drew codes in Flash. The site draws them with [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) instead.
+
+**What goes in / what comes out.** A Flash movie clip to draw in, a name and a depth. It would hand back the new clip.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.createMovieClip">
+  <Step lines="1-5">The function's name and what it is given. It makes an empty clip, and a module size of 1.</Step>
+  <Step lines="6-7">Builds the code with [`make`](#fn-fn-make).</Step>
+  <Step lines="8-26">For every dark module, fills a one-by-one square at its place with Flash's drawing commands.</Step>
+  <Step lines="27-29">Hands back the clip.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change. Adobe stopped supporting Flash at the end of 2020, and browsers no longer run it.
+
+**Related.** Calls [`make`](#fn-fn-make).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.setupTimingPattern" hash="feddfe14f8">
+<Summary>Draws the two timing lines: a row and a column of alternating dark and light modules between the corner squares.</Summary>
+
+**When it runs.** In [`makeImpl`](#fn-fn-makeImpl), once per layout.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back: it sets modules in the grid.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.setupTimingPattern">
+  <Step lines="1-2">The function's name.</Step>
+  <Step lines="3-9">Down column 6, from row 8 to 8 before the end: dark on even rows, light on odd ones. A module something else has taken is left alone.</Step>
+  <Step lines="10-16">The same along row 6.</Step>
+</Walkthrough>
+
+**If you changed this.** Phones count these modules to learn how wide each one is. Without them, big codes would read badly or not at all.
+
+**Related.** Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.setupPositionAdjustPattern" hash="5efe815d84">
+<Summary>Draws the small alignment squares, wherever the table says and the corner squares aren't.</Summary>
+
+**When it runs.** In [`makeImpl`](#fn-fn-makeImpl), once per layout.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back: it sets modules in the grid.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.setupPositionAdjustPattern">
+  <Step lines="1-4">The function's name, and the list of centers for this size from [`getPatternPosition`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getPatternPosition).</Step>
+  <Step lines="5-11">Every pairing of a row and a column from the list. For size 1 the list is empty, so nothing is drawn.</Step>
+  <Step lines="12-15">If the center is already taken, which happens where a corner square is, it skips that one.</Step>
+  <Step lines="16-28">A five-by-five square: dark on its outer ring and at its center, light in between.</Step>
+  <Step lines="29-31">The ends of the loops and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Phones use these to straighten a code seen at an angle, so big codes held at a slant would read worse.
+
+**Related.** Calls [`getPatternPosition`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getPatternPosition). Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.setupTypeNumber" hash="50bda90db2">
+<Summary>Writes the code's size, with its check bits, into two small blocks near the corners. Only codes of size 7 or more have them.</Summary>
+
+**When it runs.** In [`makeImpl`](#fn-fn-makeImpl), once per layout, when the size is 7 or more.
+
+**What goes in / what comes out.** `test`: while masks are being tried, every one of these modules is set light. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.setupTypeNumber">
+  <Step lines="1-5">The function's name, and the 18 bits from [`getBCHTypeNumber`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getBCHTypeNumber).</Step>
+  <Step lines="6-10">Puts the 18 bits in a block six rows tall and three columns wide, to the left of the top-right corner square. `>> i` moves bit `i` to the end, and `& 1` reads it.</Step>
+  <Step lines="11-15">Puts the same 18 bits in a block three rows tall and six wide, above the bottom-left corner square.</Step>
+</Walkthrough>
+
+**If you changed this.** Phones read the size from here in big codes. The test layouts leave it light, so the mask score is the same whichever size is written.
+
+**Related.** Calls [`getBCHTypeNumber`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getBCHTypeNumber). Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.setupTypeInfo" hash="b18f5f28b6">
+<Summary>Writes the type info (the level and the mask, with check bits) twice, beside the corner squares, and sets the one module that is always dark.</Summary>
+
+**When it runs.** In [`makeImpl`](#fn-fn-makeImpl), once per layout.
+
+**What goes in / what comes out.** `test`, and the mask's number. While testing, these modules are all set light. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.setupTypeInfo">
+  <Step lines="1-6">The function's name. The level's two bits and the mask's three are put together (`<< 3` moves the level left three places), and [`getBCHTypeInfo`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getBCHTypeInfo) makes the 15 bits.</Step>
+  <Step lines="7-20">The first copy, down column 8: bits 0 to 5 in rows 0 to 5, bits 6 and 7 in rows 7 and 8 (row 6 is the timing line), and bits 8 to 14 in the bottom seven rows.</Step>
+  <Step lines="21-34">The second copy, along row 8: bits 0 to 7 in the last eight columns, bit 8 in column 7, and bits 9 to 14 in columns 5 down to 0, stepping over column 6.</Step>
+  <Step lines="35-38">The module in column 8, row `moduleCount - 8`, beside the bottom-left corner square, is always dark, except while testing.</Step>
+</Walkthrough>
+
+**If you changed this.** A phone reads one of the two copies first. With both wrong, it couldn't learn the level or the mask, and would fail.
+
+**Related.** Calls [`getBCHTypeInfo`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getBCHTypeInfo). Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.mapData" hash="ecfdc129df">
+<Summary>Lays the bytes into every free module, in the zigzag order the standard sets, flipping each by the mask.</Summary>
+
+**When it runs.** At the end of [`makeImpl`](#fn-fn-makeImpl), nine times per code.
+
+**What goes in / what comes out.** The bytes, an array of numbers, and the mask's number. It hands back nothing: it fills every module still `null`.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.mapData">
+  <Step lines="1-7">The function's name and what it is given. It starts at the bottom row, going up (`inc` is -1), at the first bit of the first byte.</Step>
+  <Step lines="8-13">Works in strips two columns wide, from the right edge to the left. Column 6 is the timing line, so when the strip would start there it moves one column left.</Step>
+  <Step lines="14-23">For each of the strip's two columns, right one first: if the module is free, it starts light, and the next bit of the current byte decides whether it is dark. When the bytes run out, the rest start light too.</Step>
+  <Step lines="24-30">If the mask's rule ([`getMask`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getMask)) says so, the module is flipped. Then it is set.</Step>
+  <Step lines="31-38">Moves to the next bit, and to the next byte after the eighth.</Step>
+  <Step lines="39-47">Moves one row up (or down). At the top or bottom edge, it turns round and the next strip begins.</Step>
+  <Step lines="48-50">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The order is the standard's, and phones read in the same order. Any other order would make a code no phone can read.
+
+**Related.** Calls [`getMask`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getMask). Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRCode.createData" hash="48aff2ff7f">
+<Summary>Turns the text into the full list of bytes for a code of a given size: mode, length, text, an end marker and padding, then the error correction bytes.</Summary>
+
+**When it runs.** In [`makeImpl`](#fn-fn-makeImpl), the first time a code is laid out. The bytes are kept for the other layouts.
+
+**What goes in / what comes out.** The size, the level, and the list of text pieces. It hands back the bytes, from [`QRCode.createBytes`](#fn-fn-QRCode-createBytes).
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRCode.createData">
+  <Step lines="1-6">The function's name, the blocks for this size and level from [`getRSBlocks`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRRSBlock-getRSBlocks), and a new [list of bits](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QRBitBuffer).</Step>
+  <Step lines="7-13">For each piece of text: its mode in 4 bits, its length in the bits [`getLengthInBits`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLengthInBits~2) says, then its bytes through [`write`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-write).</Step>
+  <Step lines="14-19">Adds up how many bytes of text the blocks hold.</Step>
+  <Step lines="20-27">If the bits don't fit, it stops with an exception, `code length overflow`, with both counts.</Step>
+  <Step lines="28-32">The end marker: four 0 bits, when there is room.</Step>
+  <Step lines="33-37">0 bits until the list ends on a whole byte.</Step>
+  <Step lines="38-51">Fills the rest of the space with `PAD0` and `PAD1` in turn.</Step>
+  <Step lines="52-53">Hands the list and the blocks to [`QRCode.createBytes`](#fn-fn-QRCode-createBytes), and hands back what it makes.</Step>
+</Walkthrough>
+
+**If you changed this.** A phone reads these bits in this order: mode, length, text, then stops at the end marker. Any change to the order would make the text unreadable. The overflow exception is the only error a long text can cause: [`window.CIQR`](/codebase/careers-industry/assets/js/qr/ciqr/#fn-window-CIQR) doesn't catch it, but [`pgQr`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgQr) in `guides.js` does.
+
+**Related.** Calls [`getRSBlocks`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRRSBlock-getRSBlocks), [`QRBitBuffer`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QRBitBuffer), [`put`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-put), [`putBit`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-putBit), [`getLength`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-getLength), [`write`](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-write), both `getLengthInBits` ([`QRUtil`'s](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getLengthInBits~2) and [`QRBitBuffer`'s](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-getLengthInBits)) and [`QRCode.createBytes`](#fn-fn-QRCode-createBytes). Called by [`makeImpl`](#fn-fn-makeImpl).
+</Function>
+
+<Function file="careers-industry/assets/js/qr.js" name="fn.QRCode.createBytes" hash="35a264fee2">
+<Summary>Splits the text bytes into blocks, makes each block's error correction bytes, and weaves them all into the final order.</Summary>
+
+**When it runs.** Only at the end of [`QRCode.createData`](#fn-fn-QRCode-createData).
+
+**What goes in / what comes out.** The [list of bits](/codebase/careers-industry/assets/js/qr/loader-and-small-modules/#fn-fn-QRBitBuffer), now whole bytes, and the blocks. It hands back an array of every byte the code holds, text and error correction, in the order they are laid out.
+
+<Walkthrough file="careers-industry/assets/js/qr.js" name="fn.QRCode.createBytes">
+  <Step lines="1-10">The function's name and what it is given. Where it is in the bytes, the biggest text and error correction counts of any block, and a list for each block's text bytes (`dcdata`) and error correction bytes (`ecdata`).</Step>
+  <Step lines="11-18">For each block: how many text bytes it has, how many error correction bytes, and the biggest of each so far.</Step>
+  <Step lines="19-25">Copies the block's text bytes out of the list of bits. It reads `buffer.buffer` straight, not through a function. `0xff &` keeps each number within one byte.</Step>
+  <Step lines="26-29">The fixed polynomial for this many error correction bytes ([`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial)), the text bytes as a [`QRPolynomial`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRPolynomial) with room for that many more, and the leftover after dividing ([`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod)).</Step>
+  <Step lines="30-37">The leftover's numbers are the error correction bytes. When the leftover is shorter than needed, 0s fill the front.</Step>
+  <Step lines="38-45">Counts every byte of every block, and makes the final list.</Step>
+  <Step lines="46-53">Weaves the text bytes: the first byte of each block, then the second of each, and on. A shorter block is skipped once it runs out.</Step>
+  <Step lines="54-61">Then the error correction bytes, woven the same way.</Step>
+  <Step lines="62-64">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The weaving spreads each block across the whole code, so a smudge in one spot damages a little of many blocks instead of all of one. Phones undo it in the standard's order, so any other order would make the code unreadable.
+
+**Related.** Calls [`getErrorCorrectPolynomial`](/codebase/careers-industry/assets/js/qr/qrutil/#fn-fn-getErrorCorrectPolynomial), [`QRPolynomial`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-QRPolynomial), [`mod`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-mod), [`get`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-get~2) and [`getLength`](/codebase/careers-industry/assets/js/qr/polynomials-and-blocks/#fn-fn-getLength~2). Called by [`QRCode.createData`](#fn-fn-QRCode-createData).
+</Function>

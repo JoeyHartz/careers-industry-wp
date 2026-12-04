@@ -1,0 +1,154 @@
+---
+title: Partner, alumni and faculty Overview
+description: The eleventh part of account.js. The tabs for faculty, partners and alumni when the server sends none, the line under a person's name, the page for a blocked account, and their Overview tab.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Partner Overview
+  order: 11
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The second half of [`account.js`](/codebase/careers-industry/assets/js/account/) is for accounts that aren't students or Administrators: faculty, [Employer Partners and Community Partners](/domain-words/#partner-organization), and Alumni. This part holds:
+
+- [`tabsFor2`](#fn-tabsFor2): their tabs, worked out here only when the server sent none.
+- [`heroSub`](#fn-heroSub): the short line under the person's name at the top of Your Account, for every kind of account.
+- [`renderBlocked`](#fn-renderBlocked): the page for an account that is suspended, removed from its organization, or waiting for its email to be confirmed.
+- [`overview2`](#fn-overview2): their Overview tab, with numbers, Next steps, and for an alum, a way to become an Employer Partner.
+
+## Where it fits
+
+- [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount) calls [`renderBlocked`](#fn-renderBlocked) first, and [`heroSub`](#fn-heroSub) for the top of the page.
+- [`tabsFor`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-tabsFor) hands over to [`tabsFor2`](#fn-tabsFor2).
+- [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) calls [`overview2`](#fn-overview2) on the Overview tab for anyone but a student or Administrator.
+- `D.can` says what the person may do: `directory` (see students' shared profiles), `track` (save and track jobs), `job` (post jobs), `event`, `idea` and `project` (the kinds of proposal), `events` (sign up for [Events](/domain-words/#event)) and `invite` (the kinds of account they may invite).
+
+## Before reading this
+
+Read [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) and [Jobs, My Expo and a student's Overview](/codebase/careers-industry/assets/js/account/overview/) first.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="tabsFor2" hash="f6d6a5b3bb">
+<Summary>Works out the tabs for faculty, partners and alumni from what they may do, when the server didn't send a list.</Summary>
+
+**When it runs.** From [`tabsFor`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-tabsFor), for any kind of account but a student or Administrator, when `D.tabs` is empty.
+
+**What goes in / what comes out.** The kind of account. It reads `D.can`, `D.org`, `D.reviews` and `D.user.external`. It hands back `[hash, label]` pairs.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="tabsFor2">
+  <Step lines="1-2">The function's name. What they may do, and Overview first.</Step>
+  <Step lines="3">An alum: Profile.</Step>
+  <Step lines="4">A partner, or an alum with an organization: Organization.</Step>
+  <Step lines="5">Students, when they may see shared profiles.</Step>
+  <Step lines="6">Saved jobs and Applications, when they may track jobs.</Step>
+  <Step lines="7">Jobs, when they may post them.</Step>
+  <Step lines="8">Proposals (Submit events for faculty), when they may propose anything.</Step>
+  <Step lines="9">Events, when they may sign up for them.</Step>
+  <Step lines="10">Invite, when they may invite any kind of account.</Step>
+  <Step lines="11">Portfolio reviews, when they review or have booked a Review Session.</Step>
+  <Step lines="12">Anyone but faculty: Meetings & inquiries for those who book meetings, Inquiries otherwise.</Step>
+  <Step lines="13">Anyone but an alum: Profile for faculty, Your details for partners.</Step>
+  <Step lines="14">Security, for an account that signs in with a password.</Step>
+  <Step lines="15-16">Hands back the list, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server always sends the list today, from [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs), so this only runs if that ever stops. The two lists already differ a little: for these accounts, the server gives Portfolio reviews only to an approved account that reviews at a Review Event, while this list also counts booked Review Sessions. See the Known quirk on [`tabsFor`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-tabsFor).
+
+**Related.** Called by [`tabsFor`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-tabsFor). Mirrors [`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="heroSub" hash="2450683ed5">
+<Summary>Writes the short line under a person's name: their major and class, program and year, job title and organization, or Faculty or Administrator.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), each time the account is drawn.
+
+**What goes in / what comes out.** `D.user`. It reads `MAJORS`, `D.org` and `EXT_ROLES`. It hands back plain words, which the caller escapes.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="heroSub">
+  <Step lines="1">The function's name and the person.</Step>
+  <Step lines="2">A student: "Industrial Design · Class of 2027".</Step>
+  <Step lines="3">An alum: "Alumni · Graphic Design · 2019".</Step>
+  <Step lines="4">A partner: their job title and organization, or the role's name when both are missing.</Step>
+  <Step lines="5">Otherwise Faculty, or Administrator.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A pending account never reaches this; [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount) draws its own page first.
+
+**Related.** Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderBlocked" hash="b27f788e73">
+<Summary>Draws the page for an account that can't be used: suspended, removed from its organization, or waiting for its email to be confirmed.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), when the account is pending and its status is `suspended`, `removed` or `unverified`.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user` (its `status` and Industry Relations' `note`). It replaces the page's `#view`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderBlocked">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">The person and their status.</Step>
+  <Step lines="3">The heading and line for each status: Account suspended, No longer with your organization, or Confirm your email.</Step>
+  <Step lines="4">Draws them, and a note From Industry Relations when there is one.</Step>
+  <Step lines="5">Contact Industry Relations, and Sign out.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A status outside the three would throw an error here, as `t` would be missing; the caller only sends these three.
+
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="overview2" hash="47d05bd753">
+<Summary>Draws the Overview tab for faculty, partners and alumni: their numbers, the My Expo cards, Next steps, and Hiring at your company? for an alum or What's new for the rest.</Summary>
+
+**When it runs.** From [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab), on the Overview tab, for anyone but a student or Administrator.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user`, `D.can`, `D.signups`, `D.jobs`, `D.proposals`, `D.saved`, `D.advising`, `D.profile`, `D.alumni`, `D.studentTerms`, `D.invites` and `D.empReq` (an alum's request to be an Employer Partner). It hands back the tab's HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="overview2">
+  <Step lines="1-2">The function's name. The person, their kind, and what they may do.</Step>
+  <Step lines="3">Their Event sign-ups to come.</Step>
+  <Step lines="4">Their jobs live, and waiting for review.</Step>
+  <Step lines="5">Their proposals waiting.</Step>
+  <Step lines="6">The numbers, built up next.</Step>
+  <Step lines="7">Students sharing, as "…" for now; [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) fills it in.</Step>
+  <Step lines="8">Jobs live, with how many are waiting.</Step>
+  <Step lines="9">An alum: Saved jobs.</Step>
+  <Step lines="10">Proposals (Events & ideas for faculty), with how many are waiting.</Step>
+  <Step lines="11">Event sign-ups.</Step>
+  <Step lines="12">For those who book meetings: Meetings, upcoming or none booked.</Step>
+  <Step lines="13">Next steps, each a pair of done or not, words, and a button.</Step>
+  <Step lines="14">An alum: fill in your profile, and show it on the Alumni page ([Public Alumni Profile](/domain-words/#public-alumni-profile)).</Step>
+  <Step lines="15">Agree to the student information terms, when they may see shared profiles.</Step>
+  <Step lines="16">Post a job or internship.</Step>
+  <Step lines="17-19">Propose a sponsored project; or else submit an Event or idea; or else suggest an Event.</Step>
+  <Step lines="20">Invite a colleague (a partner or alum for faculty, a fellow alum for an alum).</Step>
+  <Step lines="21">Sign up for an Event, for everyone.</Step>
+  <Step lines="22">A password account without two-step verification: Set up two-step verification goes first.</Step>
+  <Step lines="23">How many are done.</Step>
+  <Step lines="24-26">An alum: their request to be an Employer Partner.</Step>
+  <Step lines="27">Hiring at your company?: either "You're an Employer Partner for …", or how to ask.</Step>
+  <Step lines="28">Waiting for review, with the company and the work email.</Step>
+  <Step lines="29">Confirm your email, with Use a different email (`data-ax="emp-again"`).</Step>
+  <Step lines="30">Approved: nothing more.</Step>
+  <Step lines="31">Declined: a line saying so, with Industry Relations' note, before the form.</Step>
+  <Step lines="32">The `#ax-emp` form: Company and Your job title (filled in), Work email, and Ask to be an Employer Partner.</Step>
+  <Step lines="33">The end of the alum's part.</Step>
+  <Step lines="34">Asks [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) to fill in Students sharing, once this HTML is on the page.</Step>
+  <Step lines="35">The numbers, the [My Expo](/domain-words/#my-expo) card and the [Return Invitations](/domain-words/#return-invitation) card, then Next steps ("2 of 5 done.") with a ✓ or a number on each, and the button on those not done.</Step>
+  <Step lines="36">Beside it, the alum's part, or What's new with Events and Job board.</Step>
+  <Step lines="37">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Employer Partner request is sent by the `ax-emp` `submit` listener to `POST /me/emp-request` ([`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/)), and confirmed by a link to the work email, which brings the person to Your Account with `?m=emp-confirmed`. Faculty see this tab; the student Overview's faculty branch never runs (see [`overviewTab`](/codebase/careers-industry/assets/js/account/overview/#fn-overviewTab)).
+
+**Related.** Uses [`stat`](/codebase/careers-industry/assets/js/account/overview/#fn-stat), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`myExpoCard`](/codebase/careers-industry/assets/js/account/overview/#fn-myExpoCard), [`expoInvitesCard`](/codebase/careers-industry/assets/js/account/overview/#fn-expoInvitesCard), [`dirCount`](/codebase/careers-industry/assets/js/account/students-directory/#fn-dirCount) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>

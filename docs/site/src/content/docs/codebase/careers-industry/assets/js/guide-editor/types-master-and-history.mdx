@@ -1,0 +1,264 @@
+---
+title: Design types, the master and history
+description: The eighth part of guide-editor.js. How the layout editor adds, renames, hides, reorders and deletes the portfolio guide's design types, replaces a page with the matching page from another design type, changes the footer line on every page (the master), and lists and restores earlier published versions.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: Design types, the master and history
+  order: 8
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Version 1.17.0 added three buttons to the top bar of the layout editor in [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/): **Design types**, **Master** and **History**. Each swaps the side panel for a panel of its own. The <Term k="function">functions</Term> here do the work behind them, and behind **Copy this page from** in the "This page" panel.
+
+- **Design types** are the buttons above the portfolio guide (Product Design, Branding, UI/UX and the rest). Their list lives in the guide's wording, under the key `Portfolio guide|Design types`, one row each: `[code, name, short name, hidden, the type it was copied from]`. A type staff add gets a copy of another type's example and layouts.
+- **The master** is the footer line on every page of a format: the name, the project and the page number. It lives in the draft as `_master`, one set of settings for each format.
+- **History** lists the versions of the guide WordPress kept each time the page was updated, and brings one back into the window.
+
+## Where it fits
+
+Design types and the master are changed in the draft, like everything else in the window, so they reach the site only after **Done** and Update. History reads the page's <Term k="revision">revisions</Term> through the <Term k="rest-api">REST API</Term> route `ci/v1/guide-history/<page ID>`, which [`ci_gl_history`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_history) in `inc/guide-layout.php` answers, only for an Administrator who may edit the page.
+
+## Before reading this
+
+Read [The window and its draft](/codebase/careers-industry/assets/js/guide-editor/the-draft/) for `TT` (the wording), `D` (the layout data), [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow) and [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit). The design type shown is `type`, and `TKEY` is the key of the list of design types in the wording.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.rowsNow" hash="de532cf9b2">
+<Summary>Hands back a copy of the design types' rows, ready to change: the saved list from the wording, or, if there isn't one, a list made from the types the site's code knows.</Summary>
+
+**When it runs.** Before each change to the list of design types: adding, renaming, hiding, moving and deleting.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of rows.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.rowsNow">
+  <Step lines="1">If the wording has a list, a copy of it. Otherwise each of the site's types as `[code, name, short name]`.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing the list without copying it first would change the copy undo kept as well.
+
+**Related.** Uses [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone) and [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow). Called by [`addType`](#fn-GuideLayoutEditor-addType), [`editRow`](#fn-GuideLayoutEditor-editRow), [`deleteType`](#fn-GuideLayoutEditor-deleteType) and the move buttons in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.slugOf" hash="9cf28170b4">
+<Summary>Makes a short code for a new design type from its name, one no other type uses.</Summary>
+
+**When it runs.** When a design type is added ([`addType`](#fn-GuideLayoutEditor-addType)).
+
+**What goes in / what comes out.** The new type's name. It hands back a code of lowercase letters and digits, like `motion` or `motion2`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.slugOf">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The name in lowercase, with everything but letters and digits removed, any digits at the start removed, cut to 8 characters, or `type` if nothing is left. Then the codes already taken: every type's code, the theme's own (`id`, `gd`, `cmf`, `mkt`, `uiux`, `svc`) and `all`.</Step>
+  <Step lines="3">While the code is taken, or the draft already has layouts under it, it tries the base with 2, then 3, and so on.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The site's code reads an added type's example only if its code is 1 to 12 lowercase letters and digits (`guides.js`), so a longer or different code would leave the new type without its example.
+
+**Related.** Uses [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow). Called by [`addType`](#fn-GuideLayoutEditor-addType).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addType" hash="2b14746e2c">
+<Summary>Adds a design type as a copy of another: a new row in the list, a copy of that type's example (its wording and stages), and a copy of its layouts in both formats. Then it opens the new type.</Summary>
+
+**When it runs.** When staff press **Add design type** in the Design types panel, after giving a name. The panel also takes a short name and the type to start from.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It reads the form's name, short name and starting type from the window's <Term k="state">state</Term>.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.addType">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The name, trimmed. Without one it stops.</Step>
+  <Step lines="3">The type to copy (the one chosen, or the one shown, or else the first), a new code ([`slugOf`](#fn-GuideLayoutEditor-slugOf)), and a copy of that type's example from the site's code ([`pgEx`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgEx)).</Step>
+  <Step lines="4">One commit:</Step>
+  <Step lines="5">A new row: the code, the name, the short name (or the name), not hidden, and the base type it comes from (the type copied, or that type's own base, if it was itself a copy).</Step>
+  <Step lines="6">The example goes into the wording under `Portfolio guide|Example: ` and the code ([`exKey`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exKey)).</Step>
+  <Step lines="7">If the type copied has layouts in the draft, they are copied under the new code. The copy's `_master` is deleted, but the master is kept at the top of the draft, not under a type, so there is none there to delete.</Step>
+  <Step lines="8">The end of the commit.</Step>
+  <Step lines="9">Empties the name boxes and, once the window has drawn again, opens the new type ([`pickType`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-pickType)).</Step>
+  <Step lines="10">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The new type's pages that weren't laid out in the type copied fall back to the base type's default layouts, through [`baseOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-baseOf). Visitors see the new type only after **Done** and Update.
+
+**Related.** Uses [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow), [`slugOf`](#fn-GuideLayoutEditor-slugOf), [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib), `pgEx`, [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`rowsNow`](#fn-GuideLayoutEditor-rowsNow), [`exKey`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exKey), [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone) and [`pickType`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-pickType). Called by the button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.editRow" hash="4f12c76245">
+<Summary>Changes one design type's row in the list, as one step of undo.</Summary>
+
+**When it runs.** When staff change a type's name or short name, or tick **Hide it in the guide**, in the Design types panel.
+
+**What goes in / what comes out.** The type's code, and a function that changes its row. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.editRow">
+  <Step lines="1">In a commit: takes a copy of the rows, finds the type's row, makes sure it has at least four items (so the hidden flag has a place), runs the change, and puts the rows back into the wording.</Step>
+</Walkthrough>
+
+**If you changed this.** Hiding keeps the type and its example, but leaves its button out of the guide. The panel won't let the last shown type be hidden.
+
+**Related.** Uses [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit) and [`rowsNow`](#fn-GuideLayoutEditor-rowsNow). Called by the Design types panel in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.deleteType" hash="98a9b63c14">
+<Summary>Deletes an added design type: its row, its example and its layouts. If it was open, the first type opens.</Summary>
+
+**When it runs.** When staff press **Delete this design type**, then **Delete** to confirm. Only types staff added show the button; the theme's own can only be hidden.
+
+**What goes in / what comes out.** The type's code. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.deleteType">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">In one commit: the row goes from the list, the example from the wording, and the layouts from the draft.</Step>
+  <Step lines="3">Closes the question. If the deleted type was open, then once the window has drawn again, it opens the first type left.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Undo brings it all back, and so does History after the page is updated.
+
+**Related.** Uses [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`rowsNow`](#fn-GuideLayoutEditor-rowsNow), [`exKey`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-exKey), [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow) and [`pickType`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-pickType). Called by the **Delete** button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.matchIn" hash="780b486e72">
+<Summary>Finds the page in another design type's example that matches the page shown: the page with the same ID, or else the stage in the same place.</Summary>
+
+**When it runs.** On each draw of the "This page" panel once a type is chosen under **Copy this page from**, and when the page is copied ([`copyFrom`](#fn-GuideLayoutEditor-copyFrom)).
+
+**What goes in / what comes out.** The other type's code. It hands back a page ID in that type's example, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.matchIn">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No type, or the same type: no match.</Step>
+  <Step lines="3">If the other example has a page with the same ID in this format (the opening page, the project cover and so on), that is the match.</Step>
+  <Step lines="4">Otherwise, this example's stages and the other's, and where the page shown's stage is among this example's.</Step>
+  <Step lines="5">If the other example has a stage in that place, the first of its pages is the match.</Step>
+  <Step lines="6-7">Otherwise no match.</Step>
+</Walkthrough>
+
+**If you changed this.** A stage is matched by its place, not its name: the second stage of one example matches the second of another, whatever they are called.
+
+**Related.** Uses [`order`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-order), [`stagesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-stagesNow) and [`secOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-secOf). Called by [`copyFrom`](#fn-GuideLayoutEditor-copyFrom) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copyFrom" hash="ee52e05fc8">
+<Summary>Replaces the blocks of the page shown with copies of the blocks on the matching page of another design type's example.</Summary>
+
+**When it runs.** When staff press **Replace this page with it** in the "This page" panel, after choosing a type under **Copy this page from**.
+
+**What goes in / what comes out.** The other type's code. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.copyFrom">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The matching page ([`matchIn`](#fn-GuideLayoutEditor-matchIn)) and its layout. If there is none, or it has no frames, it stops.</Step>
+  <Step lines="3">Draws the other type's whole example into a hidden element in the canvas's document, far off to the left, so its blocks can be measured and kept.</Step>
+  <Step lines="4">Finds the matching page in that drawing, and gets the page shown (or a bare one with its ID).</Step>
+  <Step lines="5">Empties its frames and drops `code`, `tx` and `kids`. A page that wasn't added gets `rep: 1`, which tells the site to clear what the code drew on it and draw only these frames.</Step>
+  <Step lines="6">Takes the other page's classes, without the drawing's own marks.</Step>
+  <Step lines="7">Keeps this page's width, and the height of a PDF page; a website page takes the other page's height.</Step>
+  <Step lines="8-13">Copies each frame that wasn't removed, as [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage) does: its own content if it was always its own, or else its drawn HTML with its wrappers, and a new ID, without its path, `near` or lock.</Step>
+  <Step lines="14">Removes the hidden element, saves the page, clears the selection and the choice of type.</Step>
+  <Step lines="15">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The words come with the blocks: the other example's text, not this one's. The panel warns that the page's blocks are replaced, and undo brings them back.
+
+**Related.** Uses [`matchIn`](#fn-GuideLayoutEditor-matchIn), [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib), [`guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc), [`secSel`](/codebase/careers-industry/assets/js/guide-editor/drawing/#fn-GuideLayoutEditor-secSel), [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), [`snapshot`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-snapshot), [`uid`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-uid) and [`setPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-setPage). Called by the button in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.masterNow" hash="9598d33261">
+<Summary>Hands back the master's settings for the format shown, as the site would draw them: the saved settings over the defaults.</Summary>
+
+**When it runs.** On each draw: in the "This page" panel, to decide whether **Footer line from the master** shows, and in the Master panel.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ on, name, nm, pj, pn, pos, … }`: whether the footer shows, the name, whether the name, the project and the page number are in it, and where it sits.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.masterNow">
+  <Step lines="1">Asks the site's code's [`pgMaster`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgMaster) for this format. By default the footer is on in the PDF and off on the website.</Step>
+</Walkthrough>
+
+**If you changed this.** The panel would show something other than what the site draws.
+
+**Related.** Uses [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib) and `pgMaster`. Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setMaster" hash="ba24dc4861">
+<Summary>Changes the master's saved settings for the format shown, as one step of undo.</Summary>
+
+**When it runs.** For each change in the Master panel: **Show the footer line**, the name, the three parts to show, and **Where**.
+
+**What goes in / what comes out.** A function that changes the settings. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.setMaster">
+  <Step lines="1">In a commit, makes sure the draft has `_master` and an entry for the format, then runs the change on it.</Step>
+</Walkthrough>
+
+**If you changed this.** The master is shared by every design type's example, in that format. **Back to the original footer** deletes the format's entry.
+
+**Related.** Uses [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit). Called by the Master panel in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.usesMaster" hash="eb90b530de">
+<Summary>Says whether the page shown carries the master's footer line.</Summary>
+
+**When it runs.** On each draw of the "This page" panel, while the master is on, to tick **Footer line from the master**.
+
+**What goes in / what comes out.** The page. It hands back true or false.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.usesMaster">
+  <Step lines="1">If the page has `nm` (`1` turns the footer off, `0` turns it on), that decides. Otherwise every page carries it except the opening page (`head`).</Step>
+</Walkthrough>
+
+**If you changed this.** The box would show a different answer from the site. There, `guides.js` reads `nm` the same way, and otherwise gives the footer to every page the code draws with one (`data-folio`).
+
+**Related.** Uses [`secOf`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-secOf). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.loadHist" hash="83454a7d59">
+<Summary>Asks the server for the guide's published versions and keeps the answer for the History panel.</Summary>
+
+**When it runs.** When staff open the History panel, and when they press **Try again** after it failed.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It sets `hist` to `loading`, then to the list, or to `error`.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.loadHist">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Shows "Loading…", and reads the ID of the page being edited from the block editor's data store (`core/editor`), or 0.</Step>
+  <Step lines="3">Sends a GET <Term k="request">request</Term> with WordPress's `apiFetch` to `/ci/v1/guide-history/<ID>`. An answer that is a list is kept (anything else becomes an empty list); a failure, or no `apiFetch`, shows the error.</Step>
+  <Step lines="4">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The route answers only an Administrator who may edit the page, with at most 40 versions, newest first. Each is `{ id, date, who, pages, layout, t, steps }`. `apiFetch` adds the <Term k="nonce">nonce</Term> that proves the request comes from the signed-in user.
+
+**Related.** Answered by [`ci_gl_history`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_history). Called by the History button and **Try again** in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.restoreVer" hash="192b4cc671">
+<Summary>Brings an earlier published version of the guide back into the window: its layouts, the examples' wording and the steps, as one step of undo.</Summary>
+
+**When it runs.** When staff press **Restore** beside a version in the History panel.
+
+**What goes in / what comes out.** A version from [`loadHist`](#fn-GuideLayoutEditor-loadHist)'s list. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.restoreVer">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">One commit:</Step>
+  <Step lines="3">The layout data becomes a copy of the version's, or an empty object if it is missing or arrived as an array.</Step>
+  <Step lines="4">The wording, the same way.</Step>
+  <Step lines="5">The steps: the version's, or, if it had none, the site's default portfolio steps.</Step>
+  <Step lines="6">The end of the commit.</Step>
+  <Step lines="7">A note says which version was restored, and to press **Done**, then update the page, to publish it.</Step>
+  <Step lines="8">Once the window has drawn again, if the type shown no longer exists, it opens the first.</Step>
+  <Step lines="9">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing is published here: the version replaces the window's draft, which undo can take back. The site changes only after **Done** and Update, which makes a new revision, so the next History lists it as the newest.
+
+**Related.** Uses [`commit`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-commit), [`clone`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-clone), `lib` in `editor.js`, [`typesNow`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-typesNow) and [`pickType`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-pickType). Called by the **Restore** buttons in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>

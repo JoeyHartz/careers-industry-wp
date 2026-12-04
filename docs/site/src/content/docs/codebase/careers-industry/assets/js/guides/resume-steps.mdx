@@ -1,0 +1,347 @@
+---
+title: The resume guide's steps
+description: The third part of guides.js. The resume guide's steps, drawing the guide, working out which step is being read, lighting up the example and zooming in on it, switching programs, the example bullet, jumping to a step, copying text and lighting up a pin's part.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: The resume guide's steps
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`guides.js`](/codebase/careers-industry/assets/js/guides/). It runs the resume guide on the Resume page: the steps on the left, the example resume on the right, and what happens as the reader scrolls.
+
+The steps are a list called `RG`. Each step is an <Term k="object">object</Term>: its name (`n`), heading (`h`), an optional lead (`lead`), its paragraphs (`body`), the sections of the resume it lights up (`secs`), and its pins (`ann`). A few have flags: `obb` (the Quantify impact step, with the example bullet), `focus` (the bullet it rings) and `done` (the last step, with buttons). `RG` comes from `TD`, so staff can edit the wording; when the page's Resume guide <Term k="block">block</Term> has its own steps, they replace the list. `RG_ORDER` lists the resume's sections for a step that lights up `all`.
+
+The functions, in the order a visit uses them:
+
+- [`rgSection`](#fn-window-CI_GUIDES-rgSection) draws the guide, with each step from [`rgStepHtml`](#fn-window-CI_GUIDES-rgStepHtml).
+- [`renderRG`](#fn-window-CI_GUIDES-renderRG) sets it going. Then [`rgActive`](#fn-window-CI_GUIDES-rgActive) says which step is being read, and [`rgApply`](#fn-window-CI_GUIDES-rgApply) shows it. [`rgCamera`](#fn-window-CI_GUIDES-rgCamera) zooms in.
+- [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg) switches program, [`rgBullet`](#fn-window-CI_GUIDES-rgBullet) swaps the example bullet, [`rgGo`](#fn-window-CI_GUIDES-rgGo) jumps to a step, and [`annHl`](#fn-window-CI_GUIDES-annHl) lights up a pin's part when the reader points at its label.
+
+## Where it fits
+
+- The section file `sections/resume.js` puts `rgSection`'s HTML on the page.
+- `site.js` calls `renderRG` in [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), and answers the guide's buttons in its page-wide click <Term k="event-listener">listener</Term>: `rg-go` calls `rgGo`, `rg-prog` calls `rgSetProg`, and `rg-ex` changes `S.rgEx`, then calls `rgBullet` and `rgCamera`.
+- This file adds its own listeners while it starts: scrolling and resizing call `rgApply`, and pointing at or tabbing to a pin's label calls `annHl`. In the editor, `site.js`'s `on` adds no listeners at all.
+- The example and its pins come from [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/).
+
+## Before reading this
+
+Read [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/) first. The shared state `S` and the browser's storage are explained in [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/).
+
+## Functions
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.exHtml" hash="4a51d6ae9e">
+<Summary>One version of the example bullet on the Quantify impact step, with its "what you did", "result" and "how" parts colored.</Summary>
+
+**When it runs.** In [`rgBullet`](#fn-window-CI_GUIDES-rgBullet), when the reader is on the Quantify impact step.
+
+**What goes in / what comes out.** `k`, which version: 0, 1 or 2 in the examples. Each version is `[name, parts, why]`, and each part is `[letter, text]`, where the letter is `x`, `y`, `z` or empty. It hands back <Term k="html">HTML</Term>: each lettered part in a `<span class="seg sx">` (and so on), the rest as plain text, all <Term k="escape">escaped</Term>.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.exHtml">
+  <Step lines="1">Takes the chosen version's parts from the example ([`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP)) and joins them, wrapping the lettered ones.</Step>
+</Walkthrough>
+
+**If you changed this.** The colors that match the X, Y and Z of the step's explanation would go.
+
+**Related.** Calls [`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP). Called by [`rgBullet`](#fn-window-CI_GUIDES-rgBullet).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgStepHtml" hash="a9fea6284b">
+<Summary>Draws one step of the resume guide: its counter, heading, wording, pin labels, and the extras of the Quantify impact and last steps.</Summary>
+
+**When it runs.** For every step when the guide is drawn ([`rgSection`](#fn-window-CI_GUIDES-rgSection)) and when the reader switches program ([`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg)). In the editor, each guide step block is drawn through `editorApi.step` in `site.js`.
+
+**What goes in / what comes out.** `s`, the step; `i`, its number (0 is the opening); and `P`, the example resume. It hands back the step's HTML.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgStepHtml">
+  <Step lines="1">The function's name and what it is given.</Step>
+  <Step lines="2">A small line above the heading: "Resume guide" on the opening step, or "Step 3 of 9". The total is `X.STEP_TOTAL`, which the editor sets for the steps it is showing, or the number of steps here. The opening step isn't counted. Then the heading, with `id="rg-h3"` so the step's box can name itself by it, the lead when there is one, and each paragraph filled in by [`tpl`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-tpl).</Step>
+  <Step lines="3">With pins, a numbered list of buttons, one per pin. Each carries its number (`data-ai`) and its step (`data-step`), which [`annHl`](#fn-window-CI_GUIDES-annHl) reads.</Step>
+  <Step lines="4-5">On the Quantify impact step (`obb`): a button for each version of the example bullet, the chosen one pressed, a note saying what makes it that strength, and where the formula comes from.</Step>
+  <Step lines="6">On the last step (`done`): a link to a resume template when the example has `pdf` set and staff have given the template's address, then buttons to Portfolio reviews, career advising and open roles.</Step>
+  <Step lines="7-8">Hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** Every step of the resume guide would change, on the site and in the editor. The wording looked up with `T` and `TR` here is editable in the block editor, so changing a default changes only pages where staff haven't edited it.
+
+**Related.** Calls [`tpl`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-tpl). Called by [`rgSection`](#fn-window-CI_GUIDES-rgSection) and [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg). The portfolio guide's version is [`pgStepHtml`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgStepHtml).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSection" hash="736a70920a">
+<Summary>Draws the whole resume guide: the bar with the counter and program buttons, the list of steps to jump to, every step, and the example resume.</Summary>
+
+**When it runs.** When the Resume guide section is drawn, by `sections/resume.js`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the guide's HTML. In the editor, while a guide's steps are being shown as blocks of their own (`X.GUIDE_SLOT`), it hands back an empty place for them instead.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSection">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">In the editor's slot mode, only an empty `ci-slot` box.</Step>
+  <Step lines="3">The example for the chosen program.</Step>
+  <Step lines="4-6">The outer box, `#rg`. The top bar: the counter (`aria-live` so a <Term k="screen-reader">screen reader</Term> reads it when it changes), the progress bar, and a button for each program, the chosen one pressed.</Step>
+  <Step lines="7">The steps to jump to, numbered from `00`, each a button with `data-action="rg-go"`.</Step>
+  <Step lines="8">The flow: each step in a `<section>` with `id="rg-s3"` and `data-i`, drawn by [`rgStepHtml`](#fn-window-CI_GUIDES-rgStepHtml).</Step>
+  <Step lines="9-11">The stage, `#rg-stage`, holding the page, `#rd-page`, with the resume from [`rgDoc`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc). Screen readers skip the stage, since the steps say the same in words.</Step>
+</Walkthrough>
+
+**If you changed this.** The Resume page's guide would change. The IDs here (`rg`, `rg-top`, `rg-stage`, `rd-page`, `rg-steps`) are what every other function on this page looks for. The end-to-end tests `01-public` and `13-features-in-blocks` check that `#rg` and its steps appear.
+
+**Related.** Calls [`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP), [`rgStepHtml`](#fn-window-CI_GUIDES-rgStepHtml) and [`rgDoc`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgVisited" hash="3fb30ab027">
+<Summary>Which sections of the resume the reader has reached by a given step.</Summary>
+
+**When it runs.** In [`rgApply`](#fn-window-CI_GUIDES-rgApply) and [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg). Sections not yet reached are drawn faintly, as if not written yet.
+
+**What goes in / what comes out.** `i`, a step number. It hands back an object with a key for each section reached, like `{ header: 1, education: 1 }`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgVisited">
+  <Step lines="1-2">`seen` starts empty.</Step>
+  <Step lines="3">For every step up to `i`, each of its sections is added. `all` adds every section in `RG_ORDER`.</Step>
+  <Step lines="4-5">Hands back `seen`.</Step>
+</Walkthrough>
+
+**If you changed this.** The resume would fill in at a different pace as the reader scrolls.
+
+**Related.** Called by [`rgApply`](#fn-window-CI_GUIDES-rgApply) and [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg). The portfolio's version is [`pgVisited`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgVisited).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgActive" hash="a816371c7d">
+<Summary>Works out which step the reader is reading: the last one whose top has passed a line about a third of the way down the space below the guide's top bar.</Summary>
+
+**When it runs.** After each scroll and resize (at most once per frame, from the listeners this file adds), and in [`renderRG`](#fn-window-CI_GUIDES-renderRG) and [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a step number, 0 when there are no steps.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgActive">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Every step's box, or 0 when there are none.</Step>
+  <Step lines="3">`top` is where the top bar ends on screen. `getBoundingClientRect` gives an element's place in the window.</Step>
+  <Step lines="4">On a narrow screen the style sheet puts the example above the steps (its `order` is `-1`). While the example sits right under the bar and ends above 70% of the window's height, the reading space starts below it.</Step>
+  <Step lines="5-6">The reading line is 35% of the way down the space left. Each step whose top is above it becomes the answer, so the last one wins.</Step>
+  <Step lines="7-8">Hands back that step.</Step>
+</Walkthrough>
+
+**If you changed this.** Steps would change earlier or later as the reader scrolls.
+
+**Related.** Called by [`renderRG`](#fn-window-CI_GUIDES-renderRG) and [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg). Its answer goes to [`rgApply`](#fn-window-CI_GUIDES-rgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderRG" hash="f96e3c9ad2">
+<Summary>Sets the resume guide going on the page: measures the top bar, starts watching for size changes, and shows the step being read.</Summary>
+
+**When it runs.** From `site.js`'s [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), whenever it runs on a page that has `#rg`.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.renderRG">
+  <Step lines="1-2">Stops when the guide isn't on the page.</Step>
+  <Step lines="3">Forgets the step shown last, so the next [`rgApply`](#fn-window-CI_GUIDES-rgApply) redraws.</Step>
+  <Step lines="4">Puts the top bar's height in the <Term k="css">CSS</Term> variable `--rgtop`, which the style sheet uses to place the stage below it.</Step>
+  <Step lines="5-8">When none is watching yet (the first time, or after [`rgCamera`](#fn-window-CI_GUIDES-rgCamera) stopped one because the guide left the page), a `ResizeObserver` starts watching the stage and the top bar. It is the browser's way to say an element changed size. Each time, it measures the bar again and calls [`rgCamera`](#fn-window-CI_GUIDES-rgCamera) to fit the example at once.</Step>
+  <Step lines="9-10">Shows the step being read, redrawing even if nothing changed.</Step>
+</Walkthrough>
+
+**If you changed this.** The guide would start in a different state when the page opens. Without the observer, the example wouldn't refit when its fonts load or the window changes.
+
+**Related.** Calls [`rgCamera`](#fn-window-CI_GUIDES-rgCamera), [`rgApply`](#fn-window-CI_GUIDES-rgApply) and [`rgActive`](#fn-window-CI_GUIDES-rgActive).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgApply" hash="9c345f8670">
+<Summary>Shows one step: updates the counter, the progress bar and the step list, lights up the step's sections of the resume, adds its pins and rings, and asks the camera to zoom in.</Summary>
+
+**When it runs.** After every scroll and resize, through the listeners this file adds (at most once per frame); and from [`renderRG`](#fn-window-CI_GUIDES-renderRG) and [`rgSetProg`](#fn-window-CI_GUIDES-rgSetProg).
+
+**What goes in / what comes out.** `i`, the step to show, and `force`, whether to redraw when it is already the step shown. Nothing comes out. It sets `S.rg` to the step.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgApply">
+  <Step lines="1-2">Stops when the guide isn't on the page.</Step>
+  <Step lines="3-4">Keeps `i` within the steps. When it is the step already shown and `force` isn't set, there is nothing to do.</Step>
+  <Step lines="5-6">Remembers the step in `S.rg`, and takes the example and the step.</Step>
+  <Step lines="7-8">The counter: "Start · 9 steps" on the opening step, or "Step 3 of 9". The progress bar is stretched to the share of steps passed.</Step>
+  <Step lines="9-11">The program buttons show which is chosen. In the step list, this step's button is marked as the current one (`aria-current`), earlier ones get the class `seen`, and only this step's box gets `is-on`.</Step>
+  <Step lines="12-14">The step list scrolls sideways so the current step sits in its middle.</Step>
+  <Step lines="15">[`here`](#fn-window-CI_GUIDES-rgApply-here) says whether a section is in this example.</Step>
+  <Step lines="16-17">`all` is true for a step that shows the whole resume, or whose sections are all hidden in this example's layout. `seen` is from [`rgVisited`](#fn-window-CI_GUIDES-rgVisited).</Step>
+  <Step lines="18">The opening step and an `all` step show the whole page (`overview`).</Step>
+  <Step lines="19-24">Each section is faint (`todo`) until reached, and lit (`on`) when this step is about it. A section lit for the first time replays its "writing" animation: removing the class, reading `offsetWidth` to make the browser notice, then adding it again.</Step>
+  <Step lines="25-26">Clears the last step's pins with [`rgPinClear`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPinClear), and any ring.</Step>
+  <Step lines="27-28">Adds this step's pins with [`rgPins`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPins), one after another. A step with `focus` rings the first bullet.</Step>
+  <Step lines="29">Sets the first bullet with [`rgBullet`](#fn-window-CI_GUIDES-rgBullet).</Step>
+  <Step lines="30-32">Remembers the step, and calls [`rgCamera`](#fn-window-CI_GUIDES-rgCamera) on the next frame, once the page has its new classes.</Step>
+</Walkthrough>
+
+**If you changed this.** What the reader sees at each step would change. The counter's words ("Start", "steps", "Step", "of") are written here in English and can't be edited as site text, while the step's own counter in [`rgStepHtml`](#fn-window-CI_GUIDES-rgStepHtml) can.
+
+**Related.** Calls [`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP), [`here`](#fn-window-CI_GUIDES-rgApply-here), [`rgVisited`](#fn-window-CI_GUIDES-rgVisited), [`rgPinClear`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPinClear), [`rgPins`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPins), [`rgBullet`](#fn-window-CI_GUIDES-rgBullet) and [`rgCamera`](#fn-window-CI_GUIDES-rgCamera). The portfolio's version is [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgApply.here" hash="944295a41a">
+<Summary>Says whether the example resume shows a given section.</Summary>
+
+**When it runs.** Inside [`rgApply`](#fn-window-CI_GUIDES-rgApply), for each of the step's sections.
+
+**What goes in / what comes out.** A section's name. It hands back `true` when the page has a `.rd-sec` with that `data-sec`. A section hidden in the saved layout isn't drawn, so it isn't there.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgApply.here">
+  <Step lines="1">Looks for the section on the page. `!!` turns the element, or `null`, into `true` or `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** A step about a hidden section would light up nothing instead of showing the whole resume.
+
+**Related.** Part of [`rgApply`](#fn-window-CI_GUIDES-rgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSetProg" hash="4b51f377ef">
+<Summary>Switches the example to another program, remembers the choice in the browser, and redraws the steps and the resume with a short fade.</Summary>
+
+**When it runs.** When the reader presses a program button in the guide's top bar (`data-action="rg-prog"`), through `site.js`'s page-wide click listener.
+
+**What goes in / what comes out.** `k`, the program's key: `id` or `gd`. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgSetProg">
+  <Step lines="1-2">An unknown key, or the program already shown, changes nothing.</Step>
+  <Step lines="3">Sets `S.rgProg` and saves it in the browser's <Term k="local-storage">local storage</Term> as `ci-rg-prog`, so the next visit starts with it.</Step>
+  <Step lines="4">Stops when the page isn't there.</Step>
+  <Step lines="5">The class `reprog` fades the resume out.</Step>
+  <Step lines="6-7">Every step is drawn again with the new example, so its wording follows.</Step>
+  <Step lines="8-14">After 220 milliseconds (at once for readers who asked for less motion), the resume is drawn again, its faint sections set from [`rgVisited`](#fn-window-CI_GUIDES-rgVisited), the step shown again, and the fade removed on the next frame.</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Switching programs would look or behave differently, and the choice might not be remembered. The Portfolio page reads the same choice to pick its first design type ([`pgK`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgK)).
+
+**Related.** Calls [`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP), [`rgStepHtml`](#fn-window-CI_GUIDES-rgStepHtml), [`rgDoc`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc), [`rgVisited`](#fn-window-CI_GUIDES-rgVisited), [`rgApply`](#fn-window-CI_GUIDES-rgApply) and [`rgActive`](#fn-window-CI_GUIDES-rgActive), and `store.set` from `site.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgCamera" hash="73513ec404">
+<Summary>Moves and scales the example resume, like a camera: the whole page fits on the opening step, and on any other step it glides in on the lit sections.</Summary>
+
+**When it runs.** On the frame after [`rgApply`](#fn-window-CI_GUIDES-rgApply). At once whenever the stage or top bar changes size (the observer in [`renderRG`](#fn-window-CI_GUIDES-renderRG)). After the reader picks another example bullet, through `site.js`'s click listener.
+
+**What goes in / what comes out.** `instant`: when it is exactly `true`, the move happens without gliding. (On the next frame, the browser hands the function a time instead, which counts as not instant.) Nothing comes out: it sets the page's `transform`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgCamera">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Stops when the stage or the page is missing.</Step>
+  <Step lines="3">If the guide has gone from the page, the size watcher is stopped and forgotten.</Step>
+  <Step lines="4-5">The stage's size (`W`, `H`) and the page's (`pw`, `ph`). `fit` is the scale at which the whole page fits, with a little margin. By default the camera centers on the page's middle.</Step>
+  <Step lines="6-7">The lit sections. Zooming happens only when there are some and the page isn't in overview.</Step>
+  <Step lines="8-9">The box around all lit sections: its top, bottom, left and right.</Step>
+  <Step lines="10-11">`cols` is true when the lit sections sit in one column of a two-column resume. The scale is the largest at which the box fits the stage's width and height, never above 1.45 and never below `fit`.</Step>
+  <Step lines="12-13">The camera centers on the box's middle. Inside one column, it also centers sideways, kept from showing past the page's edges, unless the whole width fits.</Step>
+  <Step lines="14-15">Up and down, it is kept from showing past the page's top or bottom, unless the whole height fits.</Step>
+  <Step lines="16">The end of the zoom.</Step>
+  <Step lines="17">How far to move the page so the chosen point lands in the stage's middle.</Step>
+  <Step lines="18-19">With `instant`, or for readers who asked for less motion, only the fade is animated, not the move. Then the move and the scale are set with <Term k="css">CSS</Term>'s `transform`.</Step>
+  <Step lines="20">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The resume would sit or zoom differently on every screen size. It reads sizes from the page, so it only gives the right answer once the page has been laid out, which is why it runs on the next frame.
+
+**Related.** Called by [`renderRG`](#fn-window-CI_GUIDES-renderRG)'s observer and by [`rgApply`](#fn-window-CI_GUIDES-rgApply). The portfolio's version is [`pgCamera`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgCamera).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgBullet" hash="b2445189dc">
+<Summary>Sets the first bullet of the example resume: the chosen version of the example bullet on the Quantify impact step, and the example's own first bullet everywhere else.</Summary>
+
+**When it runs.** At the end of each [`rgApply`](#fn-window-CI_GUIDES-rgApply), and when the reader picks a version of the example bullet (`data-action="rg-ex"`), through `site.js`'s click listener.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out. It reads `S.rg` and `S.rgEx`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgBullet">
+  <Step lines="1-2">The example, the current step, and the bullet's text box, `#rd-b1 .b1t`. Without it, there is nothing to do.</Step>
+  <Step lines="3">By default, the text is the first job's first bullet.</Step>
+  <Step lines="4">On the Quantify impact step, the text is the chosen version's parts joined, and its HTML has colored parts from [`exHtml`](#fn-window-CI_GUIDES-exHtml).</Step>
+  <Step lines="5">When the bullet already reads that, nothing changes.</Step>
+  <Step lines="6-7">Otherwise the class `swap` is taken off and put back, around the new text, so its animation plays again.</Step>
+</Walkthrough>
+
+**If you changed this.** The bullet would stop changing as the reader picks a version, or stop going back to normal after the step.
+
+**Related.** Calls [`rgP`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgP) and [`exHtml`](#fn-window-CI_GUIDES-exHtml). Called by [`rgApply`](#fn-window-CI_GUIDES-rgApply).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgGo" hash="7a5db56cac">
+<Summary>Scrolls the page so a given step lands at the reading line.</Summary>
+
+**When it runs.** When the reader presses a step in the guide's step list (`data-action="rg-go"`), through `site.js`'s click listener. And in [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), when the portfolio guide's "How to quantify impact" link left a step to jump to.
+
+**What goes in / what comes out.** `i`, the step's number. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.rgGo">
+  <Step lines="1-2">Finds that step's box, keeping `i` within the steps.</Step>
+  <Step lines="3-4">How much of the window's top is covered: the site's header and the guide's bar, plus the example on a narrow screen where it sits above the steps.</Step>
+  <Step lines="5">The scroll position that puts the step's top right under that.</Step>
+  <Step lines="6">For the opening step, the scroll goes to the top of the guide instead.</Step>
+  <Step lines="7-8">Scrolls there, gliding unless the reader asked for less motion. The scroll listener then shows the step.</Step>
+</Walkthrough>
+
+**If you changed this.** Pressing a step would land somewhere else.
+
+**Related.** The portfolio's version is [`pgGo`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgGo).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.copyText" hash="a581365a08">
+<Summary>Copies text to the reader's clipboard, with an older way to do it when the browser won't allow the new one.</Summary>
+
+**When it runs.** `site.js`'s click listener calls it for a button with `data-action="rg-copy"`, copying the example bullet. No page in the theme draws such a button, so nothing calls it today.
+
+**What goes in / what comes out.** `t`, the text. It hands back a <Term k="promise">promise</Term> that ends when the copy is done or has been tried.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.copyText">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">[`fb`](#fn-window-CI_GUIDES-copyText-fb), the older way.</Step>
+  <Step lines="3">The browser's clipboard tool, `navigator.clipboard`, works only on a secure (`https`) page. When it is there, it is used, with `fb` as the fallback if it fails.</Step>
+  <Step lines="4-5">Otherwise `fb` runs, and an already-finished promise is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing on the site would change until a page draws a copy button.
+
+**Related.** Calls [`fb`](#fn-window-CI_GUIDES-copyText-fb).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.copyText.fb" hash="a10801cefd">
+<Summary>The older way to copy text: put it in a hidden text box, select it, and ask the browser to copy.</Summary>
+
+**When it runs.** Inside [`copyText`](#fn-window-CI_GUIDES-copyText), when the browser's clipboard tool isn't there or fails.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out. It copies `t`.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.copyText.fb">
+  <Step lines="1">Makes a read-only `<textarea>` with the text, fixed in place and invisible, adds it to the page, selects it, and runs `document.execCommand('copy')`. A failure is ignored. The box is removed.</Step>
+</Walkthrough>
+
+**If you changed this.** Copying would stop working in browsers without the clipboard tool.
+
+**Related.** Part of [`copyText`](#fn-window-CI_GUIDES-copyText).
+</Function>
+
+<Function file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.annHl" hash="507b9402aa">
+<Summary>Lights up the part of the example a pin's label is about, while the reader points at the label or tabs to it.</Summary>
+
+**When it runs.** On every `mouseover` and `focusin` anywhere on the page, through the two listeners this file adds while it starts. Both guides use it.
+
+**What goes in / what comes out.** `b`, the pin label's button under the pointer or with the <Term k="focus">focus</Term>, or `null` when it is somewhere else. Nothing comes out.
+
+<Walkthrough file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.annHl">
+  <Step lines="1-2">First every highlight on both guides' pages is taken off.</Step>
+  <Step lines="3">With no button, that's all.</Step>
+  <Step lines="4">`pg` is true when the button is in the portfolio guide (`#pg`).</Step>
+  <Step lines="5">In the resume guide, a button has its pin's number in `data-ai`. If its step is the one shown, the elements whose `data-ai` list holds that number get the class `hl`.</Step>
+  <Step lines="6-7">In the portfolio guide, a button has the part's code in `data-ann`. If its step is the one shown, the lit sections' elements with that `data-k` get `hl`.</Step>
+</Walkthrough>
+
+**If you changed this.** Pointing at a pin's label would stop showing which part it means.
+
+**Related.** It finds what [`mark`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgPins-mark) and [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply) tagged. The buttons are drawn by [`rgStepHtml`](#fn-window-CI_GUIDES-rgStepHtml) and [`pgStepHtml`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgStepHtml).
+</Function>

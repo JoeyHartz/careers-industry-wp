@@ -1,0 +1,121 @@
+---
+title: Create an account
+description: The tenth part of account.js. The Create an account page for Employer Partners, Community Partners and Alumni, with invitations, and the change and upload listeners that follow it.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Create an account
+  order: 10
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws the **Create an account** page, at `/join/`. It is for [Employer Partners and Community Partners](/domain-words/#partner-organization) and School of Art & Design Alumni; students and faculty sign in with their NetID instead.
+
+The page shows one of five things:
+
+1. **Already signed in:** a greeting, Your account and Sign out.
+2. **Account made:** Check your email, with a form to send the confirmation link again.
+3. **Checking an invitation:** while the link's invitation is looked up.
+4. **Opening soon:** while accounts are by invitation only and there is no good invitation.
+5. **The join form:** I'm… (Employer Partner, Community Partner or Alumni), name, email, company and job title (or program and graduation year for an alum), a password, the agreement, and Create my account.
+
+After this function come the page's `change` and `input` <Term k="event-listener">listeners</Term>. Some of them belong to tabs drawn on later pages (Proposals and Students); they sit here in the file.
+
+## Where it fits
+
+- The last line of the file calls [`renderJoin`](#fn-renderJoin) when the page's view is `join`.
+- An invitation email links to `/join/?invite=<token>`. The page looks it up with `GET /auth/invite` ([`invites.php`](/codebase/careers-industry-core/inc/accounts/invites/)), then fills in the role, email and organization and locks the other roles.
+- Without an invitation, `?role=employer` (or `community`, `alumni`) picks the role to start with.
+- The form is sent by the `ax-join` `submit` listener on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/#what-this-part-listens-for), to `POST /auth/join` ([Join: make an account](/codebase/careers-industry-core/inc/accounts/external/routes/#join-make-an-account)). Check your email's form is `ax-resend`, sent to `POST /auth/resend`.
+- `CI.acct.extOpen` says whether accounts are open to anyone. Its other fields used here are the addresses of Your Account, Sign out, Sign In, the privacy notice and the terms of use.
+
+## Before reading this
+
+Read [Partner and alumni sign-in](/codebase/careers-industry/assets/js/account/partner-sign-in/) first, for the bot check, the trap field and the password rules.
+
+## What this part listens for
+
+**`change` on the page.**
+
+- On the join form, choosing a role shows the company fields or the alum's fields, calls the box Organization for a Community Partner (Company otherwise), changes the email's hint (a personal email for an alum, a work email at the organization's own domain otherwise), and clears the role's error.
+- On the Proposals tab, the kind menu (`#f-pk`) sets `PROP_KIND` and draws the tab again ([`propsTab`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-propsTab)), with focus back on the menu.
+- On the Students tab, the Major, Year, Pathway and Industry menus set the directory's filters in `DIR` and draw the list again ([`drawDir`](/codebase/careers-industry/assets/js/account/students-directory/#fn-drawDir)).
+
+**`input` on the page.** Typing in the Students tab's search box (`#f-dir-q`) keeps the words in `DIR.q` and draws the list 150 ms after typing pauses, not on every key.
+
+**`change` on a photo box** (`data-ax-photo`, on an alum's profile). Uploads the image at once to `POST /me/photo` ([`alumni.php`](/codebase/careers-industry-core/inc/accounts/alumni/)), with its label as the busy button, then says "Photo saved." and draws the tab. An error shows in `#photo-err`.
+
+**`change` on an organization logo box** (`data-ax-orglogo`, on the Organization tab). Uploads it to `POST /me/org/logo` ([`org-public.php`](/codebase/careers-industry-core/inc/accounts/org-public/)) the same way, saying "Logo saved." An error shows in `#orglogo-err`.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="renderJoin" hash="74da41cd30">
+<Summary>Draws the Create an account page: signed in, check your email, checking an invitation, opening soon, or the join form.</Summary>
+
+**When it runs.** From the last line of the file on `/join/`, again by itself once an invitation is looked up, and from the `ax-join` `submit` listener once the account is made.
+
+**What goes in / what comes out.** Nothing goes in. It reads `CI.me` (the person signed in, if any), `?invite=` and `?role=` from the address, `CI.acct`, and `JN` (`invite`, `inviteErr`, `token` and `done`, the email the account was made with). It sets `JN.invite`, `JN.token` and `JN.inviteErr`, and replaces the page's `#view`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderJoin">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Who is signed in, and the invitation's token from the address.</Step>
+  <Step lines="3">The page's heading: Accounts, Create an account, and who it is for.</Step>
+  <Step lines="4">Already signed in: "You're signed in, Ana.", Your account and Sign out, and stop.</Step>
+  <Step lines="5-6">Account made: Check your email, with the address the link went to, how long it works (24 hours), and what happens next.</Step>
+  <Step lines="7">The `#ax-resend` form: the bot check, the trap, Send the link again, and Go to sign in.</Step>
+  <Step lines="8-9">Starts its bot check, and stops.</Step>
+  <Step lines="10-11">With a token not yet looked up: "Checking your invitation…".</Step>
+  <Step lines="12">Asks `GET /auth/invite` with the token. Found: keeps it and the token, and draws the page again. Not found: keeps `false` and the message, and draws it again.</Step>
+  <Step lines="13-14">Stops while it waits.</Step>
+  <Step lines="15">The invitation, if one was found.</Step>
+  <Step lines="16-17">Accounts not open yet and no invitation: Invitation not found with the message, when a token failed.</Step>
+  <Step lines="18">Opening soon, saying accounts are by invitation for now.</Step>
+  <Step lines="19">Ask Industry Relations, and I have an account.</Step>
+  <Step lines="20-21">Stops.</Step>
+  <Step lines="22">The role to start with: the invitation's, or `?role=`.</Step>
+  <Step lines="23">[`roleCard`](#fn-renderJoin-roleCard) draws one role's choice.</Step>
+  <Step lines="24">Draws the page.</Step>
+  <Step lines="25">With an invitation: "Sam invited you to join as an employer partner with Acme."</Step>
+  <Step lines="26">The `#ax-join` form.</Step>
+  <Step lines="27">I'm…, needed.</Step>
+  <Step lines="28-30">The three roles: Company, Nonprofit or community group, and School of Art & Design.</Step>
+  <Step lines="31">A place for the role's error.</Step>
+  <Step lines="32">First name and Last name.</Step>
+  <Step lines="33">Email, filled in from an invitation, with a hint for the role.</Step>
+  <Step lines="34">For partners (hidden for an alum): Company, or Organization, filled in from an invitation, and Job title.</Step>
+  <Step lines="35">For an alum (hidden otherwise): Program, and Graduation year from this year back to 1960.</Step>
+  <Step lines="36">Password, with its rules ([`pwField`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-pwField)).</Step>
+  <Step lines="37">The agreement to the privacy notice and terms of use, with links that open in a new tab.</Step>
+  <Step lines="38">The bot check and the trap.</Step>
+  <Step lines="39">What happens next, and for partners, that a personal email (like Gmail) takes longer to review.</Step>
+  <Step lines="40">Create my account, and I already have an account.</Step>
+  <Step lines="41">Starts the bot check.</Step>
+  <Step lines="42">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** An invitation that fails to load is kept as `false`, so the page doesn't ask again; with accounts open, the form still shows, without the invitation. The token is sent with the form as `invite`, and the server checks it again.
+
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`pwField`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-pwField), [`tsBox`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-tsBox), [`tsMount`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-tsMount), [`trap`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-trap), [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`renderJoin.roleCard`](#fn-renderJoin-roleCard) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderJoin.roleCard" hash="be044fe806">
+<Summary>Draws one role's choice on the join form: a radio button with a label, the role's name and what it is for.</Summary>
+
+**When it runs.** Three times in each drawing of the join form.
+
+**What goes in / what comes out.** The role's key (`employer`, `community` or `alumni`), a short label above it, and a description. It reads `role`, the role to start with, the invitation, and `EXT_ROLES` (the roles' names, from `CI.acct.extRoles`). It hands back a `label.ac-role`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderJoin.roleCard">
+  <Step lines="1">A radio button `name="role"`, ticked for the role to start with and turned off for the other roles when there is an invitation, then the label, the role's name and its description.</Step>
+</Walkthrough>
+
+**If you changed this.** The label above the name and the description go in without escaping; the three calls pass fixed words. Turning the other roles off only guides the person; the server holds them to the invitation's role.
+
+**Related.** Uses [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderJoin`](#fn-renderJoin).
+</Function>

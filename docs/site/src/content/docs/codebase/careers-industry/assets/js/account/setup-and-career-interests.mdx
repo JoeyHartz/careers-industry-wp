@@ -1,0 +1,328 @@
+---
+title: First sign-in and Career Interests
+description: The fourth part of account.js. The setup form a student or faculty member fills in after their first NetID sign-in, the one-time question about Career Interests, My interests on the profile, the wait for approval, and agreeing to changed terms.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: First sign-in and Career Interests
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A student's or faculty member's first NetID sign-in makes an account that waits for Industry Relations to approve it. This part of [`account.js`](/codebase/careers-industry/assets/js/account/) draws the steps of that wait:
+
+1. **Set up your account** ([`renderSetup`](#fn-renderSetup)): Student or Faculty, and a student's major and graduation year.
+2. **What are you interested in?** ([`renderInterestsAsk`](#fn-renderInterestsAsk)): a student is asked once to tick the [Pathways](/domain-words/#pathway) and [Industries](/domain-words/#industry) they want to work in, their [Career Interests](/domain-words/#career-interests). They can skip it.
+3. **Thanks, Ada.** ([`renderWaiting`](#fn-renderWaiting)): what they told us, and things to do while they wait.
+
+It also draws **My interests** on an approved student's Profile tab ([`ciMine`](#fn-ciMine)), and the page that asks anyone to agree to a changed privacy notice and terms of use ([`renderAgree`](#fn-renderAgree)).
+
+## Where it fits
+
+- [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount) picks which of these to draw.
+- The forms are sent by the file's `submit` listener on [Saving and what students do](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for): setup to `POST /me/onboard`, the question to `POST /me/career-interests`, and agreeing to `POST /me/agree`. Skip and each Remove on My interests are buttons handled by the `click` listener there.
+- `D.careerInterests` is the student's own list (`{ pathways: [ids], industries: [ids], asked, canEdit }`), or `null` for anyone who can't change one. `D.ciOptions` is what there is to tick, each with its `id`, `name`, `majors` and its page's `url` when it [has a page](/domain-words/#has-a-page). Both come from `GET /me` ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data)), and the plugin's [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) keeps them.
+- `CII` is `window.CI_INTERESTS`, from the theme's `interests.js`, the piece the Pathways page uses too. This part uses its `over` (more ticked than is useful), `NOTE` (the sentence saying so) and `toggle` (a list with one tick added or removed), and `ciChange`, made from its `sender` when the file starts.
+
+## Before reading this
+
+Read [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/) first.
+
+## What this part listens for
+
+One <Term k="event-listener">event listener</Term>, on `change` anywhere on the page: when a box is ticked or unticked inside the Career Interests question (`#ac-ci-ask`), it shows `CII.NOTE` under the boxes once more than five Pathways or eight Industries are ticked, and clears it otherwise.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="renderSetup" hash="be377f3acb">
+<Summary>Draws the setup form: Student or Faculty, a student's major and graduation year, and the agree box when it is needed.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), for a pending student or faculty account that hasn't set up yet, or that pressed Change my answers.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user` (the role they asked for, major, year, name, NetID, email, whether they set up already and whether they must agree), `D.privacy` and `D.terms`. It fills `#view` and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderSetup">
+  <Step lines="1-2">The function's name, the person, and the role they chose before (or `''`).</Step>
+  <Step lines="3-4">The heading, and the start of the `#ac-setup` <Term k="form">form</Term>.</Step>
+  <Step lines="5-8">Two cards to choose from, Student and Faculty, as round choices (`name="role"`), with the one chosen before already chosen. A place for the role's error.</Step>
+  <Step lines="9-11">The student's part, hidden unless Student is chosen: the Major menu, the Expected graduation year menu (last year to seven ahead, from [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years)), and Your major, shown only for a major of Other.</Step>
+  <Step lines="12">When the person must agree: the tick box for the privacy notice and the terms of use, which open in a new tab.</Step>
+  <Step lines="13">Their name, NetID and email from Illinois Login, which they can't change here.</Step>
+  <Step lines="14">Send for approval, or Save changes with Cancel when they set up already, and Sign out.</Step>
+  <Step lines="15-16">The end of the form and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The `change` listener on [Saving and what students do](/codebase/careers-industry/assets/js/account/saving-and-student-actions/#what-this-part-listens-for) shows the student's part when Student is chosen and Your major for Other, and its `submit` listener checks the form before sending it. Changing a field's id means changing both.
+
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciList" hash="f544524cd9">
+<Summary>Copies the student's Career Interests as two plain lists of ids, so they can be changed without touching `D`.</Summary>
+
+**When it runs.** When [`ciMine`](#fn-ciMine) draws My interests, and when a Remove button is pressed (before and, on failure, after the change).
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.careerInterests`. It hands back `{ pathways: [ids], industries: [ids] }`, empty lists when there are none.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciList">
+  <Step lines="1">Takes the student's list, or an empty object, and copies each of its two lists with `slice`.</Step>
+</Walkthrough>
+
+**If you changed this.** It hands back copies, so nothing a caller does to them changes `D`. `CII.toggle` makes new lists anyway, so today the copies are a safeguard.
+
+**Related.** Called by [`ciMine`](#fn-ciMine) and the `click` listener's `ci-remove` branch.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciAskNow" hash="5f21c11a7f">
+<Summary>Says whether to ask a student about their Career Interests now: once, straight after setup, while they wait for approval.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), each time it decides what to draw.
+
+**What goes in / what comes out.** Nothing goes in. It reads `CII`, `D.user`, `EDIT_SETUP` and `D.careerInterests`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciAskNow">
+  <Step lines="1-2">The function's name, and the person.</Step>
+  <Step lines="3">True only when every part holds: `interests.js` is on the page; the account is pending, not a partner or alum, and waiting for approval; they asked to be a student and have set up; they aren't changing their setup; they have a Career Interests list; and they haven't been asked yet.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Saving the question or pressing Skip sets `asked` on the server, which is what stops it being asked again. The end-to-end test "Skip saves nothing and is not asked again; a major of Other sees both majors open" in `38-career-interests.spec.js` checks it.
+
+**Related.** Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciBoxes" hash="93d83b0bbf">
+<Summary>Makes one tick box per Pathway or Industry, named so the form can read them back.</Summary>
+
+**When it runs.** From [`ciGroups`](#fn-ciGroups), for each group of boxes in the Career Interests question.
+
+**What goes in / what comes out.** The kind (`pathways` or `industries`, used as each box's name) and the entries to list. It hands back the boxes' HTML, each with its entry's id as its value.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciBoxes">
+  <Step lines="1">The function's name, the kind and the list.</Step>
+  <Step lines="2">One `label.ac-check` per entry: a tick box and the entry's name, escaped.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`ciAskPicked`](#fn-ciAskPicked) reads ticked boxes by their name, so the name must stay the kind.
+
+**Related.** Called by [`ciGroups`](#fn-ciGroups).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciGroups" hash="1ec5e536e8">
+<Summary>Makes one major's two groups of tick boxes, its Pathways and its Industries, leaving out a group with nothing in it.</Summary>
+
+**When it runs.** From [`renderInterestsAsk`](#fn-renderInterestsAsk), once or twice.
+
+**What goes in / what comes out.** The major's name for the groups' headings, and `only`, a <Term k="function">function</Term> that says which entries belong. It reads `D.ciOptions`. It hands back up to two `fieldset`s.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciGroups">
+  <Step lines="1">The function's name, the heading and the test.</Step>
+  <Step lines="2">What there is to tick (or two empty lists), and the Pathways and Industries that pass the test.</Step>
+  <Step lines="3">When there are Pathways: a group headed "Graphic Design: Pathways", with its boxes from [`ciBoxes`](#fn-ciBoxes).</Step>
+  <Step lines="4">The same for Industries.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The question's layout changes. The boxes' names and values stay with [`ciBoxes`](#fn-ciBoxes).
+
+**Related.** Uses [`ciBoxes`](#fn-ciBoxes) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderInterestsAsk`](#fn-renderInterestsAsk).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderInterestsAsk" hash="20fa313a6f">
+<Summary>Draws the one-time question "What are you interested in?": the student's own major's Pathways and Industries, and the other major's one click away.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), when [`ciAskNow`](#fn-ciAskNow) says to ask.
+
+**What goes in / what comes out.** Nothing goes in. It reads the student's major (`gd`, `id` or `other`) and `MAJORS`. It fills `#view` and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderInterestsAsk">
+  <Step lines="1-2">The function's name. Their own major (only Graphic Design or Industrial Design count), and the other one.</Step>
+  <Step lines="3">[`has`](#fn-renderInterestsAsk-has) makes the test "belongs to this major".</Step>
+  <Step lines="4-5">A comment: their own major's first, and an entry under both majors is listed once, with their own.</Step>
+  <Step lines="6-7">With a major of their own: its groups, then a closed "Also see Industrial Design" section with the other major's entries that aren't under their own.</Step>
+  <Step lines="8">With a major of Other: both majors open, Industrial Design first, then Graphic Design's entries that aren't under Industrial Design.</Step>
+  <Step lines="9-11">The heading, the `#ac-ci-ask` form and a line saying they can skip and change it later.</Step>
+  <Step lines="12-13">The groups, and an empty `#ac-ci-note` that the listener fills when too many are ticked.</Step>
+  <Step lines="14">Save, and Skip (`data-ac="ci-skip"`).</Step>
+  <Step lines="15-16">The end of the form and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** No box starts ticked, whatever the student's list holds already. Save sends the whole list, which replaces the stored one, so ticks made on the Pathways page before the question was answered are lost (the Known quirk below). The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", count the boxes shown.
+
+**Related.** Uses [`renderInterestsAsk.has`](#fn-renderInterestsAsk-has), [`ciGroups`](#fn-ciGroups), [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderInterestsAsk.has" hash="a9e8175f2c">
+<Summary>Makes a test that says whether a Pathway or Industry belongs to one major.</Summary>
+
+**When it runs.** Inside [`renderInterestsAsk`](#fn-renderInterestsAsk), when it builds the groups.
+
+**What goes in / what comes out.** A major's key (`gd` or `id`). It hands back a function that takes an entry and says whether its `majors` list holds that key.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderInterestsAsk.has">
+  <Step lines="1">A function that makes a function: the outer one keeps the key, and the inner one checks each entry's `majors` for it.</Step>
+</Walkthrough>
+
+**If you changed this.** Every group in the question is filtered with it, so a wrong test lists the wrong entries.
+
+**Related.** Used by [`renderInterestsAsk`](#fn-renderInterestsAsk), which passes it to [`ciGroups`](#fn-ciGroups).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciAskPicked" hash="87ddf90387">
+<Summary>Reads the ticked boxes of the Career Interests question as two lists of ids.</Summary>
+
+**When it runs.** In the `change` listener above, each time a box changes, and when the question is sent.
+
+**What goes in / what comes out.** The form. It hands back `{ pathways: [ids], industries: [ids] }`, each id a number.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciAskPicked">
+  <Step lines="1">The function's name and the form.</Step>
+  <Step lines="2">[`ids`](#fn-ciAskPicked-ids) reads one kind's ticked boxes.</Step>
+  <Step lines="3">Hands back both kinds.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The ids are sent as numbers, like the ids in `D.ciOptions`; sending the boxes' text values would no longer match them.
+
+**Related.** Uses [`ciAskPicked.ids`](#fn-ciAskPicked-ids). Called by this part's `change` listener and the `submit` listener.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciAskPicked.ids" hash="176882a373">
+<Summary>Reads the ids of the ticked boxes of one kind in a form.</Summary>
+
+**When it runs.** Twice in each call of [`ciAskPicked`](#fn-ciAskPicked).
+
+**What goes in / what comes out.** The kind, `pathways` or `industries`. It hands back the ticked boxes' values as numbers.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciAskPicked.ids">
+  <Step lines="1">Finds every ticked box with that name in the form, and turns each value into a number with `+`.</Step>
+</Walkthrough>
+
+**If you changed this.** Same as [`ciAskPicked`](#fn-ciAskPicked).
+
+**Related.** Uses [`$$`](/codebase/careers-industry/assets/js/account/shared/#fn-$$). Called by [`ciAskPicked`](#fn-ciAskPicked).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciMine" hash="79eb724232">
+<Summary>Draws My interests: the student's ticked Pathways and Industries as chips with a Remove button each, and a link to add more on the Pathways page.</Summary>
+
+**When it runs.** From [`ciSection`](#fn-ciSection), when the Profile tab is drawn, and from [`ciRedraw`](#fn-ciRedraw), after a Remove.
+
+**What goes in / what comes out.** Nothing goes in. It reads the student's list, `D.ciOptions`, `CI.routes.pathways` and `CII`. It hands back HTML.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciMine">
+  <Step lines="1-2">The function's name, the student's list, and what there is to tick.</Step>
+  <Step lines="3-8">[`chips`](#fn-ciMine-chips) draws one kind's chips.</Step>
+  <Step lines="9">Whether anything is ticked, and the Pathways page's address.</Step>
+  <Step lines="10-11">With ticks: the Pathways chips, the Industries chips, `CII.NOTE` when too many are ticked, and "Add more on the Pathways page".</Step>
+  <Step lines="12">With none: a line asking them to tick some, and "Choose on the Pathways page".</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Adding is on purpose not here: the Pathways page is where each Pathway is explained. The end-to-end test "My interests in the account lists the ticks, removes one, and links to the Pathways page" in `38-career-interests.spec.js` checks it, and "My interests and the directory link names that have a page" in `39-pathway-pages.spec.js` checks the links.
+
+**Related.** Uses [`ciList`](#fn-ciList), [`ciMine.chips`](#fn-ciMine-chips), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and `over` in `interests.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciMine.chips" hash="47b7c43821">
+<Summary>Draws one kind's ticked entries as a list of chips, each a link when it has a page, with a Remove button.</Summary>
+
+**When it runs.** Twice in each call of [`ciMine`](#fn-ciMine).
+
+**What goes in / what comes out.** The kind and its heading (`Pathways` or `Industries`). It hands back a `div.ci-set` with the chips, or `''` when none of that kind is ticked.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciMine.chips">
+  <Step lines="1">The function's name, the kind and the heading.</Step>
+  <Step lines="2">The entries of that kind whose id is in the student's list, in the order `D.ciOptions` lists them.</Step>
+  <Step lines="3">With any: the heading, and a list.</Step>
+  <Step lines="4">Each chip: a link to the entry's page (checked with [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl)) when it has one, its name otherwise, and a × button (`data-ac="ci-remove"`) carrying the kind and id, read out as "Remove Brand & identity".</Step>
+  <Step lines="5">The end of the list, or `''`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A ticked id that isn't in `D.ciOptions` gets no chip, though it stays in the student's list.
+
+**Related.** Uses [`safeUrl`](/codebase/careers-industry/assets/js/account/shared/#fn-safeUrl) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciSection" hash="78867426f0">
+<Summary>Wraps My interests in its own section on the Profile tab, only for someone with Career Interests to change.</Summary>
+
+**When it runs.** From [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a section titled "My interests" holding `#ac-ci`, or `''` when `D.careerInterests` is `null` or `interests.js` isn't on the page.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciSection">
+  <Step lines="1">Both must be there; then [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec) makes the section around [`ciMine`](#fn-ciMine).</Step>
+</Walkthrough>
+
+**If you changed this.** [`ciRedraw`](#fn-ciRedraw) finds the chips by `#ac-ci`, so the id must stay.
+
+**Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec) and [`ciMine`](#fn-ciMine). Called by [`profileTab`](/codebase/careers-industry/assets/js/account/student-tabs/#fn-profileTab).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="ciRedraw" hash="83142d915a">
+<Summary>Draws My interests again, and nothing else, so anything half-typed in the profile form stays.</Summary>
+
+**When it runs.** In the `click` listener's `ci-remove` branch: at once, when the server answers, and when a change fails and is put back.
+
+**What goes in / what comes out.** Nothing goes in and nothing comes out. It fills `#ac-ci`.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="ciRedraw">
+  <Step lines="1">Finds `#ac-ci`; when it is there, fills it with [`ciMine`](#fn-ciMine).</Step>
+</Walkthrough>
+
+**If you changed this.** Calling [`renderTab`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderTab) instead would wipe out what the student was typing in the profile above.
+
+**Related.** Uses [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$) and [`ciMine`](#fn-ciMine).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderWaiting" hash="9e58aab9f0">
+<Summary>Draws the page for an account waiting for approval, or one that wasn't approved: what the person told us, and things to do meanwhile.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), for a pending partner or alum, and for a student or faculty member who has set up (and answered or skipped the Career Interests question).
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.user` and `CI.routes`. It fills `#view` and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderWaiting">
+  <Step lines="1-2">The function's name, the person, and whether they were declined.</Step>
+  <Step lines="3">What they chose, in words: a partner's or alum's role and organization; "Student · Graphic Design · Class of 2028"; or "Faculty".</Step>
+  <Step lines="4">The heading: "Not approved", or "Thanks, Ada." with the promise to email them when it's ready.</Step>
+  <Step lines="5-6">Declined: a banner with Industry Relations' note (or a line suggesting they get in touch), and Contact us.</Step>
+  <Step lines="7">What you told us: the role, name and NetID.</Step>
+  <Step lines="8">While waiting, a student or faculty member can press Change my answers (`data-ac="edit-setup"`).</Step>
+  <Step lines="9">While you wait: links to Jobs, the resume guide and Events.</Step>
+  <Step lines="10-11">Sign out, and the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every new account sees this page until it is approved. Change my answers sets `EDIT_SETUP` and draws [`renderSetup`](#fn-renderSetup) again.
+
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="renderAgree" hash="10a55f52fc">
+<Summary>Draws the page that asks someone to agree to a changed privacy notice and terms of use before they go on.</Summary>
+
+**When it runs.** From [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount), when `D.user.needsAgreement` is true for an account that isn't pending.
+
+**What goes in / what comes out.** Nothing goes in. It reads `D.privacy` and `D.terms`. It fills `#view` and hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="renderAgree">
+  <Step lines="1-2">The function's name and the heading.</Step>
+  <Step lines="3">The `#ac-agree` form, with links to read both, each in a new tab.</Step>
+  <Step lines="4">The tick box, and a place for its error.</Step>
+  <Step lines="5">Continue, and the end of the form.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The account's tabs stay hidden while `D.user.needsAgreement` is true, and only the server's answer to `POST /me/agree` changes it. The `hashchange` listener also does nothing until then.
+
+**Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+</Function>

@@ -1,0 +1,182 @@
+---
+title: Saving and what students do
+description: The eighth part of account.js. Saving saved jobs and the application tracker, the listeners that answer every button and form on a student's tabs, and the Delete account dialog.
+source: careers-industry/assets/js/account.js
+sidebar:
+  label: Saving and student actions
+  order: 8
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The tabs on the earlier pages only draw. This part of [`account.js`](/codebase/careers-industry/assets/js/account/) does what their buttons and forms ask:
+
+- **Saving** ([`saveApps`](#fn-saveApps), [`saveSaved`](#fn-saveSaved), [`saveNotes`](#fn-saveNotes)): sends the whole application tracker, or the whole list of saved jobs, to the server.
+- **The listeners** (below): one `click` listener for every button marked `data-ac`, one `change` listener, the `input` listener that saves tracker notes as the student types, and the `submit` listeners for the account's forms.
+- **The Delete account dialog** ([`openDelete`](#fn-openDelete), [`closeModal`](#fn-closeModal)).
+
+## Where it fits
+
+- The buttons and forms come from [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/), [Setup and Career Interests](/codebase/careers-industry/assets/js/account/setup-and-career-interests/), [Jobs, My Expo and a student's Overview](/codebase/careers-industry/assets/js/account/overview/) and [A student's tabs](/codebase/careers-industry/assets/js/account/student-tabs/).
+- Most answers from the server are the whole `GET /me` answer again ([`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data)), which replaces `D` before the tab is drawn again.
+- A partner's buttons and forms use `data-ax` and `ax-` instead, and are answered on [What partners do](/codebase/careers-industry/assets/js/account/partner-actions/).
+
+## Before reading this
+
+Read [A student's tabs](/codebase/careers-industry/assets/js/account/student-tabs/) first, and [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`busy`](/codebase/careers-industry/assets/js/account/shared/#fn-busy) and [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) on [Shared helpers](/codebase/careers-industry/assets/js/account/shared/).
+
+## What this part listens for
+
+Every listener is on the whole page, so it also answers buttons drawn after the page loaded.
+
+**`click` on anything with `data-ac`.** It reads the button's `data-ac` and does one of these:
+
+- `reload`: [`loadAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-loadAccount) again. `admin-reload`: forgets the dashboard and calls [`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin).
+- `edit-setup` and `cancel-edit`: open or close the setup form, with [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
+- `save` and `unsave`: add the role's key to the saved list, or take it out, with [`saveSaved`](#fn-saveSaved), and say so ("Saved.", "Removed from saved") at once, before the server answers. `clear-gone`: keeps only the saved roles still on the job board.
+- `track`: adds the saved role to the tracker at Applied, dated today, unless it is there already ([`saveApps`](#fn-saveApps)). `app-del`: removes an application.
+- `ev-cancel`: after "Cancel this sign-up?", sends `POST /signups` with `cancel: true`, and draws the list it gets back. `ev-join`: sends `POST /signups`, then loads `GET /me`, and says "You're signed up." or "You're on the waitlist."
+- `file-del`: after "Remove this file?", sends `POST /me/file/remove`.
+- `ci-skip`: sends `POST /me/career-interests` with only `asked: true`, so the question isn't asked again. `ci-remove`: takes one Career Interest off at once, then sends only that change through the sender from `interests.js`, so ticks made in another browser tab stay. If it fails, the chip comes back and the toast says "That didn't save."
+- `stop-share`: sends `POST /me/share` with nothing ticked.
+- `rev-edit` and `rev-edit-cancel`: open or close a Review Session's Edit form. `rev-cancel` (a student) and `rev-rcancel` (a Reviewer): after a question, send `DELETE /reviews/session/<id>`, then reload `GET /me` and draw the whole account.
+- `adv-cancel`: after a question, sends `POST /me/advising/cancel`. `adv-move`: opens the Change time panel, and loads the open times from `GET /advising`. `adv-move-close`: closes it.
+- `fu-open` and `fu-close`: open or close an inquiry's follow-up form.
+- `delete`: [`openDelete`](#fn-openDelete). `close-modal`: [`closeModal`](#fn-closeModal).
+
+**`change` on the page.**
+
+- The setup form's Student or Faculty choice shows or hides the student fields, and clears its error.
+- The Change time panel's Day draws the panel again with that day's times, and puts focus on Time.
+- Major shows Your major for Other, with focus in it.
+- An application's Stage menu saves the tracker at once ([`saveApps`](#fn-saveApps)), says "Moved to Interviewing", and gives the menu focus again.
+- A file box on the Profile tab uploads the PDF at once to `POST /me/file`, with its label as the busy button. An error shows under the files.
+
+**`visibilitychange` and `pagehide`.** When the page is hidden or closed, a tracker note still waiting is sent at once ([`saveNotes`](#fn-saveNotes)).
+
+**`input` on the page.** Typing in a field marked wrong clears its error. Typing in an application's note keeps the text, and saves it 700 ms after typing stops.
+
+**`submit` on `#rev-edit-f`.** Sends a Review Session's changes with `PATCH /reviews/session/<id>`: the note, the link, whether to share the portfolio PDF, and the Expertise Areas the session has now. Then it loads `GET /me` and draws the tab. A `portfolio` error shows by the PDF box; with no field errors, the message is a toast.
+
+**`submit` on any form whose id starts `ac-`.**
+
+- `ac-setup`: checks the form first (a role; a student's major and graduation year; the agreement), then sends `POST /me/onboard`, draws the account, and says "Sent." See the Known quirk on [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad) about errors.
+- `ac-ci-ask`: sends the ticks from [`ciAskPicked`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciAskPicked) to `POST /me/career-interests` with `asked: true`.
+- `ac-agree`: needs the box ticked, then sends `POST /me/agree`.
+- `ac-prof`: sends the Profile form to `POST /me/profile`, marks the form as saved ([`markSaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-markSaved)) without drawing it again, and changes the personal email's hint. A new personal email waits to be confirmed, and the toast says a link was sent to it.
+- `ac-share`: needs at least one box ticked, then sends `POST /me/share`.
+- `ac-app-f`: needs Role and Company, then adds the application with [`saveApps`](#fn-saveApps).
+- `ac-move-f`: sends the new time to `POST /me/advising/move`. On a refusal the panel shows the message and loads the open times again.
+- `ac-fu-f`: needs a message, then sends `POST /me/inquiry/followup`. An error shows under the box.
+- `ac-del`: needs DELETE typed, then sends `POST /me/delete`, removes the saved-jobs copy (`ci-saved-roles-v2`) from <Term k="local-storage">local storage</Term>, and goes to the address the server gives back (the home page).
+
+**`keydown` on the page.** Escape closes the Delete account dialog when it is open.
+
+## Functions
+
+<Function file="careers-industry/assets/js/account.js" name="saveApps" hash="fa4a106713">
+<Summary>Saves the whole application tracker: it changes it on the page first, then sends it, and keeps what the server sends back.</Summary>
+
+**When it runs.** From the `click` listener (Track application, Remove), the Stage menu's `change`, the `ac-app-f` form, and [`saveNotes`](#fn-saveNotes).
+
+**What goes in / what comes out.** The new list of applications, and a message to show when it is saved (optional). It changes `D.apps`. It hands back a <Term k="promise">promise</Term> that always ends well, even when the save failed.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="saveApps">
+  <Step lines="1">The function's name, the list, and the message.</Step>
+  <Step lines="2">Puts the list in `D.apps` straight away, before the server answers.</Step>
+  <Step lines="3">Sends `POST /me/apps` with the list. Saved: keeps the server's list, shows the message, and updates the tab counts. Failed: shows the server's message.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A failure is not undone: `D.apps` keeps the change, and the callers draw the tab as if it were saved (the Known quirk below). Every save sends the whole list, so two pages open at once can overwrite each other.
+
+**Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast), [`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). The route is in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="saveSaved" hash="c706703398">
+<Summary>Saves the list of saved jobs: on the page, in the browser's own copy, and on the server.</Summary>
+
+**When it runs.** From the `click` listener: Save, Remove, and Remove all closed roles.
+
+**What goes in / what comes out.** The new list of keys. It changes `D.saved` and the `ci-saved-roles-v2` entry in local storage. It hands back a promise that always ends well.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="saveSaved">
+  <Step lines="1">The function's name and the list.</Step>
+  <Step lines="2">Puts the list in `D.saved`.</Step>
+  <Step lines="3">Keeps a copy in local storage, which `site.js` reads for the job board's bookmarks. A browser that refuses is ignored.</Step>
+  <Step lines="4">Sends `POST /me/saved` with the list. Saved: updates the tab counts. Failed: shows the server's message.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** As with [`saveApps`](#fn-saveApps), a failure leaves the change on the page and in local storage, and the listener has already said "Saved." The `ci-saved-roles-v2` name is shared with `site.js`, so change both together.
+
+**Related.** Uses [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`refreshTabs`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-refreshTabs), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="saveNotes" hash="515fd8ddbc">
+<Summary>Saves the tracker notes typed since the last save, normally through saveApps, or in one last request when the page is being left.</Summary>
+
+**When it runs.** 700 ms after typing in a note stops (the `input` listener), and when the page is hidden (`visibilitychange`) or closed (`pagehide`).
+
+**What goes in / what comes out.** `leaving`: true when the page is going away. It reads the notes waiting in `noteV` and clears them, and changes `D.apps`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="saveNotes">
+  <Step lines="1">The function's name and `leaving`.</Step>
+  <Step lines="2">Stops the 700 ms timer, if one is waiting.</Step>
+  <Step lines="3">Takes the waiting notes and empties the list.</Step>
+  <Step lines="4">With nothing waiting, or no account loaded, it stops.</Step>
+  <Step lines="5">Puts each new note on its application.</Step>
+  <Step lines="6">Leaving: keeps the list in `D.apps` and sends `POST /me/apps` with `keepalive`, so the <Term k="browser">browser</Term> finishes the request after the page is gone. Any error is ignored.</Step>
+  <Step lines="7">Otherwise saves through [`saveApps`](#fn-saveApps).</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the `visibilitychange` and `pagehide` calls, a note typed less than 700 ms before closing the page would be lost. The `visibilitychange` listener on [The account page and its tabs](/codebase/careers-industry/assets/js/account/account-and-tabs/#what-this-part-listens-for) doesn't reload while a note is waiting, so it can't draw over one.
+
+**Related.** Uses [`saveApps`](#fn-saveApps) and [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="openDelete" hash="3a272a5f51">
+<Summary>Opens the Delete your account dialog, with a box to type DELETE.</Summary>
+
+**When it runs.** When Delete my account (`data-ac="delete"`) is pressed on the Profile tab.
+
+**What goes in / what comes out.** Nothing goes in. It keeps the element that had focus in `lastFocus`, adds the dialog to the page, and stops the page from scrolling. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="openDelete">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Remembers what had focus, to give it back on close.</Step>
+  <Step lines="3">A new `#ac-modal`.</Step>
+  <Step lines="4">A dimmed backdrop that closes it, and the dialog: "Delete your account?" and what is deleted for good, and that advising appointments and inquiries stay with Industry Relations.</Step>
+  <Step lines="5">The `#ac-del` form: Type DELETE to confirm, Delete my account, and Keep my account.</Step>
+  <Step lines="6">Adds it to the page, and stops the page behind from scrolling.</Step>
+  <Step lines="7">Puts focus in the box a moment later.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The dialog is marked `aria-modal`, but focus is not kept inside it: Tab can move out to the page behind. The `ac-del` `submit` listener does the deleting.
+
+**Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field) and [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$). Closed by [`closeModal`](#fn-closeModal).
+</Function>
+
+<Function file="careers-industry/assets/js/account.js" name="closeModal" hash="5e4a59a39e">
+<Summary>Closes the open dialog, lets the page scroll again, and gives focus back.</Summary>
+
+**When it runs.** From the backdrop and Keep my account (`data-ac="close-modal"`), the Escape key, and [`openModal`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-openModal) before it opens a student's profile.
+
+**What goes in / what comes out.** Nothing goes in. It removes `#ac-modal` and puts focus back on `lastFocus`. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="closeModal">
+  <Step lines="1">Removes the dialog if there is one, lets the page scroll, and gives focus back to what had it.</Step>
+</Walkthrough>
+
+**If you changed this.** It is shared by both dialogs: Delete account and a student's profile in the directory.
+
+**Related.** Uses [`$`](/codebase/careers-industry/assets/js/account/shared/#fn-$). Opened by [`openDelete`](#fn-openDelete) and [`openModal`](/codebase/careers-industry/assets/js/account/partner-actions/#fn-openModal).
+</Function>

@@ -1,0 +1,215 @@
+---
+title: The section block
+description: The fourth part of editor.js. SectionEdit, what a Careers & Industry section block shows and does in the block editor, with the guides' extra controls, and useEditorInfo, the section's number and the page's title and view.
+source: careers-industry/assets/js/editor.js
+sidebar:
+  label: The section block
+  order: 4
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+A **Careers & Industry section** <Term k="block">block</Term> stands for one section of the site. Its settings say which section (`s`, like `events.season`), hold the block's own wording (`t`), and a few switches: `h` hides the section's own heading, `num` keeps a fixed number, `c` makes it a feature (only the section's live part), and `l` holds the resume guide's example layouts.
+
+This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) is the block's editing <Term k="component">component</Term>, `SectionEdit`. It draws the section with the site's own code, makes its wording editable, and fills the side panel. The two guides get more: the Resume guide and the Portfolio guide hold **Guide step** blocks beside a drawing of their example, and each opens its own window.
+
+## Where it fits
+
+- [`ci/section`](/codebase/careers-industry/assets/js/editor/panels-and-blocks/) is registered at the end of the file with `edit: SectionEdit`. The server registers the same block in [`sections.php`](/codebase/careers-industry/inc/sections/blocks/), and draws it on the site with `ci_section_mount`.
+- It draws with [`lib`](/codebase/careers-industry/assets/js/editor/setup/#fn-lib) and makes wording editable with [`useKey`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useKey) and [`useLive`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive). Its Wording panel is [`FieldsPanel`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsPanel).
+- The Resume guide opens [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow). The Portfolio guide loads [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) and opens its window, [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+- A resume Guide step's **Edit this step** button, in [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit), opens the resume guide window on that step.
+
+## Before reading this
+
+Read [Making marked text editable](/codebase/careers-industry/assets/js/editor/editable-text/) and [The Wording panel](/codebase/careers-industry/assets/js/editor/wording-panel/).
+
+A <Term k="react">React</Term> component runs again every time it is drawn. Values it needs to keep between drawings live in React's helpers: `useState` keeps a value and redraws when it changes, `useRef` keeps a value without redrawing, `useMemo` keeps a result until what it depends on changes, and `useEffect` runs some code after drawing. `data.useSelect` reads from the editor's store and redraws when what it read changes.
+
+## Functions
+
+<Function file="careers-industry/assets/js/editor.js" name="useEditorInfo" hash="2442e3b065">
+<Summary>Reads three things a section block needs from the editor: its number among the page's numbered sections, the page's title, and which of the site's pages this is.</Summary>
+
+**When it runs.** Each time a section block is drawn, and again when the blocks before it or the page's title change.
+
+**What goes in / what comes out.** The block's ID in the editor (`clientId`). It hands back `{ num, title, view }`: the section's number, counting from 1; the page's title as it is being edited; and the page's view, like `events`, from `CI_ED.views`, or empty text.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="useEditorInfo">
+  <Step lines="1">The name and the block's ID.</Step>
+  <Step lines="2-3">`data.useSelect` reads from the block editor's store (`be`) and the page editor's store (`ed`).</Step>
+  <Step lines="4-5">Finds the blocks beside this one, in order. `num` starts at 1 and goes up by one for every section block before this one that [`isNumbered`](/codebase/careers-industry/assets/js/editor/setup/#fn-isNumbered) says is numbered.</Step>
+  <Step lines="6-7">The page's ID, then the three answers. The view comes from `CI_ED.views`, the site's pages by ID.</Step>
+  <Step lines="8-9">`[clientId]` tells React to read again for a different block.</Step>
+</Walkthrough>
+
+**If you changed this.** The numbers in the sections' eyebrows in the editor would change, and could stop matching the site. A section that can go on any page draws itself as part of the page `view` names.
+
+**Related.** Uses [`isNumbered`](/codebase/careers-industry/assets/js/editor/setup/#fn-isNumbered). Called by [`SectionEdit`](#fn-SectionEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit" hash="814f997c24">
+<Summary>What a section block shows and does in the editor: the section drawn as on the site with its wording editable, its side panel, and for the two guides their steps, their example and their windows.</Summary>
+
+**When it runs.** Each time the block editor draws a `ci/section` block: when the page opens, and again whenever the block's settings, the page's title or the blocks around it change.
+
+**What goes in / what comes out.** `p`, what WordPress gives a block's editing component: its `attributes`, its `clientId`, and `setAttributes`, which changes them. It hands back what to draw.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit">
+  <Step lines="1-2">The name. `a` is the block's settings, `s` its section and `t` its wording. `info` comes from [`useEditorInfo`](#fn-useEditorInfo). `ref` and `docRef` will point at the section's box and the guide example's box.</Step>
+  <Step lines="3">`self` and `selfTitle` remember the last change staff typed here. `tick` and [`bump`](#fn-SectionEdit-bump) let the Wording panel ask to be drawn again.</Step>
+  <Step lines="4">`guide` is `resume` or `portfolio` for the two guides, and empty otherwise. The <Term k="state">state</Term> it keeps: which example is shown (`prog`), the portfolio's format (`fmt`, website or PDF), whether the resume guide window is open (`ws`) and on which step (`wst`). `RO` is true for the Resume guide.</Step>
+  <Step lines="5-11">For the Portfolio guide, the layout draft as it is now and as it was last saved, both from the page's <Term k="post-meta">post meta</Term> `_ci_guide_layout`, written as text by [`j`](#fn-SectionEdit-j) so they can be compared.</Step>
+  <Step lines="12-13">Whether the portfolio layout editor is open (`ge`) or failed to load (`geErr`), the guide layouts from the server (`PGLB`), and [`openGE`](#fn-SectionEdit-openGE), which opens it.</Step>
+  <Step lines="14">The page the section draws as: its own page, or for a section of any page, this page's view.</Step>
+  <Step lines="15-18">`out`, the section drawn with [`lib`](/codebase/careers-industry/assets/js/editor/setup/#fn-lib) and [`render`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-render): with the block's wording, marked unless it is the Resume guide, without its heading when `h` is set, numbered, and as a feature when `c` is set. It is drawn again only when one of those changes. If drawing fails, it shows "This section couldn’t be drawn:" and the error.</Step>
+  <Step lines="19-22">`tNow` always holds the newest wording. The comment explains why: typing doesn't redraw the section, so a listener can outlive the drawing it was made in, and building a change from that drawing's wording would undo every change made since.</Step>
+  <Step lines="23-24">[`set`](#fn-SectionEdit-set) and [`reset`](#fn-SectionEdit-reset) change one key of the wording.</Step>
+  <Step lines="25-30">[`onEdit`](#fn-SectionEdit-onEdit), which typing in the section calls.</Step>
+  <Step lines="31-33">`skip` is true when the block's wording (and title) is what staff last typed. Then [`useKey`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useKey) keeps the box as it is, and [`useLive`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive) fills it, without the guide's empty slot, only when the key changes.</Step>
+  <Step lines="34-37">For a guide, `progs` is its list of examples. The Resume guide's comes from `META`. The Portfolio guide's design types come from the block's own wording, since staff can add, rename and hide them, with " (hidden)" after a hidden one. `P` is the example shown: the one picked, or the first.</Step>
+  <Step lines="38">`lay`, the resume guide's example layouts (`l`).</Step>
+  <Step lines="39-46">The guide's steps, read from the Guide step blocks inside this one: for the Portfolio guide, every step as text (`pstepsJson`); for the Resume guide, each step with its block ID (`steps`).</Step>
+  <Step lines="47-51">`doc`, the guide's example, drawn with [`guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc): the resume with its layouts, or the portfolio in its format with the layout draft as if saved. Its wording is never marked: `mark` is true only for a guide other than these two, and there is none.</Step>
+  <Step lines="52-57">For the Resume guide, it listens for the `ci-rg-open` event a Guide step sends, with [`h`](#fn-SectionEdit-h).</Step>
+  <Step lines="58-59">The example's box gets the same treatment as the section's.</Step>
+  <Step lines="60-62">`fields`, the Wording panel's fields from [`keysFor`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-keysFor). The Resume guide has none here, since its window edits everything. The Portfolio guide leaves out its example pages' keys. A feature leaves out its heading and intro, which are blocks around it (`featureFraming`).</Step>
+  <Step lines="63-69">The side panel's **Section** panel: a line saying what the section is and how to edit it ([`secTitle`](/codebase/careers-industry/assets/js/editor/setup/#fn-secTitle)), a line for a feature, **Show its heading** (not for a guide or a feature), **Example shown** for a guide, and **Format** for the Portfolio guide.</Step>
+  <Step lines="70-72">For the Resume guide, a **Resume guide** panel with each example's layout in a line ([`layoutSummary`](/codebase/careers-industry/assets/js/editor/resume-layout/#fn-layoutSummary)) and an **Edit the resume guide** button.</Step>
+  <Step lines="73-78">For the Portfolio guide, an **Example layouts** panel: a warning when guide layouts are set to Classic, a line from [`glSummary`](/codebase/careers-industry/assets/js/editor/resume-layout/#fn-glSummary), "Changes not published: update the page to make them live." when the draft differs from what is saved, the **Edit layouts** button, and a line if the layout editor couldn't load.</Step>
+  <Step lines="79-80">Except for the Resume guide, a **Wording (12)** panel with the real count, holding [`FieldsPanel`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsPanel), or "All of this section’s text is edited on the page."</Step>
+  <Step lines="81-83">The block's own wrapper, with classes for a guide and a hidden heading. A section that isn't a guide is done: the side panel and the section's box.</Step>
+  <Step lines="84-87">A guide holds Guide step blocks and nothing else. A new guide block starts with the guide's built-in steps (`META.defaults`). Staff can add steps to the Portfolio guide with the add button. The Resume guide has no add button: its window adds them.</Step>
+  <Step lines="88-90">The section's box, then a bar with a button: **Edit the resume guide**, or **Edit layouts** with "Layout changes not published…" or "Move and resize what’s on the example pages."</Step>
+  <Step lines="91-97">While the portfolio layout editor is open and loaded, its window. On Done, the draft goes into the page's unsaved post meta `_ci_guide_layout`, the wording into `t` if it changed, and the steps replace the Guide step blocks if they changed.</Step>
+  <Step lines="98-101">While the resume guide window is open, [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow). On Done, the layouts and wording are set if they changed, and the steps replace the Guide step blocks if they changed.</Step>
+  <Step lines="102-105">The guide itself: the Guide step blocks on one side, and on the other the example's box, under a line "Example: … (change it in the side panel)", or for the Resume guide "Example: … (preview; change which in the side panel)".</Step>
+  <Step lines="106">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every section in the editor would change. Nothing here is saved until staff press Update: the wording, the layouts and the steps are the block's settings and inner blocks, and the portfolio layout is the page's post meta. On the site, `ci_section_mount` and `site.js` draw the section from what was saved. `tests/e2e/specs/09-editing.spec.js` opens a section's Wording panel and filters it.
+
+**Related.** Uses [`useEditorInfo`](#fn-useEditorInfo), [`lib`](/codebase/careers-industry/assets/js/editor/setup/#fn-lib), [`useKey`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useKey), [`useLive`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive), [`keysFor`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-keysFor), [`FieldsPanel`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsPanel), [`layoutSummary`](/codebase/careers-industry/assets/js/editor/resume-layout/#fn-layoutSummary), [`glSummary`](/codebase/careers-industry/assets/js/editor/resume-layout/#fn-glSummary), [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow), [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) and the functions inside it below.
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.bump" hash="414aab5acc">
+<Summary>Adds one to `tick`, so the block draws again and its Wording panel builds its cards again.</Summary>
+
+**When it runs.** When a list inside a Wording panel card changes, through [`FieldsCards.redraw`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards-redraw).
+
+**What goes in / what comes out.** Nothing goes in or comes out.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.bump">
+  <Step lines="1">Sets `tick` to one more than it was when this drawing was made.</Step>
+</Walkthrough>
+
+**If you changed this.** Moving, adding or removing an item in a card's list would not show until something else redrew the cards.
+
+**Related.** Called by [`FieldsCards.redraw`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards-redraw).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.j" hash="502fe84be9">
+<Summary>Writes a portfolio layout draft as text, or `{}` when there is none, so two drafts can be compared.</Summary>
+
+**When it runs.** Each time the Portfolio guide's block reads the page's post meta, for the draft now and the draft saved.
+
+**What goes in / what comes out.** The post meta's value. It hands back <Term k="json">JSON</Term> text: the value when it is an object, otherwise `{}`.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.j">
+  <Step lines="1">An object that isn't a list is written as it is. Anything else, like an empty list or nothing, becomes `{}`.</Step>
+</Walkthrough>
+
+**If you changed this.** The "Changes not published" notes could show when nothing changed, or hide when something did.
+
+**Related.** Used inside [`SectionEdit`](#fn-SectionEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.openGE" hash="1e73bed93a">
+<Summary>Opens the portfolio layout editor, loading `guide-editor.js` first if it isn't loaded yet.</Summary>
+
+**When it runs.** When staff press **Edit layouts** on the Portfolio guide, in its side panel or in the bar on the block.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It sets `ge` (open) when loading works, or `geErr` when it fails.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.openGE">
+  <Step lines="1">Calls [`loadGuideEditor`](/codebase/careers-industry/assets/js/editor/setup/#fn-loadGuideEditor). When it is loaded: no error, and open. When it fails: show the error line.</Step>
+</Walkthrough>
+
+**If you changed this.** The portfolio layout editor would open differently. It is the only way in to the Portfolio guide's example pages.
+
+**Related.** Calls [`loadGuideEditor`](/codebase/careers-industry/assets/js/editor/setup/#fn-loadGuideEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.set" hash="30d8bcb497">
+<Summary>Changes one key of the block's wording, starting from the newest wording, and remembers when the change came from typing.</Summary>
+
+**When it runs.** When staff type in the section ([`onEdit`](#fn-SectionEdit-onEdit)), and when they change a field in the Wording panel.
+
+**What goes in / what comes out.** `k`, the wording key; `v`, its new value; `inline`, true when it came from typing on the page. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.set">
+  <Step lines="1">Copies `tNow`, sets the key, keeps the result in `tNow`, and notes it in `self` when it came from typing (so the box isn't redrawn), or clears `self`. Then it changes the block's `t`.</Step>
+</Walkthrough>
+
+**If you changed this.** Starting from this drawing's `t` instead of `tNow` would quietly undo other changes made since the drawing. Changes from the Wording panel clear `self`, so the section on the page is redrawn to show them.
+
+**Related.** Called by [`SectionEdit.onEdit`](#fn-SectionEdit-onEdit) and by the Wording panel's cards ([`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards)).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.reset" hash="63254d313e">
+<Summary>Removes one key from the block's wording, so the section shows the theme's own wording again.</Summary>
+
+**When it runs.** When staff press **Original** on a card in the Wording panel.
+
+**What goes in / what comes out.** `k`, the wording key. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.reset">
+  <Step lines="1">Copies `tNow`, deletes the key, keeps the result in `tNow`, and changes the block's `t`.</Step>
+</Walkthrough>
+
+**If you changed this.** **Original** would stop working, or would store the default as the block's own wording, which would then stop following the theme.
+
+**Related.** Called by [`FieldsCards.b.onclick`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards-b-onclick).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.onEdit" hash="8573d9d355">
+<Summary>Takes what staff typed in a box on the section and puts it where it belongs: the page's title, or one key of the block's wording.</Summary>
+
+**When it runs.** On each key press in an editable box of the section, through [`useLive.input`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive-input).
+
+**What goes in / what comes out.** `en`, the box's log entry (key, path and default), and `val`, the typed text. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.onEdit">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">A step's text belongs to a Guide step block, not here, so it is ignored.</Step>
+  <Step lines="3">The page's title: remembered in `selfTitle`, and set as the page's title in the editor.</Step>
+  <Step lines="4-5">Any other key: the newest value, or its default, with the typed text put at the path ([`setIn`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-setIn)) when the wording is part of a bigger value. Then [`set`](#fn-SectionEdit-set), marked as typed.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Typing on the section would store the wording somewhere else. A heading that shows the page's title changes the title itself, which WordPress saves with the page.
+
+**Related.** Uses [`setIn`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-setIn) and [`set`](#fn-SectionEdit-set). Called by [`useLive.input`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive-input).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="SectionEdit.h" hash="bfd94f3072">
+<Summary>Opens the resume guide window on a given step, when a Guide step of this block asks.</Summary>
+
+**When it runs.** When the window hears the `ci-rg-open` event, which a resume Guide step's **Edit this step** button sends. Only Resume guide blocks listen.
+
+**What goes in / what comes out.** The event. Its `detail` holds `root`, the section block's ID, and `i`, the step's position. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="SectionEdit.h">
+  <Step lines="1">If the event is for this block, it sets the step and opens the window.</Step>
+</Walkthrough>
+
+**If you changed this.** **Edit this step** in a resume step's side panel would stop opening the window, or open it on the wrong step.
+
+**Related.** The event comes from [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit). The window is [`ResumeGuideWindow`](/codebase/careers-industry/assets/js/editor/resume-window/#fn-ResumeGuideWindow).
+</Function>

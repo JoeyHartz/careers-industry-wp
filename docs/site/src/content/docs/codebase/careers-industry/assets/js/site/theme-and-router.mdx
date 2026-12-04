@@ -1,0 +1,449 @@
+---
+title: Dark mode and drawing the page
+description: The tenth part of site.js. Dark mode, the menu groups, drawing a whole page or one section's place, drawing again after a change, page snapshots, and the links between pages.
+source: careers-industry/assets/js/site.js
+sidebar:
+  label: Dark mode and drawing the page
+  order: 10
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+Two jobs share this part of the <Term k="file">file</Term>.
+
+**Dark mode.** The site follows the visitor's computer (light or dark) until they press the dark mode button; then their choice is kept in the browser's <Term k="local-storage">local storage</Term> as `ci-theme`, and put back as each page starts, as `data-theme` on the `<html>` <Term k="element">element</Term>. The theme's <Term k="css">CSS</Term> reads that attribute.
+
+**Drawing the page.** There are two kinds of page:
+
+- A page made only of sections has an empty `<main id="view" data-view="jobs">`. [`render`](#fn-window-CI_SITE-render) fills it with the page's sections.
+- A page built from blocks (`#view` has the class `ci-native`) was drawn by WordPress. Each section block left an empty place, `.ci-mount`, and [`mountSection`](#fn-window-CI_SITE-mountSection) fills it.
+
+After either, [`setupWidgets`](#fn-window-CI_SITE-setupWidgets) fills the live parts. When something changes (a form is sent, the filters are cleared), [`rerender`](#fn-window-CI_SITE-rerender) draws one page's sections again.
+
+Two page-wide <Term k="event-listener">listeners</Term> sit here too:
+
+- `hashchange`: when the address's `#` part changes, the page scrolls to that section ([`scrollToAnchor`](#fn-window-CI_SITE-scrollToAnchor)).
+- A click on a link to `#jobs`, `#events/expo` and the like (the old style of link, from when the site was one page) goes to the real page's address. A link to the page already open scrolls instead. Links inside the account page are left to `account.js`, which uses them for its own tabs.
+
+## Where it fits
+
+- [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount), as the page starts, chooses between `render` and `mountSection`.
+- `#view` and `ci-native` come from the theme's templates; `inc/sections.php` adds the page's view and blocks to the page's facts ([sections.php](/codebase/careers-industry/inc/sections/)). The dark mode button and the menu come from [chrome.php](/codebase/careers-industry/inc/chrome/).
+- Page snapshots: `inc/snapshot.php` opens a page in a hidden frame with a snapshot ID in `CI.snapshot`, and this file sends back what it drew ([snapshot.php](/codebase/careers-industry/inc/snapshot/)).
+
+## Before reading this
+
+Read [Sections and their toolbox](/codebase/careers-industry/assets/js/site/sections/) for [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection) and `V`, the page-drawing functions.
+
+## Functions
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.effTheme" hash="0ecf959c41">
+<Summary>Says whether the page is showing dark or light: the visitor's choice when they made one, otherwise their computer's.</Summary>
+
+**When it runs.** From [`syncThemeBtn`](#fn-window-CI_SITE-syncThemeBtn) and [`toggleTheme`](#fn-window-CI_SITE-toggleTheme).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `dark` or `light`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.effTheme">
+  <Step lines="1">`data-theme` on `<html>` wins. Otherwise `DARKQ`, the browser's answer to `prefers-color-scheme: dark`.</Step>
+</Walkthrough>
+
+**If you changed this.** The button would show the wrong state, and pressing it might do nothing visible.
+
+**Related.** Called by [`syncThemeBtn`](#fn-window-CI_SITE-syncThemeBtn) and [`toggleTheme`](#fn-window-CI_SITE-toggleTheme).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncThemeBtn" hash="6c92e844c3">
+<Summary>Sets the dark mode button to match the page: its look, and what it says it will do.</Summary>
+
+**When it runs.** As the file starts (outside the block editor), after each switch, and when the computer's own setting changes ([`onSys`](#fn-window-CI_SITE-onSys)).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It changes `#theme-btn`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.syncThemeBtn">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">No button: nothing. Otherwise, whether the page is dark.</Step>
+  <Step lines="3">The class `is-dark`, and the label <Term k="screen-reader">screen readers</Term> read ("Switch to light mode") and the title, both saying what pressing it does.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The label should say what the button does, not what the page is.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$) and [`effTheme`](#fn-window-CI_SITE-effTheme).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.toggleTheme" hash="8bf16d472c">
+<Summary>Switches between dark and light, with a circle that grows from the button where the browser can, and remembers the choice.</Summary>
+
+**When it runs.** When the dark mode button is pressed (`data-action="theme"`).
+
+**What goes in / what comes out.** The button. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.toggleTheme">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The other one.</Step>
+  <Step lines="3">[`apply`](#fn-window-CI_SITE-toggleTheme-apply) makes the switch.</Step>
+  <Step lines="4">A browser with view transitions, and no reduced motion:</Step>
+  <Step lines="5">The button's center.</Step>
+  <Step lines="6">How far the circle must grow to cover the farthest corner (`Math.hypot` is the straight-line distance).</Step>
+  <Step lines="7">`vt-theme` tells the CSS to turn off the browser's own cross-fade, so only the circle shows.</Step>
+  <Step lines="8">`startViewTransition` takes a picture of the page, switches, then shows the new page over the old.</Step>
+  <Step lines="9">The new page is shown through a circle growing from the button, over 650 milliseconds.</Step>
+  <Step lines="10">When done, `vt-theme` is removed, even if it failed.</Step>
+  <Step lines="11">Without view transitions: a short fade (`theme-fade`) while it switches.</Step>
+  <Step lines="12">Removed after 500 milliseconds.</Step>
+  <Step lines="13">Reduced motion: the switch at once.</Step>
+  <Step lines="14">A toast: "Dark mode on" or "Light mode on".</Step>
+  <Step lines="15">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Once pressed, the visitor's choice stays until they press it again, in this browser, whatever their computer does.
+
+**Related.** Calls [`effTheme`](#fn-window-CI_SITE-effTheme), [`apply`](#fn-window-CI_SITE-toggleTheme-apply) and [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.toggleTheme.apply" hash="26e33a9aaf">
+<Summary>Makes the switch: sets `data-theme`, remembers it, and updates the button.</Summary>
+
+**When it runs.** From [`toggleTheme`](#fn-window-CI_SITE-toggleTheme), directly or inside the view transition.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It writes `ci-theme` to local storage.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.toggleTheme.apply">
+  <Step lines="1">Three changes in a row: the attribute, the stored choice ([`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set)) and the button.</Step>
+</Walkthrough>
+
+**If you changed this.** The view transition pictures the page after this runs, so everything that changes with the theme must change here.
+
+**Related.** Calls [`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set) and [`syncThemeBtn`](#fn-window-CI_SITE-syncThemeBtn).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.onSys" hash="146e8ebd49">
+<Summary>Updates the dark mode button when the computer switches between light and dark.</Summary>
+
+**When it runs.** When `prefers-color-scheme` changes, outside the block editor. It is added with `addEventListener`, or `addListener` in older browsers.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.onSys">
+  <Step lines="1">It calls [`syncThemeBtn`](#fn-window-CI_SITE-syncThemeBtn). The page itself follows the computer through the CSS.</Step>
+</Walkthrough>
+
+**If you changed this.** The button would show the old state until the page is opened again.
+
+**Related.** Calls [`syncThemeBtn`](#fn-window-CI_SITE-syncThemeBtn).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.scrollToAnchor" hash="27e844134d">
+<Summary>Scrolls to the section the address's `#` names, once, after the page is drawn.</Summary>
+
+**When it runs.** After [`render`](#fn-window-CI_SITE-render) and [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount), when the `#` changes, and when a link to a section of this page is pressed.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It reads and clears `pendingAnchor`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.scrollToAnchor">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Nothing waiting: nothing.</Step>
+  <Step lines="3">It takes the name, and clears it, so it scrolls once.</Step>
+  <Step lines="4">An element with the ID `sec-` and the name.</Step>
+  <Step lines="5">Otherwise three older names (`expo`, `studios`, `levels`) are looked up by the section they stand for (`data-sec`).</Step>
+  <Step lines="6">Found: it scrolls there after 80 milliseconds, smoothly unless motion is reduced.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Old links like `#events/expo` rely on the three names in `ANCHORS`.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.closeNav" hash="25fcc563e9">
+<Summary>Closes every menu group, except one if given.</Summary>
+
+**When it runs.** From [`render`](#fn-window-CI_SITE-render) and [`openGroup`](#fn-window-CI_SITE-openGroup); on a click outside the menu or on a link in it; when a group's button is pressed while open; and on Escape.
+
+**What goes in / what comes out.** The group to leave open, or nothing. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.closeNav">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Each group but that one loses `open`, and its button says `aria-expanded="false"`.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Screen readers read `aria-expanded`; keep it in step with `open`.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.openGroup" hash="e29a98c4ff">
+<Summary>Opens one menu group and closes the others.</Summary>
+
+**When it runs.** When a group's button is pressed, and when the mouse enters a group on a wide screen that can hover.
+
+**What goes in / what comes out.** The group. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.openGroup">
+  <Step lines="1">[`closeNav`](#fn-window-CI_SITE-closeNav) closes the others; this one gets `open` and `aria-expanded="true"`.</Step>
+</Walkthrough>
+
+**If you changed this.** The menu's hover and click both open groups through here.
+
+**Related.** Calls [`closeNav`](#fn-window-CI_SITE-closeNav).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.route" hash="03b162eb31">
+<Summary>Reads the page from the address's `#` and draws it. It is left from when the site was one page; nothing calls it now.</Summary>
+
+**When it runs.** Never: no code in the theme calls it. Each page now has its own address, and [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) draws it.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.route">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The `#` part, split at `/`: `#events/expo` gives `events` and `expo`.</Step>
+  <Step lines="3">`outcomes` is the old name of `pathways`.</Step>
+  <Step lines="4">`#events/expo` is the Expo's page.</Step>
+  <Step lines="5">The second part is the section to scroll to.</Step>
+  <Step lines="6">An unknown page is the home page.</Step>
+  <Step lines="7">The same page again: close the menu and scroll.</Step>
+  <Step lines="8">[`doRender`](#fn-window-CI_SITE-route-doRender) draws it.</Step>
+  <Step lines="9">After the first page, with a view transition when the browser has them.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change. A code note records that it is unused.
+
+**Related.** Calls [`closeNav`](#fn-window-CI_SITE-closeNav), [`scrollToAnchor`](#fn-window-CI_SITE-scrollToAnchor) and [`doRender`](#fn-window-CI_SITE-route-doRender).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.route.doRender" hash="f2f12c8a6a">
+<Summary>Draws the page [`route`](#fn-window-CI_SITE-route) chose.</Summary>
+
+**When it runs.** From `route`, which nothing calls.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.route.doRender">
+  <Step lines="1">It calls [`render`](#fn-window-CI_SITE-render) with the page. Wrapped in a function so a view transition can run it.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change while `route` is unused.
+
+**Related.** Calls [`render`](#fn-window-CI_SITE-render).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.sendSnapshot" hash="cf55ac265f">
+<Summary>Sends the page as first drawn to the plugin, for a page snapshot, and tells the window that asked how it went.</Summary>
+
+**When it runs.** Once per page, when the page was opened to take a snapshot (`CI.snapshot`): from [`render`](#fn-window-CI_SITE-render) with the whole view, or from [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) with each section's place on a page built from blocks.
+
+**What goes in / what comes out.** The drawn HTML, or a map of each place's number to its HTML. Nothing comes back. It sends `POST snapshot` with the snapshot's ID.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.sendSnapshot">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">It notes it has sent, so it sends once.</Step>
+  <Step lines="3">[`tell`](#fn-window-CI_SITE-sendSnapshot-tell) tells the window that opened this one.</Step>
+  <Step lines="4">The request: the places, or the whole HTML. When it succeeds, `ok`; when not, `fail`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The server prints a snapshot for search engines, link previews, screen readers and anyone whose scripts fail, so it is taken before any animation changes the page. The plugin's route lets only people who may post unfiltered HTML store one (`ci_snapshot_can`).
+
+**Related.** Calls [`tell`](#fn-window-CI_SITE-sendSnapshot-tell) and [`api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.sendSnapshot.tell" hash="edb90770cf">
+<Summary>Tells the window that opened this page, the editor or Appearance › Page snapshots, how the snapshot went.</Summary>
+
+**When it runs.** When the snapshot request ends.
+
+**What goes in / what comes out.** `ok` or `fail`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.sendSnapshot.tell">
+  <Step lines="1">Only inside a frame (`window.parent` is another window). `postMessage` sends `{ ciSnapshot, id }`, only to a window on this site (`location.origin`). Errors are ignored.</Step>
+</Walkthrough>
+
+**If you changed this.** `inc/snapshot.php` and `editor.js` wait for this message; without it they wait until their own time runs out.
+
+**Related.** Called by [`sendSnapshot`](#fn-window-CI_SITE-sendSnapshot).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.render" hash="093c3897cc">
+<Summary>Draws a page made only of sections into `#view`, then sets up the menu, the live parts, and the motion.</Summary>
+
+**When it runs.** From [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) as the page starts, and from [`rerender`](#fn-window-CI_SITE-rerender) on such a page.
+
+**What goes in / what comes out.** The page's name. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.render">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">This is now the current page.</Step>
+  <Step lines="3">The view.</Step>
+  <Step lines="4">The page's function in `V` draws its sections ([`pageHtml`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-pageHtml)).</Step>
+  <Step lines="5">Old-style links get real addresses ([`rewriteLinks`](#fn-window-CI_SITE-rewriteLinks)).</Step>
+  <Step lines="6">For a snapshot, the page is sent now, before anything moves.</Step>
+  <Step lines="7">The robot checks in the page's forms are set up ([`tsMount`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsMount)).</Step>
+  <Step lines="8">`enter` replays the view's entrance, but not on the first page.</Step>
+  <Step lines="9">The menu's link to this page gets `aria-current="page"`.</Step>
+  <Step lines="10">Its group is marked `cur`.</Step>
+  <Step lines="11">The menu groups close.</Step>
+  <Step lines="12">The menu and its button (on small screens).</Step>
+  <Step lines="13">The menu closes.</Step>
+  <Step lines="14">The button says it is closed, with its label.</Step>
+  <Step lines="15">After the first page: scroll to the view's top, and move <Term k="focus">focus</Term> there, so keyboard users start at the new page.</Step>
+  <Step lines="16">The live parts.</Step>
+  <Step lines="17">Fading in.</Step>
+  <Step lines="18">Buttons that lean.</Step>
+  <Step lines="19">Everything that follows the scroll.</Step>
+  <Step lines="20">No longer the first page.</Step>
+  <Step lines="21">The section the address names.</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Drawing replaces the whole view; anything typed in it is lost. Use [`rerender`](#fn-window-CI_SITE-rerender) for a change to one page's sections.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`rewriteLinks`](#fn-window-CI_SITE-rewriteLinks), [`sendSnapshot`](#fn-window-CI_SITE-sendSnapshot), [`tsMount`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsMount), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`closeNav`](#fn-window-CI_SITE-closeNav), [`setupWidgets`](#fn-window-CI_SITE-setupWidgets), [`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals), [`setupMagnetic`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupMagnetic), [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll) and [`scrollToAnchor`](#fn-window-CI_SITE-scrollToAnchor).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.mountSection" hash="a9a36b8b5e">
+<Summary>Draws one section into its place on a page built from blocks, with its block's wording and settings, and keeps its number when drawn again.</Summary>
+
+**When it runs.** From [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) for each place, in page order, and from [`rerender`](#fn-window-CI_SITE-rerender) for the places of one page's sections.
+
+**What goes in / what comes out.** The place, a `.ci-mount` element with `data-ci-sec` (the section's ID) and `data-ci-n` (its block's place in `CI.blocks`). Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.mountSection">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The block, from `BLOCKS` by its number.</Step>
+  <Step lines="3">If it is missing or is another section, a bare block with only the ID.</Step>
+  <Step lines="4">The comment explains the numbering below.</Step>
+  <Step lines="5">`keep` will hold the page's counts.</Step>
+  <Step lines="6">Drawn before: the counts are kept, and set back to where this section was first numbered.</Step>
+  <Step lines="7">First time: where it starts is written on the place.</Step>
+  <Step lines="8">`BODY_ONLY` when the block leaves out its heading (`h`); `NUM_FIX` its own number.</Step>
+  <Step lines="9">`ci-h-off` on the place when the heading is left out.</Step>
+  <Step lines="10">`try`, so one broken section doesn't stop the rest:</Step>
+  <Step lines="11">The section, by [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection).</Step>
+  <Step lines="12">Into its place.</Step>
+  <Step lines="13-14">The comment: a live part with nothing to show hides its heading too.</Step>
+  <Step lines="15">For a live part (`c`), the section Group block around it.</Step>
+  <Step lines="16">Hidden when the part is empty, or is one hidden box.</Step>
+  <Step lines="17">An error is written to the <Term k="console">console</Term> with the section's ID.</Step>
+  <Step lines="18">The settings go back.</Step>
+  <Step lines="19">And the page's counts, if kept.</Step>
+  <Step lines="20">The robot check in it is set up.</Step>
+  <Step lines="21">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The numbers written on each place keep a section that is drawn again (after a form is sent) from getting the next number on the page.
+
+**Related.** Calls [`renderSection`](/codebase/careers-industry/assets/js/site/sections/#fn-window-CI_SITE-renderSection) and [`tsMount`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-tsMount).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.nativeView" hash="f87cbc45e8">
+<Summary>Gives the view when the page is built from blocks, or nothing.</Summary>
+
+**When it runs.** From [`hasMount`](#fn-window-CI_SITE-hasMount) and [`rerender`](#fn-window-CI_SITE-rerender).
+
+**What goes in / what comes out.** Nothing goes in. It hands back `#view` when it has the class `ci-native`, or `null`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.nativeView">
+  <Step lines="1">It looks the view up each time, so it is right after any change.</Step>
+</Walkthrough>
+
+**If you changed this.** `rerender` would draw a page built from blocks as if it were made only of sections, wiping its blocks.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.hasMount" hash="e094d77391">
+<Summary>Says whether this page, built from blocks, holds a section from another page: the contact form placed on the Employers page, say.</Summary>
+
+**When it runs.** When a button asks for the contact form (`data-action="inquire"`): if the form is on this page, it is drawn again here instead of going to the contact page.
+
+**What goes in / what comes out.** A page's name, like `contact`. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.hasMount">
+  <Step lines="1">Any place whose section's ID starts with that page's name.</Step>
+</Walkthrough>
+
+**If you changed this.** Partners pressing "Request a table" would leave the page even with the form on it.
+
+**Related.** Calls [`nativeView`](#fn-window-CI_SITE-nativeView) and [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.rerender" hash="da879e0c88">
+<Summary>Draws one page's sections again after a change: the whole view, or on a page built from blocks only that page's sections, in their places.</Summary>
+
+**When it runs.** After a booking or an inquiry is sent, when the job filters are cleared, and when the contact form is asked for again (`inquire`, `new-inquiry`).
+
+**What goes in / what comes out.** The page's name, like `contact`. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.rerender">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The view, when built from blocks.</Step>
+  <Step lines="3">Not: the whole page is drawn again by [`render`](#fn-window-CI_SITE-render).</Step>
+  <Step lines="4">Each place of that page's sections is drawn again.</Step>
+  <Step lines="5">Then the live parts, links, fading in, leaning buttons and scroll effects, for the view.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** On a page made only of sections, `render` draws the named page into the view, replacing what was there, so callers name the page that is open.
+
+**Related.** Calls [`nativeView`](#fn-window-CI_SITE-nativeView), [`render`](#fn-window-CI_SITE-render), [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$), [`mountSection`](#fn-window-CI_SITE-mountSection), [`setupWidgets`](#fn-window-CI_SITE-setupWidgets), [`rewriteLinks`](#fn-window-CI_SITE-rewriteLinks), [`setupReveals`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupReveals), [`setupMagnetic`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupMagnetic) and [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll).
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupWidgets" hash="b937ca3346">
+<Summary>Fills each live part the page has: the home page's search and path, the job board, the credit check, the fair, the Events, Event sign-ups and booking, the countdown, the guides, the portfolios and the booker.</Summary>
+
+**When it runs.** After the page is drawn: from [`render`](#fn-window-CI_SITE-render), [`rerender`](#fn-window-CI_SITE-rerender) and [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount).
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. Each line looks for an element and, when it's there, calls what fills it.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.setupWidgets">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The home page's chips and typewriter.</Step>
+  <Step lines="3">The year-by-year path. Without one, an old path watcher stops.</Step>
+  <Step lines="4">The side-scrolling dates.</Step>
+  <Step lines="5">The home page's job tile, once the feed has come.</Step>
+  <Step lines="6">The job board.</Step>
+  <Step lines="7">The credit check.</Step>
+  <Step lines="8">The spring fair's panel.</Step>
+  <Step lines="9">The Events list.</Step>
+  <Step lines="10">Event sign-up buttons on an Event's own page.</Step>
+  <Step lines="11">A Review Event's booking on an Event's own page.</Step>
+  <Step lines="12">The countdown, and its once-a-second timer if none is running.</Step>
+  <Step lines="13">The portfolio guide, from `guides.js` (`G.renderPG`).</Step>
+  <Step lines="14">The student portfolios.</Step>
+  <Step lines="15">The resume guide (`G.renderRG`). When the portfolio guide sent the visitor to a step (`ci-rg-jump`), it is cleared and the guide goes there shortly after.</Step>
+  <Step lines="16">The booker: drawn from the times already loaded for this kind, or loaded.</Step>
+  <Step lines="17">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A new live part goes here. Each line must be safe to run again, since a page may be drawn more than once.
+
+**Related.** Calls [`$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$), [`renderHomeChips`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-renderHomeChips), [`typewriter`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-typewriter), [`setupPath`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupPath), [`setupScroller`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-setupScroller), [`updateHomeJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-updateHomeJobs), [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs), [`renderElig`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderElig), [`renderFairPanel`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFairPanel), [`renderEvents`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents), [`fillEvSignups`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fillEvSignups), [`fillEvBooking`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fillEvBooking), [`tickCountdown`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-tickCountdown), [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP), [`get`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-get), [`set`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-set), [`advType`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-advType), [`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv), [`loadAdvising`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-loadAdvising), and `renderPG`, `renderRG` and `rgGo` from `guides.js`.
+</Function>
+
+<Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.rewriteLinks" hash="41ca8fc671">
+<Summary>Gives old-style `#page` links in drawn sections the real page's address, unless they point at the page already open.</Summary>
+
+**When it runs.** After drawing: from [`render`](#fn-window-CI_SITE-render), [`rerender`](#fn-window-CI_SITE-rerender) and [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount).
+
+**What goes in / what comes out.** The part of the page to look in. Nothing comes back.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.rewriteLinks">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">For each link starting `#`: [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl) gives the page's address. When there is one, and it isn't the open page, the link's `href` becomes it.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Links in snapshots must work without scripts, which is why links are rewritten before a snapshot is sent.
+
+**Related.** Calls [`$$`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-$$) and [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl).
+</Function>

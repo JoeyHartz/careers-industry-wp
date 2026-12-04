@@ -1,0 +1,66 @@
+---
+title: guides.js
+description: The resume guide and the portfolio guide. The example resume and example portfolios, the steps beside them, the camera that follows the reader down the page, the drawings that stand in for real work, and the saved layouts of the example pages.
+source: careers-industry/assets/js/guides.js
+sidebar:
+  label: About guides.js
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+The Resume page and the Portfolio page each hold a guide. On the left, the reader scrolls through steps: Introduce yourself, Education, Experience, and so on. On the right, an example stays on screen: a made-up student's resume, or a made-up student's portfolio. As each step reaches the reading line, the example lights up the part the step talks about, zooms in on it, and puts numbered pins on it. The reader can switch the example's program (Industrial Design or Graphic Design for the resume) or its design type and format (Product Design, Branding, UI/UX and the others, as a website or a PDF).
+
+This <Term k="file">file</Term> draws both guides and runs them. It also holds the drawings that stand in for photos of real work: dozens of small <Term k="svg">SVG</Term> pictures of kettles, desk caddies, phone screens and posters. The student portfolio grid uses them too.
+
+Only pages that show a guide or the student portfolio grid load it, and the block editor. It is long, so every other page is lighter without it.
+
+## How the file is built
+
+The whole file is one <Term k="function">function</Term>, `window.CI_GUIDES`. It doesn't run by itself. [`site.js`](/codebase/careers-industry/assets/js/site/) calls it once while it starts, and hands it an <Term k="object">object</Term> holding the tools the guides share with the rest of the site: finding <Term k="element">elements</Term>, the browser's storage, escaping, looking up site text, the example resumes and the shared state `S`. The function hands back an object of the pieces `site.js` and the editor need. `site.js` keeps it as `G`, so `G.renderRG()` draws the resume guide's state. On a page without this file, `G` is an empty object.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file.
+
+| Page | What it covers |
+|---|---|
+| [The placeholder drawings](/codebase/careers-industry/assets/js/guides/placeholder-art/) | `pgArt0` and `pgArt`, which draw a picture of a given kind, the kettle, fitting a drawing to its frame, and the list of kinds for the editor's picker. |
+| [The example resume](/codebase/careers-industry/assets/js/guides/resume-example/) | Filling in a step's wording, the example's saved layout (order, hidden sections, columns, spacing), the numbered pins, and drawing the resume itself. |
+| [The resume guide's steps](/codebase/careers-industry/assets/js/guides/resume-steps/) | The steps, drawing the guide, working out which step is being read, lighting up and zooming in, switching programs, the example bullet, jumping to a step and copying text. |
+| [The example portfolio](/codebase/careers-industry/assets/js/guides/portfolio-example/) | Choosing the design type and format, the small drawn pieces (a sketch progression, a timeline, a journey map, a QR code), and drawing the example portfolio page by page. |
+| [Saved layouts](/codebase/careers-industry/assets/js/guides/layout-data/) | Placing each example page's blocks from layout data saved in the layout editor, frames with their own content, smart blocks and the footer line on every page. |
+| [The portfolio guide's steps](/codebase/careers-industry/assets/js/guides/portfolio-steps/) | The opening and closing steps around each type's own, drawing the guide, which pages a step shows, lighting up and zooming in, and switching type or format. |
+| [The outer function and what it hands back](/codebase/careers-industry/assets/js/guides/what-it-hands-back/) | `window.CI_GUIDES` itself, step by step, and each piece it hands to `site.js`. |
+
+## Where it fits
+
+Follow one reader through the resume guide. Choose Next to go through it.
+
+<Flow title="A student reads the resume guide">
+  <Stage label="Load" who="server">The theme's `careers-industry/inc/setup.php` sees that the Resume page shows a guide (`ci_needs_guides`), and adds this file to the page before `site.js`.</Stage>
+  <Stage label="Start" who="browser">`site.js` starts and calls `window.CI_GUIDES` with its tools. The function sets up the steps and adds <Term k="event-listener">listeners</Term> for scrolling, resizing and pointing at a pin's label.</Stage>
+  <Stage label="Draw" who="browser">The section file `sections/resume.js` draws the Resume guide section. Its <Term k="html">HTML</Term> comes from [`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection): the steps, and the example resume from [`rgDoc`](/codebase/careers-industry/assets/js/guides/resume-example/#fn-window-CI_GUIDES-rgDoc).</Stage>
+  <Stage label="Set up" who="browser">`site.js` calls [`renderRG`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-renderRG), which starts watching the example's size and shows the step being read.</Stage>
+  <Stage label="Scroll" who="browser">As the student scrolls, [`rgActive`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgActive) works out which step has passed the reading line, and [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply) lights up its sections and adds its pins.</Stage>
+  <Stage label="Zoom" who="browser">[`rgCamera`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgCamera) moves and scales the example so the lit sections fill the space beside the steps.</Stage>
+</Flow>
+
+The rest of the <Term k="theme">theme</Term> reaches this file in a few places:
+
+- The section files `sections/resume.js` and `sections/portfolio.js` draw the two guides with [`rgSection`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgSection) and [`pgSection`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSection).
+- `site.js` sets the guides going in [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets), answers their buttons in its page-wide click <Term k="event-listener">listener</Term>, and draws the student portfolio grid's covers with [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt) in [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP).
+- In the <Term k="block-editor">block editor</Term>, [`editorApi`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi) in `site.js` passes many pieces on to `editor.js` and the [layout editor](/codebase/careers-industry/assets/js/guide-editor/), so the editor draws the guides with the same code.
+- The layout data comes from the theme's `careers-industry/inc/guide-layout.php`, which puts the default layouts' address and the saved changes on the page as `CI.pgLayout`, and the other design types' examples as `CI.pgWords`.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function line by line. [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) explains the tools `site.js` hands this file: `$`, `$$`, `store`, `esc` and `safeUrl`. [Site text](/codebase/careers-industry/assets/js/site/site-text/) explains `T`, `TR` and `TD`, which look up the wording staff can edit.
+
+## What runs when the file loads
+
+Loading the file only defines `window.CI_GUIDES`. Nothing is drawn and no listener is added until `site.js` calls it. [The outer function and what it hands back](/codebase/careers-industry/assets/js/guides/what-it-hands-back/#fn-window-CI_GUIDES) follows that call line by line.

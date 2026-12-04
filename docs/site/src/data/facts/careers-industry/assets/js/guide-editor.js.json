@@ -1,0 +1,1862 @@
+{
+ "clone": {
+  "assumes": [
+   "The value can be written as JSON: no functions, dates or loops."
+  ]
+ },
+ "text": {},
+ "list": {},
+ "quote": {},
+ "stat": {},
+ "color": {},
+ "art": {},
+ "journey": {},
+ "prog": {},
+ "tl": {},
+ "qr": {},
+ "image": {},
+ "frameName": {},
+ "r4": {},
+ "uid": {
+  "assumes": [
+   "Five random base-36 characters are enough to keep IDs apart; nothing checks for a clash."
+  ]
+ },
+ "sig": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the element given",
+    "note": "its `textContent`"
+   }
+  ],
+  "assumes": [
+   "It matches `pgTextSig` in `guides.js` and what `tools/guide-capture.js` wrote into the default layouts' `tx`, for text drawn without editing marks."
+  ]
+ },
+ "snapshot": {
+  "calls": [
+   "snapshot.swap"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the drawn block and its parents up to the page section"
+   }
+  ]
+ },
+ "snapshot.swap": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a detached copy of the block",
+    "note": "drawings become `<i data-art>`, images bare `<img data-ci>`; pins, `contenteditable` and layout marks removed"
+   }
+  ]
+ },
+ "cleanInline": {
+  "calls": [
+   "cleanInline.walk"
+  ]
+ },
+ "cleanInline.walk": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a scratch `div`",
+    "note": "keeps `b`, `i`, `br` (`strong` and `em` renamed), strips their attributes, unwraps every other element"
+   }
+  ]
+ },
+ "ArtPicker": {
+  "calls": [
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.artKinds",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.art"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI_ED_API.META"
+   }
+  ]
+ },
+ "LazyText": {
+  "calls": [
+   "LazyText.save"
+  ]
+ },
+ "LazyText.save": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "blur on the text box"
+   }
+  ]
+ },
+ "GuideLayoutEditor": {
+  "calls": [
+   "clone",
+   "frameName",
+   "uid",
+   "sig",
+   "ArtPicker",
+   "LazyText",
+   "GuideLayoutEditor.snapAll",
+   "GuideLayoutEditor.defsF",
+   "GuideLayoutEditor.lib",
+   "GuideLayoutEditor.typesNow",
+   "GuideLayoutEditor.pickType",
+   "GuideLayoutEditor.store",
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.isSaved",
+   "GuideLayoutEditor.order",
+   "GuideLayoutEditor.secOf",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.setPage",
+   "GuideLayoutEditor.px",
+   "GuideLayoutEditor.live",
+   "GuideLayoutEditor.drawHtml",
+   "GuideLayoutEditor.head",
+   "GuideLayoutEditor.secSel",
+   "GuideLayoutEditor.thumbsNow",
+   "GuideLayoutEditor.elOf",
+   "GuideLayoutEditor.drawOverlay",
+   "GuideLayoutEditor.startEdit",
+   "GuideLayoutEditor.stopEdit",
+   "GuideLayoutEditor.editFrames",
+   "GuideLayoutEditor.align",
+   "GuideLayoutEditor.adopt",
+   "GuideLayoutEditor.setC",
+   "GuideLayoutEditor.pickImage",
+   "GuideLayoutEditor.replaceArt",
+   "GuideLayoutEditor.sameSec",
+   "GuideLayoutEditor.movePage",
+   "GuideLayoutEditor.copyPage",
+   "GuideLayoutEditor.plain",
+   "GuideLayoutEditor.stepList",
+   "GuideLayoutEditor.shownIn",
+   "GuideLayoutEditor.pairsOf",
+   "GuideLayoutEditor.editStep",
+   "GuideLayoutEditor.setShown",
+   "GuideLayoutEditor.togglePage",
+   "GuideLayoutEditor.goStep",
+   "GuideLayoutEditor.pinFrame",
+   "GuideLayoutEditor.rolesHere",
+   "GuideLayoutEditor.addStage",
+   "GuideLayoutEditor.moveStep",
+   "GuideLayoutEditor.canMove",
+   "GuideLayoutEditor.addShared",
+   "GuideLayoutEditor.checks",
+   "GuideLayoutEditor.goTo",
+   "GuideLayoutEditor.rowsNow",
+   "GuideLayoutEditor.editRow",
+   "GuideLayoutEditor.deleteType",
+   "GuideLayoutEditor.matchIn",
+   "GuideLayoutEditor.copyFrom",
+   "GuideLayoutEditor.masterNow",
+   "GuideLayoutEditor.setMaster",
+   "GuideLayoutEditor.usesMaster",
+   "GuideLayoutEditor.loadHist",
+   "GuideLayoutEditor.restoreVer",
+   "GuideLayoutEditor.num",
+   "GuideLayoutEditor.setPx",
+   "GuideLayoutEditor.smartPanel",
+   "GuideLayoutEditor.probOf",
+   "GuideLayoutEditor.groupOf",
+   "GuideLayoutEditor.roleOpts",
+   "careers-industry/assets/js/editor.js#lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgPages",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgFit"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "props",
+    "note": "`saved`, `t`, `steps`, `defaults`, `fmt`, `onClose`, `onDone` from `editor.js`; `fields` and `types` are passed but never read"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_ED_API",
+    "note": "`lib` and `META`, from `editor.js`"
+   },
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`css` and `fontCss`, from `inc/sections.php`"
+   },
+   {
+    "kind": "dom",
+    "name": "the canvas iframe's document"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "dom",
+    "name": "the canvas and thumbnail iframes",
+    "note": "their documents, `#pv` and `#tv`"
+   },
+   {
+    "kind": "global",
+    "name": "PERF.draw",
+    "note": "exposed as `window.CIGuideEditor.perf`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "`onDone(D, { t, steps })`",
+    "note": "on Done (or Close with no changes), a moment later; `t` and `steps` are `null` when unchanged"
+   },
+   {
+    "kind": "other",
+    "name": "`onClose()`",
+    "note": "from Discard, or from `askClose` when nothing changed"
+   },
+   {
+    "kind": "output",
+    "name": "a full-screen `Modal` titled \"Portfolio guide layouts\""
+   }
+  ],
+  "assumes": [
+   "`window.wp` holds `element` and `components`, and `editor.js` has set `window.CI_ED_API` before the window is drawn."
+  ]
+ },
+ "GuideLayoutEditor.snapAll": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.bump": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout 50 ms after the canvas's fonts load"
+   }
+  ]
+ },
+ "GuideLayoutEditor.exKey": {},
+ "GuideLayoutEditor.baseOf": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`Portfolio guide|Design types` in the wording `TT`",
+    "note": "the row's fifth item"
+   }
+  ]
+ },
+ "GuideLayoutEditor.defsF": {
+  "calls": [
+   "GuideLayoutEditor.baseOf"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "props.defaults",
+    "note": "each design type's default layouts"
+   }
+  ]
+ },
+ "GuideLayoutEditor.lib": {
+  "calls": [
+   "careers-industry/assets/js/editor.js#lib"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "props.defaults",
+    "note": "the default layouts, put in `cfg.ex`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "`LIB`",
+    "note": "the window's one copy of the site's code, and its `cfg.saved`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.exOf": {
+  "calls": [
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx"
+  ]
+ },
+ "GuideLayoutEditor.stagesNow": {
+  "calls": [
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "`LIB.current.stg`",
+    "note": "stages kept per type until the copy is rebuilt"
+   }
+  ]
+ },
+ "GuideLayoutEditor.codeIds": {
+  "calls": [
+   "GuideLayoutEditor.stagesNow"
+  ]
+ },
+ "GuideLayoutEditor.typesNow": {
+  "calls": [
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgTypes"
+  ]
+ },
+ "GuideLayoutEditor.pickType": {
+  "calls": [
+   "GuideLayoutEditor.order"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the `type`, `pid`, `editing` and `cpFrom` states, and the selection",
+    "note": "`editing` is cleared without `stopEdit`, so text being typed is dropped"
+   }
+  ]
+ },
+ "GuideLayoutEditor.store": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "creates empty `D[type][fmt].pages` where missing"
+   }
+  ]
+ },
+ "GuideLayoutEditor.peek": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.defPage": {
+  "calls": [
+   "GuideLayoutEditor.defsF"
+  ]
+ },
+ "GuideLayoutEditor.stdPage": {
+  "calls": [
+   "GuideLayoutEditor.defsF"
+  ]
+ },
+ "GuideLayoutEditor.getPage": {
+  "calls": [
+   "GuideLayoutEditor.peek",
+   "GuideLayoutEditor.defPage",
+   "GuideLayoutEditor.codeIds",
+   "GuideLayoutEditor.stdPage",
+   "clone"
+  ]
+ },
+ "GuideLayoutEditor.isSaved": {
+  "calls": [
+   "GuideLayoutEditor.peek"
+  ]
+ },
+ "GuideLayoutEditor.order": {
+  "calls": [
+   "GuideLayoutEditor.peek",
+   "GuideLayoutEditor.defsF",
+   "GuideLayoutEditor.codeIds"
+  ]
+ },
+ "GuideLayoutEditor.secOf": {
+  "calls": [
+   "GuideLayoutEditor.getPage"
+  ]
+ },
+ "GuideLayoutEditor.commit": {
+  "calls": [
+   "GuideLayoutEditor.snapAll",
+   "GuideLayoutEditor.bump"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "undo history `H`",
+    "note": "at most 100 past drafts; the future is cleared"
+   },
+   {
+    "kind": "other",
+    "name": "`LIB`",
+    "note": "emptied when the wording changed"
+   }
+  ]
+ },
+ "GuideLayoutEditor.restore": {
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "other",
+    "name": "`LIB`",
+    "note": "emptied when the wording changed"
+   }
+  ]
+ },
+ "GuideLayoutEditor.setPage": {
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.store"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.undo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on the Undo button"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.snapAll",
+   "GuideLayoutEditor.restore",
+   "GuideLayoutEditor.bump"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "undo history `H`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.redo": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on the Redo button"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.snapAll",
+   "GuideLayoutEditor.restore",
+   "GuideLayoutEditor.bump"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "undo history `H`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.px": {},
+ "GuideLayoutEditor.live": {},
+ "GuideLayoutEditor.drawHtml": {
+  "calls": [
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc"
+  ]
+ },
+ "GuideLayoutEditor.head": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI_ED",
+    "note": "`css` (stylesheet addresses) and `fontCss`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.secSel": {},
+ "GuideLayoutEditor.thumbsNow": {
+  "triggers": [
+   {
+    "kind": "timer",
+    "name": "setTimeout 350 ms after a redraw",
+    "note": "or at once when the type, format or page changed"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgFit"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`R.current.pending` and `R.current.stepIds`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the thumbnail iframe's `#tv`",
+    "note": "its HTML, and `ge-cur`, `ge-step` and `title` on each `.rd-sec`"
+   },
+   {
+    "kind": "other",
+    "name": "`R.current.pending` (emptied) and `R.current.lastPid`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.rel": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the element's and `#wrap`'s rectangles"
+   }
+  ]
+ },
+ "GuideLayoutEditor.elOf": {
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the page shown (`R.current.sec`)",
+    "note": "by `[data-fid]`, or by the frame's `src` path"
+   }
+  ]
+ },
+ "GuideLayoutEditor.measure": {
+  "calls": [
+   "GuideLayoutEditor.elOf",
+   "GuideLayoutEditor.defPage"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the page shown and its blocks' rectangles"
+   }
+  ]
+ },
+ "GuideLayoutEditor.drawOverlay": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.measure",
+   "GuideLayoutEditor.live",
+   "GuideLayoutEditor.elOf",
+   "GuideLayoutEditor.rel",
+   "GuideLayoutEditor.px",
+   "frameName"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`, `editRef`, `pickRef`, `mdRef`, `R.current.pins`"
+   },
+   {
+    "kind": "dom",
+    "name": "the page shown"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the canvas's layer `#ly`",
+    "note": "boxes `.ge-b`, pins `.ge-pt`/`.ge-pin`, tag `.ge-tag`, handles `.ge-h`; `picking` on `#wrap`"
+   },
+   {
+    "kind": "other",
+    "name": "`R.current.scale`, `ox`, `oy`, `badKey`; the `over` state"
+   }
+  ]
+ },
+ "GuideLayoutEditor.startEdit": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.elOf",
+   "snapshot",
+   "GuideLayoutEditor.setPage",
+   "GuideLayoutEditor.rel",
+   "GuideLayoutEditor.stopEdit"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the block being edited",
+    "note": "`contentEditable`, `ge-editing`; the toolbar `.ge-tb` in the layer"
+   },
+   {
+    "kind": "other",
+    "name": "the `editing` state, `editRef`, `R.current.editHost`/`editEl`/`focusNext`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.stopEdit": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "clone",
+   "cleanInline",
+   "snapshot",
+   "GuideLayoutEditor.bump",
+   "GuideLayoutEditor.setPage"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the edited block's HTML"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the `editing` state and `editRef`"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.targets": {
+  "calls": [
+   "GuideLayoutEditor.px"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the page section's computed padding"
+   }
+  ]
+ },
+ "GuideLayoutEditor.snap": {},
+ "GuideLayoutEditor.guides": {
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "guide lines `.ge-g` in the canvas's layer"
+   }
+  ]
+ },
+ "GuideLayoutEditor.editFrames": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.setPage"
+  ],
+  "assumes": [
+   "`sel` from the draw that made it is still the selection."
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.zMax": {},
+ "GuideLayoutEditor.copyOf": {
+  "calls": [
+   "clone",
+   "GuideLayoutEditor.elOf",
+   "snapshot",
+   "uid"
+  ]
+ },
+ "GuideLayoutEditor.duplicate": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Duplicate**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.copyOf",
+   "r4",
+   "GuideLayoutEditor.zMax",
+   "GuideLayoutEditor.setPage"
+  ],
+  "assumes": [
+   "`sel` from the draw that made it is still the selection."
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel`)",
+    "note": "the new blocks"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.copy": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Copy**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.copyOf"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "`CLIP`",
+    "note": "the window's own clipboard"
+   }
+  ],
+  "assumes": [
+   "`sel` from the draw that made it is still the selection."
+  ]
+ },
+ "GuideLayoutEditor.paste": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Paste** in the Add menu"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.adopt",
+   "clone",
+   "uid",
+   "GuideLayoutEditor.zMax",
+   "GuideLayoutEditor.setPage"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`CLIP`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel`)",
+    "note": "the new blocks"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.remove": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Remove** in the selection panel"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.setPage"
+  ],
+  "assumes": [
+   "`sel` from the draw that made it is still the selection."
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel`) and the `editing` state",
+    "note": "both cleared"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.align": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.px",
+   "r4",
+   "GuideLayoutEditor.setPage"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.adopt": {
+  "calls": [
+   "r4",
+   "uid",
+   "snapshot"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the page shown, its padding and its children's rectangles"
+   }
+  ]
+ },
+ "GuideLayoutEditor.addFrame": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.adopt",
+   "text",
+   "list",
+   "quote",
+   "stat",
+   "color",
+   "art",
+   "journey",
+   "prog",
+   "tl",
+   "qr",
+   "image",
+   "uid",
+   "GuideLayoutEditor.zMax",
+   "r4",
+   "GuideLayoutEditor.setPage"
+  ],
+  "assumes": [
+   "`k` is a key of `NEW`."
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel`)",
+    "note": "the new blocks"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.setC": {
+  "calls": [
+   "GuideLayoutEditor.editFrames"
+  ]
+ },
+ "GuideLayoutEditor.pickImage": {
+  "reads": [
+   {
+    "kind": "global",
+    "name": "wp.media"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "opens the WordPress Media Library",
+    "note": "images only, one choice"
+   }
+  ]
+ },
+ "GuideLayoutEditor.replaceArt": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.elOf",
+   "snapshot",
+   "GuideLayoutEditor.pickImage",
+   "GuideLayoutEditor.replaceArt.put"
+  ]
+ },
+ "GuideLayoutEditor.replaceArt.put": {
+  "calls": [
+   "GuideLayoutEditor.setPage"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.place": {
+  "calls": [
+   "GuideLayoutEditor.elOf",
+   "r4"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "the dragged blocks' inline styles and their boxes",
+    "note": "handles and tag hidden"
+   }
+  ]
+ },
+ "GuideLayoutEditor.down": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pointerdown on the canvas iframe's document",
+    "note": "capture; added again whenever `ver`, the type, format, page or zoom changes"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.stopEdit",
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.pinFrame",
+   "GuideLayoutEditor.startEdit",
+   "GuideLayoutEditor.px",
+   "GuideLayoutEditor.targets"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`, `editRef`, `pickRef`, `R.current.lastDown`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel` and `selRef`), `drag`, `R.current.lastDown`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.move": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pointermove on the canvas iframe's document",
+    "note": "added again whenever `ver`, the type, format, page or zoom changes"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.snap",
+   "GuideLayoutEditor.guides",
+   "GuideLayoutEditor.place"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "`drag`"
+   },
+   {
+    "kind": "global",
+    "name": "PERF.moves and PERF.moveMs"
+   }
+  ]
+ },
+ "GuideLayoutEditor.up": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "pointerup on the canvas iframe's document",
+    "note": "added again whenever `ver`, the type, format, page or zoom changes"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.guides",
+   "GuideLayoutEditor.drawOverlay",
+   "r4",
+   "GuideLayoutEditor.setPage"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "`drag`",
+    "note": "cleared"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.dbl": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "dblclick on the canvas iframe's document",
+    "note": "added again whenever `ver`, the type, format, page or zoom changes"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.startEdit"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel`)"
+   }
+  ]
+ },
+ "GuideLayoutEditor.nudge": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "r4",
+   "GuideLayoutEditor.setPage"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)"
+   }
+  ]
+ },
+ "GuideLayoutEditor.key": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown on the canvas iframe's document",
+    "note": "added again whenever `ver`, the type, format, page or zoom changes"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.stopEdit",
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.undo",
+   "GuideLayoutEditor.redo",
+   "GuideLayoutEditor.copy",
+   "GuideLayoutEditor.paste",
+   "GuideLayoutEditor.duplicate",
+   "GuideLayoutEditor.remove",
+   "GuideLayoutEditor.startEdit",
+   "GuideLayoutEditor.live",
+   "GuideLayoutEditor.askClose",
+   "GuideLayoutEditor.nudge"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`selRef`, `editRef`, `pickRef`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the selection (`sel`) and the `picking` state",
+    "note": "Tab and Escape"
+   }
+  ]
+ },
+ "GuideLayoutEditor.k": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "keydown on the block editor's document",
+    "note": "capture; added while the window is open"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.undo",
+   "GuideLayoutEditor.redo",
+   "GuideLayoutEditor.askClose"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the `asking` and `picking` states",
+    "note": "Escape"
+   }
+  ]
+ },
+ "GuideLayoutEditor.askClose": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on Close (the ✕) or **Cancel**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.stopEdit",
+   "GuideLayoutEditor.snapAll"
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "`onClose()`",
+    "note": "only when the draft is unchanged; otherwise shows \"Discard your changes?\""
+   }
+  ]
+ },
+ "GuideLayoutEditor.setOrder": {
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.store"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`: `[type][fmt].order`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.sameSec": {
+  "calls": [
+   "GuideLayoutEditor.secOf"
+  ]
+ },
+ "GuideLayoutEditor.movePage": {
+  "calls": [
+   "GuideLayoutEditor.sameSec",
+   "GuideLayoutEditor.setOrder"
+  ]
+ },
+ "GuideLayoutEditor.copyPage": {
+  "calls": [
+   "GuideLayoutEditor.secOf",
+   "uid",
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.drawHtml",
+   "GuideLayoutEditor.secSel",
+   "clone",
+   "snapshot",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.store",
+   "GuideLayoutEditor.order"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a hidden element in the canvas's body",
+    "note": "added and removed"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the `pid` state and the selection",
+    "note": "the new or next page is shown"
+   }
+  ]
+ },
+ "GuideLayoutEditor.deletePage": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Delete** after **Delete this page**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.store"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the `pid` state and the selection",
+    "note": "the new or next page is shown"
+   }
+  ]
+ },
+ "GuideLayoutEditor.setHeight": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "change in **Page height**",
+    "note": "through `num`"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "r4",
+   "GuideLayoutEditor.setPage"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.migrate": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Move the wording into the pages**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.defsF",
+   "careers-industry/assets/js/editor.js#lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc",
+   "clone",
+   "snapshot"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`stale`",
+    "note": "`web:id` / `pdf:id` pages from the effect in `GuideLayoutEditor`"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.plain": {},
+ "GuideLayoutEditor.stepList": {
+  "calls": [
+   "GuideLayoutEditor.stagesNow"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.shownIn": {},
+ "GuideLayoutEditor.pairsOf": {
+  "calls": [
+   "GuideLayoutEditor.order",
+   "GuideLayoutEditor.secOf"
+  ]
+ },
+ "GuideLayoutEditor.writeStep": {
+  "calls": [
+   "GuideLayoutEditor.exOf",
+   "clone"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "other",
+    "name": "`LIB`",
+    "note": "emptied for a stage"
+   }
+  ],
+  "assumes": [
+   "It runs inside a `commit`."
+  ]
+ },
+ "GuideLayoutEditor.editStep": {
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.writeStep"
+  ]
+ },
+ "GuideLayoutEditor.setShown": {
+  "calls": [
+   "GuideLayoutEditor.editStep",
+   "GuideLayoutEditor.shownIn",
+   "GuideLayoutEditor.pairsOf"
+  ]
+ },
+ "GuideLayoutEditor.togglePage": {
+  "calls": [
+   "GuideLayoutEditor.setShown"
+  ]
+ },
+ "GuideLayoutEditor.goStep": {
+  "calls": [
+   "GuideLayoutEditor.stepList",
+   "GuideLayoutEditor.shownIn",
+   "GuideLayoutEditor.pairsOf"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the `stp`, `picking`, `editing`, `rmAsk` and `pid` states, and the selection"
+   }
+  ]
+ },
+ "GuideLayoutEditor.pinFrame": {
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.elOf",
+   "GuideLayoutEditor.commit",
+   "uid",
+   "GuideLayoutEditor.store",
+   "GuideLayoutEditor.writeStep"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.rolesHere": {
+  "calls": [
+   "GuideLayoutEditor.secSel"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "`[data-k]` on the step's pages in the canvas"
+   }
+  ]
+ },
+ "GuideLayoutEditor.stagePage": {
+  "calls": [
+   "GuideLayoutEditor.stdPage",
+   "uid",
+   "GuideLayoutEditor.plain"
+  ]
+ },
+ "GuideLayoutEditor.addStage": {
+  "calls": [
+   "GuideLayoutEditor.plain",
+   "uid",
+   "GuideLayoutEditor.stagesNow",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.typesNow",
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx",
+   "GuideLayoutEditor.store",
+   "GuideLayoutEditor.stagePage",
+   "GuideLayoutEditor.stepList"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.regroup": {
+  "calls": [
+   "GuideLayoutEditor.peek",
+   "GuideLayoutEditor.order",
+   "GuideLayoutEditor.secOf",
+   "GuideLayoutEditor.store"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`: `[type][F].order`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.moveStep": {
+  "calls": [
+   "GuideLayoutEditor.stagesNow",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.regroup",
+   "GuideLayoutEditor.exOf",
+   "GuideLayoutEditor.stepList"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.canMove": {
+  "calls": [
+   "GuideLayoutEditor.stagesNow"
+  ]
+ },
+ "GuideLayoutEditor.removeStep": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Remove** after **Remove this step**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.exOf",
+   "GuideLayoutEditor.store",
+   "GuideLayoutEditor.defPage"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.addShared": {
+  "calls": [
+   "uid",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.stepList"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.newPageForStep": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **New page for this step**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.secOf",
+   "uid",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.stdPage",
+   "GuideLayoutEditor.order",
+   "GuideLayoutEditor.shownIn",
+   "GuideLayoutEditor.pairsOf",
+   "GuideLayoutEditor.store",
+   "GuideLayoutEditor.plain",
+   "GuideLayoutEditor.writeStep"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "other",
+    "name": "the `pid` state and the selection",
+    "note": "the new or next page is shown"
+   }
+  ]
+ },
+ "GuideLayoutEditor.checks": {
+  "calls": [
+   "GuideLayoutEditor.stepList",
+   "GuideLayoutEditor.drawHtml",
+   "GuideLayoutEditor.shownIn",
+   "GuideLayoutEditor.plain"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the example drawn into a `<template>`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "`CHK`",
+    "note": "the list, kept per `ver` and type"
+   }
+  ]
+ },
+ "GuideLayoutEditor.goTo": {
+  "calls": [
+   "GuideLayoutEditor.stepList",
+   "GuideLayoutEditor.shownIn",
+   "GuideLayoutEditor.pairsOf"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the `fmt`, `stp` and `pid` states, the selection and `picking`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.rowsNow": {
+  "calls": [
+   "clone",
+   "GuideLayoutEditor.typesNow"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`Portfolio guide|Design types` in the wording `TT`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.slugOf": {
+  "calls": [
+   "GuideLayoutEditor.typesNow"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.addType": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Add design type**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.typesNow",
+   "GuideLayoutEditor.slugOf",
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgEx",
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.rowsNow",
+   "GuideLayoutEditor.exKey",
+   "clone",
+   "GuideLayoutEditor.pickType"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.editRow": {
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.rowsNow"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   }
+  ]
+ },
+ "GuideLayoutEditor.deleteType": {
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "GuideLayoutEditor.rowsNow",
+   "GuideLayoutEditor.exKey",
+   "GuideLayoutEditor.typesNow",
+   "GuideLayoutEditor.pickType"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.matchIn": {
+  "calls": [
+   "GuideLayoutEditor.order",
+   "GuideLayoutEditor.stagesNow",
+   "GuideLayoutEditor.secOf"
+  ]
+ },
+ "GuideLayoutEditor.copyFrom": {
+  "calls": [
+   "GuideLayoutEditor.matchIn",
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.guideDoc",
+   "GuideLayoutEditor.secSel",
+   "clone",
+   "snapshot",
+   "uid",
+   "GuideLayoutEditor.setPage"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "a hidden element in the canvas's body",
+    "note": "added and removed"
+   },
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   }
+  ]
+ },
+ "GuideLayoutEditor.masterNow": {
+  "calls": [
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgMaster"
+  ]
+ },
+ "GuideLayoutEditor.setMaster": {
+  "calls": [
+   "GuideLayoutEditor.commit"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`: `_master[fmt]`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.usesMaster": {
+  "calls": [
+   "GuideLayoutEditor.secOf"
+  ]
+ },
+ "GuideLayoutEditor.loadHist": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Try again** in the History panel"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "`core/editor` data store",
+    "note": "`getCurrentPostId()`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the `hist` state",
+    "note": "`loading`, the list, or `error`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /ci/v1/guide-history/<page ID>",
+    "note": "through `wp.apiFetch`; answered by `ci_gl_history` in `inc/guide-layout.php`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.restoreVer": {
+  "calls": [
+   "GuideLayoutEditor.commit",
+   "clone",
+   "careers-industry/assets/js/editor.js#lib",
+   "GuideLayoutEditor.typesNow",
+   "GuideLayoutEditor.pickType"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "a History version",
+    "note": "`layout`, `t`, `steps`, `date`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D`",
+    "note": "the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update"
+   },
+   {
+    "kind": "other",
+    "name": "the wording `TT`",
+    "note": "the Portfolio guide section block's `t`: the design types and each example's stages"
+   },
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   },
+   {
+    "kind": "other",
+    "name": "the `histNote` state"
+   }
+  ]
+ },
+ "GuideLayoutEditor.num": {},
+ "GuideLayoutEditor.setPx": {
+  "calls": [
+   "GuideLayoutEditor.editFrames",
+   "r4"
+  ]
+ },
+ "GuideLayoutEditor.forward": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Bring forward**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.editFrames",
+   "GuideLayoutEditor.zMax"
+  ]
+ },
+ "GuideLayoutEditor.backward": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on **Send back**"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.getPage",
+   "GuideLayoutEditor.setPage"
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)",
+    "note": "through `setPage`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.smartPanel": {
+  "calls": [
+   "GuideLayoutEditor.smartPanel.items",
+   "GuideLayoutEditor.setC",
+   "GuideLayoutEditor.lib",
+   "careers-industry/assets/js/site.js#window.CI_SITE.editorApi.pgSmartDef",
+   "GuideLayoutEditor.num",
+   "LazyText",
+   "clone"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI_ED_API.META.pgSmartDef",
+    "note": "only whether it exists"
+   }
+  ]
+ },
+ "GuideLayoutEditor.smartPanel.items": {
+  "calls": [
+   "LazyText"
+  ]
+ },
+ "GuideLayoutEditor.probOf": {},
+ "GuideLayoutEditor.groupOf": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the guide's steps `SH`"
+   }
+  ]
+ },
+ "GuideLayoutEditor.roleOpts": {},
+ "GuideLayoutEditor.onClick": {
+  "triggers": [
+   {
+    "kind": "js-event",
+    "name": "click on an item of the **Add** menu"
+   }
+  ],
+  "calls": [
+   "GuideLayoutEditor.addFrame"
+  ]
+ }
+}

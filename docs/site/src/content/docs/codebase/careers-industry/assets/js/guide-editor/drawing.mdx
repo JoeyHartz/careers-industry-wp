@@ -1,0 +1,201 @@
+---
+title: Drawing the page and its boxes
+description: The third part of guide-editor.js. How the layout editor draws the example into its canvas and its strip of small pages, finds each block on the drawn page, checks which blocks' text doesn't fit, and draws the boxes, handles and pins over the page.
+source: careers-industry/assets/js/guide-editor.js
+sidebar:
+  label: Drawing the page and its boxes
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this part is for
+
+The layout editor shows the example in two <Term k="iframe">iframes</Term>: the canvas, where one page is shown large, and a strip of small pages down its left side. Both are drawn by the site's own <Term k="code">code</Term>, from the draft, so a page looks in the window as it will on the site.
+
+Over the canvas sits a layer of boxes, one per block. The boxes are what staff click and drag. This part of [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) holds the <Term k="function">functions</Term> that draw the page and its small copies, find a block's drawn <Term k="element">element</Term>, measure whether its text fits, and draw the boxes, the resize handles, the name tag and a step's pins.
+
+## Where it fits
+
+Each time the draft or the view changes, the redraw effect inside [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) runs:
+
+1. [`drawHtml`](#fn-GuideLayoutEditor-drawHtml) draws the whole example as <Term k="html">HTML</Term>, and it goes into the canvas.
+2. [`thumbsNow`](#fn-GuideLayoutEditor-thumbsNow) puts the same HTML into the strip of small pages, at once or a moment later.
+3. [`drawOverlay`](#fn-GuideLayoutEditor-drawOverlay) draws the boxes, using [`measure`](#fn-GuideLayoutEditor-measure), [`elOf`](#fn-GuideLayoutEditor-elOf) and [`rel`](#fn-GuideLayoutEditor-rel).
+
+[`head`](#fn-GuideLayoutEditor-head) and [`secSel`](#fn-GuideLayoutEditor-secSel) are small helpers the other parts use too.
+
+## Before reading this
+
+Read [About guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/) for pages and frames, and [The window and its draft](/codebase/careers-industry/assets/js/guide-editor/the-draft/) for `R`, the box where the drawing code keeps what it found between runs (`R.current.sec`, the drawn page; `R.current.ly`, the layer of boxes; and so on).
+
+A page in the browser is a tree of elements. Each element has a rectangle on the screen, which `getBoundingClientRect` reports in pixels from the top left of the window. Most functions here compare two such rectangles.
+
+## Functions
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.drawHtml" hash="8e4f8c0c12">
+<Summary>Draws the whole example of the design type shown, in a format, as HTML, using the window's copy of the site's code and the latest draft.</Summary>
+
+**When it runs.** On every redraw of the canvas, by the guide check ([`checks`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-checks)) for both formats, and when a page is copied ([`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage)).
+
+**What goes in / what comes out.** A format, `web` or `pdf`, defaulting to the one shown. It hands back a <Term k="string">string</Term> of HTML.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.drawHtml">
+  <Step lines="1">Asks [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib) for the copy of the site's code, then its [`guideDoc`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-guideDoc) for the portfolio guide of this type and format, and keeps only its `html`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every view of the example in the window comes through here. Drawing it some other way would make the window show something different from the site.
+
+**Related.** Uses [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib) and `guideDoc`. Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor), [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage) and [`checks`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-checks).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.head" hash="ac5280609c">
+<Summary>Writes the start of the document for each iframe: the page's settings and the site's <Term k="css">CSS</Term>, so the example looks as it does on the site.</Summary>
+
+**When it runs.** Twice when the window first draws: once for the canvas and once for the strip of small pages.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the start of an HTML document as a string, with the `<head>` left open, so each caller can add its own styles and close it.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.head">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The document starts in the light theme (`data-theme="light"`), so the example never turns dark. Then a `<link>` for each stylesheet in `window.CI_ED.css` (the site's tokens, fonts, site and guide CSS, which `inc/sections.php` lists), with any `"` in an address <Term k="escape">escaped</Term>, and, when the site serves its own Inter font, that font's CSS in a `<style>`.</Step>
+  <Step lines="3">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A stylesheet left out would make the canvas and the small pages look different from the site, and the "doesn't fit" check would measure text in the wrong font.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.secSel" hash="e7aa29437a">
+<Summary>Writes the <Term k="selector">selector</Term> that finds one page of the example in the drawn HTML.</Summary>
+
+**When it runs.** On every redraw, to find the page shown, and when a page is copied ([`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`copyFrom`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-copyFrom)) or pins are listed ([`rolesHere`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-rolesHere)).
+
+**What goes in / what comes out.** A page's ID. It hands back a selector string.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.secSel">
+  <Step lines="1">An added page is drawn as an `.rd-sec` with its own ID in `data-pg`. A page the code draws has its ID in `data-sec` and no `data-pg`. The selector matches either, so one ID finds the right page whatever kind it is.</Step>
+</Walkthrough>
+
+**If you changed this.** If the second half also matched sections with a `data-pg`, a page's ID would find the page and every page added to its stage.
+
+**Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor), [`copyPage`](/codebase/careers-industry/assets/js/guide-editor/pages/#fn-GuideLayoutEditor-copyPage), [`copyFrom`](/codebase/careers-industry/assets/js/guide-editor/types-master-and-history/#fn-GuideLayoutEditor-copyFrom) and [`rolesHere`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-rolesHere).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.thumbsNow" hash="6f109028dc">
+<Summary>Draws the strip of small pages again from the latest HTML, marks the page shown and the pages the chosen step shows, and scrolls the page shown into view.</Summary>
+
+**When it runs.** In the redraw effect inside [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor). When the type, format or page shown has changed, it runs at once. Otherwise it runs 350 milliseconds later, on a timer that each new redraw restarts, so a run of quick changes (nudging with the arrow keys, typing a number) redraws the strip once.
+
+**What goes in / what comes out.** Nothing goes in or comes out. It reads the HTML of the redraw that made it, or `R.current.pending`, the newest one.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.thumbsNow">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Puts the format's class on the strip's page, fills it with the newest HTML, empties `pending`, and asks the site's code's [`pgFit`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-pgFit) to fit the drawings to their frames.</Step>
+  <Step lines="3">For each small page: `ge-cur` marks the page shown, `ge-step` the pages the chosen step shows (`R.current.stepIds`, a list or `all`), and its tooltip is the page's name.</Step>
+  <Step lines="4">If the page shown is a different one from last time, the strip scrolls as little as it can to show it.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** Filling the strip at once on every change would make nudging and typing numbers slower, because the whole example would go into the strip and be fitted again each time, as well as into the canvas. A click on a small page shows that page: that <Term k="event-listener">listener</Term> is added once, when the window first draws.
+
+**Related.** Uses [`lib`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-lib) and `pgFit`. Made and called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.rel" hash="fb805da112">
+<Summary>Says where an element in the canvas sits, in pixels, measured from the top left of the canvas's content rather than of the window.</Summary>
+
+**When it runs.** Whenever a box, a pin or the editing toolbar is placed over a block: in [`drawOverlay`](#fn-GuideLayoutEditor-drawOverlay) and [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit).
+
+**What goes in / what comes out.** An element. It hands back `{ l, t, w, h }`: left, top, width and height.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.rel">
+  <Step lines="1">Reads the element's rectangle and the rectangle of `#wrap`, the canvas's content, and takes one from the other. The layer of boxes is placed inside `#wrap`, so these numbers can be used for a box directly.</Step>
+</Walkthrough>
+
+**If you changed this.** Measuring from the window instead would put every box out of place as soon as the canvas scrolled.
+
+**Related.** Called by [`drawOverlay`](#fn-GuideLayoutEditor-drawOverlay) and [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.elOf" hash="e52a76008d">
+<Summary>Finds a frame's block on the page drawn in the canvas.</Summary>
+
+**When it runs.** Whenever the window needs a block's drawn element: to draw its box, measure it, edit its text, copy it, move it during a drag, or pin it.
+
+**What goes in / what comes out.** A frame. It hands back its element, or `null` if the page or the block can't be found.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.elOf">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">`R.current.sec` is the page shown, found on the last redraw. Without it there is nothing to search.</Step>
+  <Step lines="3">A laid-out block carries its frame's ID in `data-fid` (`guides.js` adds it). If the frame has an ID and the element is there, that is the answer.</Step>
+  <Step lines="4">Otherwise, a frame with its own content (`c`) or no path (`src`) can't be found any other way.</Step>
+  <Step lines="5">A block the code draws is found by its path: `1.0` means the page's second child, then that child's first child. Each number picks a child in turn.</Step>
+  <Step lines="6">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** A block that can't be found gets its box from its frame's numbers instead, and is left out of the "doesn't fit" check and of editing.
+
+**Related.** Called by [`measure`](#fn-GuideLayoutEditor-measure), [`drawOverlay`](#fn-GuideLayoutEditor-drawOverlay), [`startEdit`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-startEdit), [`copyOf`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-copyOf), [`replaceArt`](/codebase/careers-industry/assets/js/guide-editor/editing-and-arranging/#fn-GuideLayoutEditor-replaceArt), [`place`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-place), [`pinFrame`](/codebase/careers-industry/assets/js/guide-editor/steps/#fn-GuideLayoutEditor-pinFrame) and [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.measure" hash="f365b3257f">
+<Summary>Lists the blocks on a page whose text doesn't fit: text that runs past its box, or off the bottom of the page.</Summary>
+
+**When it runs.** Each time the boxes are drawn ([`drawOverlay`](#fn-GuideLayoutEditor-drawOverlay)), so the check is always fresh.
+
+**What goes in / what comes out.** A page with its frames. It hands back an <Term k="array">array</Term> of the positions (in `frames`) of the blocks that don't fit.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.measure">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Starts an empty list. Without a drawn page or a page to check, it hands the empty list back.</Step>
+  <Step lines="3">The page's rectangle, and a tolerance of 3 pixels at the page's own size (`r.z` is the zoom).</Step>
+  <Step lines="4">Goes through each frame, with its position `i`.</Step>
+  <Step lines="5">Skips a block that isn't drawn, is hidden or was removed.</Step>
+  <Step lines="6">Only text is checked. A block with its own content counts as text if it is a Text, List, Quote or Stat, or copied HTML. A block the code draws counts if its `type` mentions text, list, quote, stat or group.</Step>
+  <Step lines="7">The block's rectangle, and the rectangle of everything inside it, found with a range: where its text actually ends, even when it spills out.</Step>
+  <Step lines="8">The comment explains the next line.</Step>
+  <Step lines="9">`asIs`: the block is drawn by the code and has the same width and height as in the default layout. Such a block is as it was designed.</Step>
+  <Step lines="10">The block goes on the list if it has text and either its text runs past the bottom or right of its box (unless its height follows its text, `fit`, or it is as designed), or its text runs off the bottom of the page (unless it is as designed).</Step>
+  <Step lines="11-13">The end of the loop, and the list is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The red "Doesn't fit" outline, the warning in the "Blocks on this page" panel, the screen reader's line and the box's tooltip all come from this list. Nothing stops a page from being saved with a block that doesn't fit.
+
+**Related.** Uses [`elOf`](#fn-GuideLayoutEditor-elOf) and [`defPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defPage). Called by [`drawOverlay`](#fn-GuideLayoutEditor-drawOverlay).
+</Function>
+
+<Function file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.drawOverlay" hash="0c1a5b336c">
+<Summary>Draws the layer over the canvas: a box over each block, the chosen step's numbered pins, and, for one selected block, its name tag and eight resize handles.</Summary>
+
+**When it runs.** At the end of every redraw of the canvas, whenever the selection or the block being edited changes (its own effect in [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor)), and when a press on a block ends without a drag ([`up`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-up)).
+
+**What goes in / what comes out.** Nothing goes in or comes out. It reads the page shown and the window's refs, and changes the canvas's layer.
+
+<Walkthrough file="careers-industry/assets/js/guide-editor.js" name="GuideLayoutEditor.drawOverlay">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Empties the layer (`#ly`), if there is one yet.</Step>
+  <Step lines="3">Gets the page shown with [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage). Without it, or without its drawn section, it stops.</Step>
+  <Step lines="4">Measures which blocks don't fit. Only when that list differs from last time does it update the `over` <Term k="state">state</Term>, because each update makes <Term k="react">React</Term> draw the window again.</Step>
+  <Step lines="5-6">Works out the page's scale on screen and where its top left corner sits in the canvas (`r.scale`, `r.ox`, `r.oy`). Dragging uses these to turn mouse movement into page pixels.</Step>
+  <Step lines="7-8">For each frame that hasn't been removed ([`live`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-live)):</Step>
+  <Step lines="9">A box, with classes for selected, locked, hidden, doesn't fit and being edited, and its position in `data-i`.</Step>
+  <Step lines="10-12">If the block is drawn and visible, the box covers its element exactly. Otherwise it is placed from the frame's own numbers, at least 8 pixels each way.</Step>
+  <Step lines="13-15">Its tooltip is the block's name ([`frameName`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-frameName)) with "(locked)", "(hidden)" or "(doesn't fit)", and it goes into the layer.</Step>
+  <Step lines="16-17">The comment, and the class `picking` while a pin is being placed, which turns the pointer into a crosshair.</Step>
+  <Step lines="18-24">In Steps mode, for each of the step's pins (`R.current.pins`), every element on the page whose part name (`data-k`) matches gets an orange dashed outline and a numbered circle at its top left. The part name is cleaned to letters, digits, `_` and `-` first.</Step>
+  <Step lines="25-27">If exactly one block is selected and nothing is being edited, a tag with its name goes above its box. It stops if the frame or box is missing.</Step>
+  <Step lines="28">A locked block gets no handles.</Step>
+  <Step lines="29-34">Eight handles: the four corners and the middle of each side. Each knows its direction (`data-h`, like `nw` or `e`) and shows a resize pointer.</Step>
+  <Step lines="35-36">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The boxes are what [`down`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-down) looks for under the mouse (`.ge-b` and `.ge-h`), so their classes and `data-i` must stay as they are. The layer is drawn only in the window: nothing here reaches the site.
+
+**Related.** Uses [`getPage`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-getPage), [`measure`](#fn-GuideLayoutEditor-measure), [`live`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-live), [`elOf`](#fn-GuideLayoutEditor-elOf), [`rel`](#fn-GuideLayoutEditor-rel), [`px`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-px) and [`frameName`](/codebase/careers-industry/assets/js/guide-editor/helpers/#fn-frameName). Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor) and [`up`](/codebase/careers-industry/assets/js/guide-editor/mouse-and-keyboard/#fn-GuideLayoutEditor-up).
+</Function>
