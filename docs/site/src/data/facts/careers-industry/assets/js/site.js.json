@@ -1004,7 +1004,7 @@
    }
   ],
   "assumes": [
-   "`i` is 0, 1 or 2."
+   "`i` is 0, 1 or 2; any other value draws the first drawing."
   ]
  },
  "window.CI_SITE.SECTION": {
@@ -2593,7 +2593,8 @@
  "window.CI_SITE.typewriter": {
   "calls": [
    "window.CI_SITE.$",
-   "window.CI_SITE.typewriter.step"
+   "window.CI_SITE.typewriter.step",
+   "window.CI_SITE.TR"
   ],
   "reads": [
    {
@@ -2611,6 +2612,9 @@
     "kind": "global",
     "name": "typeT, typeIO, typeGo"
    }
+  ],
+  "assumes": [
+   "When staff changed the wording `Home|Hero › Finder placeholder` (read through `TR`), the box keeps it and nothing is typed."
   ]
  },
  "window.CI_SITE.typewriter.step": {
@@ -3339,7 +3343,7 @@
    {
     "kind": "request",
     "name": "q",
-    "note": "from the address, the job search, on a page site.js draws whole"
+    "note": "from the address, the job search, on the job board page (drawn whole or built from blocks)"
    },
    {
     "kind": "request",
@@ -3753,7 +3757,16 @@
    },
    {
     "kind": "global",
-    "name": "EVENTS"
+    "name": "EVENTS",
+    "note": "searched only when `CI.events` or `CI.demo` is set, so never the sample Events on a WordPress page without an Events list"
+   },
+   {
+    "kind": "global",
+    "name": "CI.events"
+   },
+   {
+    "kind": "global",
+    "name": "CI.demo"
    },
    {
     "kind": "global",
@@ -3813,6 +3826,7 @@
    }
   ],
   "calls": [
+   "window.CI_SITE.$",
    "window.CI_SITE.openDrawer",
    "window.CI_SITE.routeUrl"
   ],
@@ -3820,7 +3834,18 @@
    {
     "kind": "redirect",
     "name": "the job board page with `?q=`",
-    "note": "when the page drawn is not `jobs`"
+    "note": "when the page has no job list"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "current"
+   },
+   {
+    "kind": "dom",
+    "name": "#job-list",
+    "note": "a job list on the page, drawn whole or built from blocks"
    }
   ]
  },

@@ -66,9 +66,9 @@ The Home page would show your change, for any wording staff haven't changed. The
   <Step lines="6-7">The empty `#home-chips`, where the suggestion buttons go, and the closing tags.</Step>
 </Walkthrough>
 
-The box comes to life in `site.js`. Once the page is drawn, `setupWidgets` sees `#home-chips` and runs `renderHomeChips`, which fills it with up to six buttons that match what is typed, and `typewriter`, which types example searches into the placeholder one letter at a time. Pressing Enter goes to the first match.
+The box comes to life in `site.js`. Once the page is drawn, `setupWidgets` sees `#home-chips` and runs `renderHomeChips`, which fills it with up to six buttons that match what is typed, and `typewriter`, which types example searches into the placeholder one letter at a time, unless staff changed the placeholder's wording. Pressing Enter goes to the first match.
 
-**If you changed this.** The search box on the Home page, and on any page with the hero as a feature, would change. Keep the ids `home-find` and `home-chips`: `site.js` finds the box and its buttons by them, and without them the box would do nothing. The placeholder written here shows only until `typewriter` starts, because `typewriter` writes its own examples over it.
+**If you changed this.** The search box on the Home page, and on any page with the hero as a feature, would change. Keep the ids `home-find` and `home-chips`: `site.js` finds the box and its buttons by them, and without them the box would do nothing. With the default placeholder, `typewriter` writes its own examples over it once it starts; a placeholder staff changed stays, and nothing is typed.
 
 **Related.** The wording comes from [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and is made safe for the attribute by [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). The box is brought to life by [`renderHomeChips`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-renderHomeChips) and [`typewriter`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-typewriter), started by [`setupWidgets`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-setupWidgets).
 </Function>

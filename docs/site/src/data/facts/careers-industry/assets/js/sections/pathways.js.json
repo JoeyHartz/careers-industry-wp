@@ -128,7 +128,8 @@
   ],
   "calls": [
    "careers-industry/assets/js/site.js#window.CI_SITE.T",
-   "careers-industry/assets/js/interests.js#over"
+   "careers-industry/assets/js/interests.js#over",
+   "careers-industry/assets/js/site.js#window.CI_SITE.esc"
   ],
   "reads": [
    {
@@ -142,7 +143,8 @@
    }
   ],
   "assumes": [
-   "`LIST` and `I` are set: only called for a student with ticks."
+   "`LIST` and `I` are set: only called for a student with ticks.",
+   "It hands back HTML: the callers don't escape it, because `T` already made staff's wording safe."
   ]
  },
  "pickSync": {
@@ -181,7 +183,7 @@
    {
     "kind": "dom",
     "name": "#pw-pick",
-    "note": "its text, when it is on the page"
+    "note": "its HTML, when it is on the page"
    }
   ]
  }

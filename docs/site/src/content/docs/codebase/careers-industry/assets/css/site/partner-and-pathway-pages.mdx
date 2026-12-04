@@ -69,7 +69,7 @@ The band above the footer: `parts/footer.html` holds it as ordinary blocks, and 
 The portfolio page's grid of student work. [`portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/) draws the filters and the count, and [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP) the cards.
 
 - **`.sp-f`** is the row of filter chips, **`.sp-count`** the count under them, and **`.sp-grid`** the grid of cards, at least 240 pixels each.
-- **`.sp-card`** is one white card with a thin border and rounded corners. It names an <Term k="keyframes">animation</Term>, `rgIn`, but no file of the theme defines `@keyframes rgIn`, so the cards appear without moving.
+- **`.sp-card`** is one white card with a thin border and rounded corners. It fades and rises into place with the <Term k="keyframes">animation</Term> `fadeUp`, defined further down this file.
 - **`.sp-cover`** is the card's picture area, in the shape of a landscape page (11 by 8.5). The drawing in it (`.pd-art`, from the guides) fills it. **`.sp-ph`** is a small label in its middle, and **`.sp-tag`** a pill in its corner.
 - **`.sp-body`** is the text under the picture: a serif title (`h3`), small slate lines, and **`.sp-foot`**, a bottom line pushed to the card's foot (`margin-top: auto`). **`.sp-tba`** is the orange bold text at the foot's right: "[Link TBA]" on the sample cards, "View ↗" on a real portfolio with an address.
 - For visitors who ask for less motion, `.sp-card` gets no animation.
@@ -109,4 +109,4 @@ The last two lines turn off the transitions of `.rg-step` and `.rd-page` for vis
 
 ## If you changed this
 
-Most of these rules belong to one page, so a change shows only there. The exceptions are `.wrap`, `.rows`, `.callout`, `.lead-p` and `.ev.past`, which several pages share. To give the Pathway page's notice and photo rounded corners, use a token that exists, such as `var(--radius-md)`. To make the portfolio cards fade in, define `@keyframes rgIn` or point `.sp-card` at an animation that exists, like `fadeUp`.
+Most of these rules belong to one page, so a change shows only there. The exceptions are `.wrap`, `.rows`, `.callout`, `.lead-p` and `.ev.past`, which several pages share. To give the Pathway page's notice and photo rounded corners, use a token that exists, such as `var(--radius-md)`. The portfolio cards share `fadeUp` with the job and Event rows and the home page's hero, so changing that animation changes them all.

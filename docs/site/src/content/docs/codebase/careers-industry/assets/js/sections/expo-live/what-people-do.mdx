@@ -39,7 +39,7 @@ Each button says what it does in a `data-action` <Term k="attribute">attribute</
 | `expo-cp-add`, `expo-cp-rm` | Adds a co-presenter row (up to four) or removes one. |
 | `expo-pitch-edit`, `expo-pitch-cancel` | Opens a pitch staff asked to change in the form, or closes it. |
 | `expo-pitch-withdraw` | Withdraws a pitch, after asking: `POST /expo/pitches/<id>/withdraw`. Then loads the pitches again. |
-| `expo-panel-answer` | Answers a Panel invitation from its link: `POST /expo/panel`. An error that carries the answer already given shows that answer. |
+| `expo-panel-answer` | Answers a Panel invitation from its link: `POST /expo/panel`. An error that carries the answer already given shows that answer; any other error shows under the invitation (`PN.actErr`), which keeps its button to try again. |
 | `expo-inv` | Answers a signed-in invitee's invitation (asking first to decline): `POST /expo/panel/mine`. Accepting loads `/expo/me` again. |
 | `expo-optout`, `expo-optout-undo` | Stops Return Invitations, or turns them back on: `POST /expo/optout?…`. |
 | `expo-withdraw` | Withdraws a [Table Registration](/domain-words/#table-registration), after asking (with other words when it is confirmed): `POST /expo/registration/withdraw`. Then loads everything again. |

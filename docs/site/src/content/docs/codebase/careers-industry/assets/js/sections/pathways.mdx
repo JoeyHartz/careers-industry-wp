@@ -138,18 +138,18 @@ The Pathways page would show your change, for any wording staff haven't changed.
 **Related.** Uses [`pickEntry`](#fn-pickEntry), [`pickName`](#fn-pickName), [`esc`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-esc) and [`attr`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-attr). The same kind of box on a Pathway's own page is drawn by `pageTicks` in `site.js`.
 </Function>
 
-<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="794a33d115">
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickLine" hash="e8effd7374">
 <Summary>Writes the line above the programs that tells a student what they have ticked, like "2 Pathways and 1 Industry ticked."</Summary>
 
 **When it runs.** When the programs section is drawn for a student, and again from [`pickSync`](#fn-pickSync) after every change.
 
-**What goes in / what comes out.** Nothing goes in; it reads `LIST`. It hands back the line as a string.
+**What goes in / what comes out.** Nothing goes in; it reads `LIST`. It hands back the line as HTML: the comment above it says so. `T` gives staff's wording already made safe, so the callers put the line in the page as it is, without escaping it again.
 
 <Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickLine">
   <Step lines="1">The name. It needs nothing.</Step>
   <Step lines="2">How many Pathways (`p`) and Industries (`n`) are ticked.</Step>
   <Step lines="3">Nothing ticked: the prompt "Tick the Pathways and Industries you’re interested in.", from `T`, so staff can change it.</Step>
-  <Step lines="4">Otherwise the count, with "Pathway" or "Pathways" and "Industry" or "Industries" to match the numbers. When more are ticked than is useful (`I.over`: more than 5 Pathways or 8 Industries), it adds the note "The fewer you pick, the more useful this is to the people helping you." Nothing stops the student ticking more.</Step>
+  <Step lines="4">Otherwise the count, with "Pathway" or "Pathways" and "Industry" or "Industries" to match the numbers. When more are ticked than is useful (`I.over`: more than 5 Pathways or 8 Industries), it adds the note "The fewer you pick, the more useful this is to the people helping you.", escaped with `esc`. Nothing stops the student ticking more.</Step>
   <Step lines="5">The end.</Step>
 </Walkthrough>
 
@@ -158,7 +158,7 @@ The Pathways page would show your change, for any wording staff haven't changed.
 **Related.** Uses [`T`](/codebase/careers-industry/assets/js/site/site-text/#fn-window-CI_SITE-T) and [`over`](/codebase/careers-industry/assets/js/interests/#fn-over). Called by [`pickSync`](#fn-pickSync).
 </Function>
 
-<Function file="careers-industry/assets/js/sections/pathways.js" name="pickSync" hash="8a18a2aedb">
+<Function file="careers-industry/assets/js/sections/pathways.js" name="pickSync" hash="c91141e069">
 <Summary>Makes every tick box on the page, and the line above the programs, match `LIST`.</Summary>
 
 **When it runs.** From the page's `change` listener: right after a box is ticked or unticked, again when the server's list arrives, and when a save fails and the tick is undone.
@@ -168,7 +168,7 @@ The Pathways page would show your change, for any wording staff haven't changed.
 <Walkthrough file="careers-industry/assets/js/sections/pathways.js" name="pickSync">
   <Step lines="1">The name.</Step>
   <Step lines="2">Every box with the class `pw-tick` is set to ticked or not from `LIST`. `+b.dataset.id` turns the ID, which an attribute holds as text, into a <Term k="number">number</Term>, because `LIST` holds numbers. `Array.prototype.forEach.call` lets it loop over the boxes, which the browser hands back as a list that isn't quite an array.</Step>
-  <Step lines="3">If the line `#pw-pick` is on the page, its text becomes [`pickLine`](#fn-pickLine)'s.</Step>
+  <Step lines="3">If the line `#pw-pick` is on the page, its HTML becomes [`pickLine`](#fn-pickLine)'s (HTML, so a `<` in staff's wording shows as `<`, not `&lt;`).</Step>
   <Step lines="4">The end.</Step>
 </Walkthrough>
 

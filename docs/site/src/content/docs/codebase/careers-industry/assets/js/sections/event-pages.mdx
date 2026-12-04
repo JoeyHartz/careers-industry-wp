@@ -40,7 +40,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 
 ## Functions
 
-<Function file="careers-industry/assets/js/sections/event-pages.js" name="revRows" hash="96db02d799">
+<Function file="careers-industry/assets/js/sections/event-pages.js" name="revRows" hash="d9e44fe9d9">
 <Summary>Writes the Portfolio Reviews page's rows for Review Events: each date, time, title, place and description, with a button to the Review Event's own page.</Summary>
 
 **When it runs.** In the `reviews.dates` section above, each time it is drawn, when the plugin sent rows in `A.CI.revs`.
@@ -50,7 +50,7 @@ The whole file is one <Term k="anonymous-function">anonymous function</Term>, ad
 <Walkthrough file="careers-industry/assets/js/sections/event-pages.js" name="revRows">
   <Step lines="1-2">An empty list is handed to `evRows`, which writes "More dates to be announced".</Step>
   <Step lines="3-4">For each row, `map` makes a JavaScript `Date` at noon on its day. Noon keeps the day the same in any <Term k="time-zone">time zone</Term> the visitor's computer is in.</Step>
-  <Step lines="5-6">Each row is an `<article>` shaped like the other Event rows: the day's number, the month, weekday and time, the title, the place and the description. `esc` <Term k="escape">escapes</Term> each value, because they are text staff typed. The button's label comes from `A.revLabel()`: "Book a review" for an approved student account, "Volunteer to review" for an approved faculty, employer, community or alumni account, and "Details" for anyone else, an account not yet approved included. Its `aria-label` adds the title and date, for a <Term k="screen-reader">screen reader</Term>. `--i` numbers the rows for the theme's animation.</Step>
+  <Step lines="5-6">Each row is an `<article>` shaped like the other Event rows: the day's number, the month, weekday and time, the title, the place and the description. `esc` <Term k="escape">escapes</Term> each value, because they are text staff typed. The button's label comes from `A.revLabel()`: "Book a review" for an approved student account, "Volunteer to review" for an approved faculty, employer, community or alumni account, and "Details" for anyone else, an account not yet approved included. Its `aria-label` adds the title and date, for a <Term k="screen-reader">screen reader</Term>; the label there has its tags removed and is escaped too, so a quote in staff's wording can't end the attribute. `--i` numbers the rows for the theme's animation.</Step>
   <Step lines="7-8">`join('')` puts the rows together into one string.</Step>
 </Walkthrough>
 
