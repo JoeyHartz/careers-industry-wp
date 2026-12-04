@@ -144,7 +144,7 @@ Reads, under the lock, everything the plan needs to decide a change: the Review 
 - Reads:
   - table `wp_cic_rev_events`: the event, and for `event_moved` whether another row has the new date's ID (`clash`)
   - table `wp_cic_rev_sessions`: by cause: the one session; for `staff_moved` also the target Reviewer's booked ones; a Reviewer's or an erased student's booked ones; for the other event causes every booked one; and the student's booked Slot starts at the event (`cic_rev_student_slots`), for `student_booked` or a session cause
-  - table `wp_cic_rev_reviewers`: the Reviewers of those sessions; for the event causes every Reviewer of the event; for `reviewer_room_changed` the next free room
+  - table `wp_cic_rev_reviewers`: the Reviewers of those sessions; for the event causes every Reviewer of the event; for `reviewer_room_changed` the next free room and every room taken on Zoom (`rooms`)
   - table `wp_cic_rev_waitlist`: the user IDs waiting, for every event cause except `student_erased` (only `event_cancelled` uses them)
   - other `users`: each session's student's `display_name` (`get_userdata`), else `A student`
 - Assumes:
@@ -154,7 +154,7 @@ Known quirks:
 
 - **performance, open** (`rev-change-facts-reads-waitlist-for-every-cause`, found batch 1 (Reviews)): `cic_rev_change_facts` reads the waitlist for every event cause (`event_cancelled`, `event_moved`, `zoom_changed`, `event_place_changed`), but only `event_cancelled` uses `waiting`.
 
-  Evidence: careers-industry-core/inc/reviews/change.php:173-177, careers-industry-core/inc/reviews/change.php:666-670.
+  Evidence: careers-industry-core/inc/reviews/change.php:173-177, careers-industry-core/inc/reviews/change.php:682-686.
 
 ## `cic_rev_change_plan`
 
@@ -183,12 +183,13 @@ Decides what one Session Change does, from the facts and the time: refuse it wit
   - PURE: it reads only `$cause`, `$what`, `$facts` and `$now`, and writes nothing; `cic_rev_change_write` and `cic_rev_change_tell` carry out what it returns.
   - `$facts` is from `cic_rev_change_facts`, read under the event's lock.
   - A cancellation and every updated invite raise the session's `seq` by one; a move to another day sets `reminded` back to 0.
+  - For `reviewer_room_changed`, a room the caller names for a Reviewer on Zoom is refused (`room_taken`) when another Reviewer has it in `$facts['rooms']`; a room the plan picks itself (their own, or `next_room`) is not checked.
 
 Known quirks:
 
 - **text-mismatch, open** (`rev-cancelled-email-to-text-misses-pending-and-waitlist`, found batch 1 (Reviews)): The `rev_event_cancelled` email's "to" text says "Everyone booked, and the approved Reviewers", but the plan also emails pending Reviewers and the students on the waitlist.
 
-  Evidence: careers-industry-core/inc/reviews/notify.php:336, careers-industry-core/inc/reviews/change.php:661-670.
+  Evidence: careers-industry-core/inc/reviews/notify.php:336, careers-industry-core/inc/reviews/change.php:677-686.
 
 ## `cic_rev_change_write`
 

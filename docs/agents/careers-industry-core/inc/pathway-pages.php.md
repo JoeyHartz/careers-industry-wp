@@ -21,15 +21,6 @@ Makes the last part of a page's address from what staff typed, or from the name 
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_settle`
 - Assumes:
   - PURE, apart from WordPress's `remove_accents` when it is loaded.
-  - It cuts the cleaned text to 80 characters after trimming its hyphens, so a cut can leave a hyphen at the end.
-
-Known quirks:
-
-- **bug, open** (`pp-slug-can-end-in-hyphen`, found batch 4 (rest of the plugin)): The address is cut to 80 characters after its hyphens are trimmed, so a long name cut right after a hyphen gives a slug ending in `-` (and `--2` when it is taken).
-
-  `$clean` does `substr( trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $s ) ), '-' ), 0, 80 )`. Checked in PHP: 79 letters followed by ` bcd` gives 79 letters and a trailing `-`. The rewrite rules and the `request` filter accept it (`[a-z0-9-]+`), so the page works, but the address looks broken. Trimming after the cut (or trimming again) would fix it.
-
-  Evidence: careers-industry-core/inc/pathway-pages.php:30
 
 ## `cic_pp_has_page`
 

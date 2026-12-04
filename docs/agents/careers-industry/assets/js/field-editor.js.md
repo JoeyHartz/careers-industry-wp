@@ -146,7 +146,7 @@ Builds the form fields for one value, to match its shape, and inside each list i
   - `careers-industry/assets/js/field-editor.js#editor`
 - Called by:
   - `careers-industry/assets/js/editor.js#FieldsCards`
-  - `careers-industry/assets/js/editor.js#StepEdit`
+  - `careers-industry/assets/js/editor.js#StepEdit.build`
   - `careers-industry/assets/js/field-editor.js#editor`
 - Reads:
   - global `TUPLES`: and `HIDE`

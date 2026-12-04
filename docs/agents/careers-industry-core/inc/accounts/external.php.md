@@ -4,7 +4,7 @@ The first part of external.php. Whether an account is a partner's or an alum's, 
 
 Page: `/codebase/careers-industry-core/inc/accounts/external/basics/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/external/basics.mdx`)
 
-Documented: 40. With facts: 40.
+Documented: 41. With facts: 41.
 
 ## `cic_is_external`
 
@@ -288,7 +288,7 @@ Checks a one-time link's token, and uses it up unless asked only to check.
 
 - Runs when:
   - hook `template_redirect`: the email confirmation link and the two-step reset link in this file; the `cic_empmail` link in `orgs.php`; the `cic_pemail` link in `convert.php`
-  - rest `POST /ci/v1/auth/reset`: first without using it up, then using it up
+  - rest `POST /ci/v1/auth/reset`: first without using it up, then using it up; the password is set only when that answers `true`
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
@@ -296,15 +296,7 @@ Checks a one-time link's token, and uses it up unless asked only to check.
   - user-meta `cic_link_<purpose>`
   - other `auth salt`: `wp_salt( 'auth' )`
 - Writes:
-  - user-meta `cic_link_<purpose>`: deleted when `$consume`
-
-Known quirks:
-
-- **bug, open** (`reset-link-use-result-ignored`, found batch 3 (Accounts)): `/auth/reset` ignores the result of the `cic_link_use` call that uses the link up. Two requests sent at the same moment with one reset link can both pass the earlier check and both set a password, so the link isn't strictly once-only.
-
-  The route first checks with `cic_link_use( …, false )`, then checks the password, then calls `cic_link_use( $uid, $purpose, $t )` and calls `wp_set_password` whatever that returned. No lock covers the two calls.
-
-  Evidence: careers-industry-core/inc/accounts/external.php:1369 (check without using it up), 1376 (use it up, result ignored), 1377 (wp_set_password).
+  - user-meta `cic_link_<purpose>`: deleted when `$consume`; the answer is whether this call deleted it
 
 ## `cic_send_verify_email`
 
@@ -409,11 +401,6 @@ Makes a partner's or alum's account from the Join form, with the role Pending an
 
 Known quirks:
 
-- **security, open** (`join-already-have-email-not-send-capped`, found batch 3 (Accounts)): The Join route's "You already have an account" email has no per-address cap from `cic_send_cap`, unlike the resend and forgot-password emails. So the Join form can send it to an existing account's address 8 times an hour from each connection.
-
-  The only limits are `cic_bot_check( $q, 'join', 8 )`, per client address, and Turnstile once its secret key is set. `/auth/resend` and `/auth/forgot` both also call `cic_send_cap` (3 a day per address, 150 a day across the site) before they send to a typed address. This email is also sent at once, not queued.
-
-  Evidence: careers-industry-core/inc/accounts/external.php:867, 931-941 (join sends signin_already_have with no send cap); external.php:980 and 1329 (resend and forgot use cic_send_cap); careers-industry-core/inc/helpers.php:118-130.
 - **question, open** (`join-login-is-email-length-and-cleaning`, found batch 3 (Accounts)): The account's login name is its email address, but Join checks only `is_email`. `wp_insert_user` refuses a login over 60 characters, and the visitor then sees "Your account couldn’t be created. Username may not be longer than 60 characters." That message is about a username they never chose.
 
   `wp_insert_user` refuses a `user_login` over 60 characters with `user_login_too_long`, and the route adds WordPress's message after its own. WordPress also cleans the login strictly (`sanitize_user( …, true )` keeps only letters, digits, space, `_`, `.`, `-` and `@`), so an address with `+` gets a login without it. If that cleaned login already belongs to another account, the visitor sees "Sorry, that username already exists!". That answer also tells them that the other address has an account, which is the thing the duplicate check tries to hide.
@@ -736,7 +723,8 @@ Counts one wrong password or code against an account, and writes to the log when
   - `careers-industry-core/inc/accounts/external.php#cic_fails_next`
   - `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
 - Reads:
   - user-meta `cic_fails`
 - Writes:
@@ -744,14 +732,6 @@ Counts one wrong password or code against an account, and writes to the log when
   - table `wp_cic_log`: "locked", on exactly the fifth failure
 - Assumes:
   - The caller holds the address's lock from `cic_fails_lock`.
-
-Known quirks:
-
-- **security, open** (`signed-in-password-check-not-limited`, found batch 3 (Accounts)): The current-password check on `/me/password` and on `/me/2fa` (step start) has no rate limit and doesn't count toward the lockout, so a signed-in session can try passwords without limit.
-
-  Only `/auth/signin` and `/auth/verify` call `cic_lock_hit`. The two signed-in routes compare `current` with `wp_check_password` and answer 400 on a mismatch, with no count, no `cic_rate_ok` and no lock. Starting a switch to email codes also sends a code every time the password is right, with no per-account limit.
-
-  Evidence: careers-industry-core/inc/accounts/external.php:1401-1403 (/me/password), 1446-1448 and 1459 (/me/2fa); cic_lock_hit is called only at 1030 and 1128.
 
 ## `cic_dummy_hash`
 
@@ -778,9 +758,35 @@ Gives the name of the lock that one address's sign-in tries are counted under.
 - Runs when:
   - rest `POST /ci/v1/auth/signin`: from the route callback
   - rest `POST /ci/v1/auth/verify`: from the route callback
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
 - Assumes:
   - PURE. The lock is by address, so an address with no account waits the same way.
+
+## `cic_current_pw_check`
+
+- Id: `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
+- Page: `/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout/#fn-cic_current_pw_check` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/external/wp-login-and-lockout.mdx`)
+
+Checks the current password someone signed in typed to change their password or two-step verification, counting a wrong one toward the same lockout as signing in.
+
+- Runs when:
+  - rest `POST /ci/v1/me/password`: from the route callback
+  - rest `POST /ci/v1/me/2fa`: `step: start`
+  - test `dev/checks.php`: reads its body and both routes
+- Calls:
+  - `careers-industry-core/inc/accounts/external.php#cic_fails_lock`
+  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/accounts/external.php#cic_lock_active`
+  - `careers-industry-core/inc/accounts/external.php#cic_lock_hit`
+  - `careers-industry-core/inc/helpers.php#cic_unlock`
+- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - user-meta `cic_fails`: through `cic_lock_active`
+- Writes:
+  - user-meta `cic_fails`: a wrong password counted, through `cic_lock_hit`
+- Sends:
+  - response `429 `cic_locked``: as a `WP_Error`, while locked or when the lock can't be had
 
 ## `cic_lock_active`
 
@@ -794,7 +800,8 @@ Says whether an account is locked right now.
   - rest `POST /ci/v1/auth/verify`: from the route callback
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_umeta_arr`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry-core/inc/accounts/external.php#cic_current_pw_check`
 - Reads:
   - user-meta `cic_fails`
 

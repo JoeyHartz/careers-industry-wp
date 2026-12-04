@@ -68,21 +68,14 @@ Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` an
 
 - Runs when:
   - hook `save_post_ci_org`: the organization screen's Email domains box, split at commas
+  - test `dev/checks.php`: lifted and run on a typed list with spaces after the commas, a path, `www.`, `@`, capitals and a personal domain
 - Calls:
   - `careers-industry-core/inc/accounts/external.php#cic_is_free_email`
 - Called by:
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
 - Assumes:
   - PURE apart from the `cic_free_domains` filter that `cic_is_free_email` applies.
-  - A domain is trimmed and lowercased only after the `https://`, `www.` and `@` at its start are looked for, so after a comma and a space, or in capitals, they are not removed: ` https://beta.com` and `HTTPS://beta.com` become `https:` and are dropped, ` @beta.com` is dropped, and ` www.beta.com` or `WWW.beta.com` is kept as `www.beta.com`.
-
-Known quirks:
-
-- **bug, open** (`org-domains-trim-after-prefix`, found batch 3 (Accounts)): A domain typed after a comma and a space, or in capitals, keeps its `https://`, `www.` or `@`, because the spaces are trimmed and the letters lowercased only after the start is looked for. So `acme.com, https://beta.com` drops beta.com, `acme.com, www.beta.com` saves `www.beta.com` (no address at beta.com matches it), and `HTTPS://beta.com` is dropped.
-
-  Checked with PHP: ` https://beta.com` gives `https:` (dropped), ` @delta.com` stays `@delta.com` (dropped), ` www.gamma.com` gives `www.gamma.com` (kept), `HTTPS://Zeta.com` gives `https:` (dropped). The box's own placeholder is `example.com, example.org`, with a space after the comma. Trimming and lowercasing each item before the `preg_replace` would fix it. Domains decide sign-up matching (`cic_org_for_email`) and who may be invited, so a saved `www.` domain fails without a word.
-
-  Evidence: careers-industry-core/inc/accounts/orgs.php:76 (the case-sensitive `preg_replace` with `^…` runs inside `trim` and `strtolower`); orgs.php:225 (the save splits the field at `,` only, so each item after the first starts with a space).
+  - Each item is trimmed and lowercased before the `https://`, `www.` and `@` at its start are removed, so ` https://beta.com`, ` @beta.com` and `HTTPS://WWW.beta.com` all become `beta.com`.
 
 ## `cic_org_create`
 
@@ -206,24 +199,27 @@ Lists the accounts that belong to a Partner Organization, by name.
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_org_link`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_link` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Makes a person a Member of a Partner Organization, and logs it.
+Makes a person a Member of a Partner Organization, drops their waiting request to list one they left, and logs it.
 
 - Runs when:
   - call `tests/e2e/setup.sh`: `wp eval` links the test partners
   - call `tests/e2e/mu-plugins/ci-e2e.php`: test fixtures
 - Calls:
+  - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_actions`
   - `careers-industry-core/inc/accounts/core.php#cic_acct_decide`
   - `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
+- Reads:
+  - user-meta `cic_org`: the organization before
 - Writes:
   - user-meta `cic_org`: the organization's ID, replacing any earlier one
+  - post-meta `cic_org_list_req`: the old organization's, when it was theirs and they were moved, through `cic_org_list_req_drop`
   - table `wp_cic_log`: an `org_linked` line about the person, with the organization's title
 - Assumes:
   - The caller has checked `$oid` is a `ci_org`.
-  - A move from one organization to another leaves the person's waiting request to list the old one in place.
 
 ## `cic_org_remove_member`
 
@@ -366,7 +362,7 @@ Saves what `cic_org_public_fields` showed: the details, the Partnership level, L
   - post-meta `cic_org_list_req`: deleted when Listed is ticked and no request waits for a decision, or by `cic_org_list_decide` when it approves a waiting one
   - post-meta `cic_org_strip`: 1, or deleted
   - post-meta `cic_org_ticks`: the known ticks, or deleted when none
-  - transient `cic_flash_<user id>`: through `cic_flash`: "Website not saved: …", or "Not Listed: …" when the request can't be approved
+  - transient `cic_flash_<user id>`: through `cic_flash`: "Website not saved: …", or "Not Listed: …" when the request can't be approved (not published, or `cic_org_list_decide` failed)
   - transient `cic_site_data`: deleted, through `cic_bust_site_data`
   - table `wp_cic_log`: an `org_public_saved` line whose subject is the organization's post ID
   - table `wp_cic_log`: an `org_list_approved` line, through `cic_org_list_decide`
@@ -374,14 +370,8 @@ Saves what `cic_org_public_fields` showed: the details, the Partnership level, L
   - email `org_listing_approved`: through `cic_org_list_decide`, when Listed is ticked while a Member's request waits and the organization is published
 - Assumes:
   - The caller has checked the nonce and that the person is staff.
-  - What `cic_org_list_decide` hands back is not looked at: if it fails (for example, busy), the box stays unticked after saving and staff are not told why.
-  - `cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails without a word.
-
-Known quirks:
-
-- **bug, open** (`org-listed-tick-ignores-decide-result`, found batch 3 (Accounts)): When ticking Listed approves a waiting request, what `cic_org_list_decide` hands back is ignored. If it fails (its lock is busy, 503, or the request went in the meantime), the organization isn't Listed, the box comes back unticked, and staff aren't told why.
-
-  Evidence: careers-industry-core/inc/accounts/orgs.php:334-335 calls `cic_org_list_decide( $id, true )` without looking at the result; careers-industry-core/inc/accounts/org-public.php:648-656 returns a `WP_Error` when `cic_lock( 'org_list_<id>', 5 )` fails ('Lots of requests right now…') or no request is left. The branch above (orgs.php:332-333) flashes a warning; this one doesn't.
+  - When `cic_org_list_decide` hands back an error (busy, or the request has gone), staff see "Not Listed: " and its message, and the box stays unticked.
+  - `cic_org_list_decide` takes a short lock on the organization (`org_list_<id>`); while another request holds it, the decision fails with "Lots of requests right now…".
 
 ## `cic_emp_req`
 
@@ -409,11 +399,6 @@ Reads an alum's Employer Partner request, or an empty array when there is none.
 
 Known quirks:
 
-- **bug, open** (`work-email-link-confirms-on-open`, found batch 3 (Accounts)): The work-email confirmation link (`?cic_empmail=`, the `template_redirect` handler in orgs.php) confirms the request and uses up the one-time link as soon as it is opened. A company mail scanner that opens links confirms the request, and the alum then gets 'link expired' when they click.
-
-  The handler is an anonymous function, so this note sits on `cic_emp_req`, which it reads. Work addresses are the ones most likely to sit behind a link-scanning mail filter.
-
-  Evidence: careers-industry-core/inc/accounts/orgs.php:497-527 (acts on any GET; `cic_link_use` at 507 consumes the token); careers-industry-core/inc/accounts/convert.php:352-353 guards the personal-email link against exactly this ('opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own'); careers-industry-core/inc/helpers.php:270-272 (`cic_is_post`: 'the signed-link pages only act on a button press, never on opening the link').
 - **comment-mismatch, open** (`emp-req-comment-misses-fields`, found batch 3 (Accounts)): The comment above `cic_emp_req` lists the request's fields as company, email, status, at and note, but the request also holds `title`, and `decided` once staff decide.
 
   Evidence: careers-industry-core/inc/accounts/orgs.php:374 (the comment); orgs.php:446-451 (saves `title`); orgs.php:590 (`decided`).
@@ -459,9 +444,13 @@ Says whether someone may submit a job, an event, an idea or a project. It passes
 - Id: `careers-industry-core/inc/accounts/orgs.php#cic_emp_decide`
 - Page: `/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_emp_decide` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/orgs.mdx`)
 
-Staff approve or decline an alum's Employer Partner request. Approving links the alum to an organization, new or chosen. Either way the alum is emailed.
+Staff approve or decline an alum's Employer Partner request, one decision at a time. Approving links the alum to an organization, new or chosen. Either way the alum is emailed.
 
+- Runs when:
+  - test `dev/checks.php`: reads its body for the order: lock, read, create, save, let go, email
 - Calls:
+  - `careers-industry-core/inc/helpers.php#cic_lock`
+  - `careers-industry-core/inc/helpers.php#cic_unlock`
   - `careers-industry-core/inc/accounts/orgs.php#cic_emp_req`
   - `careers-industry-core/inc/accounts/orgs.php#cic_org_create`
   - `careers-industry-core/inc/accounts/external.php#cic_email_domain`
@@ -486,16 +475,14 @@ Staff approve or decline an alum's Employer Partner request. Approving links the
 - Sends:
   - email `partner_emp_approved`: sent at once to the alum's account email
   - email `partner_emp_declined`: sent at once to the alum's account email
+  - response `WP_Error`: "Lots of requests right now. Please try again in a moment." when the lock is busy
 - Assumes:
   - The caller has checked the nonce and that the person is an Administrator.
-  - No lock: the status is read and written without one.
+  - One decision at a time per alum: the lock `emp_req_<id>` is held from reading the request to saving it, and the log and email come after it is let go.
   - The alum's role is not changed: they stay an Alumni account, and `cic_is_alum_employer` now says yes.
 
 Known quirks:
 
 - **question, open** (`emp-decide-allows-community-org`, found batch 3 (Accounts)): Approving an alum's Employer Partner request accepts any organization, including a community one, so an alum can become an Employer Partner Member of a community organization.
 
-  Evidence: careers-industry-core/inc/accounts/orgs.php:582 checks only `get_post_type( $oid ) !== 'ci_org'`; careers-industry-core/inc/accounts/admin.php:433-435 (`cic_org_select`) offers every organization; `cic_org_for_email` (orgs.php:101-112) may suggest a community one by domain.
-- **bug, open** (`emp-decide-no-lock`, found batch 3 (Accounts)): `cic_emp_decide` reads and writes the request without a lock, so two Approve presses that arrive together (a double click) both see `pending`; with "Create new" they make two organizations, and either way the alum gets two emails.
-
-  Evidence: careers-industry-core/inc/accounts/orgs.php:572-591: status read at 572, `cic_org_create` at 578, status written at 591, no `cic_lock`. Compare `cic_org_list_decide` (careers-industry-core/inc/accounts/org-public.php:648-650), which takes a lock for the same kind of decision.
+  Evidence: careers-industry-core/inc/accounts/orgs.php:601 checks only `get_post_type( $oid ) !== 'ci_org'`; careers-industry-core/inc/accounts/admin.php:433-435 (`cic_org_select`) offers every organization; `cic_org_for_email` (orgs.php:101-112) may suggest a community one by domain.

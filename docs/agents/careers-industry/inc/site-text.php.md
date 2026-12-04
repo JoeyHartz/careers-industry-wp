@@ -149,16 +149,8 @@ Cleans one value the way its field takes it: links, simple HTML or plain words, 
 - Assumes:
   - PURE. Returns `null` for anything it can't use: more than 12 levels deep, `null`, an object, or a link that `esc_url_raw` empties.
   - A string is a link when the default starts `http://`, `https://` or `mailto:`; an unsafe link gives `null` so the caller keeps the old one. Other strings go through `wp_kses` with `ci_text_allowed_html` (HTML) or `ci_text_plain`; neither trims.
-  - In an object, keys must match `^[A-Za-z_][A-Za-z0-9_]{0,30}$`; others are dropped. A list item past the default's length is cleaned against the default's first item. Items that clean to `null` are dropped.
+  - In an object, keys must match `^[A-Za-z_][A-Za-z0-9_]{0,30}$`; others are dropped. A list item past the default's length is cleaned against the default's first item, or `null` when the default has none (an object default: no warning). Items that clean to `null` are dropped.
   - The type of the result is not checked against the default; the callers do that.
-
-Known quirks:
-
-- **bug, open** (`text-clean-default-0-warning`, found batch 5 (theme PHP)): When a list is cleaned against a default that is an object with names (not a list), `$default[0]` is read outside the `??`, so PHP 8 raises an "Undefined array key 0" warning for each item.
-
-  Harmless to the result (the item is cleaned against `null`), but it logs warnings. `( $default[0] ?? null )` would avoid it.
-
-  Evidence: site-text.php:150: `$default[ $k ] ?? ( $list && $default ? $default[0] : null )`; the 13 object defaults in site-text.json (the five `Event pages|…` ones, `Resume guide|Industrial Design example`, the portfolio guide examples) are cleaned by `ci_clean_t` (sections.php:290, and :278 for added design types) from block attributes, which an editor or a crafted save can send as a list.
 
 ## `ci_text_save`
 
@@ -176,10 +168,11 @@ Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps t
   - `careers-industry/inc/site-text.php#ci_text_clean`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
+  - option `ci_site_text`: through `ci_text_saved`, and again when writing, for the `Header & footer|…` keys it keeps
   - option `ci_site_text_hist`
   - other `current user`: `display_name`, for the history
 - Writes:
-  - option `ci_site_text`: autoloaded; rewritten from `ci_text_saved`, so keys not in the field list are dropped
+  - option `ci_site_text`: autoloaded; rewritten from `ci_text_saved` (keys not in the field list are dropped) plus the old `Header & footer|…` keys read again from the option, which `parts.php` still reads
   - option `ci_site_text_hist`: not autoloaded; per key, the five newest earlier values `{ v, t, u }`. Nothing reads it.
 - Assumes:
   - The caller has checked the capability and the nonce; this function checks neither.
@@ -188,16 +181,11 @@ Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps t
 
 Known quirks:
 
-- **bug, open** (`text-save-drops-header-footer-keys`, found batch 5 (theme PHP)): Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.
-
-  After a staff member saves a change on Site messages, a header or footer block placed straight in a pre-1.24 customized template (with no wording of its own) shows the theme's original wording instead of the wording saved on the old screen.
-
-  Evidence: site-text.php:56 (`array_intersect_key( $o, ci_text_fields() )`), :168 (`$saved = ci_text_saved()`), :205-206 (`if ( $n ) update_option( CI_TEXT_OPT, $saved, true )`); site-text.json has no `Header & footer|` keys (tools/site-text.js:90 only finds literal `ci_t()` calls in chrome.php, pages.php and blocks.php; parts.php:85 builds the key at run time); parts.php:81-85 (`ci_part_text` falls back to `ci_t( 'Header & footer|…' )`), parts.php:161-163 (the moved wording "also stays in the option … for header and footer blocks placed straight in a template customized before 1.24"); sections.php:729-730 (the sections move deliberately keeps only the `Header & footer|` keys); tests/e2e/specs/14-site-parts.spec.js:107 expects those keys to be left in the option.
 - **dead-code, open** (`site-text-history-never-read`, found batch 5 (theme PHP)): Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).
 
   Either show the history somewhere (as the guide layouts' history route does) or stop writing it.
 
-  Evidence: site-text.php:15 (`CI_TEXT_HIST`), :169, :193-202, :207; `grep -rn 'ci_site_text_hist\|CI_TEXT_HIST'` over careers-industry, careers-industry-core, dev, tests, tools and .github finds only these lines; careers-industry-core/inc/uninstall-wipe.php:26 (`CIC_WIPE_OPTION_LIKE` is `cic\_%` and transients only).
+  Evidence: site-text.php:15 (`CI_TEXT_HIST`), :169, :193-202, :210; `grep -rn 'ci_site_text_hist\|CI_TEXT_HIST'` over careers-industry, careers-industry-core, dev, tests, tools and .github finds only these lines, and dev/checks.php:3602 and :3620, which only name the option and clear it for a check; careers-industry-core/inc/uninstall-wipe.php:26 (`CIC_WIPE_OPTION_LIKE` is `cic\_%` and transients only).
 
 ## `ci_text_sitewide`
 
@@ -233,20 +221,15 @@ Draws the Site messages screen: a search box, and one box for each piece of the 
   - request `saved`: only whether it is set, for the "Saved." notice
   - global `CI_SITEWIDE_TEXT`
 - Sends:
-  - output `the Site messages screen`: a form posting `ci_f[<md5 of key>]`, `ci_footer_save`, the nonce `ci_footer_save` and, from a "Back to the original" button, `ci_reset`; plus an inline script that filters rows as `#ci-sw-q` is typed in
+  - output `the Site messages screen`: a form posting `ci_f[<md5 of key>]`, `ci_footer_save`, the nonce `ci_footer_save` and, from a "Back to the original" button, `ci_reset`; its first submit button is a hidden Save, so Enter saves; plus an inline script that filters rows as `#ci-sw-q` is typed in
 - Assumes:
   - WordPress has checked `edit_theme_options` before drawing the screen.
   - Every field in the two groups has a string default, shown in a one-line box.
 
 Known quirks:
 
-- **bug, open** (`site-messages-enter-resets-field`, found batch 5 (theme PHP)): Pressing Enter in any wording box on the Site messages screen submits the form with the first "Back to the original" button, so the first field with saved wording is reset to its default along with the save.
-
-  Only happens when at least one field already has saved wording. Making Save the default (for example a hidden default submit button placed first in the form) avoids it; `type="button"` alone would stop the reset button working at all.
-
-  Evidence: site-text.php:298 prints `<button class="button-link" name="ci_reset" value="…">` with no `type`, so it is a submit button that comes before `submit_button( 'Save' )` at :304; HTML's implicit submission clicks the form's first submit button, which sends its name and value; the admin_init code at :238 turns the field whose md5 equals `$_POST['ci_reset']` into `null`, and `ci_text_save` then removes that saved value. The search box (:270) is outside the form, so Enter there does nothing.
 - **comment-mismatch, open** (`site-messages-comment-says-footer`, found batch 5 (theme PHP)): The `admin_menu` code's comment says "the footer sits in Site Content next to Menus", but the screen it adds is Site messages, which edits the page-not-found page and the messages; the footer is a template part edited in the Site Editor. sections.php:462's comment likewise calls the screen "Site Content › Header & footer".
 
   The function name `ci_footer_page`, the slug `ci-footer` and the nonce `ci_footer_save` are left from the old Header & footer screen; renaming the slug would break bookmarks and the plugin's links, so only the comments need updating.
 
-  Evidence: site-text.php:215 (comment), :217-219 (menu title "Site messages"), :253 and :269 (the header and footer are template parts, edited in the Site Editor); sections.php:462.
+  Evidence: site-text.php:218 (comment), :220-222 (menu title "Site messages"), :256 and :272 (the header and footer are template parts, edited in the Site Editor); sections.php:462.

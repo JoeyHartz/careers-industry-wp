@@ -549,29 +549,13 @@ Asks the API for the people: the Reviewers and the viewer's own part for someone
   - global `RS.failed`
   - global `RS.bad`
   - global `RS.loading`
+  - global `RS.seq`: numbers each load; only the latest one's answers are used
+  - dom `#rev-box`: `aria-busy="true"` while the answers load
 - Sends:
   - http `GET /wp-json/ci/v1/reviews/<slug>`: signed in only, with `areas[]=` for each area in the filter
   - http `GET /wp-json/ci/v1/reviews/reviewer/<r>?t=<token>`: with a Reviewer's link only
 - Assumes:
   - A Reviewer's link for another Review Event (`mine.event` differs from `CI.revEvent.id`) counts as a broken link.
-
-Known quirks:
-
-- **bug, open** (`review-event-load-filter-race`, found batch 2 (Expo)): A filter click starts a second `load` while one is still out, and whichever answer arrives last becomes `RS.data`, so a slow earlier answer can leave the Reviewers ranked for the previous filter.
-
-  The `rev-filter` click sets `RS.loading = false` and calls `load()` again. `load` guards only against another Review Event's page (`st === RS`), not against an older request for the same one. Each request's `.then` writes `st.data = d`, and the first `Promise.all` to settle sets `loading = false` and draws while the other request is still out. Pressing two area chips quickly can leave the chips showing one filter and the cards ranked for another. A booking, a refused booking, a withdrawal and a waitlist change also reset `loading` before calling `load`.
-
-  Evidence: careers-industry/assets/js/sections/review-event.js:269, 271-279, 307.
-- **bug, open** (`review-event-load-token-signed-in-race`, found batch 2 (Expo)): When a signed-in person opens a Reviewer's emailed link, the two requests race: if `GET reviews/<slug>` answers after the token request, `st.data = d` replaces the link's sign-up with the signed-in account's own `mine` (often none).
-
-  With both `A.ME` and `TOK`, `load` sends both requests. The token job does `st.data = st.data || {}; st.data.mine = d.mine;`, but the signed-in job does `st.data = d`, replacing the whole object, and `cic_rev_viewer_data` always puts the signed-in account's own `mine` (`cic_rev_mine`) in that answer. Which sign-up is shown depends on which answer lands last.
-
-  Evidence: careers-industry/assets/js/sections/review-event.js:274-278; careers-industry-core/inc/reviews/reviewers.php:856-859.
-- **bug, open** (`review-event-load-aria-busy-false`, found batch 2 (Expo)): The booking box is usually marked `aria-busy="false"` while its answers load: most callers run `draw()` before `load()`, and `load` sets `RS.loading = true` without drawing again.
-
-  `bookingParts` schedules `draw(); load();`, so on the first load `draw` sets `aria-busy` from `RS.loading`, still false, and `load` then sets `loading = true` without drawing. The same order follows a booking or refused booking (`draw(); load();`), a withdrawal, a waitlist change and a signed-in sign-up. Only the filter click calls `load(); draw();` in the order that marks the box busy.
-
-  Evidence: careers-industry/assets/js/sections/review-event.js:264, 272, 279, 325, 330, 357, 361, 381, 483.
 
 ## `saveTimes`
 

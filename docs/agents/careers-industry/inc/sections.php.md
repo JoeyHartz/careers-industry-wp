@@ -122,6 +122,7 @@ Finds every section block among a page's blocks, at the top level and inside gro
 - Called by:
   - `careers-industry/inc/convert.php#ci_conv_wording`
   - `careers-industry/inc/sections.php#ci_page_blocks_build`
+  - `careers-industry/inc/shared-text.php#ci_shared_borrowed_check`
 - Assumes:
   - PURE. It goes into the inner blocks of any block except a `ci/section` (calling itself), so a section inside a group or columns is found, in the order the page draws them; a section's own inner blocks (guide steps) are not searched.
 

@@ -86,11 +86,12 @@ Removes all of the plugin's data, part by part. With `$dry` set, it removes noth
   - other `roles`: which of `CIC_WIPE_ROLES` exist (`get_role`), and the users with each
   - table `wp_usermeta`: how many keys start with `cic_`
   - table `wp_options`: how many rows match `cic_wipe_option_where`
+  - post-meta `_cic_policy_adopted`: a policy page the site already had: kept
 - Writes:
   - table `wp_cic_* (CIC_WIPE_TABLES)`: each that exists, dropped
   - table `wp_posts, wp_postmeta, wp_term_relationships`: every post of `CIC_WIPE_POST_TYPES` and every revision of one, with their meta and term links, deleted with SQL; attachments stay
   - post-meta `_ci_snapshot_info, _ci_snapshot, _ci_conv_before`: deleted from every post (`CIC_WIPE_PAGE_META`)
-  - post `page`: each page in `cic_policy_pages`, deleted for good with `wp_delete_post`
+  - post `page`: each page in `cic_policy_pages` without the mark `_cic_policy_adopted`, deleted for good with `wp_delete_post`
   - table `wp_term_relationships, wp_term_taxonomy, wp_terms, wp_termmeta`: the `ci_major` taxonomy; a term or its meta only when no other taxonomy uses the term
   - user-meta `wp_capabilities`: the plugin's roles taken off each user, 200 at a time; a user left with no role becomes a Subscriber
   - option `wp_user_roles`: the plugin's roles removed, and `CIC_WIPE_CAPS` taken from the Administrator role
@@ -111,11 +112,6 @@ Known quirks:
   Either the comment (and README) should say attachments stay, or the query should also take `post_type = 'attachment'` children (and their files on disk, which a direct SQL delete would not remove).
 
   Evidence: careers-industry-core/inc/uninstall-wipe.php:109-110: comment "revisions and attachments of these posts go too (their parent)"; the query is `post_type IN ($types) OR post_parent IN (SELECT ID … WHERE post_type IN ($types)) AND post_type = 'revision'`. AND binds tighter than OR, so a child counts only when it is a revision. careers-industry-core/README.md (Personal data and uninstalling) also says the posts are removed without mentioning that their uploads stay.
-- **bug, open** (`wipe-deletes-adopted-policy-pages`, found batch 4 (rest of the plugin)): The wipe permanently deletes every page in `cic_policy_pages`, which can include a Privacy Notice or Terms of Use page staff made themselves before activating the plugin, though the file header and README.md say the site's pages are not removed.
-
-  On a site that already had `/privacy-notice/` or `/terms-of-use/`, the plugin adopts that page, and deleting the plugin with its data then force-deletes the site's own page (no Trash). The Settings › Personal data description does name "the policy pages".
-
-  Evidence: careers-industry-core/inc/uninstall-wipe.php:7-8 (header: "Not removed: … the site's pages"), :102 ("the policy pages it created"), :104 and :115-117 (`wp_delete_post( $id, true )` for each ID in `cic_policy_pages`). careers-industry-core/inc/accounts/policies.php:46-49: `cic_policy_pages_install` records an existing page found by `get_page_by_path( 'privacy-notice' | 'terms-of-use' )` instead of creating one. README.md (Personal data and uninstalling): "User accounts and the site's pages stay."
 - **dead-code, open** (`wipe-clean-post-cache-zero-no-op`, found batch 4 (rest of the plugin)): `clean_post_cache( 0 )` clears nothing: WordPress's `clean_post_cache` looks the post up with `get_post`, and ID 0 names no post (with no global post while uninstalling), so it returns at once.
 
   Harmless, but the line suggests the post cache is cleared there. It could be removed, relying on the later `wp_cache_flush()`.

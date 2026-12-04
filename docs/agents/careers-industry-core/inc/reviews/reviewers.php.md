@@ -129,6 +129,7 @@ Saves a change to a Reviewer's profile: name, organization, job title, bio, area
 - Reads:
   - table `wp_cic_rev_reviewers`
   - table `wp_cic_rev_events`
+  - option `cic_rev_areas`: today's Expertise Areas, through `cic_rev_areas`
 - Writes:
   - table `wp_cic_rev_reviewers`: name, org, title, bio, areas, public and `updated`, outside the event's lock; mode and room only through the Session Change `reviewer_room_changed`
   - table `wp_cic_rev_sessions`: `seq` + 1 on each of their booked sessions still to come, through the Session Change, when the mode change moves where those sessions happen
@@ -137,20 +138,7 @@ Saves a change to a Reviewer's profile: name, organization, job title, bio, area
   - response `WP_Error`: `cic_bad` with the field errors; or, when only the mode change failed, the Session Change's error with `Your details were saved, but…` before its message
 - Assumes:
   - The caller has checked who is asking; the email is never changed.
-  - Fields not sent keep their saved values, but the whole profile is cleaned again against today's Expertise Areas and the event's format.
-
-Known quirks:
-
-- **bug, open** (`rev-set-profile-removed-areas-block-save`, found batch 1 (Reviews)): `cic_rev_set_profile` re-checks the whole profile against today's Expertise Areas. A Reviewer whose areas were all removed from the list can't save any change, not even a name fix, until they pick a current area.
-
-  Fields not sent are filled from the saved row (`array_intersect_key( $in, $now ) + $now`). `cic_rev_reviewer_clean` keeps only areas that are in `cic_rev_areas()`, and having none left gives the error `Choose at least one area.`
-
-  Evidence: careers-industry-core/inc/reviews/reviewers.php:583-596, careers-industry-core/inc/reviews/reviewers.php:39, careers-industry-core/inc/reviews/reviewers.php:57-59.
-- **bug, open** (`rev-patch-reviewer-times-saved-before-profile-error`, found batch 1 (Reviews)): When one `PATCH /ci/v1/reviews/reviewer/<rid>` carries both `slots` and profile fields, the route saves the times first. A profile error then comes back after the times are already saved, and the answer doesn't say so.
-
-  The problem is in the route callback in `rest.php`, which is not a function of its own, so the note is attached to the profile save. `cic_rev_set_profile` itself says "Your details were saved, but…" when only its mode change fails. The route has no such message for the times.
-
-  Evidence: careers-industry-core/inc/reviews/rest.php:123-135, careers-industry-core/inc/reviews/reviewers.php:623-625.
+  - Fields not sent keep their saved values, and the whole profile is cleaned again against today's Expertise Areas and the event's format. When `areas` isn't sent, the saved areas are allowed too, even ones no longer on the list.
 
 ## `cic_rev_other_dates_pick`
 
@@ -274,24 +262,18 @@ Finds a signed-in person's own sign-up at a Review Event and gives what they see
   - rest `POST /ci/v1/reviews/(?P<id>[a-f0-9]{32})/reviewers`: from the route callback, for a signed-in sign-up's answer
 - Calls:
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signups_of`
+  - `careers-industry-core/inc/accounts/manage.php#cic_email_verified`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_claim`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_manage_view`
 - Called by:
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_viewer_data`
 - Reads:
-  - table `wp_cic_rev_reviewers`: the account's first sign-up at the event, by account or by the account's email
+  - table `wp_cic_rev_reviewers`: the account's first sign-up at the event, by account, or by the account's email when it is verified
+  - user-meta `cic_email_ok`: through `cic_email_verified`, for an external account
 - Writes:
   - table `wp_cic_rev_reviewers`: through `cic_rev_claim`: a sign-up made with the account's verified email becomes the account's
 - Assumes:
-  - A sign-up found by email but not claimed (the email is not verified) is still returned, without the times to manage (`cic_rev_manage_view( $r, false )`).
-
-Known quirks:
-
-- **security, open** (`rev-mine-shows-unverified-email-signups`, found batch 1 (Reviews)): `cic_rev_mine` finds sign-ups by the account's email even when that email isn't verified, and returns the sign-up's card, email and status. This tells an unverified account whether that address signed up as a Reviewer.
-
-  `cic_rev_signups_of` matches `user_id` OR `email`. `cic_rev_claim` refuses an unverified email (its comment says "An unverified email gains nothing"), but `cic_rev_mine` still returns `cic_rev_manage_view( $r, false )`: name, title, org, bio, areas, mode, room, email, status and public. It runs for any signed-in visitor of `GET /ci/v1/reviews/<slug>` (through `cic_rev_viewer_data`). `cic_email_verified` is false only for an external account (`cic_ext`) whose address hasn't been confirmed. Such an account, opened with someone else's address, learns whether that address signed up and with what profile. S17's single answer for every duplicate exists to stop exactly this.
-
-  Evidence: careers-industry-core/inc/reviews/reviewers.php:331-342, careers-industry-core/inc/reviews/reviewers.php:345-352, careers-industry-core/inc/reviews/reviewers.php:377-386, careers-industry-core/inc/reviews/reviewers.php:153, careers-industry-core/inc/accounts/manage.php:28-37.
+  - The email is searched only when `cic_email_verified` says it is proven (S17). A sign-up found by email but not claimed (it belongs to another account) is returned without the times to manage (`cic_rev_manage_view( $r, false )`).
 
 ## `cic_rev_claim`
 
@@ -509,6 +491,7 @@ Says whether an account is one that may review: an approved faculty, employer, c
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_can_view_portfolio`
+  - `careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions`
 - Assumes:
   - Only the account's kind (faculty, employer, community or alumni) and its status `approved` count: a student or staff account is never `true`.
 
@@ -522,8 +505,6 @@ Finds the lowest Reviewer Room number not yet taken by a Reviewer on Zoom at a R
 - Calls:
   - `careers-industry-core/inc/reviews/schema.php#cic_rev_tables`
 - Called by:
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer`
-  - `careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes`
   - `careers-industry-core/inc/reviews/change.php#cic_rev_change_facts`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signup`
 - Reads:
@@ -799,10 +780,11 @@ Lists every Slot start of a Review Event, from its times and its Slot length and
 - Id: `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 - Page: `/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see.mdx`)
 
-Lists every sign-up a person has made as a Reviewer, with their account or its email address, soonest Review Event first, as the account's Portfolio reviews tab shows them.
+Lists every sign-up a person has made as a Reviewer, with their account or its email address once proven, soonest Review Event first, as the account's Portfolio reviews tab shows them.
 
 - Calls:
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_signups_of`
+  - `careers-industry-core/inc/accounts/manage.php#cic_email_verified`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_event`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewer`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_claim`
@@ -815,20 +797,13 @@ Lists every sign-up a person has made as a Reviewer, with their account or its e
   - `careers-industry-core/inc/accounts/rest.php#cic_account_tabs`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
 - Reads:
-  - table `wp_cic_rev_reviewers`: the account's sign-ups, by account or by its email
+  - table `wp_cic_rev_reviewers`: the account's sign-ups, by account, or by its email when it is verified
   - table `wp_cic_rev_events`: each sign-up's Review Event, read twice
+  - user-meta `cic_email_ok`: through `cic_email_verified`, for an external account
 - Writes:
   - table `wp_cic_rev_reviewers`: through `cic_rev_claim`
 - Assumes:
-  - A sign-up found only by email (not claimed) is still listed with its event, status and number of times; only its `sessions` are left empty.
-
-Known quirks:
-
-- **security, open** (`rev-reviewing-lists-unverified-email-signups`, found batch 1 (Reviews)): `cic_rev_reviewing` lists every sign-up made with the account's email, verified or not, with its Review Event, status and number of times. Only `sessions` are held back until the sign-up is claimed.
-
-  This is the same issue as in `cic_rev_mine`. The Portfolio reviews tab (`cic_account_tabs`, `cic_me_data`) asks for it only for an account that passes `cic_rev_account_ok`. So an approved external account whose address is unconfirmed sees the Reviewer sign-ups made with that address.
-
-  Evidence: careers-industry-core/inc/reviews/reviewers.php:784-820, careers-industry-core/inc/reviews/reviewers.php:101-110, careers-industry-core/inc/accounts/rest.php:77, careers-industry-core/inc/accounts/rest.php:159.
+  - The email is searched only when `cic_email_verified` says it is proven (S17). A sign-up found by email but not claimed (it belongs to another account) is still listed with its event, status and number of times; only its `sessions` are left empty.
 
 ## `cic_rev_viewer_data`
 

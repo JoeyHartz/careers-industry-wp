@@ -116,19 +116,13 @@ Writes the rules into `.htaccess` (or takes them out), then loads the home page 
   - file `ABSPATH/.htaccess`: whether it (or the folder) is writable, and its contents through `insert_with_markers`
 - Writes:
   - file `ABSPATH/.htaccess`: the `Careers & Industry` marker block, through `insert_with_markers`: the rules, or empty; emptied again when the check fails
-  - option `cic_htaccess`: `{rev, state}` with state `on`, `off` or `failed`, not autoloaded; not written when the server or file rules it out
+  - option `cic_htaccess`: `{rev, state}` with state `on`, `off` or `failed`, not autoloaded; not written when the server or file rules it out, or the write fails
 - Sends:
   - http `GET home_url('/')`: only when turning on: 10-second timeout, up to 3 redirects, `sslverify` off; a status of 500 or more takes the rules out again
 - Assumes:
   - Gives up (false, nothing written) when the server isn't Apache or LiteSpeed or the file can't be written.
-  - The result of `insert_with_markers` is not checked, so a failed write is still recorded as `on` or `off`.
+  - A write that `insert_with_markers` reports as failed hands back false and records nothing.
   - A home-page request that fails outright (a `WP_Error`) keeps the rules.
-
-Known quirks:
-
-- **bug, open** (`htaccess-apply-ignores-write-result`, found batch 4 (rest of the plugin)): The result of `insert_with_markers` is ignored. A write that fails after the writable check is still recorded as `on` (or `off`) in `cic_htaccess`.
-
-  Evidence: careers-industry-core/inc/security.php:191 and :202 call `insert_with_markers` without checking its return value. Then :214-222 records `state` `on`/`off` and returns true. The Setup check (`cic_htaccess_status_html`, :265) would then claim compression is on.
 
 ## `cic_htaccess_status_html`
 

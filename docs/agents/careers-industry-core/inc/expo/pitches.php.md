@@ -290,24 +290,20 @@ Sends a pitch again after staff asked for changes: only its owner, only in statu
   - user-meta `cic_org`: the account's organization, through `cic_user_org`
 - Writes:
   - other `expo_<id>`: the Expo's lock, through `cic_expo_locked`
-  - table `wp_cic_expo_pitches`: the form, status `submitted`, note emptied; the result isn't checked
+  - table `wp_cic_expo_pitches`: the form, status `submitted`, note emptied; a failed write is `cic_expo_db`
   - table `wp_cic_log`: `expo_pitch_resubmit`, through `cic_log`
   - table `wp_cic_mailq`: staff's alert, queued through `cic_expo_pitch_alert`
 - Sends:
   - email `expo_alert_pitch`: to staff, queued through `cic_expo_pitch_alert`; the pitcher gets none
-  - response `the pitch, or WP_Error cic_expo_none 404, a refusal, cic_expo_invalid 400, cic_expo_over 409, cic_expo_bad_move 409 or cic_expo_busy`
+  - response `the pitch, or WP_Error cic_expo_none 404, a refusal, cic_expo_invalid 400, cic_expo_over 409, cic_expo_bad_move 409, cic_expo_db 500 or cic_expo_busy`
 - Assumes:
   - `closed` from `cic_expo_pitch_can` is allowed, so a pitch staff asked to change may be sent again after the Pitches close date, and also to an Expo that isn't Published; only the Expo's end stops it, under the lock.
-  - A failed write isn't noticed: the unchanged pitch comes back as if saved, and staff are alerted.
 
 Known quirks:
 
-- **bug, open** (`expo-pitch-update-write-unchecked`, found batch 2 (Expo)): The `$wpdb->update` result is unchecked: a failed write returns the unchanged pitch as success, logs `expo_pitch_resubmit` and alerts staff.
-
-  Evidence: careers-industry-core/inc/expo/pitches.php:271-286 $wpdb->update( ... ) with no check; pitches.php:287 returns cic_expo_pitch_get; pitches.php:290-293 log and cic_expo_pitch_alert on any non-error. dev/checks.php Q24 (e.g. line 2633) requires update checks for other writes such as cic_expo_save and cic_expo_package_save.
 - **question, open** (`expo-pitch-resubmit-cancelled-expo`, found batch 2 (Expo)): Resubmitting accepts `pitch_can`'s 'closed', which also covers an Expo that isn't Published (e.g. cancelled); the lock checks only `end_ts`, so a pitcher can resubmit to a cancelled Expo, alerting staff, who can no longer act on it.
 
-  Evidence: careers-industry-core/inc/expo/pitches.php:247-249 allows '' and 'closed'; pitches.php:68 'closed' includes 'published' !== $expo['status']; pitches.php:265 checks only time() > end_ts. The PATCH route's cic_expo_rest_my_pitch (rest.php:72-76) only needs the pitch's Expo to be the current one, which a cancelled Expo (cancelled_from published) is until its day ends. admin.php:135-137 cic_expo_is_closed is true for cancelled, and cic_expo_do_pitch refuses then (admin.php:1426-1428).
+  Evidence: careers-industry-core/inc/expo/pitches.php:247-249 allows '' and 'closed'; pitches.php:68 'closed' includes 'published' !== $expo['status']; pitches.php:265 checks only time() > end_ts. The PATCH route's cic_expo_rest_my_pitch (rest.php:72-76) only needs the pitch's Expo to be the current one, which a cancelled Expo (cancelled_from published) is until its day ends. admin.php:135-137 cic_expo_is_closed is true for cancelled, and cic_expo_do_pitch refuses then (admin.php:1433-1435).
 
 ## `cic_expo_pitch_item_discard`
 
@@ -378,27 +374,23 @@ Moves a pitch to its next status: staff approve, decline or ask for changes, wit
   - table `wp_users`: an approval's pitcher, through `cic_expo_pitch_make_item`
 - Writes:
   - other `expo_<id>`: the Expo's lock, through `cic_expo_locked`
-  - table `wp_cic_expo_pitches`: the status, the time, the note (staff's, or `(withdrawn)`) and an approval's `item_id`; the result isn't checked
-  - table `wp_cic_expo_items`: an approval's draft item, through `cic_expo_pitch_make_item`, deleted again if the move lost a race
+  - table `wp_cic_expo_pitches`: the status, the time, the note (staff's, or `(withdrawn)`) and an approval's `item_id`; a failed write is `cic_expo_db`
+  - table `wp_cic_expo_items`: an approval's draft item, through `cic_expo_pitch_make_item`, deleted again if the move lost a race or its write failed
   - table `wp_cic_expo_people`: its presenters, likewise
   - table `wp_cic_log`: `expo_pitch_` and the action, by the signed-in user, through `cic_log`
 - Sends:
   - email `expo_pitch_approved`: to the pitcher, through `cic_expo_pitch_mail`
   - email `expo_pitch_declined`: with the note, or "No reason was given."
   - email `expo_pitch_changes`: with the note, or "No reason was given."
-  - response `the pitch, or WP_Error cic_expo_none 404, cic_expo_bad_move 409, the item's error or cic_expo_busy`
+  - response `the pitch, or WP_Error cic_expo_none 404, cic_expo_bad_move 409, the item's error, cic_expo_db 500 or cic_expo_busy`
 - Assumes:
   - The caller checked who acts: `cic_expo_do_pitch` for staff, the withdraw route for the owner. A withdrawal sends no email.
-  - A failed write isn't noticed: the log line and the email still go out, and an approval's draft item stays with the pitch's `item_id` unset.
   - The owner may withdraw whatever the Expo's state: nothing here checks that the Expo is Published or not over (the withdraw route only checks the pitch is in the current Expo).
 
 Known quirks:
 
-- **bug, open** (`expo-pitch-act-status-update-unchecked`, found batch 2 (Expo)): The status update is unchecked: on a failed write the log line and the pitcher's email (e.g. `expo_pitch_approved`) still go out, and an approval's draft item stays with the pitch's `item_id` unset.
-
-  Evidence: careers-industry-core/inc/expo/pitches.php:388 $wpdb->update( cic_expo_tables()['pitches'], $set, ... ) unchecked; pitches.php:389 returns the pitch read again (old status); pitches.php:404-416 log and cic_expo_pitch_mail run for any non-null, non-error result; the discard at 392-403 runs only on error or null.
 - **question, open** (`expo-pitch-withdraw-after-close`, found batch 2 (Expo)): Nothing checks the Expo's state for a withdrawal: an owner can withdraw a waiting pitch after the Expo is over or cancelled, while staff can no longer act on pitches then.
 
   Probably harmless (it only marks the pitch declined with `(withdrawn)` and sends no email), but it changes a closed Expo's record, which staff's screen treats as read-only, and it shifts the after-Expo report's pitch counts (day.php counts withdrawn apart).
 
-  Evidence: careers-industry-core/inc/expo/pitches.php:352-418 reads no Expo; the withdraw route (rest.php:386-405) checks only cic_expo_rest_my_pitch, i.e. that the pitch's Expo is cic_expo_current(), which an ended Published Expo stays (cic_expo_pick_current's latest past) until another is current. Staff's cic_expo_do_pitch refuses on cic_expo_is_closed (admin.php:1426-1428).
+  Evidence: careers-industry-core/inc/expo/pitches.php:351-419 reads no Expo; the withdraw route (rest.php:386-405) checks only cic_expo_rest_my_pitch, i.e. that the pitch's Expo is cic_expo_current(), which an ended Published Expo stays (cic_expo_pick_current's latest past) until another is current. Staff's cic_expo_do_pitch refuses on cic_expo_is_closed (admin.php:1433-1435).

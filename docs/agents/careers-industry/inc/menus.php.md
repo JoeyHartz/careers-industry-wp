@@ -85,15 +85,7 @@ The header's groups of links: each button's label, the heading in its panel, its
   - `careers-industry/inc/chrome.php#ci_render_header`
 - Assumes:
   - Only the links directly under a top-level item are used; deeper ones are dropped. The last `see-all` link wins.
-  - A group's key is `sanitize_title` of its label, so two labels with the same slug give the same key (and the same panel `id` in `chrome.php`).
-
-Known quirks:
-
-- **bug, open** (`header-groups-duplicate-keys`, found batch 5 (theme PHP)): Two top-level header menu items whose labels make the same slug get the same group key, so chrome.php prints two panels with the same id and the second button's aria-controls points at the first panel.
-
-  The key is `sanitize_title( $t['label'] )` with no check for repeats; `ci_render_header` uses it in `id="ng-…"` and `aria-controls`. The panels still open (site.js finds each through its `.ng` group, not by id), but the HTML is invalid and assistive technology follows the wrong panel.
-
-  Evidence: careers-industry/inc/menus.php:115; careers-industry/inc/chrome.php:88-89; careers-industry/assets/js/site.js:1126.
+  - A group's key is `sanitize_title` of its label (or `g<n>`); a key an earlier group already has gets `-2`, `-3`… so each panel `id` in `chrome.php` is its own.
 
 ## `ci_footer_default`
 

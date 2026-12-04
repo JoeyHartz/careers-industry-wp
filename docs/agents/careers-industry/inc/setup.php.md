@@ -17,6 +17,7 @@ Writes the CSS rules that tell the browser where the theme's own copy of the Int
 
 - Runs when:
   - hook `wp_enqueue_scripts`: an anonymous function in this file, when `ci_has_local_inter()`: added inline after the `ci-fonts` stylesheet
+  - hook `enqueue_block_assets`: an anonymous function in `inc/sections.php`, in the dashboard, when `ci_has_local_inter()`: added inline after `ci-fonts` in the editor's canvas
   - hook `enqueue_block_editor_assets`: an anonymous function in `inc/sections.php`: `fontCss` in `window.CI_ED`, for the editor's previews
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
@@ -33,11 +34,6 @@ Known quirks:
 - **comment-mismatch, open** (`inter-font-comment-says-see-readme`, found batch 5 (theme PHP)): The comment above `ci_local_inter_css` says Inter Tight is "self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts", but the theme ships the files in assets/fonts/ and the theme README says nothing about fonts (docs/developing.md covers them).
 
   Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing.md:215-222 ("Both fonts are self-hosted ... Nothing loads from Google Fonts").
-- **bug, open** (`editor-canvas-missing-inter-font-face`, found batch 7 (theme styles, data, templates and patterns)): The block editor's canvas never gets Inter Tight's `@font-face` rules, so its text is drawn in Helvetica Neue or Arial rather than the site's text font.
-
-  With both InterTight .woff2 files committed, `--font-sans` ("Inter Tight", "Helvetica Neue", Arial, sans-serif) falls back in the canvas unless the editor's computer has Inter Tight installed. A likely fix: `wp_add_inline_style( 'ci-fonts', ci_local_inter_css() )` in the `enqueue_block_assets` callback when `ci_has_local_inter()`, as `setup.php` does for the site.
-
-  Evidence: setup.php:78 adds ci_local_inter_css() to `ci-fonts` only inside the wp_enqueue_scripts callback, which runs on the site. The canvas gets its styles from add_editor_style (setup.php:14: tokens.css, fonts.css, editor.css) and from the enqueue_block_assets callback in inc/sections.php:565-578. That callback adds fonts.css and ci_tokens_css() but not ci_local_inter_css(), and it loads Google Fonts only when !ci_has_local_inter(). The only other use of ci_local_inter_css is sections.php:548 (CI_ED.fontCss), which editor.js:462 and guide-editor.js:170 write only into their separate preview documents. fonts.css has only Fraunces' rules. A grep for `font-face` in careers-industry/ finds only fonts.css and setup.php.
 
 ## `ci_tokens_css`
 

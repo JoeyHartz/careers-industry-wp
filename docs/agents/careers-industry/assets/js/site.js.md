@@ -336,7 +336,7 @@ Starts the page: decides the "Show to" groups, then either brings a page built f
 - Reads:
   - dom `#view`: class `ci-native` and `data-view`
   - request `interest`: from the address, the contact form's topic
-  - request `q`: from the address, the job search, on a page site.js draws whole
+  - request `q`: from the address, the job search, on the job board page (drawn whole or built from blocks)
   - request `location.hash`
   - global `CI.snapshot`
 - Writes:
@@ -634,18 +634,14 @@ Draws Quick find's results for what's typed, in four groups: things to do, pages
   - dom `#pal-q`
   - global `CI.palPages`: or the built-in list
   - global `JOBS`
-  - global `EVENTS`
+  - global `EVENTS`: searched only when `CI.events` or `CI.demo` is set, so never the sample Events on a WordPress page without an Events list
+  - global `CI.events`
+  - global `CI.demo`
   - global `TAGL`
 - Writes:
   - dom `#pal-list`
   - global `palItems`
   - global `palIdx`
-
-Known quirks:
-
-- **bug, open** (`site-quick-find-searches-sample-events`, found batch 6 (theme JavaScript)): Quick find's Events group searches the ten sample Events on pages whose facts carry no Events list. ci_front_data sends `events` only for the Event-showing views (home, events, workshops, speakers, exhibitions, reviews, field-trips, expo, alumni) and some section pages. On the jobs, credit or advising pages, EVENTS falls back to the hard-coded samples, so visitors can find Events that don't exist.
-
-  Evidence: site.js:155 `var EVENTS = (CI.events ? CI.events.map(...) : [ ...ten sample rows... ])`; site.js:1613 `['Events', q ? EVENTS.filter(...)`; careers-industry/inc/setup.php:288 `if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ...) { $data['events'] = ...`
 
 ## `window.CI_SITE.renderPal.has`
 
@@ -696,17 +692,15 @@ An "Open roles" result: opens the role's drawer on the job board page, or goes t
 - Runs when:
   - js-event `a Quick find role chosen`
 - Calls:
+  - `careers-industry/assets/js/site.js#window.CI_SITE.$`
   - `careers-industry/assets/js/site.js#window.CI_SITE.openDrawer`
   - `careers-industry/assets/js/site.js#window.CI_SITE.routeUrl`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Reads:
+  - global `current`
+  - dom `#job-list`: a job list on the page, drawn whole or built from blocks
 - Sends:
-  - redirect `the job board page with `?q=``: when the page drawn is not `jobs`
-
-Known quirks:
-
-- **bug, open** (`site-quick-find-job-on-block-page-loses-query`, found batch 6 (theme JavaScript)): On a job board page built from blocks, choosing a role in Quick find doesn't open its drawer. `current` is set only by render() (pages made only of sections), so this goes to `/jobs?q=title`. On that page mount()'s blocks path never reads `?q=`, so the search box stays empty.
-
-  Evidence: site.js:1612 `go: function () { if (current === 'jobs') openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); }`. mount's ci-native branch (1382-1399) never sets `current` or `S.jq`; only the later path does: `if (QS.get('q') && r === 'jobs') S.jq = QS.get('q');`.
+  - redirect `the job board page with `?q=``: when the page has no job list
 
 ## `window.CI_SITE.renderPal.go~4`
 
@@ -899,15 +893,7 @@ Draws one of three simple pictures, made of colored shapes, that stand in for a 
 - Sends:
   - output `div.art`: returned HTML: one of three drawings, with "IMAGE PLACEHOLDER"
 - Assumes:
-  - `i` is 0, 1 or 2.
-
-Known quirks:
-
-- **bug, open** (`site-art-throws-on-bad-picture-style`, found batch 6 (theme JavaScript)): `art(i)` throws when `i` is not 0, 1 or 2: `sets[i]` is undefined, and then `sets[0]` is read from it. Its callers pass staff's 'Picture style (0, 1 or 2)' column, which the field editor lets staff set to any number, so one wrong value stops the section drawing.
-
-  The example projects' third column is a number. The field editor draws a number field (`type="number" step="any"`) with no range, and `ci_text_clean` keeps any int or float, so 3, -1 or 1.5 can be saved. `community.js` (`art(ex[2])`), `partners.js` (`art(p[2])`) and `event-pages.js` (`art(p[2])`, the Exhibitions gallery) pass it straight in. On a page made only of sections the error stops `render()`, so the page is not drawn. On a page built from blocks `mountSection` catches and logs it. Clamping or defaulting the index in `art` would fix all three.
-
-  Evidence: careers-industry/assets/js/site.js:358-365,191; careers-industry/assets/js/field-editor.js:64; careers-industry/inc/site-text.php:137; careers-industry/assets/js/sections/community.js:27; careers-industry/assets/js/sections/partners.js:36; careers-industry/assets/js/sections/event-pages.js:56
+  - `i` is 0, 1 or 2; any other value draws the first drawing.
 
 ## `window.CI_SITE.editorApi`
 
@@ -1674,7 +1660,7 @@ Draws the job details drawer's tracker button: "Tracking ✓", a link to the app
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
 - Page: `/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-trackJob` (`docs/site/src/content/docs/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts.mdx`)
 
-Adds a role to the signed-in person's application tracker as "applied", unless it is there already.
+Adds a role to the signed-in person's application tracker as "applied", unless it is there already; either way the button becomes a link to it.
 
 - Runs when:
   - js-event `click on [data-action=track]`
@@ -1698,12 +1684,6 @@ Adds a role to the signed-in person's application tracker as "applied", unless i
   - http `POST /ci/v1/me/apps`: the whole list, with the new application first
 - Assumes:
   - Two tabs adding at once can each save a list without the other's new application: it reads, then writes the whole list.
-
-Known quirks:
-
-- **bug, open** (`site-track-job-already-there-leaves-button-off`, found batch 6 (theme JavaScript)): When the role is already in the tracker, trackJob shows a toast and returns, but never turns the Track application button back on. The button stays disabled until the page reloads.
-
-  Evidence: site.js:269 `if (btn) btn.disabled = true;`; site.js:272 `if (apps.some(function (a) { return a.key === j.key; })) { toast(TR('Messages|Tracker › Already there', 'Already in your tracker.')); return; }`. Only the `.catch` (280) sets `btn.disabled = false`.
 
 ## `window.CI_SITE.evSignupKey`
 
@@ -1978,6 +1958,7 @@ Makes the home page's search box placeholder type and delete suggestions, pausin
 - Calls:
   - `careers-industry/assets/js/site.js#window.CI_SITE.$`
   - `careers-industry/assets/js/site.js#window.CI_SITE.typewriter.step`
+  - `careers-industry/assets/js/site.js#window.CI_SITE.TR`
 - Called by:
   - `careers-industry/assets/js/site.js#window.CI_SITE.setupWidgets`
 - Reads:
@@ -1985,6 +1966,8 @@ Makes the home page's search box placeholder type and delete suggestions, pausin
 - Writes:
   - dom `#home-find`: `placeholder`
   - global `typeT, typeIO, typeGo`
+- Assumes:
+  - When staff changed the wording `Home|Hero › Finder placeholder` (read through `TR`), the box keeps it and nothing is typed.
 
 ## `window.CI_SITE.typewriter.step`
 
@@ -2466,14 +2449,6 @@ Draws the Portfolio page's Student portfolios section (`portfolio.students`) for
   - dom `#sp-count`
   - dom `[data-action="sp-f"]`: `aria-pressed`
 
-Known quirks:
-
-- **bug, open** (`site-sp-card-animation-rgin-missing`, found batch 7 (theme styles, data, templates and patterns)): The past student portfolio cards (`.sp-card`) name the animation `rgIn`, but `@keyframes rgIn` is defined nowhere, so the cards appear without their entrance animation.
-
-  `site.css` has no units, so this note sits on the function that draws the cards. `guide.css` has `@keyframes rdIn`, a different name. The reduced-motion rule `.sp-card { animation: none; }` at site.css:223 therefore cancels nothing.
-
-  Evidence: careers-industry/assets/css/site.css:212 `.sp-card { … animation: rgIn .5s var(--ease) both; }`; `grep -rn rgIn careers-industry careers-industry-core` finds only that line; renderSP (site.js:639, :648) prints `class="sp-card"`.
-
 ## `window.CI_SITE.SECTION`
 
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.SECTION`
@@ -2840,14 +2815,6 @@ Hands a section file `PROJECTS`: the example sponsored studio projects, from the
 - Reads:
   - global `PROJECTS`: the example sponsored projects
 
-Known quirks:
-
-- **bug, open** (`community-example-throws-on-empty-projects`, found batch 6 (theme JavaScript)): The Community page's `community.example` section throws when the shared example projects list (`A.PROJECTS`) is empty, because it reads `ex[2]` from `undefined`. The PHP converter for the same section guards against this; the JavaScript doesn't.
-
-  `community.js` has no units in the source index (its sections are anonymous), so this note sits on `PROJECTS`, the list it reads. `var ex = A.PROJECTS.filter(...)[0] || A.PROJECTS[0];` is `undefined` when the list is empty, and `art(ex[2])` then throws a TypeError. Staff can empty the list: it is the shared wording 'Partner with us|Sponsored studios › Example projects' (inc/shared-text.php), the field editor's Remove button has no minimum, and `ci_text_clean` keeps an empty list, which `TD` then uses because it is still an array. `renderSection` has a `try`/`finally` but no `catch`, so on a page made only of sections `render()` stops and the page is not drawn. On a page built from blocks `mountSection` catches the error, logs it and leaves the section as it was. `convert-drawn.php` falls back to `[ '', '', 0 ]` for the same case. `partners.js` and `event-pages.js` map over the list, so an empty list does not break them.
-
-  Evidence: careers-industry/assets/js/sections/community.js:26-27; careers-industry/assets/js/site.js:191,393,1148,1178-1185; careers-industry/assets/js/field-editor.js:85; careers-industry/inc/convert-drawn.php:196-205; careers-industry/inc/shared-text.php:15-18; careers-industry/inc/site-text.php:126-160
-
 ## `window.CI_SITE.PROJ_STEPS`
 
 - Id: `careers-industry/assets/js/site.js#window.CI_SITE.PROJ_STEPS`
@@ -3206,6 +3173,7 @@ Like `T`, but never marked for editing. It is for wording that isn't drawn on th
   - `careers-industry/assets/js/site.js#window.CI_SITE.selectText`
   - `careers-industry/assets/js/site.js#window.CI_SITE.syncSaved`
   - `careers-industry/assets/js/site.js#window.CI_SITE.trackJob`
+  - `careers-industry/assets/js/site.js#window.CI_SITE.typewriter`
 - Reads:
   - global `TXO`
 - Assumes:
@@ -3683,10 +3651,10 @@ Known quirks:
 
 - **dead-code, open** (`site-sec-api-signin-href-twice`, found batch 6 (theme JavaScript)): SEC_API lists `signinHref` twice. The second entry overwrites the first with the same function, so this is harmless.
 
-  Evidence: site.js:417 `signinHref: signinHref,` and site.js:467 `signinHref: signinHref,`
+  Evidence: site.js:423 `signinHref: signinHref,` and site.js:473 `signinHref: signinHref,`
 - **dead-code, open** (`site-xyz-and-remind-never-written`, found batch 6 (theme JavaScript)): `S.xyz` and `S.remind` are read from the browser's storage (`ci-xyz`, `ci-remind`) but never written. The `on` variables built from S.remind in renderEvents, evRows and nextUp are never used.
 
-  Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:599, 773 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 790 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
+  Evidence: site.js:225 `remind: store.get('ci-remind', [])` and `xyz: store.get('ci-...`; no store.set for either key; site.js:605, 779 `var on = S.remind.indexOf(e.id) > -1, past = ...`, 796 `var on = S.remind.indexOf(nx.id) > -1;` with `on` unused.
 
 ## `window.CI_SITE.$`
 
@@ -3739,6 +3707,7 @@ Finds the first element on the page that matches a selector, like `#job-list`.
   - `careers-industry/assets/js/site.js#window.CI_SITE.renderHomeChips`
   - `careers-industry/assets/js/site.js#window.CI_SITE.renderJobs`
   - `careers-industry/assets/js/site.js#window.CI_SITE.renderPal`
+  - `careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~3`
   - `careers-industry/assets/js/site.js#window.CI_SITE.renderSP`
   - `careers-industry/assets/js/site.js#window.CI_SITE.scrollToAnchor`
   - `careers-industry/assets/js/site.js#window.CI_SITE.setChapter`
@@ -3904,6 +3873,7 @@ Escapes text so it can go into the page's HTML as text, never as tags.
   - `careers-industry/assets/js/sections/expo-live.js#textHtml`
   - `careers-industry/assets/js/sections/expo-live.js#whenHtml`
   - `careers-industry/assets/js/sections/pathways.js#pickBox`
+  - `careers-industry/assets/js/sections/pathways.js#pickLine`
   - `careers-industry/assets/js/sections/pathways.js#pickName`
   - `careers-industry/assets/js/sections/review-event.js#availHtml`
   - `careers-industry/assets/js/sections/review-event.js#bookFormHtml`

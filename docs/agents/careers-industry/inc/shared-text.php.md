@@ -93,22 +93,15 @@ Works out which shared lists a page shows from another page: it looks at the pag
 - Calls:
   - `careers-industry/inc/menus.php#ci_view_for_page`
   - `careers-industry/inc/sections.php#ci_parsed_blocks`
+  - `careers-industry/inc/sections.php#ci_section_blocks`
   - `careers-industry/inc/shared-text.php#ci_section_reads`
 - Called by:
   - `careers-industry/inc/shared-text.php#ci_shared_borrowed`
 - Reads:
   - post `page`: its content, parsed once per request through `ci_parsed_blocks`
 - Assumes:
-  - Only top-level `ci/section` blocks are looked at, not sections inside groups or columns.
+  - Every `ci/section` block is looked at, at the top level and inside groups and columns (`ci_section_blocks`).
   - The owner page borrows nothing of its own lists, and an owner section placed on another page doesn't count as borrowing.
-
-Known quirks:
-
-- **bug, open** (`shared-borrowed-check-top-level-only`, found batch 5 (theme PHP)): Only top-level `ci/section` blocks are checked, so a borrowing section placed inside a group or columns (which `sections.php` draws since 1.23.0) is not seen: the page doesn't get the owner's edits and the editor doesn't lock or label that wording.
-
-  For example a `home.partners` or `community.example` section placed in a group on a page built from blocks shows its own (normally default) list instead of Partner with us's edited one. The owner side (`ci_shared_text`, `ci_shared_freeze`) uses `ci_page_blocks` and does see nested sections.
-
-  Evidence: shared-text.php:102-106 loops over `ci_parsed_blocks( $post )` (sections.php:407-414: plain `parse_blocks`, top level) without looking at `innerBlocks`; sections.php:366-378 (`ci_section_blocks` recurses into inner blocks) and sections.php:417 (`ci_page_blocks_build` uses it), so such a section is drawn with its own wording; shared-text.php:129-140 adds only what `ci_shared_text_for` returns.
 
 ## `ci_shared_text_for`
 

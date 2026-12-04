@@ -170,14 +170,6 @@ Starts editing a block's words on the page: makes it typeable, hides its box, an
   - dom `the block being edited`: `contentEditable`, `ge-editing`; the toolbar `.ge-tb` in the layer
   - other `the `editing` state, `editRef`, `R.current.editHost`/`editEl`/`focusNext``
 
-Known quirks:
-
-- **bug, open** (`guide-editor-start-edit-hides-block-without-caption`, found batch 6 (theme JavaScript)): Double-clicking a Drawing or Image block that has no caption marks the block as being edited and hides its box, although nothing becomes editable.
-
-  For art and image blocks, `startEdit` is reached by a double-click (`dbl`), a second quick press (`down`) or Enter (`key`). The side-panel buttons are not affected, because **Edit the caption** shows only when a caption exists. With no caption, the editing state stays set with no `editEl`. The block's box disappears and its handles and tag are not drawn until a press elsewhere, or Escape, calls `stopEdit`, which then only bumps. Moving the figcaption check before `es[1](i)` would avoid it.
-
-  Evidence: careers-industry/assets/js/guide-editor.js:302 (`es[1](i); editRef.current = i;` runs first), :304 (then `host = e.querySelector('figcaption'); if (!host) return;`), :264 (`drawOverlay` adds ` edit` to the box while `editRef.current === i`), :179 (`.ge-b.edit{display:none}`), :280 (no tag or handles while editing).
-
 ## `GuideLayoutEditor.stopEdit`
 
 - Id: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
@@ -196,6 +188,7 @@ Ends editing a block's words, reads what was typed back into the block's content
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.askClose`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.down`
+  - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.goStep`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit`
 - Reads:
@@ -309,11 +302,11 @@ Makes a copy of each selected block, 12 pixels to the right and down, on top of 
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPage`
 - Called by:
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+- Reads:
+  - other ``selRef``: the selection on screen
 - Writes:
   - other `the selection (`sel`)`: the new blocks
   - other `the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)`: through `setPage`
-- Assumes:
-  - `sel` from the draw that made it is still the selection.
 
 ## `GuideLayoutEditor.copy`
 
@@ -327,20 +320,13 @@ Copies the selected blocks to the window's own clipboard, ready to paste on any 
 - Calls:
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.getPage`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copyOf`
+  - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.bump`
 - Called by:
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+- Reads:
+  - other ``selRef``: the selection on screen
 - Writes:
   - other ``CLIP``: the window's own clipboard
-- Assumes:
-  - `sel` from the draw that made it is still the selection.
-
-Known quirks:
-
-- **bug, open** (`guide-editor-copy-no-redraw-for-paste`, found batch 6 (theme JavaScript)): Copying blocks doesn't redraw the window, so the Add menu's Paste item appears only after some later change.
-
-  After Copy (button) or Ctrl+C, the Add menu shows no Paste item until something else redraws the window (a selection change, an edit). Ctrl+V works regardless.
-
-  Evidence: careers-industry/assets/js/guide-editor.js:365 (`copy` only sets `CLIP.current`, a ref, with no state change or `bump`); :1109 (the Add menu's `controls`, including `Paste (n)`, are built from `CLIP.current` while the window draws).
 
 ## `GuideLayoutEditor.paste`
 
@@ -380,11 +366,11 @@ Removes the selected blocks from the page. A block the code draws is marked as r
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.setPage`
 - Called by:
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key`
+- Reads:
+  - other ``selRef``: the selection on screen
 - Writes:
   - other `the selection (`sel`) and the `editing` state`: both cleared
   - other `the draft `D` (the `_ci_guide_layout` value being edited; `editor.js` saves it into the page on Done and Update)`: through `setPage`
-- Assumes:
-  - `sel` from the draw that made it is still the selection.
 
 ## `GuideLayoutEditor.align`
 
@@ -958,14 +944,6 @@ Answers the keys on the canvas: undo and redo, copy, paste, duplicate, remove, e
 - Writes:
   - other `the selection (`sel`) and the `picking` state`: Tab and Escape
 
-Known quirks:
-
-- **bug, open** (`guide-editor-keys-act-on-stale-selection`, found batch 6 (theme JavaScript)): On the canvas, Delete/Backspace, Ctrl+C and Ctrl+D act on the selection from when the key listener was last added, not the selection on screen. So after a plain click, Delete removes nothing.
-
-  Open the window (sel = []), click a block without dragging, then press Delete. `remove` runs with the `sel` captured when the listener was added ([]). It removes nothing, clears the selection and still calls `setPage`, which adds an empty undo step. Ctrl+C copies nothing (or an older selection) and Ctrl+D duplicates nothing. The keys work only when something since the click bumped `ver` (a drag, an edit). The side-panel buttons work because they are rebuilt on every draw. Using `selRef.current` in `remove`, `copy` and `duplicate` (as `nudge` does) would fix it.
-
-  Evidence: careers-industry/assets/js/guide-editor.js:513-516 (`key` checks `cur` = `selRef.current` but calls `copy()`, `duplicate()`, `remove()`); :360-375 (those read the render-scoped `sel`); :526 (the effect that adds `key` re-runs only on `[ready, ver, type, fmt, pid, zoom]`, not `sel`); :461-462, :493 (a click sets `sel` and, without a drag, only calls `drawOverlay`, so `ver` does not change).
-
 ## `GuideLayoutEditor.k`
 
 - Id: `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.k`
@@ -1397,13 +1375,15 @@ Adds a page to the pages the chosen step shows, or takes it out, keeping them in
 Chooses a step, and shows the first page it shows.
 
 - Calls:
+  - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stepList`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.shownIn`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pairsOf`
 - Called by:
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor`
 - Writes:
-  - other `the `stp`, `picking`, `editing`, `rmAsk` and `pid` states, and the selection`
+  - other `the `stp`, `picking`, `rmAsk` and `pid` states, and the selection`
+  - other `the `editing` state and the draft `D``: through `stopEdit`, which keeps the words typed
 
 ## `GuideLayoutEditor.pinFrame`
 
@@ -1769,6 +1749,7 @@ Adds one to the window's change counter, `ver`, so that everything drawn from th
   - timer `setTimeout 50 ms after the canvas's fonts load`
 - Called by:
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.commit`
+  - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.redo`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.stopEdit`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.undo`
@@ -1925,15 +1906,7 @@ Shows another design type's example, starting at its first page.
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.deleteType`
   - `careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.restoreVer`
 - Writes:
-  - other `the `type`, `pid`, `editing` and `cpFrom` states, and the selection`: `editing` is cleared without `stopEdit`, so text being typed is dropped
-
-Known quirks:
-
-- **bug, open** (`guide-editor-switching-drops-typed-text`, found batch 6 (theme JavaScript)): Switching the example, the format, the page or the step, or clicking a small page or another block in the side panel, while a block's text is being edited drops the typed words without saving them.
-
-  The typed text stays on screen until the next redraw, but the draft never receives it, so the next redraw shows the block's old words. No undo step is made, so the words can't be brought back.
-
-  Evidence: careers-industry/assets/js/guide-editor.js:132 (`pickType`: `es[1](-1)`), :1104 (Format list), :1105 (Page list), :193 (a click on a small page), :627 (`goStep`), :940 and :932 (the block list's buttons, Done with this selection): each sets `editing` to -1 directly instead of calling `stopEdit` (:316-330), which is what reads the typed text into the block. The canvas's own `down` (:449) and Done (:1133) do call `stopEdit`.
+  - other `the `type`, `pid`, `editing` and `cpFrom` states, and the selection`: `editing` is cleared without `stopEdit`, so text being typed is dropped; the Example list and **Edit its example** call `stopEdit` first
 
 ## `GuideLayoutEditor.store`
 

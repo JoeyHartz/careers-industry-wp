@@ -26,7 +26,7 @@ Makes a QR code for some text and hands it back as an SVG picture, written as te
 - Sends:
   - output `returned SVG`: `<svg … role="img" aria-label="…">` with a white `rect` and one black (`fill="#000"`) `path`; 4 light modules of border
 - Assumes:
-  - `text` is a string; `null` or `undefined` throws a `TypeError`, a number makes a code with no text, and more than 2,331 Latin-1 characters throws `code length overflow`. Only `pgQr` in `guides.js` catches.
+  - `text` is made a string and turned into UTF-8 bytes before `addData`; more than 2,331 bytes throws `code length overflow`, and a lone surrogate throws a `URIError` in `encodeURIComponent`. Only `pgQr` in `guides.js` catches.
   - `opts.label` is escaped for the attribute; `text` never reaches the output.
 
 Known quirks:
@@ -108,7 +108,7 @@ Says how long the text is.
   - `careers-industry/assets/js/qr.js#fn.QRCode.createData`
   - `careers-industry/assets/js/qr.js#fn.make`
 - Assumes:
-  - PURE. Counts UTF-16 code units (`String.length`), not bytes, which matches `write` only while every character is below U+0100.
+  - PURE. Counts UTF-16 code units (`String.length`), not bytes, which matches `write` only while every character is below U+0100, as it is for the UTF-8 bytes `window.CIQR` hands in.
 
 ## `fn.write`
 
@@ -123,15 +123,7 @@ Writes the text into a list of bits, one byte (8 bits) for each character.
   - `careers-industry/assets/js/qr.js#fn.QRCode.createData`
   - `careers-industry/assets/js/qr.js#fn.make`
 - Assumes:
-  - Each character is written as the low 8 bits of `charCodeAt`; a character above U+00FF (like `€`) loses its high bits. Characters U+0080 to U+00FF go out as single ISO-8859-1 (Latin-1) bytes, the QR standard's default for byte mode, not as UTF-8.
-
-Known quirks:
-
-- **bug, open** (`qr-byte-mode-keeps-low-8-bits`, found batch 6 (theme JavaScript)): Byte mode writes each character as the low 8 bits of its charCodeAt, so any character above U+00FF (like `€`, which becomes byte 0xAC, `¬` in Latin-1) is encoded wrong in the QR code.
-
-  `write` calls `buffer.put(this.data.charCodeAt(i), 8)` and `put` keeps only the low `length` bits. `getLength` counts UTF-16 code units, not bytes. Characters U+0080 to U+00FF go out as single ISO-8859-1 bytes. That is the QR standard's default for byte mode, so it isn't wrong in itself, but readers that assume UTF-8 show those characters wrongly. Authenticator addresses are safe: `cic_totp_uri` in `careers-industry-core/inc/accounts/external.php` builds them with `rawurlencode` and a base32 secret. The portfolio guide's QR block takes a typed address. `guide-editor.js` only trims it and adds `https://`. `esc_url_raw` in `inc/guide-layout.php` keeps bytes `\x80` to `\xff`, so a multibyte character such as `€` survives and reaches `window.CIQR` through `pgQr`. A fix would UTF-8-encode the text, or run `encodeURI` on it, before `addData`.
-
-  Evidence: careers-industry/assets/js/qr.js:17-21 (`buffer.put(this.data.charCodeAt(i), 8)`), qr.js:13-15 (`return this.data.length`), qr.js:41-45 (`put` writes only the low `length` bits); guide-editor.js:903 (trim, then add `https://`); guide-layout.php:148-153 (`esc_url_raw`); guides.js:617 (`window.CIQR(String(url), …)`); external.php:221-224 (`cic_totp_uri` with `rawurlencode`).
+  - Each character is written as the low 8 bits of `charCodeAt`, so it expects one byte per character. `window.CIQR` hands it UTF-8 bytes; a character above U+00FF passed in directly would lose its high bits.
 
 ## `fn~2`
 

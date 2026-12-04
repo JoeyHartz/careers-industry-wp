@@ -187,9 +187,9 @@ Known quirks:
 
 - **question, open** (`event-rev-follow-set-update-unchecked`, found pilot (Events)): On the `set` path the `$wpdb->update` result is never checked, so the function returns true and the save reports success even when the Review Event kept its old times.
 
-  A later save would probably catch up, because the times would still differ and `cic_event_rev_move_kind` would give `set` again. Is that self-healing enough, or should a failed write come back as a WP_Error with `time` set, so that `cic_event_after_save` puts the time back? The update of the copied words and the `moved` mark (line 199) is unchecked too: if it fails on a `move`, `event_moved` is still asked for a row that was never marked.
+  A later save would probably catch up, because the times would still differ and `cic_event_rev_move_kind` would give `set` again. Is that self-healing enough, or should a failed write come back as a WP_Error with `time` set, so that `cic_event_after_save` puts the time back? The update of the copied words and the `moved` mark (line 202) is unchecked too: if it fails on a `move`, `event_moved` is still asked for a row that was never marked.
 
-  Evidence: careers-industry-core/inc/events/booking.php:153-178, 198-206.
+  Evidence: careers-industry-core/inc/events/booking.php:152-182, 193-204.
 
 ## `cic_event_rev_counts`
 

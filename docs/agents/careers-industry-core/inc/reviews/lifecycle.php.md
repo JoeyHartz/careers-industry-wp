@@ -198,17 +198,10 @@ Staff's Shift: moves a moved Review Event to its new time, with every Reviewer's
   - table `wp_cic_log`: a `rev_shift` line, after a move
 - Sends:
   - email `rev_booked_student, rev_booked_reviewer`: updated invites, through the Session Change
+  - response `true or WP_Error`: to `cic_rev_admin_actions`, which shows the error's message
 - Assumes:
   - The caller has checked the person is staff.
-  - Any `WP_Error` from the Session Change (busy, a rule such as a clash, a failed save) becomes `false`: the reason is dropped.
-
-Known quirks:
-
-- **question, open** (`rev-shift-every-error-is-false`, found batch 1 (Reviews)): `cic_rev_shift` turns every `WP_Error` from the Session Change into `false`, so staff's Shift action reports every failure as "busy".
-
-  This includes a clash or not-moved refusal that appeared after `cic_rev_shift_blocked` was checked outside the lock, and a failed save (`cic_rev_save`). The admin action checks `cic_rev_shift_blocked` first, so a rule refusal here needs a change to land between that check and the lock.
-
-  Evidence: careers-industry-core/inc/reviews/lifecycle.php:100-108, careers-industry-core/inc/reviews/admin.php:458-469.
+  - It hands back `true`, or a `WP_Error`: `cic_rev_none` (404) when the row is gone, or the Session Change's own error (busy, a rule such as a clash, a failed save).
 
 ## `cic_rev_cancel_event`
 
@@ -230,10 +223,4 @@ Staff cancel a whole Review Event, through the Session Change `event_cancelled`:
   - email `rev_event_cancelled`: through the Session Change: once to each student with a session still to come, each pending or approved Reviewer and each Reviewer with a session still to come, and each student on the waitlist (queued, with calendar cancellations for the sessions)
 - Assumes:
   - The caller has checked the person is staff (or is the Expo's own follow-up code).
-  - Any `WP_Error` becomes `false`, not only a busy event.
-
-Known quirks:
-
-- **comment-mismatch, open** (`rev-cancel-event-docblock-says-busy-only`, found batch 1 (Reviews)): `cic_rev_cancel_event`'s docblock says it "Returns false when the event was busy", but it returns false for any `WP_Error`, including `cic_rev_none` and `cic_rev_save`, and the admin action then reports each of them as busy.
-
-  Evidence: careers-industry-core/inc/reviews/lifecycle.php:110-116, careers-industry-core/inc/reviews/change.php:67-68, careers-industry-core/inc/reviews/admin.php:476-478.
+  - It hands back `true`, or the Session Change's `WP_Error` as it is (busy, gone, refused).

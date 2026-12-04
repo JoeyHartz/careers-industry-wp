@@ -157,14 +157,6 @@ Builds the cards for the Alumni page: one for each alum whose profile is public,
 - Assumes:
   - Its result is saved inside the `cic_site_data` transient (12 hours) by `cic_site_data`. This file’s hooks throw that away when an alum’s details are updated, but not when `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program` or `cic_alum_year` is saved for the first time (`added_user_meta`).
 
-Known quirks:
-
-- **bug, open** (`alumni-first-save-not-busted`, found batch 3 (Accounts)): When a public alum saves a detail for the first time, the Alumni page doesn't refresh. The cache hook joins only `updated_user_meta`, and WordPress runs `added_user_meta` for a new value, so the card can lag by up to 12 hours.
-
-  An alum who joined with email and password gets `cic_title`, `cic_alum_program` and `cic_alum_year` rows at sign-up. That account has no `cic_alum_company` row, and usually no `cic_profile` row, until the first save. A converted alum (convert.php) has no `cic_title` or `cic_alum_company` row either. Example: a public alum adds a company for the first time. `update_user_meta( $uid, 'cic_alum_company', … )` creates the row and fires `added_user_meta`, not `updated_user_meta`. The saved site data is kept, so the Alumni page shows the card without the company until the transient expires or something else clears it. Joining `added_user_meta` too, as the `cic_org` hook does, would fix it.
-
-  Evidence: careers-industry-core/inc/accounts/alumni.php:198-207 (only `updated_user_meta`, for `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program`, `cic_alum_year`); the `cic_org` hook at 209-220 joins both actions. careers-industry-core/inc/accounts/rest.php:458-479 (`/me/profile` saves them with `update_user_meta` and no `cic_bust_site_data`). careers-industry-core/inc/site-data.php:139-145 saves `cic_site_data` for 12 hours. external.php:405-416 (rows at sign-up).
-
 ## `cic_photo_store`
 
 - Id: `careers-industry-core/inc/accounts/alumni.php#cic_photo_store`

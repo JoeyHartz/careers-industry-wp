@@ -274,14 +274,6 @@ Signs staff in and sets an organization's public state on its edit screen: its P
   - http `GET /wp-admin/post.php?post=<id>&action=edit`
   - http `POST /wp-admin/post.php`: the edit screen's form with the level, Listed, In the Strip and the ticks
 
-Known quirks:
-
-- **bug, open** (`spec32-javascript-link-test-cannot-fail`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test 'the Employers page never draws a javascript: link' cannot fail. The javascript: website never reaches the site data, so the theme's safeUrl guard in partnerCards is never exercised.
-
-  Beta Co is reset (no website), set Listed with staffSet, and then staff save its website as javascript:alert(1). The save refuses that address, so Beta Co keeps no website and the site data never holds a javascript: address. partnerCards and safeUrl never see one, so the page has no 'javascript:' whatever the theme does. To test the theme's guard, the test would need to put a javascript: address into the site data directly, for example through a helper route that writes cic_org_site without the plugin's cleaning.
-
-  Evidence: tests/e2e/specs/32-partner-orgs.spec.js:350-360; careers-industry-core/inc/accounts/org-public.php:33-48 (cic_org_clean_details leaves a javascript: website out of the clean values); careers-industry-core/inc/accounts/orgs.php:305-321 (cic_org_save_public_fields saves only the clean values and flashes 'Website not saved'); careers-industry/assets/js/site.js:28-32,349-351 (safeUrl, partnerCards)
-
 ## `cardNames`
 
 - Id: `tests/e2e/specs/32-partner-orgs.spec.js#cardNames`

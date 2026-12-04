@@ -321,8 +321,7 @@ Erases one person's Expo Survey rows, answers first, found by account and by ema
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
-  - table `wp_users`: the account's own `user_email`, through `get_userdata`
-  - table `wp_cic_expo_surveys`: the Expos and rows of the person, by account and by lowercased email
+  - table `wp_cic_expo_surveys`: the Expos and rows of the person, by account and by the lowercased email given
   - table `wp_cic_expo_returns`: the Expos with a Return Invitation row for the account
 - Writes:
   - other `expo_<id>`: each Expo's lock in turn, through `cic_expo_locked`; with `$must`, a busy Expo is changed without it

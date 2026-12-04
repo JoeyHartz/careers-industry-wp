@@ -133,14 +133,6 @@ After staff save an Event's facts, brings its people along: their sign-ups follo
   - The new facts are already saved (`cic_event_apply` calls it after `cic_event_save_facts`).
   - `$old` are the facts read before the save, `$old_title` and `$old_state` the title and state then.
 
-Known quirks:
-
-- **bug, open** (`event-after-save-busy-set-keeps-new-time`, found pilot (Events)): On the quiet `set` path a busy Review Event returns `cic_rev_busy` with no `time` or `place` data, so nothing is put back and the second `cic_event_rev_follow` call may apply the new times, yet the function returns -2 and staff read "The time was not changed".
-
-  In the `set` case, `cic_event_rev_follow` returns whatever `cic_rev_with_event` returns. When the lock is busy, that is a `cic_rev_busy` WP_Error whose data is only `{ status: 503 }`. In `cic_event_after_save`, `$time` and `$place` are then both false, so neither `cic_event_put_time_back` nor the place restore runs, and the Event keeps its new start, end, all day and place. The second `cic_event_rev_follow( $id, $old )` runs the `set` path again and its result is ignored. If the lock is free by then, the row takes the new times too. Either way the function returns -2, and staff read `CIC_EVENT_REV_BUSY` ("The time was not changed…") while the Event's time did change. The page entry describes the behaviour as it is.
-
-  Evidence: careers-industry-core/inc/events/lifecycle.php:127-141; careers-industry-core/inc/events/booking.php:152-178; careers-industry-core/inc/reviews/change.php:50-52.
-
 ## `cic_event_cancel_says`
 
 - Id: `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel_says`
@@ -197,7 +189,7 @@ Writes "N people were emailed." for a cancelled Event.
 - Id: `careers-industry-core/inc/events/lifecycle.php#cic_event_cancel`
 - Page: `/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/events/lifecycle.mdx`)
 
-Cancels a Published Event that has not passed. Every live sign-up is closed and its person emailed, its Review Event is cancelled first, and the Event keeps its page, marked Cancelled, but leaves the lists.
+Cancels a Published Event that has not passed. Every live sign-up is closed and its person emailed, its Review Event is cancelled before the Event is marked, and the Event keeps its page, marked Cancelled, but leaves the lists.
 
 - Runs when:
   - admin `admin_post_cic_event_cancel`: the cancel confirmation's POST, after its nonce and `manage_options` are checked (from a hook in `admin.php`)
@@ -226,7 +218,7 @@ Cancels a Published Event that has not passed. Every live sign-up is closed and 
   - table `wp_cic_signups`: every confirmed or waitlist row of the Event's key, at any start
   - post-meta `_cic_ev_refused`
 - Writes:
-  - table `wp_cic_signups`: those rows set to `closed`
+  - table `wp_cic_signups`: those rows set to `closed`, before the Review Event is cancelled; set back to their old status and `updated` when it is busy
   - post-meta `cic_ev_cancelled`: the time it was cancelled
   - post-meta `cic_ev_cancel_mailed`: the closed sign-ups plus the Review Event's people told
   - post-meta `_cic_ev_touched`
@@ -236,14 +228,6 @@ Cancels a Published Event that has not passed. Every live sign-up is closed and 
   - log `event_cancelled`: the title, when, and how many were emailed
 - Assumes:
   - The caller has checked the nonce and that the user may manage options.
-
-Known quirks:
-
-- **bug, open** (`event-cancel-review-cancelled-before-signups-close`, found pilot (Events)): The Review Event is cancelled and its people emailed (`cic_rev_change( 'event_cancelled' )`) before the sign-ups' UPDATE runs, so if that UPDATE fails the function says the Event was not cancelled while its Review Event stays cancelled and its people stay told.
-
-  At line 275 the Review Event is cancelled through a Session Change, which sends the reviews code's emails. At line 284 the UPDATE that closes the sign-ups can return false. The function then returns the WP_Error "The sign-ups could not be closed, so the Event was not cancelled" without setting `cic_ev_cancelled` or `cic_ev_cancel_mailed`. The Event is left Published, with a Cancelled Review Event whose people were told it was cancelled, and `cic_ev_cancel_mailed` records none of it, so Restore's check does not see them.
-
-  Evidence: careers-industry-core/inc/events/lifecycle.php:272-290.
 
 ## `cic_event_restore`
 

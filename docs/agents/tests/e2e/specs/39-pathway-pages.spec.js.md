@@ -38,14 +38,6 @@ Finds one Pathway or Industry by its kind and name in the test site's list.
   - `tests/e2e/specs/39-pathway-pages.spec.js#state`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 
-Known quirks:
-
-- **bug, open** (`spec39-ci-live-not-reset-in-finally`, found batch 8b (Checking & shipping: the end-to-end test specs)): The test "signed out, the page offers the sign-in only once accounts are live; nobody else sees a tick" turns accounts live with `ci-live?on=1` and turns them off again with no `finally`. If the check in between fails, accounts stay live on that site.
-
-  The test reads its address with `row`, the nearest named function. Only one check sits between the two posts, so the window is small. Spec 39 is the last file in a run, so the leftover reaches only a CI retry of this file (its check at :351 then fails as well) and any later run on the same site.
-
-  Evidence: tests/e2e/specs/39-pathway-pages.spec.js:352 posts `ci-live?on=1`, :354 checks the sign-in link, :355 posts `ci-live?on=0`; the afterAll at :25-28 runs `pp-reset` and `ci-reset`, and neither touches `cic_acct` (tests/e2e/mu-plugins/ci-e2e.php:2804-2830, :3044-3090).
-
 ## `set`
 
 - Id: `tests/e2e/specs/39-pathway-pages.spec.js#set`

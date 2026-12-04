@@ -34,7 +34,7 @@ Lists who hears about a change to a Program Item: its shown people and, unless t
 - Id: `careers-industry-core/inc/expo/program.php#cic_expo_entry_when`
 - Page: `/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_entry_when` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/program/changes.mdx`)
 
-Writes when and where a Schedule Entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101".
+Writes when and where a Schedule Entry is, as an email says it: "Thursday, April 22, 1:00 – 2:00 pm, Room 101", or "11:00 am – 12:00 pm" when the start and the end fall on different sides of noon.
 
 - Calls:
   - `careers-industry-core/inc/events.php#cic_ev_tz`
@@ -47,15 +47,7 @@ Writes when and where a Schedule Entry is, as an email says it: "Thursday, April
   - table `wp_cic_expo_spaces`: the entry's Space
 - Assumes:
   - "not set yet" when there is no start.
-  - The start is written `g:i` with no am or pm; only the end has one.
-
-Known quirks:
-
-- **bug, open** (`expo-entry-when-start-has-no-am-pm`, found batch 2 (Expo)): Only the end time gets am/pm. An entry from 11:00 am to 12:00 pm reads "11:00 – 12:00 pm" in the moved emails and the Workshop Place emails.
-
-  When the start and the end fall on different sides of noon, the start reads as if it were in the same half of the day as the end. `cic_expo_place_mail` (myexpo.php) uses this too.
-
-  Evidence: careers-industry-core/inc/expo/program.php:671 (wp_date 'g:i' for the start, 'g:i a' for the end); the expo_program_changed sample in careers-industry-core/inc/expo/notify.php:554 reads 'It was Thursday, April 22, 11:00 – 12:00 pm, Room 101.'
+  - The start has no am or pm when it shares the end's; otherwise it has its own.
 
 ## `cic_expo_item_mail`
 
@@ -152,9 +144,9 @@ Cancels a Program Item: marks it cancelled, deletes its Schedule Entry and its c
 - Reads:
   - table `wp_cic_expo_items`: the item, before and under the lock
 - Writes:
-  - table `wp_cic_expo_items`: status `cancelled`, updated now (result not checked)
-  - table `wp_cic_expo_entries`: its entry deleted
-  - table `wp_cic_expo_choices`: every choice of it deleted
+  - table `wp_cic_expo_items`: status `cancelled`, updated now; if that fails, nothing else is written
+  - table `wp_cic_expo_entries`: its entry deleted, once the status is written
+  - table `wp_cic_expo_choices`: every choice of it deleted, once the status is written
   - transient `cic_expo_front`: deleted through `cic_expo_front_bust`
   - table `wp_cic_mailq`: the queued emails, through `cic_email_queue`
 - Sends:
@@ -162,15 +154,7 @@ Cancels a Program Item: marks it cancelled, deletes its Schedule Entry and its c
 - Assumes:
   - Runs its change under the Expo's lock, `cic_expo_locked` (a `GET_LOCK` named after the Expo, waiting up to 10 seconds); a busy Expo gives `cic_expo_busy` (503).
   - Hands back nothing; the caller reads the item again to see whether it was cancelled.
-  - Even if the status update fails, the entry and choices are deleted and the emails go.
-
-Known quirks:
-
-- **bug, open** (`expo-item-cancel-status-update-unchecked`, found batch 2 (Expo)): The update that sets the status to cancelled isn't checked. If it fails, the entry and every choice are still deleted and the cancel emails still go, which leaves a published item with no entry.
-
-  Under the lock, `$wpdb->update(... status => cancelled)` is followed by the two deletes and `return $to`, and the update's result is never read. The caller, `cic_expo_do_item_cancel`, reads the item again and tells staff the Expo is busy. By then the entry, Workshop Places and choices are gone, and people have been emailed that it is cancelled.
-
-  Evidence: careers-industry-core/inc/expo/program.php:757-767, 771-773; careers-industry-core/inc/expo/admin.php:1263-1266.
+  - A failed status update leaves the item, its entry and its choices as they were, and sends no email.
 
 ## `cic_expo_item_row`
 
@@ -318,16 +302,8 @@ Adds a Program Item or changes one. It checks the fields, saves the row under th
 - Assumes:
   - Runs its change under the Expo's lock, `cic_expo_locked` (a `GET_LOCK` named after the Expo, waiting up to 10 seconds); a busy Expo gives `cic_expo_busy` (503).
   - `$in` is merged over the stored row, so a field left out keeps its value.
-  - What `cic_expo_entry_put` hands back is not checked: a published item can be left without an entry and no error, until the next save.
+  - A published item whose entry `cic_expo_entry_put` couldn't add is saved, but the answer is `cic_expo_db`; the next save tries again.
   - The cache is cleared even when the save failed.
-
-Known quirks:
-
-- **bug, open** (`expo-item-save-entry-put-unchecked`, found batch 2 (Expo)): Publishing an item doesn't check what `cic_expo_entry_put` returns. A published item can be left with no Schedule Entry and no error, until the next save tries again.
-
-  Inside the lock, when the item is published and has no entry, `cic_expo_entry_put` is called and the function returns `$id` either way. A failed insert leaves the item published but missing from the Expo Schedule, and staff are told it was saved.
-
-  Evidence: careers-industry-core/inc/expo/program.php:209-223; careers-industry-core/inc/expo/schedule.php:230 (cic_expo_entry_put returns 0 on failure).
 
 ## `cic_expo_item_change_refused`
 
@@ -622,16 +598,8 @@ Accepts or declines an invitation under the Expo's lock. Accepting can link the 
   - response `WP_Error`: `cic_expo_invalid` (400), `cic_expo_none` (404), `cic_expo_cancelled` (410), `cic_expo_over` (409), `cic_expo_item_cancelled` (409), `cic_expo_panel_bad` (403, by link), `cic_expo_answered` (409, with `answer`), `cic_expo_db` (500), or `cic_expo_busy` (503)
 - Assumes:
   - Runs its change under the Expo's lock, `cic_expo_locked` (a `GET_LOCK` named after the Expo, waiting up to 10 seconds); a busy Expo gives `cic_expo_busy` (503).
-  - Under the lock it reads the Expo and the row again but not the item, so a Panel cancelled meanwhile still takes the answer.
+  - Under the lock it reads the Expo, the Panel and the row again, so a Panel cancelled meanwhile takes no answer.
   - By link, the row's `invited` must still match the link's.
-
-Known quirks:
-
-- **bug, open** (`expo-invite-apply-item-not-reread-under-lock`, found batch 2 (Expo)): Under the lock it reads the Expo and the person again, but not the item. A Panel cancelled between the first check and the lock still takes an accept or a decline, and a decline still alerts staff.
-
-  The 'cancelled' check on `$item` runs before `cic_expo_locked`. Inside the closure, only `cic_expo_get( $expo['id'] )['status']` is checked again. `cic_expo_item_cancel` runs under the same lock, so the gap is between that check and getting the lock.
-
-  Evidence: careers-industry-core/inc/expo/program.php:960-968, 1008-1019.
 
 ## `cic_expo_invite_mine`
 
@@ -679,6 +647,8 @@ The placeholders of an invitation or its reminder: the two links, the Panel's ti
 
 Emails a Panelist their invitation, at once, or its reminder, through the mail queue, with Accept and Decline links.
 
+- Runs when:
+  - test `dev/checks.php`: `Q24: a Panel reminder that couldn't be queued isn't counted sent`
 - Calls:
   - `careers-industry-core/inc/expo/program.php#cic_expo_person_get`
   - `careers-industry-core/inc/expo/program.php#cic_expo_item`
@@ -704,15 +674,7 @@ Emails a Panelist their invitation, at once, or its reminder, through the mail q
   - email `expo_panel_reminder`: queued, with `$reminder`
 - Assumes:
   - False when the invitation isn't waiting, the Panel is cancelled, there is no Expo page, or the address isn't valid.
-  - For a reminder it hands back true whatever `cic_email_queue` answers.
-
-Known quirks:
-
-- **bug, open** (`expo-panel-reminder-queue-failure-not-retried`, found batch 2 (Expo)): If a Panel reminder can't be queued, it still counts as sent and is never retried. The comment says the queue "says nothing back", but `cic_email_queue` returns false when it fails.
-
-  With `$reminder`, `cic_expo_invite_send` calls `cic_email_queue` and returns true without checking the result (comment: 'queued: it says nothing back'). `cic_expo_invite_remind` sets `reminded` back to 0 only when `invite_send` returns false. So if the insert into the mail queue fails, the row stays `reminded = 1` and that invitation never gets its reminder. The comment is also wrong.
-
-  Evidence: careers-industry-core/inc/expo/program.php:1066-1068, 1127-1131; careers-industry-core/inc/emails.php:160-166 (cic_email_queue returns cic_mailq_add's result, false when the insert fails).
+  - For a reminder it hands back what `cic_email_queue` answers: false when the email couldn't be queued.
 
 ## `cic_expo_invite_resend`
 
@@ -765,7 +727,7 @@ Reminds, once, each invitation still waiting 5 days after it was sent, on a publ
   - email `expo_panel_reminder`: queued, once per invitation
 - Assumes:
   - Only the run whose claim changes the row sends.
-  - A row whose send keeps failing (an invalid address) is claimed and freed every day.
+  - A row whose send fails (no Expo page, the email couldn't be queued, or an invalid address) is freed to try again the next day; an invalid address is claimed and freed every day.
 
 ## `cic_expo_daily`
 
@@ -990,10 +952,9 @@ Erases one person's Program data at every Expo: their Program Pitches, their row
   - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
   - `careers-industry-core/inc/privacy.php#cic_priv_groups`
 - Reads:
-  - other `users`: the account's address
   - table `wp_cic_expo_pitches`: the person's Pitches and those naming them as co-presenter
   - table `wp_cic_expo_choices`: the person's choices
-  - table `wp_cic_expo_people`: rows matched by account or address
+  - table `wp_cic_expo_people`: rows matched by account or by the address given
   - table `wp_cic_expo_items`: the items of those rows
 - Writes:
   - table `wp_cic_expo_pitches`: the person's own Pitches deleted; their entry taken out of others' co-presenter lists
@@ -1018,7 +979,7 @@ Known quirks:
 
   With `$must`, a failed `cic_expo_release_try` alerts staff and moves on. The work under the lock that follows deletes pitches and people rows, but not choices. Choices (and Workshop Places) of a deleted account at an Expo that isn't the current published one are never released by the daily task.
 
-  Evidence: careers-industry-core/inc/expo/program.php:464-465; careers-industry-core/inc/expo/myexpo.php:541-546 (cic_expo_release_stale returns unless cic_expo_current() is published).
+  Evidence: careers-industry-core/inc/expo/program.php:468-469; careers-industry-core/inc/expo/myexpo.php:551-556 (cic_expo_release_stale returns unless cic_expo_current() is published).
 
 ## `cic_expo_person_set_moderator`
 

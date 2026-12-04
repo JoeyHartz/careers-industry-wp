@@ -40,16 +40,8 @@ Makes a Representative's own link: the Expo page's address with their ID and tok
 - Reads:
   - post `the Expo page`: its permalink, through `cic_expo_page_url`
 - Assumes:
-  - It appends `?rep=<id>&t=<token>` to the page's permalink as text, so a permalink that already has a query string (plain permalinks) gets a second `?`.
+  - It adds `rep` and `t` with `add_query_arg`, which starts them with `&` when the permalink already has a query string (plain permalinks). The token is letters and digits, so it needs no encoding.
   - An empty string when there is no Expo page.
-
-Known quirks:
-
-- **bug, open** (`expo-rep-link-plain-query-string`, found batch 2 (Expo)): The Representative link adds `?rep=...&t=...` as plain text. With plain permalinks, where the Expo page URL already has `?page_id=`, the link gets a second '?'.
-
-  `cic_expo_invite_link` builds its link with `add_query_arg`, which picks ? or & as needed. `cic_expo_rep_link` joins the strings. This works with the live site's pretty permalinks. With plain permalinks, `rep` would be swallowed into `page_id` and the link would not work.
-
-  Evidence: careers-industry-core/inc/expo/reps.php:39; compare careers-industry-core/inc/expo/program.php:859-866, which uses add_query_arg.
 
 ## `cic_expo_rep_context`
 

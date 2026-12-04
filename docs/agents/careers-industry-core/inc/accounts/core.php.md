@@ -6,7 +6,7 @@ Everyone who uses the site's accounts passes through this file. It makes the dat
 
 Page: `/codebase/careers-industry-core/inc/accounts/core/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
 
-Documented: 25. With facts: 25.
+Documented: 27. With facts: 27.
 
 ## `cic_acct_tables`
 
@@ -422,6 +422,31 @@ Reads an account's profile (about, experience, education, portfolio link, phone 
 - Reads:
   - user-meta `cic_profile`: filled out with empty `about`, `experience`, `education`, `portfolio`, `phone` and `personal_email`
 
+## `cic_log_acct_sql`
+
+- Id: `careers-industry-core/inc/accounts/core.php#cic_log_acct_sql`
+- Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_acct_sql` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
+
+Gives the piece of a database query that keeps only the activity log lines about an account, leaving out the lines about a Partner Organization.
+
+- Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_accounts_one`
+- Assumes:
+  - The action names in `CIC_LOG_ORG_ACTIONS` are constants, so they go into the SQL without `prepare`.
+
+## `cic_log_subject`
+
+- Id: `careers-industry-core/inc/accounts/core.php#cic_log_subject`
+- Page: `/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log_subject` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/core.mdx`)
+
+Gives the account one activity log line is about, or nothing when it is about no account, a deleted one, or a Partner Organization.
+
+- Called by:
+  - `careers-industry-core/inc/accounts/admin.php#cic_log_table`
+  - `careers-industry-core/inc/accounts/dashboard.php#cic_dash_activity`
+- Reads:
+  - other `the account in `subject_id``: `get_userdata`, unless the action is in `CIC_LOG_ORG_ACTIONS`
+
 ## `cic_log`
 
 - Id: `careers-industry-core/inc/accounts/core.php#cic_log`
@@ -610,7 +635,7 @@ The daily clean-up: deletes log lines and sent or given-up emails after 90 days,
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
   - user-meta `cic_status`: up to 200 accounts in the `ci_pending` role with `declined`
-  - user-meta `cic_declined_at`
+  - user-meta `cic_declined_at`: in the query (`NUMERIC`, over 90 days ago), and again for each account
 - Writes:
   - table `wp_cic_log`: rows older than 90 days deleted
   - table `wp_cic_mailq`: sent rows 90 days after sending, and given-up rows 90 days after their last try, deleted
@@ -618,7 +643,7 @@ The daily clean-up: deletes log lines and sent or given-up emails after 90 days,
 - Sends:
   - event `delete_user`: fired by `wp_delete_user` for each account it deletes
 - Assumes:
-  - Looks at no more than 200 declined accounts a day, in WordPress's default order (by sign-in name), whatever their age.
+  - Deletes at most 200 declined accounts a day; only accounts declined over 90 days ago are asked for, so more wait for the next day.
   - `wp_delete_user` fires `delete_user`, whose closure in this file calls `cic_acct_delete_user_data` a second time.
 
 Known quirks:
@@ -627,17 +652,12 @@ Known quirks:
 
   WordPress's `wp_delete_user` calls `do_action( 'delete_user', … )` before deleting. The second pass finds nothing to delete, but `cic_expo_erase_person` and `cic_expo_erase_after` look up and lock each Expo again. The comment in the `delete_user` closure says the privacy eraser takes the attendee rows under the lock first. That holds for other deletions, because privacy.php hooks `delete_user` at priority 5, but not here.
 
-  Evidence: careers-industry-core/inc/accounts/core.php:550-551 (cic_acct_delete_user_data( $uid ); wp_delete_user( $uid );), core.php:575 (the comment), core.php:587-593 (add_action( 'delete_user', … cic_acct_delete_user_data( $uid ); cic_log( 'deleted', $uid ); )); expo/program.php:442 (cic_expo_erase_person); expo/survey.php:1006 (cic_expo_erase_after); privacy.php:1154-1173.
-- **bug, open** (`declined-retention-checks-only-200`, found batch 3 (Accounts)): The clean-up loads at most 200 declined accounts of any age a day, in WordPress's default order (by sign-in name), then deletes those over 90 days old. While 200 or more declined accounts sort ahead, older ones further down that order are kept well past 90 days, although the privacy notice says declined requests are kept 90 days.
-
-  `get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'fields' => 'ID', 'number' => 200 ] )` has no `orderby` and no date condition, so the default `login` order applies, and the age check `$at && $at < time() - 90 * DAY_IN_SECONDS` runs afterwards in PHP. The same 200 accounts (some still recent) can fill each daily run while newly declined accounts with early-sorting logins keep joining them. Filtering on `cic_declined_at` in the query (a NUMERIC meta_compare) would avoid it. It only matters with more than 200 declined accounts waiting.
-
-  Evidence: careers-industry-core/inc/accounts/core.php:536-544 (the query) and core.php:547-551 (only those whose cic_declined_at is over 90 days old are deleted). The 90 days are promised in careers-industry-core/inc/accounts/policies.php.
+  Evidence: careers-industry-core/inc/accounts/core.php:572-573 (cic_acct_delete_user_data( $uid ); wp_delete_user( $uid );), core.php:597 (the comment), core.php:611-617 (add_action( 'delete_user', … cic_acct_delete_user_data( $uid ); cic_log( 'deleted', $uid ); )); expo/program.php:446 (cic_expo_erase_person); expo/survey.php:1006 (cic_expo_erase_after); privacy.php:1154-1173.
 - **question, open** (`acct-daily-drifts-after-daylight-saving`, found batch 9 (Learn lessons: parts 1–4 and 6)): `cic_acct_daily` is first scheduled for 7:00 am Chicago time, then repeats on WordPress's fixed `daily` interval of 86,400 seconds. After a daylight-saving change, the daily task (Event reminders, senior reminders, `cic_rev_remind`, retention) runs at 6:00 or 8:00 am Central until it is scheduled again. Is the 7 am time meant to hold?
 
   The scheduler is an anonymous `init` function, so this note sits on `cic_acct_retention`, which the daily task runs. Its comment ("7:00 am Central tomorrow (or today if still before 7)") describes only the first run. The Expo's daily task does the same, but its doc comment already says "WordPress's daily interval can drift from it".
 
-  Evidence: careers-industry-core/inc/accounts/core.php:493-508 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 512-527 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1136, 1145-1157.
+  Evidence: careers-industry-core/inc/accounts/core.php:504-519 (wp_schedule_event( $d->getTimestamp(), 'daily', 'cic_acct_daily' )), 523-538 (the cic_acct_daily handler); careers-industry-core/inc/expo/program.php:1142, 1151-1163.
 
 ## `cic_acct_delete_user_data`
 
@@ -654,19 +674,21 @@ Removes what the accounts system holds for one person: their files, Event sign-u
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop`
   - `careers-industry-core/inc/expo/schema.php#cic_expo_tables`
+  - `careers-industry-core/inc/accounts/manage.php#cic_email_verified`
   - `careers-industry-core/inc/expo/program.php#cic_expo_erase_person`
   - `careers-industry-core/inc/expo/survey.php#cic_expo_erase_after`
 - Called by:
   - `careers-industry-core/inc/accounts/core.php#cic_acct_retention`
 - Reads:
   - table `wp_cic_signups`: the account's confirmed sign-ups for Events still to come
-  - other `the account's email`: `user_email`, passed to the two Expo erasers
+  - other `the account's email`: `user_email`, passed to the two Expo erasers only when the account proved it owns it (`cic_email_verified`, status not `unverified` or `declined`)
+  - user-meta `cic_status`
 - Writes:
   - table `wp_cic_signups`: every row of the account deleted
   - table `wp_cic_consent`: every row of the account deleted
   - table `wp_cic_expo_attendees`: every row of the account deleted, without the Expo's lock
 - Assumes:
-  - The account still exists when it runs (WordPress fires `delete_user` before deleting), so its email can be passed to the Expo erasers; otherwise they get `''`.
+  - The account still exists when it runs (WordPress fires `delete_user` before deleting), so its email and status can be read; otherwise the Expo erasers get `''`.
   - The activity log is not touched: its rows go with the 90-day clean-up.
   - `inc/privacy.php`'s own function on `delete_user` (priority 5) has already erased the Expo Attendee rows under each Expo's lock; this deletes any left without it. When `cic_acct_retention` calls it directly, it runs before that function instead.
 

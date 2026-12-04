@@ -139,6 +139,8 @@ Reads one Expo by its ID, and remembers it for the rest of the request.
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_place_mail`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_places_busy_alert`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_attend_mail`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_item_no_presenter_alert`
   - `careers-industry-core/inc/expo/notify.php#cic_expo_mail_context`

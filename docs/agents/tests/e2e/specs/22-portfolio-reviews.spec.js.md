@@ -284,14 +284,6 @@ Finds the links on the page, not in the menu, that go to one Review Event's own 
 - Assumes:
   - Every Review Event address on the Reviews page ends in a date that starts `-20`.
 
-Known quirks:
-
-- **bug, open** (`spec22-ci-snapshot-text-check-cannot-fail`, found batch 8b (Checking & shipping: the end-to-end test specs)): "A Review Event page shows its details" checks that the page's HTML doesn't contain `ci-snapshot`, but nothing the theme prints on a front-end page contains that text, so the check can't fail.
-
-  The check means to prove a Review Event's page is never served with the Reviews page's stored snapshot. Checking for `data-snapshot` (and for a filled `.ci-mount`) would test that.
-
-  Evidence: tests/e2e/specs/22-portfolio-reviews.spec.js:47 `expect(await res.text()).not.toContain('ci-snapshot')`; careers-industry/inc/blocks.php:119 marks a printed snapshot `data-snapshot="1"`; careers-industry/inc/sections.php:266-267 prints a section's snapshot inside `.ci-mount` with no marker; `grep -rn ci-snapshot careers-industry careers-industry-core` finds only the admin page slug `ci-snapshots` (snapshot.php, convert-admin.php), never printed on a signed-out front-end page. The real guard is `get_query_var( 'ci_rev' ) !== ''` in ci_snapshot_html and ci_snapshot_mount (careers-industry/inc/snapshot.php:192, 202).
-
 ## `chicagoAt`
 
 - Id: `tests/e2e/specs/22-portfolio-reviews.spec.js#chicagoAt`

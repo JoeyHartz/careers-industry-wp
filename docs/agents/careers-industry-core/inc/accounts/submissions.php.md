@@ -124,8 +124,10 @@ Gathers everything about one proposal into a single list, in the same way as a j
 - Id: `careers-industry-core/inc/accounts/submissions.php#cic_subs_for`
 - Page: `/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_subs_for` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/submissions.mdx`)
 
-Lists the jobs, or the proposals, that a person sent or that belong to their organization, newest first.
+Lists the jobs, or the proposals, that a person sent or that belong to their organization, newest first. One they sent for an organization they have since left is not listed.
 
+- Runs when:
+  - test `dev/checks.php`: reads the filter on each record's `cic_org`
 - Calls:
   - `careers-industry-core/inc/accounts/orgs.php#cic_user_org`
   - `careers-industry-core/inc/accounts/submissions.php#cic_job_data`
@@ -135,18 +137,11 @@ Lists the jobs, or the proposals, that a person sent or that belong to their org
 - Reads:
   - post `ci_job_sub`: or `ci_proposal`, any status, newest 200
   - post-meta `cic_by`
-  - post-meta `cic_org`: only when the person belongs to an organization
+  - post-meta `cic_org`: in the query when the person belongs to an organization
+  - post-meta `cic_org`: each found record's, to leave out one for an organization the person has left
   - user-meta `cic_org`: through `cic_user_org`
 - Assumes:
-  - Matches `cic_by` whatever the record's organization, so a former Member still sees records they sent for their old organization.
-
-Known quirks:
-
-- **bug, open** (`former-member-sees-org-submissions`, found batch 3 (Accounts)): A former Member's account page still lists the jobs and proposals they sent for their old organization, with Close or Withdraw buttons, but `cic_sub_owner_ok` refuses them and the routes answer "That job wasn't found."
-
-  `cic_subs_for` matches `cic_by` = the person whatever the record's `cic_org`, while `cic_sub_owner_ok` lets only current Members manage a record whose organization still exists. `cic_me_data` asks for the jobs whenever the person may still submit jobs or now belongs to an organization (another one included), and for proposals whenever they have `cic_propose`. `account.js` shows Close/Withdraw for any `live` or `pending` job and any `pending` proposal. The file's header says partners' submissions belong to their organization and stay when someone leaves.
-
-  Evidence: careers-industry-core/inc/accounts/submissions.php:143-158, 63-66, 406-407, 501-502; careers-industry-core/inc/accounts/rest.php:174-175; careers-industry/assets/js/account.js:1230, 1257.
+  - A record sent for an organization that still exists is listed only while it is the person's organization (as `cic_sub_owner_ok`), so a former Member no longer sees it; one with no organization, or a deleted one, stays with its sender.
 
 ## `cic_jobsub_public`
 
@@ -217,6 +212,8 @@ Emails Industry Relations about a new job or proposal, with a link to the review
 
 Staff's decision on a job or proposal: approve it (a job goes live, a proposal is accepted) or decline it, save an optional note, and email the person who sent it.
 
+- Runs when:
+  - test `dev/checks.php`: reads its body: pending only, and the note through `sanitize_textarea_field`
 - Calls:
   - `careers-industry-core/inc/accounts/core.php#cic_log`
   - `careers-industry-core/inc/accounts/core.php#cic_ptitle`
@@ -235,8 +232,8 @@ Staff's decision on a job or proposal: approve it (a job goes live, a proposal i
   - other `the sending account`: its email address
 - Writes:
   - post `ci_job_sub`: the title, when staff edited it
-  - post-meta `cic_company`: and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, each through `sanitize_text_field`
-  - post-meta `cic_status`: `live`, `accepted`, `closed` or `declined`
+  - post-meta `cic_company`: and `cic_location`, `cic_term`, `cic_pay`, `cic_note`: staff's edits to a job, through `sanitize_text_field` (the note through `sanitize_textarea_field`, keeping its line breaks)
+  - post-meta `cic_status`: `live`, `accepted` or `declined`
   - post-meta `cic_reply`: staff's note, as given
   - post-meta `cic_decided`
   - post-meta `cic_live_at`: when a job goes live
@@ -244,22 +241,9 @@ Staff's decision on a job or proposal: approve it (a job goes live, a proposal i
   - table `wp_cic_log`: `job_decided` or `proposal_decided`, through `cic_log`
 - Sends:
   - email `Job approved (live)`: `job_live`
-  - email `Job declined`: `job_declined`, unless a live job was closed (a withdrawn, declined or closed job declined again is emailed again)
+  - email `Job declined`: `job_declined`
   - email `Proposal accepted`: `job_proposal_accepted`
   - email `Proposal declined`: `job_proposal_declined`
 - Assumes:
   - The caller checked the Administrator's capability and nonce, and cleaned `$note` and `$edits`.
-  - Only `pending` may be decided, except that a job can be declined in any status: a live one becomes `closed` without an email, any other becomes `declined` and is emailed again.
-
-Known quirks:
-
-- **bug, open** (`job-note-loses-line-breaks-on-decision`, found batch 3 (Accounts)): A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.
-
-  `cic_job_fields` cleans the submitter's note with `sanitize_textarea_field` (keeps line breaks), and `cic_accounts_actions` cleans the `e_note` edit with `sanitize_textarea_field` too, but `cic_sub_decide` runs every edited field, the note included, through `sanitize_text_field` before saving. It happens on approve and decline alike, even when staff didn't touch the note, because the field is always in the form.
-
-  Evidence: careers-industry-core/inc/accounts/admin.php:510-511 (e_note textarea), :288-291 (sanitize_textarea_field, passed on as edits['note']); careers-industry-core/inc/accounts/submissions.php:624-628 (sanitize_text_field on every edit); careers-industry-core/inc/accounts/submissions.php:241 (the note was saved with sanitize_textarea_field at submission).
-- **bug, open** (`job-decline-ignores-status`, found batch 3 (Accounts)): Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed "We weren't able to post" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.
-
-  The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. The review queue lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows "Done. The person who submitted it has been emailed." whenever this returns `true`.
-
-  Evidence: careers-industry-core/inc/accounts/submissions.php:612, 630, 639-641, 652; careers-industry-core/inc/accounts/admin.php:294, 401, 956.
+  - Only `pending` may be decided; a job or proposal withdrawn, decided or live since the queue was opened gets "This has already been reviewed." and is left as it is.

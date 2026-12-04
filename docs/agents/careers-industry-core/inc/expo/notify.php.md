@@ -161,7 +161,7 @@ Tells every Expo Attendee that the Expo has a new day or new hours, with an upda
 - Id: `careers-industry-core/inc/expo/notify.php#cic_expo_page`
 - Page: `/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_page` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/expo/notify/expo-attendees.mdx`)
 
-Finds the Expo page: the page the theme's list of pages names for the Expo, when it is published, or else the page at its usual address.
+Finds the Expo page: the page the theme's list of pages names for the Expo, when it is published, or else the page at its usual address, when that one is published.
 
 - Runs when:
   - call `careers-industry-core/inc/expo/reps.php`: the `template_redirect` code that marks the Expo page `no-store` when it carries a token or signature
@@ -169,15 +169,7 @@ Finds the Expo page: the page the theme's list of pages names for the Expo, when
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
 - Reads:
   - option `ci_pages`: the theme's page list: the `expo` ID
-  - post `page`: that page when its status is `publish`; else the page at `events/illinois-design-expo`, through `get_page_by_path`, whose status is not checked
-
-Known quirks:
-
-- **bug, open** (`expo-page-fallback-not-published-checked`, found batch 2 (Expo)): The fallback page lookup doesn't check that the page is published, so emails and links can point to a draft or private Expo page.
-
-  WordPress's `get_page_by_path` matches on `post_name` and `post_type` only, so it returns a page of any status. A draft page at that path would be handed out as `{expo_url}`, a Representative's link and the Panel invitation links, and the callers' 'the Expo page isn't published' guards would pass. `cic_expo_my_page_url` falls back to `cic_expo_page_url`, so it inherits this.
-
-  Evidence: careers-industry-core/inc/expo/notify.php:436-437 falls back to get_page_by_path('events/illinois-design-expo') with no post_status check. cic_expo_my_page_url (notify.php:457-458) does check it. Callers treat '' as 'not published' (admin.php:1311, 1324; program.php:1057, 1080).
+  - post `page`: that page when its status is `publish`; else the page at `events/illinois-design-expo`, through `get_page_by_path`, again only when its `post_status` is `publish`
 
 ## `cic_expo_page_url`
 

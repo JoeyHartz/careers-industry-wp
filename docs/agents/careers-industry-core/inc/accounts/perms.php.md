@@ -182,7 +182,7 @@ Handles the two permissions forms: saving or resetting the group permissions, an
   - user-meta `cic_perm_over`: `user`: the overrides before, for the log
 - Writes:
   - option `cic_perms`: `reset`: deleted. `save`: every unlocked pair, true or false, not autoloaded
-  - user-meta `cic_perm_over`: `user`: the new overrides, saved even when empty
+  - user-meta `cic_perm_over`: `user`: the new overrides, or the key deleted when there are none
   - table `wp_cic_log`: `permissions` (a reset always; a save when something changed) or `permissions_user` (when something changed)
 - Sends:
   - response `a message for staff`: "Permissions reset to the defaults.", "Saved. Changes take effect right away.", "Saved this person’s permissions." or "No changes."; an empty string when the form wasn't this one or the account is missing or an Administrator
@@ -210,19 +210,11 @@ Draws Settings › Permissions: a table of every feature against every group wit
   - `careers-industry-core/inc/admin-menu.php#cic_settings_hub`
 - Reads:
   - option `cic_perms`
-  - user-meta `cic_perm_over`: up to 200 accounts that have the key, then only those with at least one override
+  - user-meta `cic_perm_over`: up to 200 accounts whose value isn't empty (`''` or an empty list, `a:0:{}`), then only those with at least one override
 - Sends:
   - output `the Permissions tab`: the table of groups and features with the `cic_perms_do` nonce, Save and Reset buttons, the fixed safeguards, and the people with their own permissions
 - Assumes:
   - Its caller has checked `manage_options`; the form's answer is handled by `cic_perms_actions`.
-
-Known quirks:
-
-- **bug, open** (`perm-overrides-list-capped-200`, found batch 3 (Accounts)): "People with their own permissions" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.
-
-  Every account whose Permissions section was ever saved keeps the key, even with nothing set. Once more than 200 accounts have it, the query returns 200 of them (ordered by login) and the filter can drop the ones with real overrides from the list on Settings › Permissions. Deleting the key when `$o` is empty, or querying for a non-empty value, would avoid it.
-
-  Evidence: careers-industry-core/inc/accounts/perms.php:197 `update_user_meta( $uid, 'cic_perm_over', $o )` runs on every per-person save, also when `$o` is empty; perms.php:234-241 `get_users( [ 'meta_key' => 'cic_perm_over', 'meta_compare' => 'EXISTS', 'number' => 200 ] )` then filters out empty ones.
 
 ## `cic_account_perms_section`
 

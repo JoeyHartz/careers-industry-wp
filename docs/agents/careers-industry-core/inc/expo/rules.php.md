@@ -316,6 +316,7 @@ Turns a refusal code about signing up or cancelling into the sentence a person r
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend`
   - `careers-industry-core/inc/expo/attendees.php#cic_expo_attend_cancel`
   - `careers-industry-core/inc/expo/myexpo.php#cic_expo_choose`
+  - `careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose`
 - Assumes:
   - PURE. One sentence for each code without its `cic_expo_` prefix; an unknown code gets "That didn’t work. Please try again."
   - The theme's expo-live.js has its own copy of "This Expo is over", without the full stop.
@@ -676,15 +677,7 @@ Checks and cleans a Table Registration form: the package, what the organization 
 - Assumes:
   - PURE but for WordPress's text functions (`wp_strip_all_tags`, `esc_url_raw`, `wp_parse_url`, `is_email`) and the constant `CIC_MAJORS`, the disciplines a registration may name.
   - `$pkgs` are the Expo's packages by ID (with `qty` and `active`), `$taken` the places taken by package ID (`cic_expo_taken`), and `$was` the stored registration being changed, or `null`.
-  - Only a pending registration may change its package; a package unchanged may be inactive now. Between 1 and 6 Representatives, each with a name of up to 190 characters and an email `is_email` accepts; a repeated email is dropped. The email's length isn't capped here, though the Representatives' column holds 190.
-
-Known quirks:
-
-- **bug, open** (`expo-rep-email-not-capped`, found batch 2 (Expo)): A Representative's email is not capped at 190 characters, but the reps table's email column is varchar(190).
-
-  An email over 190 characters that `is_email` accepts passes the form. WordPress's `$wpdb->insert` refuses a value longer than its column (its field-length check), and `cic_expo_reps_save` doesn't look at the result, so the registration saves while that Representative is silently left out: no row, no link, no email.
-
-  Evidence: careers-industry-core/inc/expo/rules.php:196 checks only mb_strlen( $name ) > 190 || ! is_email( $email ); schema.php:98 reps email varchar(190); registrations.php cic_expo_reps_save inserts it with $wpdb->insert and never checks the result. The pitch co-presenter check at rules.php:710 does cap the email at 190, and dev/checks.php tests that ('pitch clean: a long co-presenter email is refused').
+  - Only a pending registration may change its package; a package unchanged may be inactive now. Between 1 and 6 Representatives, each with a name of up to 190 characters and an email of up to 190 characters that `is_email` accepts; a repeated email is dropped.
 
 ## `cic_expo_can_register`
 

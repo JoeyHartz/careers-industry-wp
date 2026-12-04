@@ -42,6 +42,7 @@ Says whether an account's email is proven to be theirs, so records sent from tha
 - Calls:
   - `careers-industry-core/inc/accounts/external.php#cic_is_external`
 - Called by:
+  - `careers-industry-core/inc/accounts/core.php#cic_acct_delete_user_data`
   - `careers-industry-core/inc/accounts/manage.php#cic_me_owns`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_advising`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_inquiries`
@@ -49,6 +50,8 @@ Says whether an account's email is proven to be theirs, so records sent from tha
   - `careers-industry-core/inc/expo/program.php#cic_expo_account_for`
   - `careers-industry-core/inc/expo/program.php#cic_expo_invite_mine`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_claim`
+  - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine`
+  - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing`
 - Reads:
   - user-meta `cic_email_ok`: only for partner and alumni accounts (`cic_ext`); any NetID account counts as proven
 - Assumes:

@@ -6,7 +6,7 @@ A student can upload two files to their account: a resume and a portfolio, each 
 
 Page: `/codebase/careers-industry-core/inc/accounts/files/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/files.mdx`)
 
-Documented: 9. With facts: 9.
+Documented: 10. With facts: 10.
 
 ## `cic_private_dir_mark`
 
@@ -74,24 +74,32 @@ Known quirks:
 - Id: `careers-industry-core/inc/accounts/files.php#cic_private_dir_outside_web`
 - Page: `/codebase/careers-industry-core/inc/accounts/files/#fn-cic_private_dir_outside_web` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/files.mdx`)
 
-Says whether the private folder is outside WordPress's own folder, which the Settings screen reports as "outside the web root".
+Says whether the private folder is outside the web root: outside both WordPress's own folder and the folder the web server serves the site from.
 
 - Calls:
   - `careers-industry-core/inc/accounts/files.php#cic_private_dir`
+  - `careers-industry-core/inc/accounts/files.php#cic_path_within`
 - Called by:
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
 - Reads:
-  - other `ABSPATH`: WordPress's folder, as the stand-in for the web root
+  - other `ABSPATH`: WordPress's folder
+  - request `$_SERVER[DOCUMENT_ROOT]`: the web server's document root, when set
 - Assumes:
-  - "Outside the web root" means "not inside WordPress's folder": a site whose WordPress sits in a subfolder of the web root gets `true` for a folder that is still under the web root.
+  - Inside either WordPress's folder or the document root counts as inside the web root; with no document root (a scheduled task), only WordPress's folder is compared.
 
-Known quirks:
+## `cic_path_within`
 
-- **bug, open** (`private-dir-outside-web-uses-abspath`, found batch 3 (Accounts)): "Outside the web root" is decided by comparing with WordPress's folder (`ABSPATH`), so on a site where WordPress is installed in a subfolder of the web root, the default `cic-private` beside WordPress is reported as outside the web root while it is still inside it.
+- Id: `careers-industry-core/inc/accounts/files.php#cic_path_within`
+- Page: `/codebase/careers-industry-core/inc/accounts/files/#fn-cic_path_within` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/accounts/files.mdx`)
 
-  The Settings screen (`cic_accounts_settings`) prints "Outside the web root: …" when this returns true. The second candidate in `cic_private_dir` is `dirname( ABSPATH ) . '/cic-private'`, which is the web root itself when WordPress lives in, say, `public_html/wp/`. The `.htaccess` still protects it on Apache.
+Says whether one folder is another folder, or inside it, from their paths alone.
 
-  Evidence: careers-industry-core/inc/accounts/files.php:51, 90; careers-industry-core/inc/accounts/admin.php:879.
+- Runs when:
+  - test `dev/checks.php`: the `private folder` checks
+- Called by:
+  - `careers-industry-core/inc/accounts/files.php#cic_private_dir_outside_web`
+- Assumes:
+  - Both paths already use `/`; the caller normalizes them.
 
 ## `cic_files`
 

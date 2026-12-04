@@ -6,7 +6,7 @@ The site sends many automatic emails: a sign-in code, a booking confirmation, a 
 
 Page: `/codebase/careers-industry-core/inc/emails/` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/emails.mdx`)
 
-Documented: 19. With facts: 19.
+Documented: 20. With facts: 20.
 
 ## `cic_email_def`
 
@@ -402,6 +402,21 @@ Known quirks:
 
   Evidence: The docblock of cic_notify_to in careers-industry-core/inc/emails.php names accounts, submissions and reviews. The Who gets notified loop in emails.php (around lines 230 and 322) has 'expo' => [ 'Illinois Design Expo', ... ]. cic_notify_to( 'expo' ) is called in review.php (cic_expo_review_kept_alert), notify.php, program.php and myexpo.php.
 
+## `cic_email_clean`
+
+- Id: `careers-industry-core/inc/emails.php#cic_email_clean`
+- Page: `/codebase/careers-industry-core/inc/emails/#fn-cic_email_clean` (`docs/site/src/content/docs/codebase/careers-industry-core/inc/emails.mdx`)
+
+Cleans staff's wording for an email the way WordPress cleans a form's text, but keeps every `%`, so a link with an encoded character stays as it was typed.
+
+- Runs when:
+  - hook `admin_init`: the Settings › Email edit form: its subject and wording
+  - test `dev/checks.php`
+- Called by:
+  - `careers-industry-core/inc/emails.php#cic_email_save`
+- Assumes:
+  - `\x01` never belongs in an email's wording: it is removed before standing in for `%`.
+
 ## `cic_email_check`
 
 - Id: `careers-industry-core/inc/emails.php#cic_email_check`
@@ -437,6 +452,7 @@ Saves staff's wording for one email, or removes the edit when the wording is bac
 - Calls:
   - `careers-industry-core/inc/emails.php#cic_email_saved`
   - `careers-industry-core/inc/emails.php#cic_email_defs`
+  - `careers-industry-core/inc/emails.php#cic_email_clean`
   - `careers-industry-core/inc/accounts/core.php#cic_log`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Reads:
@@ -446,15 +462,7 @@ Saves staff's wording for one email, or removes the edit when the wording is bac
   - table `wp_cic_log`: `email_edited` with the email's label, through `cic_log`, when it is loaded
 - Assumes:
   - The id is registered (the caller checks).
-  - Cleans again with `sanitize_text_field` and `sanitize_textarea_field`, which strip tags and remove `%` followed by two hex digits.
-
-Known quirks:
-
-- **bug, open** (`email-save-strips-percent-encoding`, found batch 4 (rest of the plugin)): Edited wording goes through `sanitize_text_field` and `sanitize_textarea_field`, which remove every `%` followed by two hex digits. A link typed with an encoded character (`%20`, `%40`, `%2F`) changes when it is saved.
-
-  The preview and the test use the same cleaned text, so staff see the broken link only if they look closely. Both cleaners also strip anything that looks like a tag, which is intended.
-
-  Evidence: careers-industry-core/inc/emails.php:246-247 (the admin_init handler) and :194-195 (`cic_email_save`). WordPress's `_sanitize_text_fields` strips `/%[a-f0-9]{2}/i` in a loop.
+  - Cleans again with `cic_email_clean`, which strips tags and keeps every `%`.
 
 ## `cic_email_sample_vars`
 
@@ -539,19 +547,10 @@ Draws one email's screen: the subject and wording to edit, the buttons, its plac
   - output `HTML`: the edit form (`cic_email_edit` nonce, `cic_email_id`, `cic_email_act` set by each button's `onclick`), the placeholders, a sandboxed `iframe` preview, and an inline script that inserts a placeholder at the cursor on `click`
 - Assumes:
   - The id is registered and the caller checked `manage_options`.
-  - Shows "These changes aren’t saved yet" for `msg` `draft` or `sent` without an error even when the draft has expired.
-  - The placeholder buttons' script treats a cursor at position 0 as no cursor and inserts at the end.
+  - The placeholder buttons' script inserts at the end for a text box never focused, whose cursor browsers report at 0.
 
 Known quirks:
 
-- **bug, open** (`email-editor-placeholder-at-start-goes-to-end`, found batch 4 (rest of the plugin)): Clicking a placeholder while the cursor is at the very start of the text box inserts the placeholder at the end instead.
-
-  The fallback probably exists for a text box that was never clicked, where browsers also report 0. The script can't tell those two cases apart.
-
-  Evidence: careers-industry-core/inc/emails.php:410: `s=ta.selectionStart||ta.value.length` treats a cursor position of 0 as no cursor (`ta.selectionEnd||s` does the same).
-- **bug, open** (`email-editor-unsaved-notice-without-draft`, found batch 4 (rest of the plugin)): 'These changes aren’t saved yet' shows for `msg=draft` or `msg=sent` even when the draft transient has expired or belongs to another email. The form then shows the saved wording under that notice. A refused save whose draft expired shows this notice instead of its error.
-
-  Evidence: careers-industry-core/inc/emails.php:363 uses the draft only when it exists and matches the id, but :375 decides on the notice from `$msg` and `$err` alone. The draft lives 10 minutes (:258, :269).
 - **question, open** (`email-test-uses-other-sender`, found batch 4 (rest of the plugin)): Send me a test always sends through `cic_mail`, with the 'Emails come from' sender. Real sign-in emails go out through `cic_mail_system` (`system`), which uses the SMTP plugin's address. So a test of a sign-in email comes from a different sender than the real one.
 
-  Evidence: careers-industry-core/inc/emails.php:272 (`cic_mail( wp_get_current_user()->user_email, '[Test] ' . $s, $h )`, in the admin_init handler behind this screen's Send me a test button) vs :155-157 in `cic_email` (`$args['system']` → `cic_mail_system`). The Sending help text at :316 says sign-in emails use the SMTP plugin's address.
+  Evidence: careers-industry-core/inc/emails.php:282 (`cic_mail( wp_get_current_user()->user_email, '[Test] ' . $s, $h )`, in the admin_init handler behind this screen's Send me a test button) vs :155-157 in `cic_email` (`$args['system']` → `cic_mail_system`). The Sending help text at :326 says sign-in emails use the SMTP plugin's address.
