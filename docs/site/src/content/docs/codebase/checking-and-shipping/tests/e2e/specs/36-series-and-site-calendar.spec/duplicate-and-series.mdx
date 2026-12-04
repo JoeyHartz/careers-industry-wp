@@ -1,0 +1,319 @@
+---
+title: Duplicate and Series
+description: The first part of 36-series-and-site-calendar.spec.js. The file's shared helpers, then the tests of Duplicate (a Draft copy with the same facts and no date), the Series its copies make, Unlink, a new Series, the guards on both buttons, and copies of a Cancelled Event and of one with booking.
+source: tests/e2e/specs/36-series-and-site-calendar.spec.js
+sidebar:
+  label: Duplicate and Series
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`36-series-and-site-calendar.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/). It opens with the <Term k="function">functions</Term> the whole <Term k="file">file</Term> shares, then the "Duplicate and Series" group. Its <Term k="end-to-end-test">end-to-end tests</Term> press Duplicate and Unlink from this Series where staff do, in an [Event](/domain-words/#event)'s Details box and on its row in All events, and check what the copy is and which [Series](/domain-words/#series) each Event ends up in.
+
+## Where it fits
+
+- Duplicate is [`cic_event_duplicate`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate). It makes a [Draft](/domain-words/#draft) with the original's title, free area and photo, and the facts [`cic_event_duplicate_meta`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_meta) copies, with no date and its own sign-up key. Its form shows the original's time of day, worked out by [`cic_event_duplicate_times`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_times).
+- The copy and the original share a Series ID in the <Term k="post-meta">post meta</Term> `cic_ev_series`. [`cic_event_series_id`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_id) names a new Series `s` and the original's ID, or `s` and the copy's ID when that name is already taken.
+- Unlink is [`cic_event_series_unlink`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_unlink), which deletes that one Event's `cic_ev_series`.
+- Both buttons post to `admin-post.php`, to the `admin_post_cic_event_duplicate` and `admin_post_cic_event_unlink` handlers in [`series.php`](/codebase/careers-industry-core/inc/events/series/). Each answers 405 to anything but a POST, checks its own <Term k="nonce">nonce</Term> (403), then the <Term k="capability">capability</Term> `manage_options` (`wp_die`, 500).
+- The Details box's Series row is [`cic_event_series_box`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_box), and All events' Series cell is [`cic_event_series_cell`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_series_cell).
+- A copy with booking on carries the original's Review Event settings, without its Zoom link, chosen by [`cic_event_duplicate_rev_settings`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate_rev_settings). It gets its own [Review Event](/domain-words/#review-event) only once Published.
+
+## Before reading this
+
+[About this spec](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/) explains how the tests are built. [The Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/) explains the helper <Term k="route">routes</Term>.
+
+## What runs when the file loads
+
+The file loads Playwright's `test` and `expect` and six helpers, sets `E2E`, `ALL`, `REVIEWS` and `DUPLICATED`, and declares the eleven shared helpers below, from [`event`](#fn-event) to [`rows`](#fn-rows). The group declares no helpers; one test declares [`drafts`](#fn-drafts) and [`seriesOf`](#fn-seriesOf) inside itself.
+
+## The tests
+
+### Duplicate on an Event with a sign-up, a limit and a photo
+
+The full name says what must be true: a Draft with the same facts and photo, the times of day, no date, nobody signed up, its own key; it publishes only with a date, at its own address.
+
+1. It makes a workshop with every fact filled in (place, description, audience `S`, limit 12, a link and its label, a free area) and a photo, and signs `student` up.
+2. In the editor, Duplicate in the Details box lands on a different Event's editor, which says `DUPLICATED`.
+3. The copy is a Draft with the title, the free area's words and the same photo. Its date and end date are empty; its times are 4:00 to 5:30 pm; every other field matches; sign-up is ticked and all-day isn't. There is no refusal anywhere.
+4. Its Series row lists one other Event, ending "· Published": the original.
+5. The copy has no rows; the original keeps its one.
+6. Publish without a date: "This Event was not published: Give the event a date.", and it stays a Draft, still with its times after a reload.
+7. With a date ten days away, it publishes, at `/events/workshops/<title>-<date>/`, and its photo is the original's.
+8. Its key is 32 characters, each a digit or a letter from a to f, and it isn't the original's. Its address differs too.
+
+### Duplicating a copy joins the same Series; All events shows the Series and filters by it; Unlink takes one out
+
+1. `a` is made, and `b` is a copy (through the route). Duplicate on `b`'s row in All events › Drafts makes `c`. A copy of a copy with no date yet still shows the first one's times, 12 to 1 pm.
+2. In Drafts, both copies say "3 dates" in the Series cell. Its link opens `view=all&series=s<a>`, listing all three, each saying "3 dates", and the filter form keeps `series`.
+3. With `c` renamed, `a`'s Series row lists "No date yet · Draft" and `c`'s new title followed by ", No date yet · Draft": the title only when it differs.
+4. Unlink from this Series on `c` stays on `c`'s editor, says "Unlinked from its Series.", and the button is gone. The Series list now holds two, each "2 dates". `c`'s cell says "—".
+
+### The original of a Series, unlinked and duplicated again, starts a new Series of two; the other two stay together
+
+`a` has copies `b` and `c`. Unlinking `a` and duplicating it again makes `d`. The new pair is listed under `s<d>`, not `s<a>`, because `s<a>` is still the old Series' name. `a`'s Series row links only to `d`, and `b`'s only to `c`.
+
+### Duplicate and Unlink are POSTs with their own Event's nonce, for staff only
+
+1. As the Administrator, for each button: a GET answers 405, and a POST with another Event's nonce answers 403. No copy appears in Drafts.
+2. As `student`, Duplicate with a nonce of their own for the right Event answers 500 with "You can’t duplicate Events.".
+3. `b` is duplicated, so it has a Series. The student's Unlink, with their own nonce, answers 500 with "You can’t change Events.", and `b`'s Series is unchanged.
+4. Still no copy in Drafts.
+
+### A copy of a Cancelled Event is a Draft and not Cancelled; deleting the original keeps the shared photo
+
+It makes a speakers Event with a photo and cancels it. Duplicate on its row in All events › Cancelled opens a Draft that says nothing about being cancelled. Given a date and published, it is listed by its own key, with the same photo. The original is then trashed and deleted for good; the photo, which was uploaded to the original, still exists, and the copy's page still shows it.
+
+### A copy of an Event with booking and a Reviewer has booking on and nobody
+
+The full name goes on: published, its Review Event has the original's settings but not its Zoom link.
+
+1. A Portfolio Reviews Event with booking has a Review Event. On its screen, staff set the Slot length to 30, the format to hybrid and a Zoom link. `event-rev-seed` adds a Reviewer and a session.
+2. The copy, a Draft, has no Review Event yet. Its Details box has booking ticked, says "Publish the Event to set up its Reviewers and Slots.", and keeps 10 am to 2 pm.
+3. Published with a date, it has its own Review Event (`uid` `event-<copy>`, `active`), with nobody on it. Its screen shows length 30, hybrid, and an empty Zoom link.
+4. The original still has its Reviewer and session.
+
+## Functions
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="event" hash="27538bd42e">
+<Summary>Makes an Event, or changes one, through the test site's `event` route, and fails the test unless the save went through.</Summary>
+
+**When it runs.** In nearly every test of the file.
+
+**What goes in / what comes out.** `request` and `body`, the Event's fields (or `id` and the fields to change). It hands back `{ id, key, url, slug, thumb }`, and `error`, which is empty.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="event">
+  <Step lines="1">The function and its <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">Posts the body to the `event` route and checks the request worked.</Step>
+  <Step lines="4-5">Reads the answer and checks `error` is empty.</Step>
+  <Step lines="6-7">Hands the answer back.</Step>
+</Walkthrough>
+
+**If you changed this.** `thumb` is the photo's ID; the photo tests compare it between the original and the copy.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#making-and-changing-events). Spec 34 has its own copy, [`event`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-event).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="duplicate" hash="fb85482737">
+<Summary>Duplicates an Event the way its Duplicate button does, and hands back the copy's ID and key.</Summary>
+
+**When it runs.** Wherever a test needs a copy without pressing the button, and in [`series`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/series-on-the-lists/#fn-series).
+
+**What goes in / what comes out.** `request` and the original's `id`. It hands back `{ id, key }`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="duplicate">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Posts `{ id }` to the `event-duplicate` route, which runs `cic_event_duplicate` signed in as `admin`, and reads the answer.</Step>
+  <Step lines="3">There must be no `error` in it.</Step>
+  <Step lines="4-5">Hands the answer back.</Step>
+</Walkthrough>
+
+**If you changed this.** It checks the answer, not the request's status: the route answers 200 even when the duplicate failed, with `error`.
+
+**Related.** The plugin's [`cic_event_duplicate`](/codebase/careers-industry-core/inc/events/series/#fn-cic_event_duplicate).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="signups" hash="99e02458f3">
+<Summary>Writes sign-up rows for an Event, or reads them back with whether the Event is Cancelled.</Summary>
+
+**When it runs.** In the Duplicate tests, the Series sign-up test and the first calendar test.
+
+**What goes in / what comes out.** `request`, the Event's `id` and optional `rows`. It hands back the route's answer, including `rows`, `cancelled` and `series`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="signups">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">With rows, a POST to `event-signups`; without, a GET with `?id=`.</Step>
+  <Step lines="3">Checks the request worked.</Step>
+  <Step lines="4-5">Hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines match spec 34's [`signups`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-signups) apart from the `E2E` constant.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#sign-ups-and-their-lock).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="rev" hash="5e38b9e51f">
+<Summary>Reads everything about an Event's Review Event: its row, counts, Reviewers and sessions.</Summary>
+
+**When it runs.** In the booking copy test and the Reviewer copy test.
+
+**What goes in / what comes out.** `request` and the Event's `id`. It hands back the `event-rev` route's answer; `row` is `null` when the Event has no Review Event.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="rev">
+  <Step lines="1">Asks `event-rev?id=` and hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check the request worked; the tests check the fields they need.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#an-events-review-event).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="exists" hash="b5b81b3e0d">
+<Summary>Says whether a post, such as an Event or its photo, still exists.</Summary>
+
+**When it runs.** In the Cancelled copy test, after the original is deleted.
+
+**What goes in / what comes out.** `request` and an `id`. It hands back true or false.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="exists">
+  <Step lines="1">Asks `post-exists?id=` and takes `exists`.</Step>
+</Walkthrough>
+
+**If you changed this.** A photo is a <Term k="post">post</Term> too, an attachment, which is why the same route can ask about it.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#making-and-changing-events).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="rest" hash="ea5c1fdfa8">
+<Summary>Sends a REST request with a signed-in tab's sign-in and nonce, and hands back the status and the answer.</Summary>
+
+**When it runs.** To trash and delete Events, and once to read a Reviewer's own answer.
+
+**What goes in / what comes out.** `page`, `method`, `path` (after `/wp-json`) and optional `data`. It hands back `{ status, body }`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="rest">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Gets the tab's REST nonce.</Step>
+  <Step lines="3">Sends the request with the nonce in `X-WP-Nonce`.</Step>
+  <Step lines="4-5">Hands back the status and the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as spec 34's [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/leaving-published/#fn-rest).
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="editor" hash="56f3501049">
+<Summary>Opens an Event's block editor with the Details box showing, or, without an ID, waits for the editor already opening.</Summary>
+
+**When it runs.** In most Duplicate tests, and through [`unlink`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/series-on-the-lists/#fn-unlink).
+
+**What goes in / what comes out.** `page` and an optional `id`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="editor">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">With an ID, opens that Event's editor. Without one, the tab is already there, after a button led to it.</Step>
+  <Step lines="3">Waits until the editor knows which post is open.</Step>
+  <Step lines="4">Turns off the welcome guide.</Step>
+  <Step lines="5-10">If the date field isn't showing, a newer editor has folded the boxes into a pane: the test focuses its toggle and presses Enter. Then it waits for the date field.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is spec 34's [`openDetails`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-openDetails) with the ID made optional.
+
+**Related.** Used by [`unlink`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/series-on-the-lists/#fn-unlink).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="editing" hash="6e432c4066">
+<Summary>Hands back the ID of the Event open in the block editor.</Summary>
+
+**When it runs.** Never: no test calls it.
+
+**What goes in / what comes out.** `page`. It would hand back the ID.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="editing">
+  <Step lines="1">Asks the editor's data for the current post's ID, inside the tab.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change. The tests read the ID from the address instead, in [`leaveFor`](#fn-leaveFor).
+
+**Related.** [`leaveFor`](#fn-leaveFor).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="publish" hash="31673ec52a">
+<Summary>Presses Publish, then Publish again on the editor's check panel, and waits for both saves.</Summary>
+
+**When it runs.** Twice in the first test: once without a date, once with one.
+
+**What goes in / what comes out.** `page`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="publish">
+  <Step lines="1">The function and its argument.</Step>
+  <Step lines="2">The header's Publish button.</Step>
+  <Step lines="3">The check panel's own Publish button, which asks "Are you ready to publish?".</Step>
+  <Step lines="4-5">Waits until neither the post nor the Details box is saving.</Step>
+</Walkthrough>
+
+**If you changed this.** Publishing a Draft without a date is refused by the Details box's save, which runs second; the test reads the status after both.
+
+**Related.** Spec 34's [`save`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-save) does the same for Update.
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="leaveFor" hash="473f93696f">
+<Summary>Presses a button that posts a form and lands on an Event's editor, and hands back that Event's ID.</Summary>
+
+**When it runs.** After Duplicate and after Unlink from this Series.
+
+**What goes in / what comes out.** `page` and `button`, a locator. It hands back the ID in the address it lands on: the copy's after Duplicate, the same Event's after Unlink.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="leaveFor">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Starts waiting, before the click, for the tab's own page to reach an address like `post.php?post=123&action=edit`. Started after, it could miss a fast answer.</Step>
+  <Step lines="3-4">Clicks, then waits for that address.</Step>
+  <Step lines="5">Waits for the page to load.</Step>
+  <Step lines="6-7">Takes `post` from the address and hands it back as a <Term k="number">number</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The handlers <Term k="redirect">redirect</Term> to the editor with `get_edit_post_link`; a change to where they land would break every test that duplicates by button.
+
+**Related.** Used by [`unlink`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/series-on-the-lists/#fn-unlink).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="rows" hash="eea2ff4155">
+<Summary>Finds the rows of All events with a given title, in one view (and optionally one Series), on the first page of the view that has any.</Summary>
+
+**When it runs.** In the Duplicate tests, and through [`drafts`](#fn-drafts).
+
+**What goes in / what comes out.** `page`, `query` (like `&view=drafts`) and `title`. It hands back a locator that may match nothing.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="rows">
+  <Step lines="1-2">Opens All events with the query.</Step>
+  <Step lines="3-4">On each page, the rows whose bold title holds `title`.</Step>
+  <Step lines="5">The Next link, if any.</Step>
+  <Step lines="6">If rows were found, or there is no next page, it hands the match back, empty or not.</Step>
+  <Step lines="7-9">Otherwise it clicks Next and looks again.</Step>
+</Walkthrough>
+
+**If you changed this.** Unlike spec 34's [`rowIn`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-rowIn), it doesn't fail when nothing is found, so a test can count 0.
+
+**Related.** Used by [`drafts`](#fn-drafts).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="drafts" hash="88ebbc4b90">
+<Summary>Counts the rows in All events › Drafts with the guard test's title: any would be a copy that should not exist.</Summary>
+
+**When it runs.** Three times in the guard test.
+
+**What goes in / what comes out.** Nothing. It hands back the count.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="drafts">
+  <Step lines="1">Finds the rows with [`rows`](#fn-rows) and counts them. Both Events of the test are Published, so the Drafts view only holds a copy.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the test's `page` and `title`, so it only works inside that test.
+
+**Related.** Calls [`rows`](#fn-rows).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="seriesOf" hash="84a3451e1f">
+<Summary>Reads an Event's Series ID.</Summary>
+
+**When it runs.** In the guard test, before and after the student's Unlink.
+
+**What goes in / what comes out.** The Event's `id`. It hands back `s` and a number, or `''` for none.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="seriesOf">
+  <Step lines="1">Asks the `event-signups` route about the Event and takes `series`.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the test's `request`, so it only works inside that test.
+
+**Related.** [`signups`](#fn-signups) asks the same route.
+</Function>

@@ -1,0 +1,54 @@
+---
+title: 06-admin.spec.js
+description: The admin screens spec. Every Careers & Industry screen in the dashboard, and every tab on its four tabbed screens, opens without an error, and the Portfolio reviews tabs are listed.
+source: tests/e2e/specs/06-admin.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+Staff do most of their work in the <Term k="dashboard">dashboard</Term>, on screens the plugin and theme add. This <Term k="file">file</Term>'s three <Term k="end-to-end-test">end-to-end tests</Term> open each of those screens as the Administrator and check that it draws. They don't press anything: they catch a screen that crashes, or one that WordPress refuses to show.
+
+All its code is inside the tests, which are <Term k="function">functions</Term> with no name, so the source index lists no functions here. This page walks through the file.
+
+<Code file="tests/e2e/specs/06-admin.spec.js" />
+
+## Where it fits
+
+- It loads `login` and `ourPhpErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). `ourPhpErrors` reads the test site's PHP log through a route of `ci-e2e.php` and keeps the lines that name the theme, the plugin or `ci-e2e`, and any line about a fatal or parse error.
+- The screens come from [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/), which adds the Careers & Industry and Site Content menus and draws the tabbed screens with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub). Page snapshots comes from the theme's [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 2.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the dashboard.
+
+## What runs when the file loads
+
+`SCREENS` lists the screens to open, each as the part of the address after `/wp-admin/`. Among them are the Dashboard, Accounts, Advising, Events (with All events in its All, Past and Drafts views, and the Portfolio reviews tab), Reports, Settings (with the Expertise Areas and Session Survey tabs), Site Content, Appearance › Page snapshots, the inquiries list, the Events trash, the organizations move screen, the Pages list and WordPress's own home screen, `index.php`.
+
+## The tests
+
+### Every admin screen opens
+
+Signed in as the Administrator, it opens each screen in `SCREENS` and checks three things: the <Term k="server">server</Term> answered `200`; the page says nothing like "critical error", "Fatal error" or "not allowed to access"; and WordPress's content area, `#wpbody-content`, is on show. "Critical error" is what WordPress prints when <Term k="php">PHP</Term> stops partway through a page.
+
+At the end, `ourPhpErrors` must find no line from the theme or plugin in the PHP log. The log is emptied once, before the first spec, so this check also fails on a notice an earlier spec on the same shard caused.
+
+### The admin screens' tabs open too
+
+It opens Settings, Accounts, Events and Reports, collects the address of each tab along the top (`.nav-tab-wrapper a.nav-tab`), and opens every one. Each must answer `200` with no "critical error" or "Fatal error". Because the tabs are read from the screens themselves, a new tab is checked without anyone adding it to this file.
+
+Settings, Events and Reports draw their tabs with [`cic_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_hub) from the lists in [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub), [`cic_events_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_events_hub) and [`cic_reports_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_reports_hub). Accounts draws its own, in [`cic_accounts_page`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_page).
+
+### The Portfolio reviews tabs are listed, with no PHP errors
+
+It checks that Events has a tab called "Portfolio reviews" and Settings has "Expertise Areas" and "Session Survey", the [Expertise Areas](/domain-words/#expertise-area) and [Session Survey](/domain-words/#session-survey) settings screens. Then it opens the Portfolio reviews tab, where the table `#rev-events` must show. [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page) draws the tab, and the table comes from [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), which it calls. The PHP log must again hold nothing from the theme or plugin.
+
+## If you changed this
+
+- **A new screen.** Add its address to `SCREENS`. A new tab on one of the four tabbed screens needs nothing: the second test finds it.
+- **A screen's permission.** If a screen needed a capability the Administrator lacks, WordPress would say "not allowed to access" and the first test would fail.
+- **The checks.** They look only for an error message, a `200` and the content area. A screen that draws without error but shows the wrong thing passes here; the specs about each feature check what a screen shows.

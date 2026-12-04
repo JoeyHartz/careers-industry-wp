@@ -1,0 +1,223 @@
+---
+title: 16-privacy.spec.js
+description: The end-to-end tests of personal data. WordPress's export and erase tools find everything the plugin keeps about a person by email, deleting an account removes what held its email, a busy Review Event or Expo is waited for, and deleting the plugin keeps its data unless that is turned on.
+source: tests/e2e/specs/16-privacy.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Anyone may ask the careers office for a copy of the personal data the site keeps about them, or ask for it to be erased. Staff answer with WordPress's own tools, Tools › Export Personal Data and Erase Personal Data, which work by <Term k="email">email</Term> address. The plugin hands those tools one exporter and one eraser for each kind of record it keeps. This <Term k="file">file</Term> holds eighteen <Term k="end-to-end-test">end-to-end tests</Term> of them. They check that an export finds every record and no secret, that erasing removes the personal data but keeps the account working, that deleting an account removes the records tied to it, that people who share a [Review Session](/domain-words/#review-session) or a [Table Registration](/domain-words/#table-registration) are told when one side is erased, and that deleting the plugin keeps its data unless staff turned that on.
+
+## Where it fits
+
+- It borrows `login`, `runCron`, `mail`, `clearMail`, `waitForMail` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It leans on the test site's <Term k="route">routes</Term> in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/). `privacy/setup` makes a throwaway student with a record of every kind, and `privacy/run` runs the plugin's exporters or erasers for an address, deletes its account, reports what is left (`state`), or tries the plugin's removal ([routes for mail and privacy](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)). Others make [Review Events](/domain-words/#review-event), [Reviewers](/domain-words/#reviewer), Review Sessions and survey answers ([Event routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/), [review routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)), the [Expo](/domain-words/#expo)'s records ([Expo routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)), and a request to list an organization ([partner routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/)).
+- The product code is the plugin's [`privacy.php`](/codebase/careers-industry-core/inc/privacy/). Every group, with its export and its eraser, is built by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups). The part that hands them to WordPress, erases records when an account is deleted, and writes the privacy policy summary is in [Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/). The Settings tab is [`cic_privacy_settings`](/codebase/careers-industry-core/inc/privacy/settings/#fn-cic_privacy_settings), and the removal is [`uninstall.php`](/codebase/careers-industry-core/uninstall/) with [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe).
+
+## Before reading this
+
+The tour [Personal data](/learn/05-features/06-privacy/) follows this feature through the code. The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+The `privacy/run` route calls each exporter and eraser whose id starts with `cic-` or `rev_`, the way WordPress's tools would, and answers with each one's result under its id. So `ex['cic-inquiries']` is the list of inquiries an export found, and `er['rev_sessions'].done` says whether the Review Sessions eraser finished.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, then sets up [`setup`](#fn-setup) and [`run`](#fn-run). Everything else is tests. The Expo's tests are grouped in a `test.describe` block, which has a <Term k="function">function</Term> of its own, [`register`](#fn-register).
+
+## The tests
+
+**What an export finds, and what erasing keeps.**
+
+1. **Export finds everything the plugin keeps about a person, without secrets.** For the throwaway student, the account, consent, files, Event sign-ups, saved jobs, advising, emails and activity log groups each list one item, and inquiries list two: one in the Trash too. Their words are all there, including the profile's phone number, the resume's name, the saved job and the [Career Interests](/domain-words/#career-interests) by their [Pathway](/domain-words/#pathway)'s name. The two-step sign-in secret is never exported, and the resume is listed, not copied out (no `%PDF`). An address with no account and no forms finds nothing.
+2. **Erase removes the personal data and keeps the account.** The account group says it removed some items and kept some, with a message naming the account itself. The account still exists and keeps only two pieces of the plugin's user meta: its status (`cic_status`) and its two-step secret (`cic_2fa_secret`), so erasing doesn't switch two-step sign-in off. Its files, sign-ups, consent, queued emails, log details, advising requests and inquiries are gone, and a new export finds nothing in those groups.
+3. **Deleting an account also removes the advising requests, inquiries and emails tied to it.** After `wp_delete_user`, the account, its advising requests, inquiries, queued emails and files folder are gone. This is the `delete_user` action in [Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/).
+4. **Deleting an unconfirmed sign-up that used someone else's address leaves that person's inquiries alone.** `privacy/setup?kind=unverified` makes an account that never confirmed its address, and an inquiry sent as a guest by the address's real owner. Deleting the account leaves the inquiry, because the `delete_user` action matches records by email only for an account that proved it owns the address. Erasing the address on request then removes it.
+5. **The privacy guide has the plugin's summary, and deleting the plugin keeps its data unless that's turned on.** Settings › Privacy's policy guide shows "Careers & Industry Core" and the line about the private folder. On Settings › Personal data, the box "Also delete all of its data" starts unticked, the page links to Export Personal Data, and the box can be ticked, saved, unticked and saved again. With it off, running `uninstall.php` leaves all 24 of the plugin's <Term k="table">tables</Term>. A dry run of [`cic_uninstall_wipe`](/codebase/careers-industry-core/inc/uninstall-wipe/#fn-cic_uninstall_wipe) lists those 24 tables by name, the plugin's <Term k="post-type">post types</Term> and <Term k="role">roles</Term>, some posts, more than five <Term k="option">options</Term> and at least one folder, and removes nothing: the 24 tables are still there.
+
+**Portfolio reviews.** Each of these tests makes the test Review Events (`rev-seed`) and runs the hourly task `cic_rev_hourly` with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) first.
+
+6. **Portfolio review sign-ups are exported and erased by email, with or without an account.** A Reviewer signs up through `POST /wp-json/ci/v1/reviews/<id>/reviewers`. The export lists the sign-up under "Portfolio review sign-ups" with the name and bio, and never the private link's token, a 64-character code. Erasing removes it.
+7. **Portfolio review sessions are exported and erased for the student; erasing a Reviewer cancels their booked sessions.** It books a throwaway student two sessions with one Reviewer, one upcoming and one past, a waitlist place, and three [Session Survey](/domain-words/#session-survey) answers made by [`ans`](#fn-ans). The student's export shows their own answer and the Reviewer's notes for them, not the Reviewer's answer for staff. The Reviewer's export shows the other way round. The sessions export as "Portfolio review sessions", with the note, the Reviewer's name and `booked`.
+   - Erasing the Reviewer removes their sign-up and their answers, cancels the upcoming session and leaves the past one booked, and the student's sessions no longer name the Reviewer. After the email queue runs (`cic_acct_mailq`), the student has one cancellation email with a calendar cancellation attached (an `.ics` file holding `METHOD:CANCEL`) that names the Reviewer.
+   - Erasing the student cancels a session they hold with a second Reviewer, who is told the same way, and removes their sessions, answers and waitlist place.
+   - Deleting another student's account tells their Reviewer too.
+8. **Erasing a Reviewer is one withdrawal for staff: one alert, however many reviews it cancels.** A Reviewer with two booked students is erased. Each student gets one cancellation, and staff get one staff alert saying the Reviewer withdrew and "2 booked reviews were cancelled".
+9. **Erasing someone while their Review Event is busy changes nothing and asks to be run again.** The test site's `rev-hold` route holds the Review Event's lock for 8 seconds, as a booking in progress would. Erasing the student and the Reviewer both answer `done: false`, the eraser's way to ask WordPress to run it again. Nothing changed and nobody was told about the review. Only the student's advising request still to come is cancelled, which erasing does first. Once the lock is free, erasing again finishes, and the Reviewer is told of the cancellation.
+
+**The Expo** (the `test.describe` block "Illinois Design Expo Table Registrations"). Each test makes the test Expo first (`expo-seed`). Throwaway people stand in for anyone erased, so the test partners `employer2` and `employer3` stay as other specs expect them.
+
+10. **Export lists a Representative's rows and the registrations they made; erase removes the rows and tells no one while others remain.** `employer2` registers a table with three [Representatives](/domain-words/#representative). Their export lists two items: their Representative row and the registration they made. An address that is only a Representative has one, a stranger none. Erasing the throwaway Representative removes their row, the registration keeps the other two, and staff aren't told.
+11. **Erasing the only Representative of a registration alerts staff, and unlinks who registered.** Staff get one email, "Illinois Design Expo: Beta Co has no Representatives", saying it follows a data erasure. Erasing again finds nothing to remove and sends nothing. The test's name also says erasing "unlinks who registered", but nothing in it checks that: the person erased is a Representative, not `employer4`, who registered.
+12. **An Expo Attendee is exported, erased, and removed with the account.** The [Expo Attendee](/domain-words/#expo-attendee) row ([`at`](#fn-at)) is exported as attending, erased, made again, and removed when the account is deleted.
+13. **Erasing while the Expo is busy changes nothing and asks to run again; deleting the account goes ahead anyway.** With the Expo's lock held ([`held`](#fn-held)), erasing answers `done: false` and the row is still there. Deleting the account waits for the lock and then removes the row: an account is deleted once, so its erasers can't ask to be run again.
+14. **Program Pitches, Program roles and choices are exported and erased; a Workshop Place goes to the waitlist, and a Panel left empty alerts staff.** `expo-priv-seed` gives the person a [Program Pitch](/domain-words/#program-pitch), a place as a co-presenter on someone else's pitch, a [Panelist](/domain-words/#panelist) role, a My Expo choice and a [Workshop Place](/domain-words/#workshop-place), with someone else waiting. [`st`](#fn-st) reads the counts. The export has every one of them. Erasing removes them: the other pitch keeps its other co-presenter, the waiting person gets the place, an email says a place opened up in the workshop, and staff get one email that the panel has no Panelists.
+15. **Expo Survey answers, Return Invitations and the opt-out are exported and erased; the opt-out is kept and another person's rows stay.** The export lists the [Expo Survey](/domain-words/#expo-survey) answers, the [Return Invitation](/domain-words/#return-invitation) and the opt-out from future Expos, with its Sent and Answered times in Chicago time, to the minute. Erasing removes the survey and the invitation, keeps the opt-out (the wish outlives the data) and another person's rows ([`st~2`](#fn-st~2)), and the export still lists the opt-out.
+16. **Deleting the account removes the same, and promotes the waitlist.** Deleting the account instead of erasing it removes the pitch, the Program role and the choice, and the waiting person gets the place.
+
+**Requests to list an organization.**
+
+17. **Erasing or deleting a requester removes their organization's waiting request.** A waiting request to list "Beta Co" names the person who made it. Erasing someone else leaves it. Erasing the requester removes it, and so does deleting another requester's account.
+18. **Export lists a waiting request to list an organization the person made.** Before the request, the account group has no "Request to list" line. After it, there is a line "Request to list Beta Co" whose value reads like `Asked 2027-02-09 14:30, waiting`.
+
+Most tests end by deleting the throwaway people they made.
+
+## Functions
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="setup" hash="3a204f217f">
+<Summary>Asks the test site for a throwaway student with a record of every kind, or, with `kind`, another kind of person, and hands back their email and account id.</Summary>
+
+**When it runs.** In most tests, once for each person the test needs.
+
+**What goes in / what comes out.** A Playwright `request` and an optional `kind`, like `'unverified'`. It hands back the route's answer: `email` and `uid`, and the ids of the records it made.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="setup">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/privacy/setup`, with `?kind=` added when a kind is given, and reads the answer as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test here builds on what this person holds. A person of their own for each test means erasing them can't disturb another test.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="run" hash="cc79a85cd0">
+<Summary>Asks the test site to run one personal-data job for an email address: export, erase, delete the account, report what's left, or try the plugin's removal.</Summary>
+
+**When it runs.** In almost every test, many times.
+
+**What goes in / what comes out.** A Playwright `request`, `what` (`export`, `erase`, `delete`, `state`, `uninstall-dry` or `uninstall-off`) and an optional `email`. It hands back the route's answer, read as JSON.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="run">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/privacy/run?what=…&email=…`. `encodeURIComponent` makes the address safe to put in an address, and `email || ''` sends an empty one when none is given.</Step>
+</Walkthrough>
+
+**If you changed this.** It is how the tests reach WordPress's personal-data tools without clicking through them. The route calls each exporter and eraser once, as the first pass of WordPress's tools would, so a test that needs a second pass calls `run` again.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/). The exporters and erasers come from [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="ans" hash="fc1857a168">
+<Summary>Saves one Session Survey answer for the past session, from the student's or the Reviewer's side, and checks the test site made it.</Summary>
+
+**When it runs.** Three times in the seventh test: the student's answer for staff, the Reviewer's answer for staff, and the Reviewer's notes for the student.
+
+**What goes in / what comes out.** `who` (`student` or `reviewer`), `q`, the question's key, `label`, its words, and `value`, the answer. It hands back nothing. It fails the test if the answer has no id.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="ans">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/rev-answer` with the past session's id and the four values, and expects the answer's `id` to be above 0.</Step>
+</Walkthrough>
+
+**If you changed this.** The three answers are what let the test show who sees which: the student's export holds what they said and the notes written for them, and not what the Reviewer told staff.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/). The export is the `rev_answers` group of [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="register" hash="77bdfe932d">
+<Summary>Signs a test partner in, in a <Term k="browser">browser</Term> context of their own, and gives back a way to call the plugin's <Term k="rest-api">REST API</Term> as them. With a body, it registers a table at the Expo first.</Summary>
+
+**When it runs.** In the first, second and fourth tests of the Expo block, and once more in the first to read `employer3`'s view.
+
+**What goes in / what comes out.** A Playwright `browser`, `who`, a test person like `employer2`, and an optional `body`, a Table Registration. It hands back an object with `call`, a function that sends one request as that person, and `reg`, the registration's answer, or `null` with no body.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="register">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">Makes a new browser context and keeps it in `contexts`, so `test.afterAll` closes it after the block's last test.</Step>
+  <Step lines="4-5">Opens a tab there and signs it in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="6">Gets a REST <Term k="nonce">nonce</Term> for that person with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="7-10">[`call`](#fn-register-call) sends one request to `/wp-json/ci/v1/<path>` as this person.</Step>
+  <Step lines="11">With a body, registers the table (`POST expo/registration`). Hands back `call` and the result.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A context of its own keeps each partner's sign-in apart from the test's own `request`, which stays signed out. Leaving a context open would keep the browser busy until the run ends.
+
+**Related.** Uses [`register.call`](#fn-register-call). The registration route is in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="register.call" hash="d63830fe88">
+<Summary>Sends one request to the plugin's REST API as the signed-in partner, and hands back its <Term k="status-code">status code</Term> and its body.</Summary>
+
+**When it runs.** From [`register`](#fn-register) to send a registration, and from the first Expo test to read `GET expo/me`.
+
+**What goes in / what comes out.** `method`, like `POST`, `path`, like `expo/me`, and `data`, the body. It hands back `{ status, body }`. `body` is `null` when the answer isn't JSON.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="register.call">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">Sends the request from the signed-in tab, with the nonce in the `X-WP-Nonce` header.</Step>
+  <Step lines="3">Reads the status code, and the body as JSON. `.catch(() => null)` gives `null` instead of failing when the body isn't JSON.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce, WordPress would treat the request as signed out, and the Expo routes would refuse it.
+
+**Related.** Part of [`register`](#fn-register).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="at" hash="f6a080872f">
+<Summary>Makes the throwaway person an Expo Attendee, or reads whether they are one, through the test site's route.</Summary>
+
+**When it runs.** In the third Expo test, four times.
+
+**What goes in / what comes out.** `post`, true to make the row and false to read it, and `email`. It hands back the route's answer: the rows for that address and the Expo's counts of attendees.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="at">
+  <Step lines="1">Sends `POST` or `GET` to `/wp-json/ci-e2e/v1/expo-attendee` with the test Expo's id and the address, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The test reads the count before and after erasing and deleting, so the same route must answer both ways.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="held" hash="98e109ce3d">
+<Summary>Waits until the test Expo's lock is held, asking again and again for up to 5 seconds.</Summary>
+
+**When it runs.** In the fourth Expo test, right after each request to hold the lock.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a <Term k="promise">promise</Term> that settles once the lock reads as held, or fails after 5 seconds.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="held">
+  <Step lines="1">`expect.poll` keeps asking `GET /wp-json/ci-e2e/v1/expo-hold/<id>` until its `held` is true. The request that holds the lock is still waiting for its 14 seconds to pass, so the test can't wait for it first.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait, the erase could run before the lock was taken, and the "busy" check would test nothing.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="st" hash="3a29254790">
+<Summary>Reads what is left of the throwaway person's Program records: their pitches, roles and choices, whether the waiting person has the Workshop Place, and the other pitch's co-presenters.</Summary>
+
+**When it runs.** In the fifth Expo test, before and after erasing.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the route's answer, read as JSON: counts like `pitches`, `people` and `choices`, `waiting`, and `copres`, the co-presenters as JSON text.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="st">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/expo-priv-state` with the person's id, the workshop, the waiting person and the pitch they co-present on.</Step>
+</Walkthrough>
+
+**If you changed this.** The `foreign` value is what lets the test check that erasing someone takes only their own entry off another person's pitch.
+
+**Related.** [`st~2`](#fn-st~2) asks the same route for the next test. The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+</Function>
+
+<Function file="tests/e2e/specs/16-privacy.spec.js" name="st~2" hash="0fea9e72d9">
+<Summary>Reads what is left of the throwaway person's Expo Survey records: their surveys, answers and Return Invitations, other people's rows, their opt-out, and the survey's results.</Summary>
+
+**When it runs.** In the sixth Expo test, before and after erasing.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the route's answer: counts like `surveys`, `answers`, `returns` and `others`, `optout`, the opt-out's time, and `results`.
+
+<Walkthrough file="tests/e2e/specs/16-privacy.spec.js" name="st~2">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/expo-priv-state` with the person's id, the workshop and the waiting person, without `foreign`.</Step>
+</Walkthrough>
+
+**If you changed this.** `others` must stay at 4 after erasing: it is the check that erasing one person leaves everyone else's survey rows alone.
+
+**Related.** The same route as [`st`](#fn-st). The `~2` in its name means it is the second function called `st` in this file.
+</Function>

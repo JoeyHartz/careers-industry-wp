@@ -1,0 +1,117 @@
+---
+title: "The public pages read Partner Organizations"
+description: "The second part of 32-partner-orgs.spec.js. Who shows on the Employers page and in what order, the strip of names, a javascript: website, an alum's company, the Expo's \"List it\" hint, draft organizations, and an Expo logo."
+source: tests/e2e/specs/32-partner-orgs.spec.js
+sidebar:
+  label: The public pages
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Its <Term k="end-to-end-test">end-to-end tests</Term> set a [Partner Organization](/domain-words/#partner-organization)'s state as staff, then open the public pages as a visitor and check what they draw: the Employers page's cards, and the strip of names on the home page.
+
+## Where it fits
+
+- The plugin decides what the public pages get in [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists): only published organizations, the [Listed](/domain-words/#listed) ones in the lists, sorted by [`cic_org_compare`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_compare), and the [In the Strip](/domain-words/#in-the-strip) ones in the strip, Listed or not.
+- [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data) puts those lists into the site data and keeps a copy in the <Term k="transient">transient</Term> `cic_site_data` for 12 hours. Every save that changes an organization forgets the copy with `cic_bust_site_data`.
+- The theme's [`employers.js`](/codebase/careers-industry/assets/js/sections/employers/) draws the cards with [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards). The home page's strip is drawn by [`marquee`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-marquee), from the site data's `strip`.
+
+## Before reading this
+
+The [first part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) explains [`signedIn`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-signedIn), [`api`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-api) and [`reset`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-reset), which every test here uses.
+
+## The tests
+
+### Only Listed organizations show, strongest level first
+
+The test sets three organizations with [`staffSet`](#fn-staffSet): Gamma Studio a "Program Partner", Listed, with the tick "Field trip"; Beta Co Listed with no level; Acme Labs only In the Strip. On `/employers/`, [`cardNames`](#fn-cardNames) reads the cards' names. Kept to these three, the names must be exactly Gamma Studio, then Beta Co. Acme Labs isn't there, and the order shows that a [Partnership level](/domain-words/#partnership-level) comes before none, whatever the names. Gamma Studio's card must say "Program Partner", and its Ways engaged tags, `.pt-ways`, must hold "Field trip".
+
+### The strip lists In the Strip organizations, Listed or not
+
+Acme Labs is set In the Strip only. On the home page, the first `.marquee` must have an `aria-label` that names Acme Labs: the strip spells its names out there for <Term k="screen-reader">screen readers</Term>, because the moving names are hidden from them. On `/employers/`, Acme Labs has no card.
+
+### The Employers page never draws a `javascript:` link
+
+Beta Co is Listed, and staff then save its website as `javascript:alert(1)`. The Employers page must show Beta Co's card, and the page's whole <Term k="html">HTML</Term> must not hold `javascript:` anywhere.
+
+The save refuses that website, as [the first part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) shows, and Beta Co had none after its reset. So the site data never holds a `javascript:` address, and this test passes whatever the theme would do with one. The theme does guard against it: `partnerCards` only makes a link of an address that `safeUrl` lets through, and `safeUrl` gives back nothing for a `javascript:` address. Nothing in this test reaches that guard.
+
+### An alum who is a Member shows the organization's name, and can't change it
+
+1. Signed in as `alum2`, the test fills in the alum's profile (program `id`, class of 2020, title "Designer", company "Own Co"), uploads a photo to `me/photo`, and makes the profile public with its title: a [Public Alumni Profile](/domain-words/#public-alumni-profile).
+2. The helper route `expo-alum-employer` makes the alum an approved employer in Acme Labs, `employer2`'s organization, so the alum is now one of its [Members](/domain-words/#member).
+3. A signed-out visitor, in a window from [`newContext`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-newContext), opens `/alumni/`. The card with "Designer" must name Acme Labs, not "Own Co".
+4. On the account page's Profile tab, the Company box is read-only, with the hint "Set by your organization".
+5. Sending the company "Other" to `me/profile` still answers 200, but the card on `/alumni/` keeps "Acme Labs" and never shows "Other".
+
+[`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public) uses the organization's name as the company of any alum who belongs to one, and `me` tells the form so with `companyLocked`, which [`profile2`](/codebase/careers-industry/assets/js/account/partner-tabs/#fn-profile2) reads. In `finally`, the test takes the employer status off, hides the profile, removes the photo, and resets Acme Labs.
+
+### Confirming a registration for an organization that isn't Listed suggests listing it
+
+The helper route `expo-seed` makes a fresh [Expo](/domain-words/#expo). Bea Four (`employer4`) registers Beta Co for a table: the answer is 201, a new [Table Registration](/domain-words/#table-registration). Staff open the Expo tab of Events and press Confirm on Beta Co's row. The success notice must say "Confirmed Beta Co." and that it isn't Listed, and hold a link "List it" to Beta Co's edit screen. [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) adds that sentence and link when the organization it confirmed isn't Listed.
+
+### A draft organization that is Listed and In the Strip does not go public
+
+Beta Co is set Listed and In the Strip, then made a draft through the helper route `org-status`. The Employers page has no Beta Co card. On the home page, Beta Co is in neither the site data's strip, `window.CI.site.strip`, nor any `.marquee` label. `cic_org_public_lists` skips every organization that isn't published. In `finally`, Beta Co is published again and reset.
+
+### A draft made outside the edit screen takes the card off at once
+
+This test is about the cached copy of the site data. Beta Co is Listed, and a visit to `/employers/` shows its card, which also builds the cached copy. Then `org-status` makes it a draft with `quiet: 1`: the route leaves the cached copy alone, as WordPress's Quick Edit does, which changes a post's status without the plugin's edit screen. The next visit must not show the card, and publishing it the same way must bring it back.
+
+So the test proves that the plugin forgets the copy on any change of status. That is the <Term k="action">action</Term> `transition_post_status` in [`collections.php`](/codebase/careers-industry-core/inc/collections/), which forgets it whenever an organization moves into or out of Published.
+
+### An Exhibitor's Expo logo shows on the Employers page at once
+
+Beta Co is Listed and a fresh Expo is made. The Employers page shows Beta Co's card with its initials, `.pt-mono`, as it has no logo, and the visit builds the cached copy. As `employer4`, the test uploads `logo.png` to the Expo's own logo route, `expo/registration/logo` (200), the route the Expo pages' registration form sends a logo to. After a reload, the card's logo is a picture from the uploads folder.
+
+That route and the Member's own logo route both save with [`cic_org_logo_store`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_store), which forgets the cached site data, so the logo shows at once whichever form it came from.
+
+## Functions
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="staffSet" hash="9c996a3a0a">
+<Summary>Signs staff in and sets an organization's public state on its edit screen: its Partnership level, Listed, In the Strip and the two Ways engaged ticks.</Summary>
+
+**When it runs.** In every test of this part but the alum and Expo-confirm tests: once for each organization the test sets up.
+
+**What goes in / what comes out.** `browser`, the organization's `id`, and `o`, an <Term k="object">object</Term> like `{ level: 'Program Partner', listed: true, strip: true, ticks: ['trip'] }`. Anything left out is cleared. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="staffSet">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Signs `admin` in, in a window of their own, with [`signedIn`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-signedIn).</Step>
+  <Step lines="3">Opens the organization's edit screen.</Step>
+  <Step lines="4">Picks the level, or the empty choice, None, when `o.level` is missing.</Step>
+  <Step lines="5">Ticks Listed if `o.listed` is true, or unticks it.</Step>
+  <Step lines="6">The same for In the Strip.</Step>
+  <Step lines="7">For each of the two ticks, `studio` and `trip`, ticks it if `o.ticks` holds it, or unticks it.</Step>
+  <Step lines="8">Presses Publish or Update and waits for the page the form goes back to.</Step>
+  <Step lines="9">Closes the staff window.</Step>
+  <Step lines="10">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every setting is written each time, ticked or unticked, so the result never depends on what was saved before. Because the whole form is sent, ticking Listed here would also approve a waiting request to be Listed. No request waits in these tests, so that never happens.
+
+**Related.** Calls [`signedIn`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-signedIn). The save reaches [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields).
+</Function>
+
+<Function file="tests/e2e/specs/32-partner-orgs.spec.js" name="cardNames" hash="0c2b137ed1">
+<Summary>Reads the names on every partner card of the page, without the little arrow a card with a website adds.</Summary>
+
+**When it runs.** In the tests "only Listed organizations show" and "the strip lists In the Strip organizations", and in both draft tests.
+
+**What goes in / what comes out.** A `page` showing the Employers page. It hands back a <Term k="promise">promise</Term> of a list of names, in the order the cards appear.
+
+<Walkthrough file="tests/e2e/specs/32-partner-orgs.spec.js" name="cardNames">
+  <Step lines="1">Reads the text of each card's name, `.pt-card b`, then removes a trailing `↗` and the spaces around it from each.</Step>
+</Walkthrough>
+
+**If you changed this.** `partnerCards` adds `↗` inside the name when the card links to a website. Without the clean-up, "Beta Co ↗" wouldn't equal "Beta Co", and the tests would depend on whether an organization has a website. It reads the cards as they are when it runs, without waiting, so the tests wait for a card to be visible first, or for `main`.
+
+**Related.** The cards are drawn by [`partnerCards`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-partnerCards).
+</Function>

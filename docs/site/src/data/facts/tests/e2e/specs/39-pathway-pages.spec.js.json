@@ -1,0 +1,163 @@
+{
+ "state": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "the tests that look for the Industry with a page, or every page that is on"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/pp-state"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "[{ id, kind, name, status, page, slug, old, url }]"
+   }
+  ]
+ },
+ "row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "most tests, to read a page's address and link as they are now"
+   }
+  ],
+  "calls": [
+   "state"
+  ]
+ },
+ "set": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "most tests, to switch a page on or off, give it an address or text, rename it or change its status"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/pp-set",
+    "note": "JSON `{ kind, name, fields?, title?, status? }`; the answer must be a success"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, kind, name, status, page, slug, old, url }",
+    "note": "the entry after the save"
+   }
+  ]
+ },
+ "firstIndustry": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "the first three tests"
+   }
+  ],
+  "calls": [
+   "state"
+  ]
+ },
+ "pick": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "five times in \"has a page needs the switch and a published entry…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /pathways/",
+    "note": "the page, opened in the test's tab"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "window.CI.site.pathwayPick.pathways",
+    "note": "Brand & identity's `url`, or `'gone'` when it isn't there"
+   }
+  ]
+ },
+ "part": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "the tests of what a page shows, and \"turning the page off takes the links away everywhere\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "main section.pp-part",
+    "note": "the one with a level-2 heading named `h`"
+   }
+  ]
+ },
+ "ticked": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "the \"I'm interested\" tests and \"on the Pathways page a name is a link…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/ci-person?who=student"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "shown",
+    "note": "`{ pathways, industries }` as names"
+   }
+  ]
+ },
+ "shape": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/39-pathway-pages.spec.js",
+    "note": "twice in the test that the \"not found\" for a page that is off gives nothing away"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <path>",
+    "note": "opened in the test's tab"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "script[src]",
+    "note": "addresses without `?…`, sorted"
+   },
+   {
+    "kind": "dom",
+    "name": "link[rel=canonical], link[rel=shortlink], meta[name=description], meta[name=robots]",
+    "note": "in the head, as HTML, sorted"
+   },
+   {
+    "kind": "request",
+    "name": "the status, the title and the `Cache-Control` header"
+   }
+  ]
+ }
+}

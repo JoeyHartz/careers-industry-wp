@@ -1,0 +1,162 @@
+---
+title: The Event's page and the lists
+description: The fourth part of 35-review-events-on-events.spec.js. Tests of the booking area on an Event's page for a visitor, a student and a Reviewer, the links sent before a move, the two lists, a Cancelled Event's page, two Review Events seen one after the other, and the Expo's own Review Event.
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: The Event's page and the lists
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/), the group "The Event's page and the lists". A [Review Event](/domain-words/#review-event) of an [Event](/domain-words/#event) has no page of its own: its booking area sits on the Event's page. These <Term k="end-to-end-test">end-to-end tests</Term> open that page as a visitor, a student and a [Reviewer](/domain-words/#reviewer), book and cancel there, follow personal links sent before the Event moved, and check that each list shows the Event once. The last test checks the [Expo](/domain-words/#expo)'s own Review Event, which still has a page under Portfolio Reviews.
+
+## Where it fits
+
+- The Event's page is drawn by the <Term k="theme">theme</Term>'s [`event-page.php`](/codebase/careers-industry/inc/event-page/). For an Event whose Review Event is open, it holds an `.ev-booking` area marked `data-ev-booking` with the Review Event's ID. For an Event with booking whose Review Event is closed, the area is empty and hidden; `fillEvBooking` in the theme's `site.js` shows it only when it has something to say, such as the not-available box.
+- [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) fills that area. [`bookingParts`](/codebase/careers-industry/assets/js/sections/review-event/#fn-bookingParts) gives the heading for each visitor ("Book or volunteer", "Book your review"), and [`goneHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-goneHtml) the "This portfolio review isn't available." box.
+- Old addresses are answered in [`routes.php`](/codebase/careers-industry-core/inc/events/routes/): an Event that moved sends its old address on with a 301, keeping the query, and [`cic_query_key_name`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_query_key_name) reads a query name the way <Term k="php">PHP</Term> does, except that a name with a NUL character in it is dropped rather than read. A page or <Term k="redirect">redirect</Term> that carries a personal link is sent with [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store), so no <Term k="cache">cache</Term> keeps it.
+- The lists read [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists), built on [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), where an Event's Review Event is listed as its Event, once.
+- The Expo's Review Event is in [`expo/review.php`](/codebase/careers-industry-core/inc/expo/review/).
+
+## Before reading this
+
+[Following the Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/) explains the scene `event-rev-seed` writes, and [`chicago`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-chicago). [Cancel, guards and delete](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/) explains [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-rest) and [`cancelEvent`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-cancelEvent).
+
+## What runs when the file loads
+
+Above this group the file declares [`signedIn`](#fn-signedIn), [`timesOf`](#fn-timesOf) and the <Term k="constant">constant</Term> `NOT_AVAILABLE`, "This portfolio review isn't available.". Two tests declare helpers inside themselves: [`shown`](#fn-shown) and [`moveExpo`](#fn-moveExpo).
+
+The Events here are mostly three days away, so their booking is open. The seed's personal links come back from `event-rev-seed` as `link` (the Reviewer's own link) and `survey` (the student's [Session Survey](/domain-words/#session-survey) link).
+
+## The tests
+
+### The Event's page shows the booking area and no sign-up button
+
+The Event is made with `booking: '1'` and `signup: '1'`, and seeded.
+
+- **Signed out**, the page answers 200. The booking area shows, headed "Book or volunteer". The page has one `h1`, the Event's title, and none of the boxes a Review Event's own page would add (`.rev-format`, `.rev-open`), because the Event's page shows its own facts. It has no Sign up button.
+- **As `student2`**, in a window of its own, the heading is "Book your review". "Rory Reviewer" is listed with two times: three offered, one booked by `student`. Still no Sign up button.
+
+### A student books and cancels a Slot from the Event's page
+
+As `student2`, the test presses the first time of the first Reviewer, fills in the note and a portfolio address, and books. The page shows "Your review" with that time, and [`timesOf`](#fn-timesOf) no longer offers it.
+
+It then follows the page's "Change or cancel it in your account" link. On the account page it finds this Event's review (the comment notes the student may hold reviews from other specs), accepts the browser's confirm box, and cancels. Back on the Event's page, "Your review" is gone and the time is offered again.
+
+### A Reviewer's personal link opens their own view on the Event's page; a survey link there is never cached
+
+The Reviewer's link leads to the Event's own address. Opened signed out, its answer's `Cache-Control` holds `no-store`, and the page says "You're reviewing at this event." with the three offered [Slots](/domain-words/#slot) ticked. The survey link also leads to the Event's address, is also `no-store`, and shows the survey (`#rev-survey`). The comment says "on every WordPress version": `cic_no_store` adds its own header because older WordPress sends `no-store` only to people signed in.
+
+### After the Event moves to another day, a Reviewer's link and a survey link sent before still open on its new address
+
+1. The Event moves from three to four days away, and its address changes, because an address carries the date.
+2. The old slug is asked for again under the new address with two odd query names: `?ci.event=` and `?ci_event%00x=`. PHP reads `ci.event` as `ci_event`, and cuts a name at a NUL character (`%00`), so it reads the second as `ci_event` too. Each must reach the Event's page within two answers, with no loop, and the page must hold `data-ev-booking data-rev="<id>"`.
+3. The Reviewer's link and the survey link, asked for without following redirects, answer 301 to the new address with their own query unchanged, and that answer is `no-store` too.
+4. In a fresh window, the Reviewer's link ends on the new address with the Reviewer's view, and the survey link ends there with a working survey (no "doesn't work" message). No PHP error.
+
+### The Portfolio Reviews page and Fairs & Events each list the Review Event once, linking to the Event's page
+
+On `/events/portfolio-reviews/` the dates list has one entry for the Event, linking to its page. On `/events/` the list has one entry too, linking to the same page, with no Sign up button.
+
+### After Cancel the page says Cancelled with no booking area; a personal link there says it is not available
+
+1. The Event is seeded and cancelled (`{ mailed: 2 }`), so it is [Cancelled](/domain-words/#cancelled). Its page answers 200 and says "Cancelled". Its booking area is hidden and empty: no booking box (`#rev-box`), no `.rev-on-event` and no "not available" box (`.rev-gone`).
+2. As `student2`, there is no booking box and no time.
+3. Signed out, the Reviewer's link and the survey link each show, inside the booking area, `NOT_AVAILABLE`, with no Reviewer view and no survey.
+4. An `admin` window moves the Event to the Trash through WordPress's <Term k="rest-api">REST API</Term>. Now both links answer 404. The comment calls this "ruled, deliberate" (spec 6, 11a): a trashed Event's address is not found by anyone, a personal link included. No PHP error.
+
+### Two Review Events' pages visited one after the other each show their own Reviewers and Slots
+
+Two Events on the same day, 10:00 to 12:00 and 15:00 to 17:00, are both seeded. As `student2`, the test opens the first from the Portfolio Reviews list, reads the times shown with [`shown`](#fn-shown), and compares them with the first Event's page data. It goes back, opens the second, and does the same. The second page's times share none with the first's, and it lists one Reviewer. So the page never shows the first Event's Reviewers on the second.
+
+### The Expo's Review Event answers at its new-form address; the old form is not found; moving the Expo still moves it
+
+1. `expo-seed` gives a fresh Expo, and `expo-review?create=1` makes its Review Event, as staff do from the Expo screen. Its slug must be a name, a dash and its Chicago date, like `name-2027-02-09`.
+2. `/events/portfolio-reviews/<slug>/` answers 200 with the Review Event's title. The old form, date first (`2027-02-09-name`), answers 404. The Expo's public data links the new form.
+3. Signed in as `admin`, [`moveExpo`](#fn-moveExpo) moves the Expo a day later on its screen. The Review Event follows: same `uid` and slug, `active`, the Expo's new start and end, and one Chicago day later at the same time of day. The comment adds that a change of the clocks makes that 23 or 25 hours, and that a new date gives the Review Event a new ID (ADR 0001). Its address, which keeps the slug made on the first date, still answers 200.
+4. A `finally` block moves the Expo back a day if it moved, whatever failed above, so later specs find it where it was. The test then checks it is back. No PHP error.
+
+## Functions
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="signedIn" hash="229bfd842e">
+<Summary>Opens a browser window of its own, with its own cookies, and signs a test account in there.</Summary>
+
+**When it runs.** In the tests of this part that need a student or `admin` beside the test's own tab.
+
+**What goes in / what comes out.** `browser`, `baseURL` (the test site's address) and `who`, a test account's login. It hands back `{ ctx, page }`: the window, which the test must close, and its tab.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="signedIn">
+  <Step lines="1">An <Term k="async-function">async function</Term> with three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">A new browser context, which is a separate window with its own <Term k="cookie">cookies</Term>, so signing in there doesn't sign in the test's tab. `baseURL` lets its addresses start with `/`.</Step>
+  <Step lines="3">Opens a tab in it.</Step>
+  <Step lines="4">Signs `who` in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Hands back both.</Step>
+</Walkthrough>
+
+**If you changed this.** Each caller closes the window in a `finally` block. A window left open would stay until the browser closes.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login). Spec 32 has a similar [`signedIn`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-signedIn).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="timesOf" hash="8c1264634e">
+<Summary>Lists the open times a student is offered for an Event's Review Event, read from its page data rather than from the page.</Summary>
+
+**When it runs.** In "a student books and cancels a Slot…" and in "two Review Events' pages…", to compare what the page shows with what the site says.
+
+**What goes in / what comes out.** `page`, a signed-in tab, and the Event's `id`. It hands back the times' labels, as the page writes them.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="timesOf">
+  <Step lines="1">Asks `GET /ci/v1/reviews/event-<id>` with [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-rest), and turns each Reviewer's `times` into one flat list of `label`s with `flatMap`.</Step>
+</Walkthrough>
+
+**If you changed this.** It must be given a tab signed in as a student: only a student's page data carries each Reviewer's `times` ([`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data)), so on any other tab `r.times.map` would stop the test with a script error. A booked time is left out for everyone, as it is on the page.
+
+**Related.** Calls [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-rest).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="shown" hash="14cd3ceda9">
+<Summary>Waits for the Reviewers to appear on the page, then reads the text of every time button shown.</Summary>
+
+**When it runs.** Twice in "two Review Events' pages…", once on each Event's page.
+
+**What goes in / what comes out.** Nothing goes in: it uses the test's own window `u`. It hands back the buttons' texts.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="shown">
+  <Step lines="1">Waits until the first `.rev-reviewer` is visible, since the booking area is drawn by a script after the page loads, then hands back the inner text of each `.rev-reviewer .rev-time`.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait it could read the page before the script drew it, and find no times.
+
+**Related.** Its answer is compared with [`timesOf`](#fn-timesOf).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="moveExpo" hash="3359ad9d46">
+<Summary>Moves the Expo by some days on its staff screen, then checks its Review Event followed, and hands back the Review Event's row.</Summary>
+
+**When it runs.** In the Expo test: once a day forward, and, in the `finally` block, a day back if the Expo had moved.
+
+**What goes in / what comes out.** `days`, how many days to add (`1` or `-1`). It uses the test's tab, signed in as `admin`, and the test's `expo` and `row`. It hands back the Expo's Review Event row after the save.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="moveExpo">
+  <Step lines="1">An async helper with one argument.</Step>
+  <Step lines="2">Opens the Expo's tab of the Events screen for this Expo.</Step>
+  <Step lines="3-5">Reads the date field and adds `days` on the calendar. It starts from noon UTC, so the date can't slip a day whatever the time zone.</Step>
+  <Step lines="6">Types the new date into the field.</Step>
+  <Step lines="7">Presses Save details and waits for the page that comes back, both at once, so the wait can't miss the navigation.</Step>
+  <Step lines="8">That page must say "Saved.".</Step>
+  <Step lines="9-10">Reads the Expo's public data and the Review Event's row.</Step>
+  <Step lines="11">The row keeps its `uid` and `slug`, is `active`, and has no move mark left.</Step>
+  <Step lines="12-14">Its start and end are the Expo's, and the row is handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** It checks its own result, so a failure inside the `finally` block would replace the error that sent the test there.
+
+**Related.** The move is [`cic_expo_review_move`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_move). The routes `expo-seed` and `expo-review` are on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+</Function>

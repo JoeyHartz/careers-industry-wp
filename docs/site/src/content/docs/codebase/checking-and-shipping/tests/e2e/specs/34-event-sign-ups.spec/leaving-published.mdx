@@ -1,0 +1,160 @@
+---
+title: Leaving Published, and deleting for good
+description: The second part of 34-event-sign-ups.spec.js. The tests that every way out of Published is refused while people are signed up, that a Past or Cancelled Event's permanent delete asks first and takes its records, and that Empty Trash and the bulk delete keep Events with records.
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: Leaving Published, and deleting for good
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/), the "Leaving Published, and deleting for good" group. Its <Term k="end-to-end-test">end-to-end tests</Term> check one promise from two sides. While people are signed up for a [Published](/domain-words/#published) [Event](/domain-words/#event) that hasn't passed, nothing may take it out of Published: not a [Draft](/domain-words/#draft), not scheduling, not the Trash, not a delete. Staff must cancel it, so the people are told. And once an Event is [Past](/domain-words/#past) or [Cancelled](/domain-words/#cancelled), it may go to the Trash, but deleting it for good asks first, names how many sign-up records go with it, and takes them.
+
+## Where it fits
+
+The guard is in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/). [`cic_event_leave_refusal`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal) works out the refusal, the sentence the spec keeps in [`P5`](#fn-P5), and several <Term k="hook">hooks</Term> apply it at each door:
+
+- `rest_pre_insert_ci_event`: a save over the <Term k="rest-api">REST API</Term> (the <Term k="block-editor">block editor</Term>'s, or anyone's) that asks for another status answers 409. [`cic_event_rest_status`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_rest_status) counts a Published date in the future as scheduling.
+- `rest_request_before_callbacks`: a REST `DELETE` answers 409 with the sentence, or, for a permanent delete of an Event with records, the confirmation's sentence.
+- `wp_insert_post_data`: any other save keeps the Event Published, with its date, and records why in the <Term k="post-meta">post meta</Term> `_cic_ev_refused`.
+- `pre_trash_post`, `pre_delete_post`, `admin_action_trash` and `admin_action_delete`: WordPress's own links and functions.
+- `load-edit.php`: Empty Trash and the bulk Delete Permanently, which keep Events with records and say how many, with [`cic_event_kept_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_kept_says).
+
+The confirmation screen is [`cic_event_delete_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_delete_screen), and its sentence is [`cic_event_delete_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_delete_says).
+
+## Before reading this
+
+[Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) explains the file's shared helpers.
+
+## What runs when this part loads
+
+The group declares five helpers: [`P5`](#fn-P5), [`rest`](#fn-rest), [`openEditor`](#fn-openEditor), [`saved`](#fn-saved) and [`trashList`](#fn-trashList).
+
+## The tests
+
+### Every door out of Published meets the refusal, and the Event stays Published and serving
+
+It makes an Event with a limit of one, and seeds `student` `confirmed` and `student2` on the `waitlist`. The limit of one matters: a save that did go through would not move `student2` up, so the rows must stay exactly as seeded. Then, as the Administrator:
+
+1. A REST save of each status but Published (Draft, pending, private, scheduled with a future date, and a future date alone) answers 409 with the code `cic_event_guard` and "2 people are signed up for this Event. Cancel it instead, so they are told."
+2. A REST `DELETE`, and one with `?force=true`, answer the same.
+3. WordPress's own trash and delete links (`post.php?action=trash|delete`, with a nonce of `x`) answer 409 with the sentence. The plugin's hook runs before WordPress looks at the nonce.
+4. A save outside REST (the `event` route, asking for Draft) goes through without an error, but the Event is still `publish`, and the REST field `cic_refused` holds the sentence.
+5. In the block editor: switching to Draft and saving shows a notice with the sentence. So does scheduling by a future date. So does Move to trash: an older editor stays and shows it; a newer one goes to All events, which shows "“…” was not moved to the Trash." and the sentence. Meanwhile it records every POST to `post.php`, the Details box's save: there must be none, because a refused save is not followed by one.
+6. At the end: still Published, with the same date; its page answers 200; it is listed; its rows are exactly as seeded; and no email has its title in the subject.
+
+### A Past or Cancelled Event can be trashed; deleting it for good asks first, naming its sign-up records, and takes them
+
+It makes a Past Event with one row, and a Cancelled one with three (`confirmed`, `waitlist` and an old `cancelled`). Both go to the Trash over REST (200, `trash`), after which their pages answer 404.
+
+1. A REST permanent delete of the Cancelled one answers 409, `cic_event_guard`, with "Deleting "…" permanently also deletes 3 sign-up records. This cannot be undone." The three rows stay.
+2. In the Trash list, its Delete Permanently link points to the plugin's confirmation (`delete=<id>`), not WordPress's. It shows the sentence; Keep it goes back, and the rows stay.
+3. On the confirmation, Delete permanently shows "Deleted “…” permanently, with 3 sign-up records." The row is gone from the Trash, the route says `gone`, and no rows are left under its key. The Past Event's one row is untouched.
+
+### Empty Trash keeps an Event with sign-up records and says so; one without goes as WordPress deletes it
+
+It trashes a Past Event with one row and one nobody signed up for. The second's Delete Permanently is still WordPress's own link (`action=delete`). Empty Trash then shows "1 Event … was kept" or "N Events … were kept" (other tests may have left Events with records in the Trash), keeps the first, and deletes the second, whose REST read is now 404. The first's row is still there.
+
+### A bulk Delete Permanently deletes only Events in the Trash, keeps those with records, and a delete link of one goes to its confirmation
+
+It trashes `kept` (two rows) and `plain` (none), and leaves `live` Published. It also makes a Published page.
+
+1. WordPress's delete link for `kept`, `post.php?action=delete`, lands on the plugin's confirmation and deletes nothing.
+2. A crafted bulk delete, sent by hand with the list's real nonce, names `kept`, the page and `live`. The plugin's own handler answers (after its <Term k="redirect">redirect</Term>, the Trash list with "1 Event … was kept"). The page and `live` are still Published, and `live`'s page still answers 200. So the plugin's handler touched only the Events in the Trash. The test deletes the page afterward.
+3. The ordinary way, ticking `kept` and `plain` and choosing Delete Permanently: "1 Event … was kept", `kept` stays, `plain` is gone.
+
+## Functions
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="P5" hash="6eae3230b4">
+<Summary>Writes the refusal staff read when an Event with people signed up would leave Published, for a given number of people.</Summary>
+
+**When it runs.** In the first test of the group, always as `P5(2)`. The second test builds its own sentence, `says`, for the permanent delete.
+
+**What goes in / what comes out.** `n`, how many are signed up. It hands back "1 person is signed up for this Event. Cancel it instead, so they are told." or "N people are signed up …".
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="P5">
+  <Step lines="1">"1 person is" for one, else the number and "people are"; then the rest of the sentence.</Step>
+</Walkthrough>
+
+**If you changed this.** It is a copy of the plugin's own words in [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard). The two must match word for word, so a change to the wording on the site breaks these tests on purpose.
+
+**Related.** The plugin's [`cic_event_guard`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_guard) and [`cic_event_leave_refusal`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_leave_refusal).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="rest" hash="11be79c95f">
+<Summary>Sends a REST request with a signed-in tab's sign-in and nonce, and hands back the status and the answer.</Summary>
+
+**When it runs.** In every test of this group, to read an Event, change its status, and trash or delete it.
+
+**What goes in / what comes out.** `page`, `method` (`GET`, `POST`, `DELETE`), `path` (after `/wp-json`) and optional `data`. It hands back `{ status, body }`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="rest">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Gets the tab's REST nonce.</Step>
+  <Step lines="3">Sends the request with the tab's <Term k="cookie">cookies</Term> and the nonce in `X-WP-Nonce`, as the block editor does.</Step>
+  <Step lines="4-5">Hands back the status code and the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** Every answer must be JSON, which the REST API's always are.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). Spec 36 has the same function, [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-rest).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="openEditor" hash="27d0a1f0fc">
+<Summary>Opens an Event in the block editor and waits until the editor knows which post it holds.</Summary>
+
+**When it runs.** In the first test, before it tries the editor's own ways out of Published.
+
+**What goes in / what comes out.** `page` and the Event's `id`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="openEditor">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Opens `post.php?post=<id>&action=edit`.</Step>
+  <Step lines="3">Waits until WordPress's editor data, `wp.data`, is ready and says which post is open.</Step>
+  <Step lines="4">Turns off the welcome guide, a box that would cover the editor the first time.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Unlike [`openDetails`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-openDetails), it doesn't open the Details box: this test never types in it.
+
+**Related.** Spec 36's [`editor`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-editor) does both.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="saved" hash="130acd83f3">
+<Summary>Waits until the block editor has finished saving the post and the boxes under it.</Summary>
+
+**When it runs.** After each save the first test starts in the editor.
+
+**What goes in / what comes out.** `page`. It hands back a <Term k="promise">promise</Term> that settles when both saves are over.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="saved">
+  <Step lines="1">Waits until the editor is saving neither the post nor its meta boxes.</Step>
+</Walkthrough>
+
+**If you changed this.** Checked too early, it could pass before the save had started; the test then waits for the notice it expects, which covers that.
+
+**Related.** The same check ends [`save`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-save).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="trashList" hash="fabe916bde">
+<Summary>Opens the Trash list of Events in the dashboard.</Summary>
+
+**When it runs.** In the last three tests of the group.
+
+**What goes in / what comes out.** `page`. It hands back the navigation's promise.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="trashList">
+  <Step lines="1">Opens `edit.php?post_type=ci_event&post_status=trash`, WordPress's own list of trashed Events.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else depends on it.
+
+**Related.** None in this file.
+</Function>

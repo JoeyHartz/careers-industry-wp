@@ -1,0 +1,111 @@
+---
+title: Who is looking, and a converted page
+description: The second part of 22-portfolio-reviews.spec.js. The tests that a Review Event's page is laid out differently for a student, a Reviewer, a signed-out visitor and an account that isn't approved, the test of the page after the Reviews page is converted to blocks, and the nightEvent helper most later tests use.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Who is looking
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/). One [Review Event](/domain-words/#review-event) page serves everyone, and what it shows depends on who opens it. These <Term k="end-to-end-test">end-to-end tests</Term> open Portfolio Review Night as each kind of person and check the parts they get. Then one test checks that the page still works after staff convert the Reviews page to ordinary <Term k="block">blocks</Term>.
+
+## Where it fits
+
+- The page is drawn in the <Term k="browser">browser</Term> by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/). [`roleOf`](/codebase/careers-industry/assets/js/sections/review-event/#fn-roleOf) decides which kind of person is looking, from the account data the page carries, and [`bookingParts`](/codebase/careers-industry/assets/js/sections/review-event/#fn-bookingParts) builds the booking area and the "How it works" steps for that kind of person.
+- The students' box is [`studentBoxHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-studentBoxHtml), the Reviewers' box [`reviewerBoxHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-reviewerBoxHtml), and a signed-out visitor's two boxes [`visitorBoxHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-visitorBoxHtml).
+- What a signed-in person gets from the <Term k="rest-api">REST API</Term> on top of the public answer comes from [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data) in `reviewers.php`.
+- On a converted Reviews page, [`reviews/events.php`](/codebase/careers-industry-core/inc/reviews/events/) swaps the page's content for the Review Event's own section, and lets a real page under the Reviews page keep its address. Converting itself is `ci_conv_page` in [`careers-industry/inc/convert.php`](/codebase/careers-industry/inc/convert/).
+
+## Before reading this
+
+[Review Event pages and the lists](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/) comes first and explains [`firstSlug`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-firstSlug). The [Portfolio reviews tour](/learn/05-features/03-reviews/) shows the page's boxes under "A Reviewer signs up".
+
+## The tests: a page laid out for who is looking
+
+Each test here calls [`visit`](#fn-visit), which opens the page in a new window as one person and waits for its heading. At this point in the file no [Reviewer](/domain-words/#reviewer) has signed up yet.
+
+### A student sees booking first, worded for students, and nothing to volunteer for
+
+Signed in as `student`:
+
+- The page has a "Book your review" heading, and the list of Reviewers says "best match first".
+- With no times offered yet, the box says Reviewers haven't offered times yet, never "Every time is taken". The two cases are the `none` and `full` flags that `cic_rev_viewer_data` sends. The waitlist button `.rev-wait` is offered.
+- Nothing to volunteer for: no `.rev-volunteer`, `#rev-form` or `.rev-avail`, and the word "volunteer" appears nowhere in the page's main area.
+- The steps (`.is-style-steps`) say "Choose a reviewer and a time", not "tick the times".
+- "Book your review" comes before "How it works" among the page's `h2` headings.
+
+### A Reviewer sees the volunteer and Availability side, and no booking
+
+Signed in as `reviewer`: the volunteer button is shown, "Book your review" is not, and none of the booking parts are there (`#rev-book`, `.rev-filter`, `.rev-time`, `.rev-wait`). The steps talk about the times you can meet students, not about choosing a Reviewer. The page shows the Reviewer's side, their [Availability](/domain-words/#availability).
+
+### A signed-out visitor is offered both ways in, side by side
+
+Signed out, the page shows two boxes. The students' box says "Students" and links "Sign in with NetID to book" to the sign-in page, with a `to=` that brings the visitor back. The other says "Faculty, partners & alumni" and holds "Volunteer to review". Their tops must be within 4 pixels of each other, so they sit side by side. There are no booking parts. Clicking "Volunteer to review" opens the sign-up form, `#rev-form`.
+
+### An account that is waiting for approval is told so
+
+This test changes the page on its way to the browser. Signed in as `student`, it tells Playwright to catch the page's address (`p.route`), fetch the real page, and swap the text `"kind":"student","status":"approved"` in the page's data for `"status":"pending"`. The box must then say the account is waiting for approval and show none of the booking or volunteer parts. It does the same with `"status":"suspended"`: the box must say the account isn't active for portfolio reviews, and not mention waiting.
+
+The <Term k="server">server</Term> still treats the account as approved, so this test proves only the browser's side: that `roleOf` reads the status from the page's data and the box draws the matching message. If the page's data ever wrote those two fields in another order, the swap would change nothing and the test would fail.
+
+## The test: a converted Reviews page
+
+### A Review Event shows alone, and a real child page is still served
+
+It allows itself 90 seconds. Signed in as `admin`, it opens the <Term k="dashboard">dashboard</Term> to read a REST <Term k="nonce">nonce</Term>, finds the Reviews page's ID with `GET /ci-e2e/v1/page/reviews`, and keeps the page's current content.
+
+1. It asks `GET /ci-e2e/v1/convert/reviews` for the page converted to blocks, and saves that as the page's content through WordPress's own pages route.
+2. In a new signed-out window it opens Portfolio Review Night's page. Its main area must hold exactly one `h1`, saying "Portfolio Review Night", no list of Events (`.ev-list`), and "In person". `reviews/events.php` replaces whatever the Reviews page holds with the Review Event's section for this request, so the page draws the same as before.
+3. It makes a real, published page under the Reviews page, "Review FAQ" with the address `faq`, which must answer 201. Opening `/events/portfolio-reviews/faq/` must answer 200 and show "Real child page.": a filter on WordPress's `request` in `reviews/events.php` serves the real page there instead of looking for a Review Event named `faq`.
+
+The `finally` deletes the child page and puts the Reviews page's original content back, whether the test passed or not.
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="visit" hash="4bbae13b84">
+<Summary>Opens Portfolio Review Night's page in a new browser window, signed in as one person or signed out, and waits until the heading is there.</Summary>
+
+**When it runs.** At the start of the first three tests of "A Review Event page is laid out for who is looking".
+
+**What goes in / what comes out.** `browser`, `baseURL`, `request`, `name` (a login, or `null` for signed out) and `page0`, the test's own tab, which [`nightEvent`](#fn-nightEvent) uses to find the address. It hands back `{ ctx, page, ev }`. The caller closes `ctx`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="visit">
+  <Step lines="1">The name and its five <Term k="argument">arguments</Term>. It is an <Term k="async-function">async function</Term> kept in a <Term k="variable">variable</Term>, so only this group's tests can use it.</Step>
+  <Step lines="2">Finds Portfolio Review Night with [`nightEvent`](#fn-nightEvent).</Step>
+  <Step lines="3-5">A new window with its own <Term k="cookie">cookies</Term>, a tab in it, and a sign-in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) when there is a name.</Step>
+  <Step lines="6-7">Opens the page and waits until the heading inside `#view` says "Portfolio Review Night". The page is drawn by a script, so the heading appears a moment after the page arrives.</Step>
+  <Step lines="8-9">Hands back the window, the tab and the Review Event.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test in the group starts here. If the heading changed, all three would fail on their first step, before checking anything they are about.
+
+**Related.** Calls [`nightEvent`](#fn-nightEvent) and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="nightEvent" hash="a9558c2de4">
+<Summary>Gathers what the tests need to know about Portfolio Review Night: its address, its ID, its start and end, its page, and the REST <Term k="route">route</Term> Reviewers sign up through.</Summary>
+
+**When it runs.** At the start of most tests from here to the end of the file: [`visit`](#fn-visit), the pending-account test, every Reviewers test that works on Portfolio Review Night, and the first test of the Booking, Emails, Staff and "Session Survey, answered" groups.
+
+**What goes in / what comes out.** The `page`, which it moves to the Reviews page, and `request`, a signed-out way to ask the site. It hands back an <Term k="object">object</Term>: `slug`, `id` (the Review Event's 32-character ID), `start` and `end` as <Term k="timestamp">timestamps</Term>, `url` (the page's address) and `route` (`/wp-json/ci/v1/reviews/<id>/reviewers`).
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="nightEvent">
+  <Step lines="1">An async function at the file's top level, outside every group, so every group can use it.</Step>
+  <Step lines="2">The address's last part, from [`firstSlug`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-firstSlug).</Step>
+  <Step lines="3">The public REST answer for that address, signed out, which carries the ID, start and end.</Step>
+  <Step lines="4">Builds the object. The page's address is the Reviews page's address plus the slug.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Tests that move the Review Event's time put it back to `start` exactly, so `start` must be read before anything moves it. Reading it signed out also means the answer never carries people, whoever the tab is signed in as.
+
+**Related.** Calls [`firstSlug`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-firstSlug). The answer is built by [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public).
+</Function>

@@ -1,0 +1,80 @@
+---
+title: An Expo made before the Expo Schedule
+description: The last part of 28-expo-program.spec.js. The Expo screen gives an Expo with no career fair entry, or no entries at all, what a new Expo gets, and only once.
+source: tests/e2e/specs/28-expo-program.spec.js
+sidebar:
+  label: Older Expos
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/). An [Expo](/domain-words/#expo) made before the [Expo Schedule](/domain-words/#expo-schedule) existed has no [Schedule Entries](/domain-words/#schedule-entry) at all. Its one <Term k="end-to-end-test">end-to-end test</Term> deletes entries on purpose and checks that opening the Expo screen puts back what a new Expo would have, without adding them twice.
+
+## Where it fits
+
+- The Expo screen, [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), calls [`cic_expo_schedule_heal`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_heal) each time it is drawn.
+- `cic_expo_schedule_heal` adds only what is missing: with no career fair entry, the starting rows from [`cic_expo_schedule_default_rows`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_default_rows) (only the career fair when other entries are there), and with a Review Event but no review entry, an entry at the Review Event's own times.
+- The test deletes entries through the test site's `expo-entries-drop` <Term k="route">route</Term>, on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+
+## Before reading this
+
+The [first part](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/) explains the starting schedule and the Expo's Review Event, which this test expects to find.
+
+## The test
+
+### The Expo screen gives an Expo with no career fair entry, or no review entry, what a new one gets, once
+
+1. It reads the entries with [`schedule`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-schedule), then [`drop`](#fn-drop) deletes the career fair entry: one entry goes.
+2. It opens the Expo screen and reloads it. The entries, summed up by [`kinds`](#fn-kinds), must be the same as before. A second career fair entry would make the lists differ, so the reload proves a second drawing adds nothing.
+3. The new career fair entry runs from the Expo's start to its end, Fixed, for everyone. Because other entries were there, nothing else was added.
+4. `drop('')` deletes every entry; more than three go. It opens the screen and reloads it again.
+5. Check-in and Career fair must be back, and nothing else but possibly Lunch. Lunch comes back only when noon to one o'clock is within the Expo's hours, so the test allows either.
+6. There must be one review entry, at the Review Event's own start and end, for Reviewers, Fixed, with its title.
+7. The screen shows one row of the kind `fair` and one of the kind `review`.
+
+The test's title says "or no review entry", but it never removes only the review entry. Step 4 removes everything, so the review entry comes back together with the starting rows.
+
+## Functions
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="drop" hash="de4746f264">
+<Summary>Deletes the seeded Expo's Schedule Entries of some kinds, or all of them, and says how many went.</Summary>
+
+**When it runs.** Twice in the test: `drop('fair')` and `drop('')`.
+
+**What goes in / what comes out.** `kinds`, a comma-separated list of entry kinds, or empty for every entry. It hands back the number deleted.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="drop">
+  <Step lines="1">An <Term k="async-function">async function</Term> kept in a `const` inside the test.</Step>
+  <Step lines="2">Posts to `expo-entries-drop` with the Expo's ID and the kinds.</Step>
+  <Step lines="3">The route must answer with success.</Step>
+  <Step lines="4">Hands back the answer's `dropped`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The route deletes rows straight from the plugin's <Term k="table">table</Term>, with none of the staff screen's checks, which is the point: staff can't delete a career fair entry.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="kinds" hash="65655470a6">
+<Summary>Sums up a schedule as a sorted list of "kind:title" pieces of text, so two schedules can be compared.</Summary>
+
+**When it runs.** Twice in step 2 of the test: on the schedule before and after.
+
+**What goes in / what comes out.** `s`, an answer of the `expo-schedule` route. It hands back a list like `['fair:Career fair', 'item:Careers in design', …]`.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="kinds">
+  <Step lines="1">Joins each entry's kind and title with a colon, then sorts them, so the order of the rows doesn't matter.</Step>
+</Walkthrough>
+
+**If you changed this.** Times aren't in the summary, so the comparison says nothing about when the new career fair entry is. Step 3 checks that separately.
+
+**Related.** Its input comes from [`schedule`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-schedule).
+</Function>

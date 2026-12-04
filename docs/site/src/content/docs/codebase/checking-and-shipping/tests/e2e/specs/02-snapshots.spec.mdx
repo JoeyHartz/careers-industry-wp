@@ -1,0 +1,81 @@
+---
+title: 02-snapshots.spec.js
+description: The page snapshots spec. Rebuilding every snapshot from Appearance › Page snapshots gives visitors real content without JavaScript, with nothing personal in it, and saving a page in the block editor takes a new snapshot.
+source: tests/e2e/specs/02-snapshots.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Most of the site's pages are drawn in the <Term k="browser">browser</Term> by `site.js`. Without help, the page the <Term k="server">server</Term> sends has a `<main>` holding only a short note that the page needs <Term k="javascript">JavaScript</Term>, which is all a search engine or a visitor whose script fails would see. A page snapshot fixes that: a copy of what `site.js` drew, stored with the page, which the server prints until the script runs. [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/) explains how one is taken and kept.
+
+This <Term k="file">file</Term>'s two <Term k="end-to-end-test">end-to-end tests</Term> check both ways a snapshot is made: by staff pressing a button, and by saving a page in the <Term k="block-editor">block editor</Term>.
+
+<Code file="tests/e2e/specs/02-snapshots.spec.js" />
+
+## Where it fits
+
+- It loads `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It exercises [`ci_snapshots_page`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshots_page) (the Page snapshots screen and its script), the route `POST /ci/v1/snapshot` that stores what a page drew, [`ci_snapshot_html`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_html), which prints it, and the snapshot listener in [`editor.js`](/codebase/careers-industry/assets/js/editor/panels-and-blocks/).
+- In the browser, [`sendSnapshot`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-sendSnapshot) in `site.js` sends the drawn page to that route.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The page for [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/) explains what a snapshot holds and when it counts as up to date.
+
+## The tests
+
+### Rebuilding every snapshot gives visitors real content without JavaScript
+
+The test signs in as the Administrator and gets a <Term k="nonce">nonce</Term> for the <Term k="rest-api">REST API</Term>. Then it makes two Published pages of its own:
+
+- **"Sections only"**, made of two section blocks (`credit.faq` and `partners.levels`). Its comment says a page like this drew nothing before version 1.28.0, and its snapshot failed.
+- **"Quiet feature"**, a paragraph and a section that draws nothing on the test site (`community.partners`, with no community partners yet). Its comment says its snapshot was refused as empty before 1.32.1. Today the route accepts an empty snapshot for a page built from blocks.
+
+Inside a `try`, it then:
+
+1. Opens Appearance › Page snapshots (`themes.php?page=ci-snapshots`). Your Account, Sign In and Create an Account must not be listed: [`ci_snapshot_skip_ids`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_skip_ids) keeps them out, because their pages are drawn for the person using them.
+2. Counts the rows (more than 15) and presses **Rebuild all**. The screen's script opens each page in a hidden frame, one at a time. The test waits for the message "Done: N of N rebuilt", allowing 15 seconds a page. N must be the number of rows, so every page took one.
+3. Reloads the screen. No row may say anything but "Up to date".
+4. Reads the `<main>` the server sends for `/`, `/resume/`, `/jobs/` and `/internship-credit/`, with [`serverMain`](#fn-serverMain). Each must carry `data-snapshot="1"`, must not say "needs JavaScript" (the words of the fallback a page shows without one), and must hold more than 400 characters of text.
+5. Checks that the home page's snapshot holds neither `admin@example.com` nor "Ada Student". The snapshots were taken while an Administrator was signed in, but a capture draws the page as an anonymous visitor would: when [`ci_snapshot_request`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_request) says the request is a capture, a filter on `ci_front_data` removes the signed-in person (`me`) from the page data.
+6. Checks that `/sign-in/` has no snapshot.
+7. Checks that "Sections only" is drawn as a page built from blocks (`class="ci-native"`) and holds what its two sections draw (`faq-item` and `class="tiers"`), and that "Quiet feature" shows its paragraph.
+
+The `finally` deletes both pages, whatever happened.
+
+### Saving a page in the editor takes a new snapshot
+
+The test opens the Contact page in the block editor, waits for the editor to load, and changes the page's title to "Contact us (e2e" and the time, then saves. It doesn't type into the page: it uses the editor's own store (`wp.data`), the way the editor's buttons do.
+
+Then it asks again and again, for up to 30 seconds, for the `<main>` the server sends for `/contact/`, until it holds the new title. That can only happen if the editor's snapshot listener opened the page in a hidden frame, `site.js` drew it and sent it, and the route stored it.
+
+The test never changes the title back, so the Contact page keeps its new title for the rest of the shard.
+
+## Functions
+
+<Function file="tests/e2e/specs/02-snapshots.spec.js" name="serverMain" hash="299fad4f2c">
+<Summary>Fetches a page as the server sends it, without running any script, and hands back its `<main id="view">` element as text.</Summary>
+
+**When it runs.** In both tests: for each page the first test checks, and again and again in the second test until the new title appears.
+
+**What goes in / what comes out.** A Playwright `request` (it sends requests with no browser tab, so no script runs) and a `path` like `/resume/`. It hands back a <Term k="promise">promise</Term> of a <Term k="string">string</Term>: the whole `<main id="view">…</main>`, or `''` when the page has none.
+
+<Walkthrough file="tests/e2e/specs/02-snapshots.spec.js" name="serverMain">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Asks for the page with the <Term k="header">header</Term> `Cache-Control: no-cache`, so nothing on the way hands back an old copy, and reads the answer as text.</Step>
+  <Step lines="3">A <Term k="regular-expression">regular expression</Term> finds the first `<main id="view"` and everything up to the first `</main>` after it. `[\s\S]*?` means "any characters, as few as possible".</Step>
+  <Step lines="4-5">Hands back what it found, or an empty string.</Step>
+</Walkthrough>
+
+**If you changed this.** Both tests read the page through it. The pattern expects `id="view"` to be the first attribute of `<main>`, as [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) and the theme's other page code print it. If the theme ever printed `class` first, this would hand back `''` and every check would fail.
+
+**Related.** It reads what [`ci_snapshot_html`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_html) and `ci_render_view` print.
+</Function>

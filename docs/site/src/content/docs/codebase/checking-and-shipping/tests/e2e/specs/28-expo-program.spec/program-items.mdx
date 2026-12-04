@@ -1,0 +1,95 @@
+---
+title: Program Items
+description: The second part of 28-expo-program.spec.js. Staff make a Workshop with presenters, publish it and give it a time; the public answer shows it without a time; moving it or the Expo emails its presenters; a Panel holds no places; cancelling an item emails its presenters and takes it off the Program.
+source: tests/e2e/specs/28-expo-program.spec.js
+sidebar:
+  label: Program Items
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/). Its <Term k="end-to-end-test">end-to-end tests</Term> follow one [Program Item](/domain-words/#program-item), the Workshop "Cardboard prototyping" (the constant `ITEM`), from staff making it to staff cancelling it. On the way they check what the public sees of it, and the <Term k="email">emails</Term> its presenters get when its time changes. One test makes the Panel "Careers in design", which the [Panels part](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/panels/) invites people to.
+
+## Where it fits
+
+- Staff work on a Program Item on the Expo screen's item form, drawn by [`cic_expo_admin_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_item). The list of items is [`cic_expo_admin_program`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_program).
+- Its buttons go to [`cic_expo_do_item`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item), [`cic_expo_do_person_add`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_person_add) and [`cic_expo_do_item_cancel`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_item_cancel), which call [`cic_expo_item_save`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_save), [`cic_expo_person_add`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_add) and [`cic_expo_item_cancel`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_cancel).
+- The public answer, `GET /wp-json/ci/v1/expo`, carries the Program that [`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front) builds.
+- The emails about a moved or cancelled item are on [the Program changes page](/codebase/careers-industry-core/inc/expo/program/changes/), and their words in [`cic_expo_program_def`](/codebase/careers-industry-core/inc/expo/notify/program-and-places/#fn-cic_expo_program_def).
+
+## Before reading this
+
+The [first part](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/) explains the helpers this part uses: [`submit`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-submit), [`schedule`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-schedule) and [`flushQueue`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-flushQueue). By now the Expo has Room 101 and five Schedule Entries.
+
+## The tests
+
+### Staff create a Workshop with presenters, publish it and give it a time
+
+1. On the new item form, staff choose Workshop, fill in the title, description, audience and a capacity of 2, and press "Add Program Item". The notice must say "Added Cardboard prototyping. It’s a draft…", and the address must now name the item (`item=`).
+2. They add two presenters by email: `employer2@acme-e2e.example` (Emma Ployer) and the `faculty2` account's address (Fay Culty). Each notice says "Added … as a presenter." The first address again in capitals is refused: "Emma Ployer is already on this Program Item." There are two people, and the draft is not in the public Program.
+3. They choose Published and save. The notice must ask them to "give it a time and a Space in the Expo Schedule". Publishing gives the item its Schedule Entry, with no time yet.
+4. Back to draft is refused: "A published item can’t go back to draft. Cancel it instead." Changing the format to Talk is refused: "Remove its people first to change the format." Both refusals come from [`cic_expo_item_change_refused`](/codebase/careers-industry-core/inc/expo/program/items/#fn-cic_expo_item_change_refused), and the form keeps Workshop and Published.
+5. In the item list, its row names "Emma Ployer, Fay Culty", says "No time yet", and counts "0 chose · 0 places of 2 · 0 waiting" ([`cic_expo_interest_text`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_interest_text)). Its entry, found with [`itemEntry`](#fn-itemEntry), says "Give it a time." and has no Delete button. The schedule has it with `start_ts` 0, for everyone, not Fixed.
+6. Staff give the entry 14:30 to 15:30 in Room 101 and save. The item list must then read "2:30–3:30 pm · Room 101".
+7. The entry's audience box is greyed out at "everyone". The test switches it on and sets it to `exhibitors` in the page, as a forged form would, and saves. The schedule still says `everyone`: [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) sets the audience of an item's entry itself, whatever the form sends.
+
+### GET /expo lists the published Workshop with its presenters, and no time or Space
+
+It finds the item in the public Program with [`program`](#fn-program). Its keys must be exactly `audience`, `capacity`, `descr`, `format`, `id`, `image`, `left`, `people` and `title`. It must be a Workshop with the description and audience staff typed, no image, a capacity of 2 and 2 places left. Its people must be Emma Ployer of Acme Labs and Fay Culty of "Faculty", both presenters: [`cic_expo_person_org`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_person_org) names a person's organization, or "Faculty" or "Alum" when they have none. Nothing in it may match `start`, `end_ts`, `space` or `@`, so there is no time, no Space and no email address.
+
+### Moving its entry emails the presenters
+
+Staff move the entry to 15:00 to 16:00. Its `seq` must now be 2: one for the first time, one for this move. After the mail queue runs, both presenters must get "Illinois Design Expo: Cardboard prototyping has moved", saying "3:00 – 4:00 pm, Room 101" and "It was …". [`cic_expo_entry_save`](/codebase/careers-industry-core/inc/expo/schedule/entries/#fn-cic_expo_entry_save) queues these through [`cic_expo_item_changed_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_item_changed_mail).
+
+### Moving the Expo to a new date emails the presenters of its Program Items
+
+Staff move the Expo one day later. The first notice must say "Schedule Entries moved to the new date." (the test reads the first success or warning notice: [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save) turns its "Saved." into a warning when something needs staff, such as an entry outside the hours or a Review Event that couldn’t move yet, and either way the count of moved entries is in it). After the mail queue runs, Emma must get the same "has moved" email, this time saying "The Expo moved to a new date.". `cic_expo_do_save` sends it through [`cic_expo_items_moved_mail`](/codebase/careers-industry-core/inc/expo/program/changes/#fn-cic_expo_items_moved_mail).
+
+### Staff create a Panel: it holds no places, and its Panelists come only from the Panel pool
+
+Staff add "Careers in design" as a Published Panel, typing a capacity of 40. The notice says "Added Careers in design.", and the capacity box is empty afterwards: only a Workshop holds places. With no confirmed [Exhibitor](/domain-words/#exhibitor) and no alumni or faculty [Expo Attendees](/domain-words/#expo-attendee) yet, the invite box says "No one to invite yet.", and there is no email box at all (`#expo-person-email`). The public Program lists the Panel with no people. The invite box is [`cic_expo_admin_panel_invite`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_panel_invite), which lists [`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool). The test's title promises more than this test checks: that someone outside the pool is refused is checked later, in the Panels part.
+
+### Cancelling the item emails its presenters and takes it off the Program
+
+Staff open the Workshop's form, accept the browser's "are you sure" dialog, and press "Cancel this Program Item". The notice says "Cancelled Cardboard prototyping.", the list marks it "Cancelled", and its entry is gone from the screen. After the mail queue runs, Emma must get "Illinois Design Expo: Cardboard prototyping is cancelled". The public Program no longer has it, and neither does the schedule.
+
+## Functions
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="itemEntry" hash="7b863a71ce">
+<Summary>Finds the Workshop's Schedule Entry row on the Expo screen.</Summary>
+
+**When it runs.** In "staff create a Workshop…", "moving its entry emails the presenters" and "cancelling the item…".
+
+**What goes in / what comes out.** `page`. It hands back a Playwright locator for the rows of the kind `item` that hold the text "Cardboard prototyping".
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="itemEntry">
+  <Step lines="1">Rows of `#expo-entries` marked `data-kind="item"`, kept when their text holds `ITEM`. An item's entry shows its title as text, not in an input box, so `hasText` finds it.</Step>
+</Walkthrough>
+
+**If you changed this.** Using [`row`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-row) here would find nothing, because that helper looks in the title input box.
+
+**Related.** The rows are drawn by [`cic_expo_entry_row_html`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_entry_row_html).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="program" hash="58d657dc26">
+<Summary>Reads the public Program from `GET /wp-json/ci/v1/expo`, signed out.</Summary>
+
+**When it runs.** In most tests of this part and of the Program Pitches and Panels parts, to see what a visitor sees.
+
+**What goes in / what comes out.** `request`, Playwright's signed-out request maker. It hands back the answer's `program`: an <Term k="array">array</Term> of published Program Items.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="program">
+  <Step lines="1">Asks for the public Expo answer, reads it as <Term k="json">JSON</Term> and keeps `program`.</Step>
+</Walkthrough>
+
+**If you changed this.** The answer is the same for everyone, so asking signed out is what a visitor sees. [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front) keeps it in the <Term k="transient">transient</Term> `cic_expo_front`, and [`cic_expo_front_bust`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_bust) deletes that copy whenever a Program Item or its people change. That is why the tests can read a change straight after making it.
+
+**Related.** The route is added in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/); the Program part of the answer comes from [`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front).
+</Function>

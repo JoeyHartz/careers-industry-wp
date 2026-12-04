@@ -1,0 +1,815 @@
+{
+ "event": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "nearly every test of the file, to make Events and change them"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, key, url, slug, thumb, error }",
+    "note": "the route's answer; the request must have worked and `error` must be empty"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event",
+    "note": "the Event's fields as JSON"
+   }
+  ],
+  "assumes": [
+   "The save goes through: it fails the test when the route answers an `error`."
+  ]
+ },
+ "signups": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "nearly every test, to seed sign-up rows and read them back; and through `unchanged`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ gone, cancelled, mailed, start, series, rows, all }",
+    "note": "the route's answer; the request must have worked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-signups",
+    "note": "with `rows`: writes them straight into the table"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/event-signups?id=<id>",
+    "note": "without `rows`"
+   }
+  ]
+ },
+ "cancel": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"cancel emails everyone who can be emailed…\", \"restoring an Event nobody was told about…\", \"a Past or Cancelled Event can be trashed…\", \"a Cancelled, a Past and a sign-up-off Event's page has no button\", \"a change of time or place to a Draft, a Past or a Cancelled Event emails nobody\", the stale-list test and the day-before test"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ mailed } or { error }",
+    "note": "not checked for success"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-cancel",
+    "note": "runs `cic_event_cancel`; answers `{ mailed }` or `{ error }`"
+   }
+  ]
+ },
+ "restore": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"cancel emails everyone who can be emailed…\", which expects the refusal `P7`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ ok } or { error }",
+    "note": "not checked for success"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-restore",
+    "note": "runs `cic_event_restore`; answers `{ ok }` or `{ error }`"
+   }
+  ]
+ },
+ "userId": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"cancel emails everyone who can be emailed…\", for `student` and `student2`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id }",
+    "note": "0 when there is no such account"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/user/<login>"
+   }
+  ]
+ },
+ "sent": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the tests that check who got \"Cancelled:\", \"Changed:\" or \"You’re in:\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#runCron",
+   "tests/e2e/helpers.js#mail"
+  ],
+  "assumes": [
+   "The mailbox was cleared before the action whose emails it counts."
+  ]
+ },
+ "listed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "many tests, to check whether an Event is on the public list; and through `unchanged`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the list of Events",
+    "note": "each entry's `id`, the Event's key"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/events",
+    "note": "the list the Events pages draw from"
+   }
+  ]
+ },
+ "titlesIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"restoring an Event nobody was told about…\", on the Cancelled and Upcoming views"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "table.widefat tbody tr td:nth-child(2) strong",
+    "note": "the titles of the rows holding the tag"
+   },
+   {
+    "kind": "dom",
+    "name": ".tablenav-pages a",
+    "note": "the Next link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-events&tab=events&view=<view>"
+   }
+  ]
+ },
+ "rowIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"the confirmation names the Event and the people…\", twice; and through `staffSees`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "table.widefat tbody tr",
+    "note": "the row whose `td:nth-child(2) strong` holds the title"
+   },
+   {
+    "kind": "dom",
+    "name": ".tablenav-pages a",
+    "note": "the Next link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-events&tab=events&view=<view>"
+   }
+  ],
+  "assumes": [
+   "The Event is somewhere in the view: it fails the test otherwise."
+  ]
+ },
+ "staffSees": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a student signs up from the Event's page…\" and \"moving the start to another day…\""
+   }
+  ],
+  "calls": [
+   "rowIn"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "td:nth-child(5) a",
+    "note": "the Sign-ups link on the Event's row"
+   },
+   {
+    "kind": "dom",
+    "name": "table.cic-people tbody tr .description",
+    "note": "each person's line; the address is the part after the last \" · \""
+   },
+   {
+    "kind": "dom",
+    "name": "h2",
+    "note": "the Event's title, as a level-2 heading"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET the staff Sign-ups screen",
+    "note": "by clicking the link in the row's fifth cell"
+   }
+  ],
+  "assumes": [
+   "The tab is signed in as staff.",
+   "The Event is in the Upcoming view."
+  ]
+ },
+ "account": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"moving the start to another day…\", \"a new title emails nobody…\" and \"the confirmation names the Event and the people…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".ac-item",
+    "note": "those holding `[data-ac=ev-cancel]`: their `h3`, `.eyebrow` and `p.muted`"
+   },
+   {
+    "kind": "dom",
+    "name": "heading \"Your sign-ups\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /account/?at=<now>#events",
+    "note": "a new `at` each time, to force a fresh load"
+   }
+  ],
+  "assumes": [
+   "The tab is signed in as a student."
+  ]
+ },
+ "dayName": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"moving the start to another day…\", for the email and the account"
+   }
+  ],
+  "assumes": [
+   "The plugin words a sign-up's day as US English \"Weekday, Month D\"."
+  ]
+ },
+ "nonceOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"Cancel, Restore and Delete permanently need their own Event's nonce, and staff\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ nonce }"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/nonce?action=cic_event_<act>_<id>",
+    "note": "with the tab's `X-WP-Nonce`, so the nonce is made for that person"
+   }
+  ]
+ },
+ "target": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"Cancel, Restore and Delete permanently need their own Event's nonce, and staff\", directly and through `post`"
+   }
+  ],
+  "assumes": [
+   "`binned` is in the Trash and `e` is Published and not Cancelled."
+  ]
+ },
+ "post": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"Cancel, Restore and Delete permanently need their own Event's nonce, and staff\", six times"
+   }
+  ],
+  "calls": [
+   "target"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin-post.php",
+    "note": "a form with `action=cic_event_<act>`, `id` and `_wpnonce`; redirects not followed"
+   }
+  ]
+ },
+ "unchanged": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"Cancel, Restore and Delete permanently need their own Event's nonce, and staff\", after each round"
+   }
+  ],
+  "calls": [
+   "signups",
+   "listed"
+  ]
+ },
+ "P5": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"every door out of Published…\", always as `P5(2)`"
+   }
+  ],
+  "assumes": [
+   "The plugin's sentence (`cic_event_guard`) reads word for word the same."
+  ]
+ },
+ "rest": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "every test of \"Leaving Published, and deleting for good\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the status and the JSON answer"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json<path>",
+    "note": "from `page.request`, with `X-WP-Nonce`"
+   }
+  ],
+  "assumes": [
+   "The answer is JSON."
+  ]
+ },
+ "openEditor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"every door out of Published…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`core/editor`'s current post ID, in the tab"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "welcomeGuide",
+    "note": "the block editor's `core/edit-post` preference, set to false"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?post=<id>&action=edit"
+   }
+  ]
+ },
+ "saved": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"every door out of Published…\", after each save in the editor"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`isSavingPost` and `isSavingMetaBoxes`, in the tab"
+   }
+  ]
+ },
+ "trashList": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a Past or Cancelled Event can be trashed…\", \"Empty Trash keeps an Event…\" and \"a bulk Delete Permanently…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/edit.php?post_type=ci_event&post_status=trash"
+   }
+  ]
+ },
+ "as": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the three tests of \"Sign up on the Event page\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login"
+  ],
+  "assumes": [
+   "The caller closes the returned context."
+  ]
+ },
+ "workshop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "every Event of \"Sign up on the Event page\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "mount": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the three tests of \"Sign up on the Event page\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view.ci-event [data-ev-signup]"
+   }
+  ]
+ },
+ "inList": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a student signs up from the Event's page…\" and \"a signed-out visitor sees…\", on `/events/workshops/`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view article.ev",
+    "note": "the first holding the title"
+   }
+  ]
+ },
+ "signInLink": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a signed-out visitor sees…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "a",
+    "note": "holding \"Sign in to sign up\", inside the given part of the page"
+   }
+  ]
+ },
+ "setLive": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a signed-out visitor sees…\": on, then off in its `finally` block"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "input[name=\"cic_acct[live]\"]"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "cic_acct",
+    "note": "its `live` key, through the Accounts settings form"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-settings&tab=accounts"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/options.php",
+    "note": "the settings form, through its first submit button"
+   }
+  ],
+  "assumes": [
+   "Accounts were in preview before the test (the test site's own state): it turns them off again at the end."
+  ]
+ },
+ "as~2": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"moving the start to another day…\" and \"a new title emails nobody…\", as `student`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login"
+  ],
+  "assumes": [
+   "The caller closes the returned context."
+  ]
+ },
+ "openDetails": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"moving the start to another day…\", \"turning sign-up off…\" and \"when the sign-ups cannot be moved…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`core/editor`'s current post ID, in the tab"
+   },
+   {
+    "kind": "dom",
+    "name": "#cic-ev-date",
+    "note": "whether the Details box shows"
+   },
+   {
+    "kind": "dom",
+    "name": "button named \"Meta Boxes\"",
+    "note": "the toggle of a newer editor's folded pane"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "welcomeGuide",
+    "note": "the block editor's `core/edit-post` preference, set to false"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?post=<id>&action=edit"
+   }
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"moving the start to another day…\", \"turning sign-up off…\" and \"when the sign-ups cannot be moved…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".editor-header, .edit-post-header",
+    "note": "the button named exactly Update or Save"
+   },
+   {
+    "kind": "global",
+    "name": "wp.data",
+    "note": "`isSavingPost` and `isSavingMetaBoxes`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "click on Update or Save",
+    "note": "the editor saves the post, then posts the Details box to `post.php`"
+   }
+  ]
+ },
+ "row": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"moving the start to another day…\", \"turning sign-up off…\" and \"when the sign-ups cannot be moved…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the list of Events",
+    "note": "the entry whose `id` is the key"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/events"
+   }
+  ]
+ },
+ "workshop~2": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "every Event of \"Changing an Event people signed up for\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "save~2": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a Past Event people were signed up for cannot be given a date to come…\", five times"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ error }",
+    "note": "handed back whatever it holds"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event",
+    "note": "its answer's `error` is handed back unchecked"
+   }
+  ]
+ },
+ "workshop~3": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a sign-up is decided by the Event, not by a list cached before…\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "signUp": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "\"a sign-up is decided by the Event, not by a list cached before…\", four times"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/signups",
+    "note": "as `student3`, with `X-WP-Nonce`; `{ key, ts }` and optionally `cancel`"
+   }
+  ]
+ },
+ "workshop~4": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the four Events of the day-before test"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "remind": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the day-before test, three times"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ was }",
+    "note": "whether the setting was on before the run; the request must have worked"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/signup-reminders",
+    "note": "`{ on }`; runs `cic_signup_queue_reminders` with the setting on or off for that run"
+   }
+  ]
+ },
+ "told": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the day-before test, after each run"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#runCron",
+   "tests/e2e/helpers.js#mail"
+  ],
+  "assumes": [
+   "The mailbox was cleared before the run whose emails it counts."
+  ]
+ },
+ "testRow": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/34-event-sign-ups.spec.js",
+    "note": "the day-before test: `confirmed` before the runs, `cancelled` in its `finally` block"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event-signups",
+    "note": "`{ test: true, rows }`: `student3`'s row for the plugin's test Event, at `before`"
+   }
+  ]
+ }
+}

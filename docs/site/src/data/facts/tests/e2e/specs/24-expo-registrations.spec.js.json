@@ -1,0 +1,251 @@
+{
+ "newContext": {
+  "writes": [
+   {
+    "kind": "global",
+    "name": "contexts",
+    "note": "each new browser context, closed by the file's `test.afterAll`"
+   }
+  ]
+ },
+ "signedIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "almost every test, once per person it acts as, and the `staff screens` group's `test.beforeAll`"
+   }
+  ],
+  "calls": [
+   "newContext",
+   "tests/e2e/helpers.js#login"
+  ]
+ },
+ "api": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "most tests of the `storage`, `REST` and `logo` groups, and the staff tests that check the partner's side"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json/ci/v1/<path>",
+    "note": "from `page.request`, with `X-WP-Nonce`"
+   }
+  ]
+ },
+ "holdExpo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the tests \"two members registering at once…\" and \"the last limited package goes to one organization\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PK",
+    "note": "`PK.id`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-hold/<PK.id>?secs=<secs>",
+    "note": "not awaited: it answers only when it lets the lock go"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/expo-hold/<PK.id>",
+    "note": "again and again for up to 5 seconds, until `held` is true"
+   }
+  ],
+  "assumes": [
+   "`secs` is short enough that requests waiting on the lock (up to 10 seconds in `cic_expo_locked`) don't give up."
+  ]
+ },
+ "form": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "tests of the `storage` and `REST` groups that send a registration"
+   }
+  ]
+ },
+ "set": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the test \"an alum whose employer status is revoked…\": `approved`, `revoked`, then `off` in `finally`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/expo-alum-employer?login=alum2&to=employer2&status=<status>"
+   }
+  ]
+ },
+ "postLogo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the `logo` group, and the staff test \"a confirmed Exhibitor's logo shows…\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/expo/registration/logo",
+    "note": "a multipart upload with the file under `logo`, with `X-WP-Nonce`"
+   }
+  ]
+ },
+ "addDays": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the staff tests \"staff create an Expo…\" and \"an Expo dated in the past by mistake is refused…\""
+   }
+  ]
+ },
+ "submit": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the `staff screens` group, for every staff button"
+   }
+  ],
+  "assumes": [
+   "The click loads a new page; if it doesn't, the wait for navigation times out."
+  ]
+ },
+ "bothAcme": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the staff tests after Confirm, invoiced and paid"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#runCron",
+   "tests/e2e/helpers.js#waitForMail"
+  ],
+  "assumes": [
+   "`employer2` and `employer3` are both approved Members of Acme Labs (the group's `test.beforeAll` puts `employer3` back)."
+  ]
+ },
+ "acme": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "most tests of the `staff screens` group"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "admin",
+    "note": "the staff tab, set by the group's `test.beforeAll`"
+   },
+   {
+    "kind": "dom",
+    "name": "#expo-regs tbody tr",
+    "note": "the row containing \"Acme Labs\""
+   }
+  ]
+ },
+ "pay": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the test \"staff mark Acme Labs invoiced, then paid…\""
+   }
+  ],
+  "calls": [
+   "acme",
+   "submit"
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "select[name=pay]",
+    "note": "in Acme Labs' row"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "admin",
+    "note": "the staff tab, passed to `submit`"
+   }
+  ]
+ },
+ "nonce": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the test \"an Expo that is over keeps its details and packages…\", twice"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "admin",
+    "note": "the staff tab, set by the `staff screens` group's `test.beforeAll`"
+   },
+   {
+    "kind": "dom",
+    "name": "input[name=_wpnonce]",
+    "note": "the first inside the form `sel` names"
+   }
+  ]
+ },
+ "post": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/24-expo-registrations.spec.js",
+    "note": "the test \"an Expo that is over keeps its details and packages…\": `save_package` and `reg_act`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "PK",
+    "note": "`PK.id`"
+   },
+   {
+    "kind": "global",
+    "name": "admin",
+    "note": "the staff tab: the form is posted from `admin.request`, with its sign-in"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-events&tab=expo&expo=<PK.id>",
+    "note": "as staff, with `expo`, an empty `view`, and the form's fields; the request follows the handler's redirect back to the screen"
+   }
+  ]
+ }
+}

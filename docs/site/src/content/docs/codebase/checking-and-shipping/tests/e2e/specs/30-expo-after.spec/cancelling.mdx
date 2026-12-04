@@ -1,0 +1,189 @@
+---
+title: Cancelling an Expo
+description: The first part of 30-expo-after.spec.js. The file's shared helpers, and the tests of staff cancelling an Expo, its Review Event following, a second press, a Panel invitation answered too late, the pages after cancelling, and a cancelled draft.
+source: tests/e2e/specs/30-expo-after.spec.js
+sidebar:
+  label: Cancelling an Expo
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/). It holds the helpers the whole <Term k="file">file</Term> uses, and the <Term k="end-to-end-test">end-to-end tests</Term> of cancelling an [Expo](/domain-words/#expo). Staff cancel with one button, once. Everyone taking part gets one <Term k="email">email</Term>, the Expo's [Review Event](/domain-words/#review-event) is [Cancelled](/domain-words/#cancelled) with it, and the Expo's pages say so instead of falling back to last year's Expo.
+
+## Where it fits
+
+- The button is drawn by [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), in its own <Term k="form">form</Term> with the action `cancel_expo`. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) hands it to [`cic_expo_do_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_do_cancel).
+- [`cic_expo_cancel`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_cancel) marks the Expo cancelled under its <Term k="lock">lock</Term> and reads who to tell with [`cic_expo_people`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) and [`cic_expo_cancel_recipients`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_cancel_recipients).
+- After the lock, [`cic_expo_review_follow`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_follow) cancels the Review Event through its own [Session Change](/domain-words/#session-change), and [`cic_expo_cancel_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_cancel_mail) queues one email for each person.
+- Which Expo the pages show is decided by [`cic_expo_pick_current`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_pick_current). The cancelled words on the pages come from [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/).
+
+## Before reading this
+
+The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/) explains what `test.beforeAll` makes for this part: an Expo 40 days away with an attending student, Acme Labs confirmed with a [Representative](/domain-words/#representative) who has no account, Fay Culty's Talk, Al Umna's unanswered Panel invitation, and a Review Event where Rae Viewer is an approved [Reviewer](/domain-words/#reviewer) and the student is booked.
+
+## The tests
+
+### Staff cancel the Expo: everyone taking part is emailed once, and its portfolio review is cancelled
+
+1. Before anything else, it opens a second staff tab on the Expo screen and keeps it in `stale`, for the next test.
+2. In the test's own tab, the status menu (`#expo-status`) must offer only "Draft (not on the site)", "Published" and "Past". Cancelled is not a status staff choose.
+3. It presses "Cancel this Expo". The browser's confirm box must ask "Cancel this Expo? Everyone taking part is emailed and its portfolio review is cancelled. This can’t be undone.", and the test accepts it. The notice must say "Illinois Design Expo (e2e) is cancelled.".
+4. The screen is now read-only: no status menu, no Cancel form, a "cancelled" notice (`#expo-cancelled`), and no form to add an [Expo Attendee](/domain-words/#expo-attendee). [`cic_expo_is_closed`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_is_closed) counts a cancelled Expo as closed. The [Expo Survey](/domain-words/#expo-survey) section has no form and says "No survey is sent.". The New Expo screen has no Cancelled status either.
+5. Through [`schedule`](#fn-schedule), the Expo must be `cancelled` with a `cancelled_at` time. It must still have one Review Event row, now `cancelled`.
+6. It runs the mail queue with [`flushQueue`](#fn-flushQueue). [`cancelMails`](#fn-cancelMails) must find exactly five emails: Emma Ployer and the other Member of Acme Labs, Fay Culty, the Representative, and the student. The three from Acme Labs get "We’ll be in touch about any payment."; the student and Fay don't.
+7. Only the student, the Expo Attendee, gets a <Term k="calendar-file">calendar file</Term>, and it takes the day out of their calendar: `METHOD:CANCEL`, `STATUS:CANCELLED` and `SEQUENCE:1`.
+8. Rae Viewer gets no Expo cancel email. Rae Viewer and the booked student each get exactly one "Portfolio review: Portfolio reviews at Illinois Design Expo (e2e) was cancelled", which comes from the Review Event.
+
+### Pressing Cancel again changes nothing and sends nothing
+
+It reads the Expo, empties the mailbox, and presses Cancel in the `stale` tab, which still shows the button. The notice must be the error "This Expo is already cancelled.", the refusal in `cic_expo_cancel`. The Expo must read the same as before, and the queue must hold no cancel email.
+
+### A Panel invitation answered after cancelling gets 410
+
+It posts the values of Al Umna's Accept link (the invitation, `accept` and its <Term k="signature">signature</Term>) to `expo/panel`, as the invitation email's link would. The answer must be the <Term k="status-code">status code</Term> 410 with the code `cic_expo_cancelled`, from [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply).
+
+### The Expo pages show the cancellation, not last year's Expo, and no forms
+
+1. The public `GET expo` must answer this Expo, `cancelled`. `cic_expo_pick_current` keeps an Expo that was [Published](/domain-words/#published) before it was cancelled, ahead of last year's.
+2. Signed out, in a fresh <Term k="browser">browser</Term> window, the test page must say "This year’s Expo is cancelled" in its date and status features, with no countdown, nowhere the words "last year", no sign-in link in the registration feature, and "The Expo is cancelled, so this is closed." in its place.
+3. As the student, the sign-up feature and My Expo must both say it is closed, with no sign-up or cancel buttons.
+
+### A cancelled draft emails no one and never shows on the pages
+
+It seeds a fresh Expo beside last year's, signs `student2` up, adds a Talk, and sets the Expo back to a [Draft](/domain-words/#draft) with the helper route `expo-status`. Staff cancel it. The notice must say "It was a draft, so no one was emailed.", the Expo's `cancelled_from` must be `draft`, and no cancel email may go out. The public `GET expo` must now answer last year's Expo, "Illinois Design Expo (last year)": `cic_expo_pick_current` skips an Expo cancelled from a draft.
+
+### Reseed
+
+It asks `expo-seed` for a clean Expo for the next part.
+
+## Functions
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="as" hash="b5193149ca">
+<Summary>Hands back a tab signed in as one person, making it the first time and reusing it after that.</Summary>
+
+**When it runs.** In `test.beforeAll`, and in most tests that act as a student, a partner, faculty or a Reviewer.
+
+**What goes in / what comes out.** `browser`, Playwright's browser, and `who`, a test account's login. It hands back that person's tab.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="as">
+  <Step lines="1">An <Term k="async-function">async function</Term> with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Only when the file's `pages` <Term k="object">object</Term> has no tab for this person yet…</Step>
+  <Step lines="3">…opens a new browser context, the browser's version of a fresh private window with its own <Term k="cookie">cookies</Term>, and a tab in it.</Step>
+  <Step lines="4">Signs the tab in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Keeps the tab in `pages`, under the login.</Step>
+  <Step lines="7-8">Hands back the person's tab.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that says `as(browser, 'student')` gets the same tab, still signed in, for the whole file, which saves a sign-in each time. The file's `test.afterAll` closes every tab in `pages`. Making a new tab on every call would leave them open until the run ends.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login). The same helper is in [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/#fn-as).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="api" hash="9f432980b4">
+<Summary>Sends a <Term k="request">request</Term> to one of the plugin's `ci/v1` routes as the tab's signed-in person, and hands back the status and the <Term k="json">JSON</Term> answer.</Summary>
+
+**When it runs.** Wherever a test signs someone up, registers a table, chooses a Program Item, volunteers as a Reviewer, or reads a presenter's ratings.
+
+**What goes in / what comes out.** `page`, a signed-in tab; `method` (`GET`, `POST`); `path`, the part after `/wp-json/ci/v1/`; and `body`, the data to send, if any. It hands back `{ status, body }`, with `body` `null` when the answer isn't JSON.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Reads the REST <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). WordPress treats a REST request without one as signed out.</Step>
+  <Step lines="3">Sends the request from the tab's own cookies, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term>.</Step>
+  <Step lines="4">Hands back the status and the answer read as JSON, or `null` if that fails.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the nonce, every call would act signed out, and the Expo's signed-in routes would answer 401 through [`cic_expo_rest_signed_in`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_rest_signed_in).
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The routes are added in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="submit" hash="b9d4f67616">
+<Summary>Clicks something that sends a form or opens a page, and waits for the page that comes back.</Summary>
+
+**When it runs.** In every staff test, for each button on the Expo, check-in and survey screens, and for the "Check-in" and "Expo Survey questions" links.
+
+**What goes in / what comes out.** `page`, the staff tab, and `locator`, the button or link. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="submit">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Starts waiting for the next page load and clicks, together, with `Promise.all`. Waiting first means a fast page load can't be missed.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) always sends the browser back to a screen, so there is always a page load. A button that changed the page without loading a new one, like "Add question" on the survey editor, would make the wait time out, which is why the tests click those directly.
+
+**Related.** The same helper is in [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="flushQueue" hash="2ae8a595f3">
+<Summary>Runs the plugin's mail queue now, so the emails waiting in it are sent to the test mailbox.</Summary>
+
+**When it runs.** In `test.beforeAll` and `test.afterAll`, and in nearly every test that checks an email, before it reads the mailbox.
+
+**What goes in / what comes out.** `request`, Playwright's request maker. It hands back what [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) does.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="flushQueue">
+  <Step lines="1">Runs the <Term k="cron">cron</Term> task `cic_acct_mailq`, which sends the queued emails with [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run).</Step>
+</Walkthrough>
+
+**If you changed this.** Every email in this file goes through the queue, and the test site's own cron is off. Without this, the mailbox would stay empty and every email check would fail.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron). Used by [`cancelMails`](#fn-cancelMails)'s tests and by every later part.
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="cancelMails" hash="c6821b015a">
+<Summary>Reads the test mailbox and keeps only the Expo's cancel emails.</Summary>
+
+**When it runs.** In the cancelling tests, after the mail queue has run.
+
+**What goes in / what comes out.** `request`. It hands back an <Term k="array">array</Term> of emails whose subject matches `CANCELLED`, "Illinois Design Expo: Illinois Design Expo (e2e) is cancelled".
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="cancelMails">
+  <Step lines="1">Reads every captured email with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and keeps those whose subject the <Term k="regular-expression">regular expression</Term> `CANCELLED` matches.</Step>
+</Walkthrough>
+
+**If you changed this.** `CANCELLED` is anchored at both ends, so the Review Event's own "was cancelled" email, which has a different subject, is never counted here. The tests count it on its own.
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail). The subject is set by the `expo_cancelled` email's definition in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="schedule" hash="cc0bce6240">
+<Summary>Reads the current test Expo, with its settings, from the test site's `expo-schedule` route.</Summary>
+
+**When it runs.** Across the file, to read an Expo's status, its start and its settings (`cancelled_at`, `day_before_sent`, `survey_sent` and so on).
+
+**What goes in / what comes out.** `request`. It hands back the route's answer: `expo`, the Expo's row with its settings, its `spaces` and `entries`, and `reviews`, the number of its Review Event rows.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="schedule">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/expo-schedule?expo=` with `PK.id`, the Expo the file is working on, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads `PK` each time it runs, so after a reseed it reads the new Expo. Called before `PK` is set, it would ask for `expo=undefined`.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/). The survey part has its own [`surveyOf`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/survey-questions/#fn-surveyOf), which reads any Expo by ID.
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="to" hash="fe5de8d531">
+<Summary>Finds the cancel email sent to one address.</Summary>
+
+**When it runs.** In the first cancelling test, to check each person's email.
+
+**What goes in / what comes out.** `who`, an email address. It hands back that person's cancel email, or `undefined` when there is none.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="to">
+  <Step lines="1">Looks through `ms`, the cancel emails the test read a moment before, for the one whose `to` is `who`.</Step>
+</Walkthrough>
+
+**If you changed this.** It is declared inside the test, so it sees that test's `ms`. If an address had no email, the next check would fail reading `undefined`, which is what the earlier check on the list of addresses rules out.
+
+**Related.** A different `to` with the same idea is in [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/#fn-to).
+</Function>

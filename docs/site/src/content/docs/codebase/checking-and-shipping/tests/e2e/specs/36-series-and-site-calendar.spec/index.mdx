@@ -1,0 +1,63 @@
+---
+title: 36-series-and-site-calendar.spec.js
+description: The Series and Site calendar spec. What its tests prove about Duplicate, a Series on the lists and on each Event's page, the Expo on Fairs & Events, the Site calendar, Add to calendar and Subscribe, and a map of the file's parts.
+source: tests/e2e/specs/36-series-and-site-calendar.spec.js
+sidebar:
+  label: About 36-series-and-site-calendar.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for two features of [Events](/domain-words/#event). The first is Duplicate: staff copy an Event to run it again on another date, and the copies stay linked as a [Series](/domain-words/#series), which the lists show as one entry with several dates. The second is the [Site calendar](/domain-words/#site-calendar): one public address a calendar app can subscribe to, with every [Published](/domain-words/#published) Event in it, plus each Event page's Add to calendar download and the Subscribe link at the end of Fairs & Events.
+
+The tests act as staff on the <Term k="dashboard">dashboard</Term> and in the <Term k="block-editor">block editor</Term>, as a student and a [Reviewer](/domain-words/#reviewer) on the public pages, and as a calendar app reading the calendar's text. The file's top comment names the rules each test proves by their labels in the plan (S1 to S12).
+
+The [Events tour](/learn/05-features/01-events/) follows an Event through the product <Term k="code">code</Term>. Read it first.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Each part is one `test.describe` group.
+
+| Page | What it covers |
+|---|---|
+| [Duplicate and Series](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/) | The file's shared helpers. A copy is a [Draft](/domain-words/#draft) with the same facts and no date; copies join one Series; Unlink; a new Series; the guards; copies of a [Cancelled](/domain-words/#cancelled) Event and of one with booking. |
+| [A Series on the lists](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/series-on-the-lists/) | One entry with its dates; "and 2 more"; Other dates on each page; what unlinking, cancelling and a Draft do; Event Types and audiences; a Reviewer's times copied to the other dates; the [Expo](/domain-words/#expo) on Fairs & Events. |
+| [The Site calendar](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/site-calendar/) | The calendar's address, headers and lines; what it holds and never holds; a hostile title; a move, a cancel and a restore; all-day Events; the Expo and its Review Event; Add to calendar; Subscribe and Copy the address. |
+
+## Where it fits
+
+Choose Next to follow one test: a calendar app sees an Event cancelled, then restored.
+
+<Flow title="One test, step by step">
+  <Stage label="Make" who="server">The test asks the test site's helper <Term k="route">route</Term> `event` for a Published workshop. It goes through `cic_event_apply`, the Details box's own save.</Stage>
+  <Stage label="Read" who="browser">It reads `/site-calendar.ics` as any visitor would, and turns the text into entries with [`parseCal`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/site-calendar/#fn-parseCal), the way a calendar app reads it.</Stage>
+  <Stage label="Cancel" who="plugin">The route `event-cancel` runs `cic_event_cancel`, the same <Term k="function">function</Term> the button runs, and then dates the cancel a day back.</Stage>
+  <Stage label="Read again" who="plugin">[`cic_event_cal_entry`](/codebase/careers-industry-core/inc/events/calendar/#fn-cic_event_cal_entry) now writes `STATUS:CANCELLED`, with the same `UID`, so the app changes its entry rather than adding one.</Stage>
+  <Stage label="Restore" who="browser">After the route `event-restore`, the entry says `CONFIRMED` again, and its `LAST-MODIFIED` stamp is later than the cancel's. A calendar app keeps the newest version, so it takes the restore.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `ourPhpErrors`, `watchErrors`, `restNonce`, `day` and `uniq`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `event`, `event-duplicate`, `event-signups`, `event-rev`, `event-rev-seed`, `post-exists`, `event-cancel`, `event-restore`, `rev-reviewer` and `nonce` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); and `expo-seed` and `expo-review` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)).
+- The product code it reaches: [`series.php`](/codebase/careers-industry-core/inc/events/series/) (Duplicate and the Series), [`rules.php`](/codebase/careers-industry-core/inc/events/rules/) (how a Series folds on a list), [`calendar.php`](/codebase/careers-industry-core/inc/events/calendar/) (the calendar and the download), [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) and [`booking.php`](/codebase/careers-industry-core/inc/events/booking/) in `careers-industry-core/inc/events/`. In the <Term k="theme">theme</Term>, [`event-page.php`](/codebase/careers-industry/inc/event-page/) draws an Event's page, `site.js` the lists, [`events.js`](/codebase/careers-industry/assets/js/sections/events/) the Subscribe line, and [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) a Reviewer's times.
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 2, after `34-event-sign-ups`.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [Events tour](/learn/05-features/01-events/) explains the feature, and [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) tests the sign-ups these Events carry.
+
+## How the tests depend on each other
+
+They don't. The file is not serial, and every test makes its own Events with a title made unique by [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq). The two Expo tests call `expo-seed`, which deletes every Expo and makes a fresh one 40 days away, so each starts from the same Expo.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, and the six helpers listed above.
+- It sets four <Term k="constant">constants</Term>: `E2E` (`/wp-json/ci-e2e/v1/`), `ALL` (Events › All events), `REVIEWS` (Events › Portfolio reviews) and `DUPLICATED`, the notice a fresh copy shows.
+- It declares the file's own helpers, from [`event`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-event) to [`rows`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-rows). They are explained on the [Duplicate and Series](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/) page.

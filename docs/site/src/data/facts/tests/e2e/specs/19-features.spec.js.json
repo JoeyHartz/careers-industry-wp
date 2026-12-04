@@ -1,0 +1,28 @@
+{
+ "conv": {
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/convert/<view>" }
+  ]
+ },
+ "admin": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/19-features.spec.js", "note": "at the start of every test in the file" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login", "tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/" }
+  ]
+ },
+ "copyOf": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/19-features.spec.js", "note": "every test; five times in the first" }
+  ],
+  "calls": ["conv"],
+  "writes": [
+   { "kind": "post", "name": "page", "note": "a published copy of a converted page, deleted at the end of the test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/wp/v2/pages", "note": "expects 201" }
+  ]
+ }
+}

@@ -1,0 +1,349 @@
+---
+title: 26-expo-attendees.spec.js
+description: The end-to-end tests of Expo Attendees. Students, faculty and alumni sign up and cancel, staff add them after the deadline, the Expo's own portfolio review moves and cancels with the Expo, attending students are shown only to the right people, and Representatives get a link to their table.
+source: tests/e2e/specs/26-expo-attendees.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+Students, faculty and alumni take part in the [Expo](/domain-words/#expo) by signing up to attend, which makes them [Expo Attendees](/domain-words/#expo-attendee). This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that, mostly through the plugin's <Term k="rest-api">REST API</Term> and the staff screen of the Expo. It tests four things that hang off a sign-up:
+
+- signing up, cancelling, the confirmation <Term k="email">email</Term> with its <Term k="calendar-file">calendar file</Term>, and the sign-up deadline;
+- the Expo's own [Review Event](/domain-words/#review-event), which staff create from the Expo's screen, which moves with the Expo, and where booking a [Review Session](/domain-words/#review-session) signs a student up;
+- the attending students, shown to confirmed [Exhibitors](/domain-words/#exhibitor) and to attending faculty and alumni, and to no one else;
+- the link each [Representative](/domain-words/#representative) gets to their table.
+
+The same features on a page, in a real <Term k="browser">browser</Term>, are tested in [`27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/).
+
+## Where it fits
+
+- It borrows `login`, `waitForMail`, `clearMail`, `mail`, `runCron`, `linkIn` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- The routes it calls are added in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads): `expo`, `expo/me`, `expo/attend` (POST and DELETE), `expo/attendees`, `expo/registration` and `expo/registration/withdraw`. `expo/rep` is added in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/#what-runs-when-the-file-loads). The Review Event's routes are in the reviews' [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/#what-runs-when-the-file-loads), and `me/share` in the accounts' [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/#what-runs-when-the-file-loads).
+- Behind the routes, [`attendees.php`](/codebase/careers-industry-core/inc/expo/attendees/) does the work: [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend), [`cic_expo_attend_cancel`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend_cancel) and [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer). The rules they ask are on [Rules: attending](/codebase/careers-industry-core/inc/expo/rules/attending/). The emails come from [`cic_expo_attend_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_mail), with the calendar file from [`cic_expo_ics`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_ics).
+- The Expo's Review Event is [`review.php`](/codebase/careers-industry-core/inc/expo/review/). The Representatives' links are [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/).
+- The staff screen is the Expo's [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/): the Expo Attendees box is drawn by [`cic_expo_admin_attendees`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_attendees), and the portfolio review box by [`cic_expo_admin_review`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_review).
+- The test site's routes do what a test can't click or wait for: `limits` ([mail and look-up routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), `expo-seed` and `expo-review` ([Expo routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)), `rev-reviewer`, `rev-approve` and `rev-hold` ([Event routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)), `rev-counts` and `rev-session` ([Review Session routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)), and `expo-end`, `expo-act`, `expo-table`, `expo-status` and `dir-terms` ([account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)).
+
+## Before reading this
+
+Read [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) first: it tests the [Table Registrations](/domain-words/#table-registration) this file relies on, and its helpers `newContext`, `signedIn` and `submit` are the same as this file's. The tours [The Illinois Design Expo](/learn/05-features/02-expo/) and [Portfolio reviews](/learn/05-features/03-reviews/) follow the features through the code. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+The test accounts have names the tests look for: `student` is Ada Student, `student2` is Sam student2, `student3` is Sam student3, `faculty2` is Fay Culty, `alum2` is Al Umna, and `reviewer` is Rae Viewer. `employer2` and `employer3` are [Members](/domain-words/#member) of Acme Labs, and `employer4` of Beta Co.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, and asks for the file's tests to run in order (`mode: 'serial'`): later tests rely on the sign-ups earlier ones make, and once one test fails, the rest are skipped. It keeps:
+
+- `REST`, `EXPO_ADMIN` and `E2E`, the start of the plugin's routes, the Expo's staff screen and the test site's routes;
+- `PK`, the test Expo's ids, filled by [`seed`](#fn-seed);
+- `contexts`, every browser context it opens, which the file's `test.afterAll` closes after the last test;
+- `SIGNED_UP`, a <Term k="regular-expression">regular expression</Term> for the confirmation's subject, "Illinois Design Expo: you're signed up", with either kind of apostrophe.
+
+**Before the first test**, `test.beforeAll` clears the captured emails and makes a fresh Expo with [`seed`](#fn-seed).
+
+Further down, the file keeps `REVIEW_TITLE`, the title the Expo's Review Event gets, and `REV`, `RID` and `SID`: the Review Event as stored, Rae Viewer's sign-up to it as a [Reviewer](/domain-words/#reviewer), and the student's Review Session. Later tests read what earlier ones put in them.
+
+## The tests
+
+**Signing up and cancelling.**
+
+1. **A student signs up and gets the confirmation with a calendar file.** Before, `GET expo/me` says `attend: ''`, which means nothing stands in the way, and not attending. `POST expo/attend` answers 201, attending, with `no-store` in its `Cache-Control` <Term k="header">header</Term>, so no <Term k="cache">cache</Term> keeps it. The confirmation email has an `.ics` file whose `UID` is `expo-<id>@…`, `SEQUENCE:0`, the Expo's title, and the place with its commas escaped. `expo/me` now says attending, since a moment ago. The public `GET expo` says when sign-up closes, has no review yet, and doesn't name Ada.
+2. **Signing up twice keeps one sign-up.** A second `POST expo/attend` answers 409, `cic_expo_already`, "You're already signed up.". The staff screen counts "Students 1" and lists Ada Student once.
+3. **Faculty and alumni can sign up; partners and staff cannot.** `faculty2` and `alum2` get 201. For `employer2` and `admin`, `expo/me` says `not_attendee`, and signing up answers 403, `cic_expo_not_attendee`, "The Expo sign-up is for students, faculty and alumni.".
+4. **Staff see counts and the CSV.** The screen counts one student, one faculty member and one alum, and Al Umna's row says "Alumni" and "Signed up". The <Term k="csv">CSV</Term> download starts with the invisible mark that tells a spreadsheet the text is UTF-8, then the header line, then Ada's row with her address. Signed out, the CSV address doesn't answer 200. As `student2` it answers 403, with none of the list in it.
+5. **Cancelling a sign-up.** `DELETE expo/attend` answers 200, not attending, `no-store`, and the email "your sign-up is cancelled" goes out. Cancelling again answers 409, `cic_expo_not_attending`.
+6. **Once the Expo has ended, a sign-up can no longer be cancelled.** Ada signs up again. `expo-end` moves the Expo's day to yesterday. Cancelling answers 409, `cic_expo_over`, "This Expo is over.", and she is still attending. The `finally` block puts the day back, and then cancelling works.
+7. **After the sign-up deadline a student can't sign up, but staff can add them.** [`seed`](#fn-seed) makes a new Expo whose sign-up closed an hour ago. `expo/me` says `closed`, and signing up answers 409, `cic_expo_closed`, "Sign-up has closed. Contact us and we'll add you.". On the staff screen, [`add`](#fn-add) tries three addresses: one no account uses, a partner's, and `student2`'s. Only the last is added, listed, counted and emailed. Adding it again says "is already an Expo Attendee".
+8. **The sign-up deadline must be before the Expo, and a new date bumps the calendar file.** On a fresh Expo, the deadline box starts on the day before the Expo. Setting it to the Expo's own day is refused: "Attendee sign-up must close before the Expo.". Moving the Expo a week later says "Attendee sign-up now closes", and the deadline moves with it to the new day before. `student3` then signs up, and the calendar file says `SEQUENCE:1`.
+
+**The Expo's own portfolio review.** These tests follow the project's first decision record (Review Events keyed by their `uid`), as the comment above them says.
+
+9. **Staff create the Expo's portfolio review, and the hourly run leaves it alone.** On a fresh Expo the screen says "Portfolio review: not set up". The button creates it, titled "Portfolio reviews at Illinois Design Expo (e2e)". [`expoReview`](#fn-expoReview) reads it: `uid` `expo-<id>`, active, with the Expo's place, description, start and end. The public `GET expo` now has `review`, with its address and title. Running `cic_rev_hourly` twice leaves it active, and no "staff alert" email names it.
+10. **Its page works, and a booking signs the student up.** Rae Viewer signs up as a Reviewer, is approved through `rev-approve`, and offers two [Slots](/domain-words/#slot). `expo-review?book_days=60` opens booking now. Ada opens the review's page (200, with its title), isn't attending yet, and books. The booking answers 200, and now she is attending: [`cic_expo_review_booked`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review_booked) signed her up. The confirmation goes out, and the staff list says "Booked a Review Session".
+11. **Moving the Expo moves the review and its bookings.** Staff move the Expo one day later. The Review Event keeps its `uid` and address, but has a new id: a new date gives a Review Event a new id. [`revCounts`](#fn-revCounts) finds nothing left under the old id and one event, one Reviewer and one session under the new one. After [`flushQueue`](#fn-flushQueue), Ada gets an updated invite that says it "moved with the event", and the email "new date or time" with a calendar file at `SEQUENCE:1` and `METHOD:REQUEST`.
+12. **A busy review keeps the move, and staff shift it from Portfolio reviews.** While `rev-hold` holds the Review Event's <Term k="lock">lock</Term> for 20 seconds, staff move the Expo a day back. The save warns that the review "couldn't move with it yet", and the Review Event is marked `moved`, with the new start waiting in `new_start`. It is still listed publicly. On its Portfolio reviews screen, the alert says "The Expo moved", and "Shift every time" moves it.
+13. **Cancelling the sign-up cancels the student's Review Session.** Ada has one session. Cancelling her sign-up answers `review_kept: null`, the session is gone, and Rae gets "Ada Student cancelled".
+14. **A busy Review Event isn't "too late": the review stays booked, and the wording is neutral.** Ada signs up again and gets a session through `rev-session`. While the lock is held, cancelling answers 200 with `review_kept.when`, and the session stays. Her email says the review "couldn't be cancelled online right now", and staff are told it "couldn't be cancelled (the review was busy)". Neither says "too late". Once it isn't busy, signing up and cancelling again takes the review with it.
+15. **A review too close to cancel online stays booked, and the student and staff are told.** `expo-review?close_hours=2000` closes cancelling online. Cancelling the sign-up still works, but the session stays, Ada's email says it "is still booked", and staff are alerted.
+16. **Cancelling the Expo cancels its review.** Staff press "Cancel this Expo" and accept the confirm box. The Review Event is `cancelled`, the screen says "(cancelled)", and its page answers 404.
+
+**Attending students** (`attending students`). The group's `test.beforeAll` makes a fresh Expo. [`terms`](#fn-terms) takes the student information terms away from five accounts and gives them back to `employer2` and `faculty2`. [`shares`](#fn-shares) has Ada and `student3` share their profiles and `student2` share nothing. Ada, `student2`, `faculty2` and `alum2` sign up, so `student3` shares but isn't attending. (The comment there calls the one who isn't attending "Sue", but `student3` is Sam student3.) [`reg`](#fn-reg) registers Acme Labs and Beta Co, and `expo-act` confirms Acme Labs only.
+
+17. **A confirmed Exhibitor who agreed to the terms sees only attending students who share.** For `employer2`, `expo/me` says `students: ''`, Exhibitor, and the table labels visible. `GET expo/attendees` answers 200, `no-store`, and lists only Ada Student, sharing her profile, so neither `student2`, who shares nothing, nor `student3`, who isn't attending, is listed. The test also checks that the answer's text holds none of "Sam student2", "Sue", "count" or "total". No account is called Sue, so that word checks nothing. The test keeps Ada's id.
+18. **A pending registration, no terms, and students are turned away.** Beta Co's `employer4` isn't an Exhibitor, and gets 403 `cic_expo_dir_not_yours` with its sentence. Acme's `employer3`, who hasn't agreed, gets 403 `cic_expo_dir_terms`, with a `terms_url` that ends `#students`. A student gets `cic_expo_dir_not_yours`.
+19. **A Member whose own permissions leave out the directory is told why.** [`setDir`](#fn-setDir) sets "See the student directory" to deny for `employer3` on their account screen. They are still an Exhibitor, but get 403 `cic_expo_dir_perm`, "Your account can't see student profiles. Ask Industry Relations.". A page made with the attending students feature shows them that sentence and no students. The `finally` block deletes the page and puts the permission back.
+20. **Attending faculty see students, attending alumni need the terms, and staff see them.** `faculty2` gets Ada. `alum2` gets 403 `cic_expo_dir_terms`. `admin` gets Ada. Once `faculty2` cancels, they get `cic_expo_dir_not_yours`.
+21. **Attending students are shown until 30 days after the Expo; staff always see them.** [`end`](#fn-end) ends the Expo 29 days ago: `employer2` still gets 200. At 31 days: 403 `cic_expo_dir_over`, "Attending students are shown until 30 days after the Expo.". Staff still get 200. Putting the day back gives 200 again.
+22. **Opening a profile is logged as "Student profile viewed".** `employer2` opens `directory/<Ada's id>`, and Ada's account screen shows a "Student profile viewed" row with "Viewed by".
+
+**A draft Expo.**
+
+23. **Adding an Expo Attendee to a draft Expo says to publish it first.** `expo-status` makes a fresh Expo a [Draft](/domain-words/#draft). The portfolio review box says "Publish the Expo to set up its portfolio review.", and adding `student2` says "Publish the Expo before adding Expo Attendees.".
+
+**Representative links** (`Representative links`). The group's `test.beforeAll` clears the emails and makes a fresh Expo. The tests keep the registration's id in `rid` and the link in `link`.
+
+24. **Confirming mails a Representative with no account a link to their table.** Beta Co registers with Nora Nobody, who has no account. After the mail queue runs, she has no email. Once `expo-act` confirms it and the queue runs, she gets "your table at …", with a link ending `?rep=<id>&t=<32 letters and digits>` to the Expo page, a line inviting her to create an account, and a link to `/join/`.
+25. **The link shows their table and the Expo, and nothing about people.** `expo-table` gives it table B7. `GET expo/rep` with the link's <Term k="query-variable">query</Term> answers 200, `no-store`: Nora, Beta Co, confirmed, B7. Its keys are exactly `expo`, `my`, `name`, `org`, `status` and `table`, and nothing in it is called `email`, `reps`, `students` or `token`. The Expo page itself, opened with the link, isn't cached.
+26. **A changed token, a missing token and someone else's id get 403.** Each answers `cic_expo_rep_bad`.
+27. **A Representative added while confirmed is mailed once; the others are not mailed again.** Beta Co adds Newt Newcomer. Newt gets the link, and Nora gets nothing new.
+28. **While a withdrawal waits, they aren't an Exhibitor, the link still works, and a Representative added meanwhile is mailed once it is refused.** Beta Co asks to withdraw: `withdraw_req`, not an Exhibitor, no table labels, no students, but the link still answers 200. Adding Wren Waiting sends nothing while the request waits. Once staff refuse the withdrawal, Wren gets the link, Nora and Newt get nothing, and Beta Co is an Exhibitor again.
+29. **After a withdrawal is approved, the link gets 403.** Beta Co asks again, the link still works, staff approve, and the link answers 403.
+
+## Functions
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="newContext" hash="4e7f17317d">
+<Summary>Opens a new browser context, the browser's version of a fresh private window, and remembers it so it can be closed after the file's last test.</Summary>
+
+**When it runs.** From [`signedIn`](#fn-signedIn), each time a test needs a person signed in.
+
+**What goes in / what comes out.** A Playwright `browser`. It hands back the new context.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="newContext">
+  <Step lines="1">The name and its one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Opens the context. Its <Term k="cookie">cookies</Term> are its own, so each person stays signed in separately.</Step>
+  <Step lines="3">Adds it to `contexts`.</Step>
+  <Step lines="4">Hands it back.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** This file opens dozens of contexts, and the comment above `contexts` gives the reason for keeping them: a context left open lives as long as the worker. `test.afterAll` closes every one in the list, even after a failed test. A few tests close their own context early, and closing one twice does no harm.
+
+**Related.** Used by [`signedIn`](#fn-signedIn). It is the same as [`newContext` in spec 24](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/#fn-newContext), letter for letter.
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="signedIn" hash="9a5322a6ee">
+<Summary>Opens a tab in a context of its own and signs a test person in there, and hands the tab back.</Summary>
+
+**When it runs.** In most tests, once for each person the test acts as, and in [`reg`](#fn-reg).
+
+**What goes in / what comes out.** A Playwright `browser` and `who`, a test login like `student2`. It hands back the signed-in `page`.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="signedIn">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Opens a new tab in a new context from [`newContext`](#fn-newContext).</Step>
+  <Step lines="3">Signs it in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="4">Hands back the tab.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Two people in one context would share one sign-in. A test that acts as staff and as a partner at once, like "a member of a confirmed Exhibitor whose own permissions leave out the directory is told why", would sign the first one out when it signs the second in.
+
+**Related.** Calls [`newContext`](#fn-newContext) and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login). The same as [`signedIn` in spec 24](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/#fn-signedIn).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="api" hash="08f4b0ae87">
+<Summary>Sends one request to the plugin's REST API as the tab's signed-in person, and hands back its status code, its body and its caching header.</Summary>
+
+**When it runs.** In most tests, and in [`shares`](#fn-shares) and [`reg`](#fn-reg).
+
+**What goes in / what comes out.** `page`, signed in, `method`, like `DELETE`, `path`, like `expo/attend`, and `body`, the fields. It hands back `{ status, body, cache }`. `body` is `null` when the answer isn't <Term k="json">JSON</Term>, and `cache` is the `Cache-Control` header, or an empty <Term k="string">string</Term> when there is none.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Gets a REST <Term k="nonce">nonce</Term> for this person with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request to `/wp-json/ci/v1/<path>` from the tab, with the nonce in the `X-WP-Nonce` header.</Step>
+  <Step lines="4">Reads the <Term k="status-code">status code</Term>, the body as JSON (`.catch(() => null)` gives `null` instead of failing), and the `Cache-Control` header.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests that check `no-store` read `cache`. The answers they check this way, from `expo/attend` and `expo/attendees`, go through [`cic_expo_private`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_private), which sets it. Dropping `cache` would leave those checks reading `undefined`, and they would fail.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). It is [`api` in spec 24](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/#fn-api) with `cache` added. The routes are in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="seed" hash="5c0e8c2580">
+<Summary>Clears the site's rate limits and makes a fresh Published Expo, 40 days from today, and keeps its ids in `PK`.</Summary>
+
+**When it runs.** In the file's `test.beforeAll`, in both groups' `test.beforeAll`, and at the start of the tests about the deadline, the portfolio review and a draft Expo.
+
+**What goes in / what comes out.** `request`, the test's signed-out request maker, and `query`, which is empty or `?signup_close=past` to close sign-up an hour ago. It hands back nothing; the ids go in `PK`: `PK.id`, `PK.table` and `PK.sponsor`.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="seed">
+  <Step lines="1">The name and its two arguments. `query = ''` means `query` is empty unless the caller gives one.</Step>
+  <Step lines="2">Clears the rate limits, so the many sign-ups in a run aren't turned away.</Step>
+  <Step lines="3">Asks the test site for a fresh Expo. That route deletes every earlier Expo and every Expo Attendee, so each `seed` starts from nobody signed up.</Step>
+  <Step lines="4">Fails the test unless the route succeeded.</Step>
+  <Step lines="5">Keeps its answer in `PK`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every later test reads `PK`. The route also deletes the Expos' own Review Events, so a test that relied on the review surviving a `seed` would fail.
+
+**Related.** The routes are `limits`, on the [mail and look-up routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/) page, and `expo-seed`, on the [Expo routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/) page. It saves the Expo with [`cic_expo_save`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_save).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="submit" hash="b9d4f67616">
+<Summary>Clicks something that sends a form, and waits for the page the form sends the browser back to.</Summary>
+
+**When it runs.** In the staff tests, for every staff button, and in [`add`](#fn-add) and [`setDir`](#fn-setDir).
+
+**What goes in / what comes out.** `page` and `locator`, the button to click. It hands back nothing once the new page has loaded.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="submit">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Starts waiting for the next page and clicks, at the same time. Waiting after the click could miss a page that loads very fast.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait, the next check would read the old page and find no notice.
+
+**Related.** The same as [`submit` in spec 24](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="add" hash="d9799038b8">
+<Summary>Types an email address in the staff screen's "Add an Expo Attendee" box and sends it.</Summary>
+
+**When it runs.** Four times in the test "after the sign-up deadline a student cannot sign up but staff can add them".
+
+**What goes in / what comes out.** `email`, the address of the account to add. It hands back nothing. The test then reads the notice on the new page.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="add">
+  <Step lines="1">An <Term k="anonymous-function">anonymous function</Term> kept in `add`, made inside the test so it can use the test's staff tab, `page`.</Step>
+  <Step lines="2">Types the address in `#expo-attend-email`.</Step>
+  <Step lines="3">Presses the box's button with [`submit`](#fn-submit) and waits for the screen to come back.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The staff side is [`cic_expo_do_attend_add`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_attend_add), which calls [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) with `by_staff` true, so the deadline doesn't apply. The test's four tries check its four answers: no such account, not a student, faculty member or alum, added, and already added.
+
+**Related.** Calls [`submit`](#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="expoReview" hash="b12a9dfa07">
+<Summary>Reads an Expo's own Review Event as it is stored, from the test site.</Summary>
+
+**When it runs.** In the portfolio review tests: after it is created, after each move, after the shift, and after the Expo is cancelled.
+
+**What goes in / what comes out.** `request`, and `expo`, an Expo's id, or nothing for the current Expo. It hands back the Review Event's row as JSON (`id`, `uid`, `status`, `title`, `start_ts`, `new_start` and the rest), or `null` when there is none.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="expoReview">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/expo-review`, adding `?expo=<id>` when an id is given, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The test after the Expo is cancelled passes `PK.id`, so the answer is sure to be this Expo's review, whichever Expo the site counts as current once this one is cancelled.
+
+**Related.** The route is on the [Expo routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/) page. It reads the row with [`cic_expo_review`](/codebase/careers-industry-core/inc/expo/review/#fn-cic_expo_review).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="revCounts" hash="631218d106">
+<Summary>Counts what is stored under one Review Event id: events, Reviewers, sessions and waitlist rows.</Summary>
+
+**When it runs.** In the tests "moving the Expo moves the review and its bookings" and "a busy review keeps the move…".
+
+**What goes in / what comes out.** `request` and `id`, a Review Event's id. It hands back the counts as JSON, like `{ events: 1, reviewers: 1, sessions: 1, … }`.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="revCounts">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/rev-counts?event=<id>` and reads the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** A move that left a row behind under the old id would show as a count above 0 there. That is how the test proves everything moved to the new id.
+
+**Related.** The route is on the [Review Session routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/) page.
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="flushQueue" hash="2ae8a595f3">
+<Summary>Sends whatever the mail queue holds now.</Summary>
+
+**When it runs.** In the portfolio review tests: before the first one clears the emails, after its two hourly runs, after the Expo is moved, and after cancelling a sign-up that cancels a session.
+
+**What goes in / what comes out.** `request`. It hands back the <Term k="promise">promise</Term> of [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="flushQueue">
+  <Step lines="1">Runs the <Term k="cron">cron</Term> task `cic_acct_mailq` through the test site, the task that sends the queued emails.</Step>
+</Walkthrough>
+
+**If you changed this.** Review Session emails and the Expo's "new date or time" emails wait in the queue, as the comment above it says. Without it, the tests that wait for them would time out.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron). The moved emails are queued by [`cic_expo_attend_moved_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_attend_moved_mail).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="terms" hash="ac77182894">
+<Summary>Agrees to the student information terms for a test account, or takes the agreement away.</Summary>
+
+**When it runs.** In the `attending students` group's `test.beforeAll`: off for five accounts, then on for `employer2` and `faculty2`.
+
+**What goes in / what comes out.** `request`, `login`, the account, and `on`, 1 or 0. It hands back the promise of the route's answer, which the group doesn't check.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="terms">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/dir-terms?login=<login>&on=<on>`. The route stores or deletes the <Term k="user-meta">user meta</Term> `cic_student_terms`.</Step>
+</Walkthrough>
+
+**If you changed this.** The terms are the last thing [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer) asks, through [`cic_dir_viewer`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_dir_viewer). So `employer3` and `alum2` get `cic_expo_dir_terms` only because this took their agreement away.
+
+**Related.** The route is on the [account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/) page.
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="shares" hash="4144bffd60">
+<Summary>Saves what a student shares with partners, as they do on their account page.</Summary>
+
+**When it runs.** In the `attending students` group's `test.beforeAll`, for Ada, Sam and `student3`.
+
+**What goes in / what comes out.** `page`, the student's signed-in tab, and `items`, what they share, like `['profile']` or `[]`. It hands back what [`api`](#fn-api) hands back.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="shares">
+  <Step lines="1">Sends `POST me/share` with `{ items }` through [`api`](#fn-api).</Step>
+</Walkthrough>
+
+**If you changed this.** [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) lists only attending students who share something ([`cic_student_shares`](/codebase/careers-industry-core/inc/accounts/directory/#fn-cic_student_shares)). Sam sharing nothing is what lets the tests check he is never named.
+
+**Related.** Calls [`api`](#fn-api). The route is in the accounts' [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/#what-runs-when-the-file-loads).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="reg" hash="36090d7670">
+<Summary>Signs a partner in and registers their organization for the "Table" package, with one Representative.</Summary>
+
+**When it runs.** Twice in the `attending students` group's `test.beforeAll`: for Acme Labs (`employer2`) and Beta Co (`employer4`).
+
+**What goes in / what comes out.** `who`, the partner's login, and `email`, the Representative's address. It hands back what [`api`](#fn-api) hands back: 201 and the new registration in `body.reg`.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="reg">
+  <Step lines="1">Signs `who` in with [`signedIn`](#fn-signedIn) and sends `POST expo/registration` with the package `PK.table`, "UX interns" as what they are looking for, and one Representative named Emma Ployer at `email`.</Step>
+</Walkthrough>
+
+**If you changed this.** Only Acme Labs is then confirmed, so Beta Co stays pending: that difference is what the test "a pending registration, no terms, and students are turned away" checks.
+
+**Related.** Calls [`signedIn`](#fn-signedIn) and [`api`](#fn-api). The registration is made by [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="setDir" hash="74b5caae51">
+<Summary>Opens `employer3`'s account screen as staff and sets their own "See the student directory" permission.</Summary>
+
+**When it runs.** In the test "a member of a confirmed Exhibitor whose own permissions leave out the directory is told why": `deny` ("Don't allow") at the start, and empty ("Group default") in its `finally` block.
+
+**What goes in / what comes out.** `v`, the choice to pick: `deny` or `''`. It hands back nothing once the screen has saved.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="setDir">
+  <Step lines="1">An anonymous function kept in `setDir`, made inside the test so it can use the staff tab `admin` and the account's `id`.</Step>
+  <Step lines="2">Opens the accounts screen for that user.</Step>
+  <Step lines="3">Finds the <Term k="form">form</Term> that holds the `over[directory]` choice. The screen has several forms, so it picks the right one by what is in it.</Step>
+  <Step lines="4">Picks `v` in that choice.</Step>
+  <Step lines="5">Presses "Save permissions" with [`submit`](#fn-submit).</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If the `finally` block didn't put the choice back, `employer3` would stay without the directory for every later spec. The rule it trips is the `cic_expo_dir_perm` step of [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer).
+
+**Related.** Calls [`submit`](#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/26-expo-attendees.spec.js" name="end" hash="fc6b5e4570">
+<Summary>Ends the test Expo a given number of days ago, and says whether that worked.</Summary>
+
+**When it runs.** In the test "attending students are shown until 30 days after the Expo…": with 29 days, then with 31.
+
+**What goes in / what comes out.** `days`. It hands back `true` when the route succeeded.
+
+<Walkthrough file="tests/e2e/specs/26-expo-attendees.spec.js" name="end">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/expo-end?id=<PK.id>&on=1&days_ago=<days>`. The route moves the Expo's day to between two hours and one hour before that many days ago, and keeps the first real day to put back.</Step>
+</Walkthrough>
+
+**If you changed this.** The limit it tests is [`cic_expo_students_over`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_students_over): shown until 30 days after the Expo's end. 29 and 31 sit either side of it, with a day to spare.
+
+**Related.** The route is on the [account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/) page. The test puts the day back with the same route and `on=0`.
+</Function>

@@ -1,0 +1,53 @@
+---
+title: Deciding requests to be listed
+description: The fourth part of 32-partner-orgs.spec.js. Pressing Enter in a note never approves a request to be Listed, a Member who leaves takes their request with them, and a request for an organization that isn't published can't be approved until it is.
+source: tests/e2e/specs/32-partner-orgs.spec.js
+sidebar:
+  label: Deciding requests
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This is the fourth part of [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/). Its three <Term k="end-to-end-test">end-to-end tests</Term> check the edges of a [Member](/domain-words/#member)'s request to be [Listed](/domain-words/#listed): ways staff could approve it by mistake, or approve one that should no longer count.
+
+The part names no helpers of its own, so this page has no function entries.
+
+## Where it fits
+
+- Staff decide a request in two places: the "Asking to be listed" table on Accounts, drawn by [`cic_queue_listing`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_listing), and the request box on the organization's edit screen, drawn by [`cic_org_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_public_fields). Both send their buttons to [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), which calls [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide).
+- [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked) says why an organization that isn't published can't be approved.
+- [`cic_org_remove_member`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_remove_member) drops a leaving Member's request with [`cic_org_list_req_drop`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_req_drop).
+
+## Before reading this
+
+The [first part](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/) explains how a request is made and approved, and the helpers [`signedIn`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-signedIn), [`api`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-api) and [`reset`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/details-and-listing/#fn-reset).
+
+## The tests
+
+### Enter in the note never approves a request to be listed
+
+In a <Term k="form">form</Term>, pressing Enter in a text box usually presses the form's first button. In both places staff decide a request, the first button is Approve, and the note box sits before it. So a member of staff typing a note to go with a Decline could approve the request by pressing Enter.
+
+1. Bea Four (`employer4`) asks for Beta Co to be Listed. Staff open Accounts and find Beta Co's row.
+2. The test starts listening for every page-loading `POST` the staff tab sends. The comment explains why it listens instead of waiting for a new page: a form sent by Enter starts its <Term k="request">request</Term> at once, however slowly the site answers.
+3. It types "Please add a summary first" in the row's note box, presses Enter and waits a second and a half. No request may have started, and `GET me` must still show Beta Co not Listed, with its request waiting.
+4. It does the same in the request box on Beta Co's edit screen, with "Not yet". No request may have started, and the tab must still be on the edit screen.
+
+Both note boxes carry the same small fix, an `onkeydown` that cancels Enter (`event.preventDefault()`). On the edit screen, the buttons and the note belong to a separate form printed at the foot of the page, joined to them with the `form` <Term k="attribute">attribute</Term>, because a form inside the edit screen's own form isn't allowed in <Term k="html">HTML</Term>.
+
+### A Member who leaves takes their waiting request with them
+
+Gus Five (`employer5`) asks for Gamma Studio to be Listed. The helper route `org-request` must find the request. The helper route `expo-unlink` then takes Gus out of Gamma Studio, as staff do with "Remove (left the organization)", and `org-request` must answer `null`. `cic_org_remove_member` drops it, so staff are never asked to approve a request whose Member has gone, and nobody is emailed on their behalf. In `finally`, `expo-relink` puts Gus back and Gamma Studio is reset.
+
+### A request for an organization that isn't published can't be approved until it is
+
+1. Bea asks for Beta Co to be Listed. The helper route `org-status` makes Beta Co a draft, and the mailbox is emptied.
+2. On Accounts, Beta Co's row says "Not published". Pressing Approve gives an error notice saying Beta Co isn't published, with "The request is still waiting." `GET me` still shows it not Listed, with its request.
+3. On the edit screen, the request box says it isn't published, too.
+4. Staff tick Listed and press Save Draft. A warning starting "Not Listed" shows, and Beta Co is still not Listed, with its request waiting.
+5. Last, no email in the mailbox may say "is now listed".
+
+Both ways in are guarded. [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide) refuses to approve while `cic_org_list_blocked` gives a reason, and [`cic_org_save_public_fields`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_save_public_fields) leaves Listed unticked and warns instead of handing the request on. The comments in both say why: approving would tell the Member "now Listed" when the page can't show a draft. In `finally`, Beta Co is published again and reset.

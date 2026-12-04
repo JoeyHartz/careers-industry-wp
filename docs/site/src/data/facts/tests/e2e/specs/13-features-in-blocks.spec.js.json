@@ -1,0 +1,40 @@
+{
+ "admin": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/13-features-in-blocks.spec.js", "note": "at the start of every test in the file" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login", "tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/" }
+  ]
+ },
+ "sec": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/13-features-in-blocks.spec.js", "note": "every test, for each section placed on a page" }
+  ]
+ },
+ "para": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/13-features-in-blocks.spec.js", "note": "every test, for the paragraphs between sections" }
+  ]
+ },
+ "makePage": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/13-features-in-blocks.spec.js", "note": "every test; twice in the third" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "page", "note": "a published page, deleted at the end of the test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/wp/v2/pages", "note": "expects 201" }
+  ]
+ },
+ "num": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/13-features-in-blocks.spec.js", "note": "the test \"features fill their places among blocks and work\", before and after the form is drawn again" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "[data-ci-sec=\"contact.form\"] .eyebrow", "note": "the first one's text; empty on this test's page" }
+  ]
+ }
+}

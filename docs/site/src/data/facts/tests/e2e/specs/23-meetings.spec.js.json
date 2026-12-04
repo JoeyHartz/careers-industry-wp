@@ -1,0 +1,29 @@
+{
+ "nonceFor": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/23-meetings.spec.js", "note": "the student, faculty and partner-or-alum tests, before each request sent by hand" }
+  ],
+  "calls": ["tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "GET /", "note": "opens the home page in the signed-in tab" }
+  ],
+  "assumes": ["The page is already signed in."]
+ },
+ "post": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/23-meetings.spec.js", "note": "the student, faculty and partner-or-alum tests" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/<path>", "note": "`inquiry` or `advising/request`, from `page.request` with `X-WP-Nonce`" }
+  ]
+ },
+ "openSlots": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/23-meetings.spec.js", "note": "every test, before a booking request sent by hand" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci/v1/advising", "note": "with `?type=meeting` when a type is given" }
+  ],
+  "assumes": ["The refusals the tests expect come before the route checks the time, so a made-up time a week ahead will do when none is open."]
+ }
+}

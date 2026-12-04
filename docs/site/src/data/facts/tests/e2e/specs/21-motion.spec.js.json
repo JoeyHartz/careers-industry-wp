@@ -1,0 +1,61 @@
+{
+ "conv": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/21-motion.spec.js", "note": "every test, once for each converted copy it makes" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/convert/<view>", "note": "hands back only the answer's content" }
+  ]
+ },
+ "admin": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/21-motion.spec.js", "note": "at the start of every test in the file" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login", "tests/e2e/helpers.js#restNonce"],
+  "writes": [
+   { "kind": "global", "name": "h", "note": "the file's shared `X-WP-Nonce` header, read by `makePage` and `drop`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/" }
+  ]
+ },
+ "makePage": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/21-motion.spec.js", "note": "every test, once for each page it needs" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "h", "note": "set by `admin`" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "page", "note": "a published test page titled \"Motion <time>\", deleted at the end of the test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/wp/v2/pages", "note": "the answer isn't checked" }
+  ]
+ },
+ "drop": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/21-motion.spec.js", "note": "the `finally` of every test, once for each page it made" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "h", "note": "set by `admin`" }
+  ],
+  "writes": [
+   { "kind": "post", "name": "page", "note": "deleted for good, skipping the Trash" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "DELETE /wp-json/wp/v2/pages/<id>?force=true" }
+  ]
+ },
+ "scrollTo": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/21-motion.spec.js", "note": "the first three tests, before each check of something that moves on scroll" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "the element's position and the window's scrollY" }
+  ],
+  "sends": [
+   { "kind": "event", "name": "mouse wheel", "note": "150 pixels at a time, 25 ms apart, then a 700 ms wait" }
+  ]
+ }
+}

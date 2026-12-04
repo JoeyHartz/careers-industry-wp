@@ -1,0 +1,230 @@
+---
+title: The day before, the survey and its reminder
+description: The fourth part of 30-expo-after.spec.js. The Expo's hourly job, run as if at chosen times. The day-before email, sent once even when two runs overlap; staff saving or moving the Expo; the day itself; who gets the Expo Survey; a survey that can't be recorded; and the reminder.
+source: tests/e2e/specs/30-expo-after.spec.js
+sidebar:
+  label: The day before and the survey
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/). Its <Term k="end-to-end-test">end-to-end tests</Term> check the three <Term k="email">emails</Term> the [Expo](/domain-words/#expo)'s hourly job sends by itself, each exactly once:
+
+- the day-before email, from 9:00 am Chicago time the day before (rule R1);
+- the [Expo Survey](/domain-words/#expo-survey), from 9:00 am the day after it ends, to the people who were there (rules R5 to R7);
+- the survey's reminder, three days later, to those who haven't answered (rule R9).
+
+On a real site the job runs once an hour. A test can't wait for a clock, so it asks the test site's helper <Term k="route">route</Term> `expo-tick?at=` to run the job as if it were a chosen time.
+
+## Where it fits
+
+- The job is [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick). For each [Published](/domain-words/#published) or [Past](/domain-words/#past) Expo it asks the three senders: [`cic_expo_day_before_send`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send), [`cic_expo_survey_send`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_remind).
+- When each is due is decided by [`cic_expo_day_before_due`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_day_before_due), [`cic_expo_survey_due`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_survey_due) and [`cic_expo_survey_remind_due`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_survey_remind_due).
+- Each sender claims its "milestone", a time in the Expo's settings (`day_before_sent`, `survey_sent`, `survey_reminded`), with [`cic_expo_milestone_claim`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_milestone_claim). It reads the Expo again under its <Term k="lock">lock</Term> and claims only an unset milestone, in a <Term k="transaction">transaction</Term> with the rows and emails. Of two runs at once, only one can claim.
+- Who gets the day-before email, and with which link and <Term k="calendar-file">calendar file</Term>, is [`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for). Who gets the survey is [`cic_expo_survey_groups`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_survey_groups), and what each person rates is [`cic_expo_survey_chosen`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_chosen).
+- Saving the Expo's details is [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), which clears `day_before_sent` when [`cic_expo_day_before_reset`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_day_before_reset) says the Expo moved to a later day.
+
+## Before reading this
+
+The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/) explains how the tests depend on each other and how `expo-end` moves the Expo's day. The [check-in part](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/check-in-and-report/) explains the check-in screen, which this part uses on "the day". The next part answers the surveys this part sends.
+
+## What this part declares
+
+- `DAY_BEFORE`, `SURVEY` and `SURVEY_REMIND`, the three emails' subjects, and `ALUM2`, Al Umna's address.
+- [`tick`](#fn-tick), [`sum`](#fn-sum), [`mailsOf`](#fn-mailsOf), [`surveyRows`](#fn-surveyRows) and [`dayBefore`](#fn-dayBefore).
+- `TALK_ID`, `WORKSHOP_ID` and `ALUM_TALK`, the Program Items the setup test makes, and `ended`, set while `expo-end` has moved the Expo's day, so a later test knows to put it back.
+
+## The tests
+
+### The day before and the survey: a fresh Expo with Attendees, two confirmed tables, presenters and a Reviewer
+
+The setup test. It seeds a fresh Expo with its starting schedule, then:
+
+- `student`, `student2`, `student3` and `alum2` sign up as [Expo Attendees](/domain-words/#expo-attendee).
+- The helper route `expo-item` makes three [Program Items](/domain-words/#program-item): the Talk "Type in motion", which Fay Culty presents; the Workshop "Paper prototyping", with one place; and the Talk "From studio to startup", which Al Umna presents.
+- `student3` chooses the Workshop first and takes its one [Workshop Place](/domain-words/#workshop-place). The student then chooses the Talk and the Workshop, and joins the Workshop's waitlist.
+- Acme Labs (`employer2`) registers a table with two [Representatives](/domain-words/#representative): Ray Thirty, who has no account, and Al Umna, under their address in capitals. Beta Co (`employer4`) registers one with Rita Forty. Staff confirm both.
+- The Expo's [Review Event](/domain-words/#review-event) is made, and Rae Viewer volunteers and is approved as a [Reviewer](/domain-words/#reviewer).
+
+### The day before: nothing at 8:59 Chicago; at 9:05 two runs at once, one email each with the day's calendar file
+
+1. A [`tick`](#fn-tick) at 8:59 am the day before must send nothing, and leave `day_before_sent` unset.
+2. The test holds the Expo's lock for 3 seconds with the helper route `expo-hold`, and waits until it is held. Then it runs two ticks at 9:05 at once. Both find the milestone unset, then wait on the lock, so they overlap. Together they must report one day-before send and nothing else, and `day_before_sent` must be the 9:05 time.
+3. After the mail queue runs, "see you tomorrow" must go to seven people: the four Expo Attendees, Fay Culty as a presenter, and the two Representatives who have no account, Ray Thirty and Rita Forty. Not Rae Viewer, and not the [Members](/domain-words/#member) of Acme Labs and Beta Co (Emma Ployer, Eli Three and Bea Four), who only belong to registered organizations.
+4. Each email has one calendar file. The student's is `METHOD:PUBLISH` with their Talk, "Type in motion"; Fay Culty's has the same Talk; Al Umna's has their own Talk. Ray Thirty's day is the career fair.
+5. Ray Thirty's email links to their own Representative page (`?rep=` with a 32-character `t=`). The student's has no `?rep=`. Al Umna attends, presents and is a Representative: one email, with their My Expo link and their Representative link, under "Your table, as a Representative". Ray Thirty's email doesn't have that second button: their only link is already their page.
+
+### The day before: two ticks at once at 9:10 send nothing more
+
+Two ticks at 9:10, together, must report no day-before send, and the queue must hold no "see you tomorrow". `cic_expo_hourly_tick` skips an Expo whose `day_before_sent` is already set.
+
+### Saving the details takes the Expo's lock, and keeps the day-before milestone; a tick after it sends nothing
+
+1. Staff open the Expo screen. The test holds the Expo's lock for 20 seconds, longer than the 10 seconds a save waits for it. "Save details" must be refused with "Someone else is changing this Expo right now", not written over whatever holds the lock.
+2. Once the lock is free, "Save details" must say "Saved.", and `day_before_sent` must be unchanged. `cic_expo_do_save` reads the Expo again under the lock, so a save never writes back an old copy without the milestone.
+3. A tick at 9:15 must send nothing.
+
+### Moving the Expo to a later day clears the day-before milestone, so the new day gets its email; moving it back keeps it
+
+1. Staff move the Expo's date a week later and save. `day_before_sent` must now be empty.
+2. A tick at 9:05 the day before the new date must report one day-before send, and the same seven people must each get one email.
+3. Staff move it back to the first date, an earlier day. `day_before_sent` must stay as the second send set it, so nothing more would go out.
+
+### On the day: the student and alum2 check in, Acme Labs' table arrives
+
+The helper route `expo-end?on=1` ends the Expo now, so its day is today, and the test sets `ended`. On the check-in screen staff check in the student and Al Umna and mark Acme Labs' table arrived. The heading must say "2 of 4 checked in · 1 of 2 tables arrived". On the Expo screen, the survey section must say when it goes out, like "Goes out Sat, Dec 5 9:00 am": 9:00 the day after, from [`cic_expo_survey_status`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_status).
+
+### The survey: a row that can't be written claims nothing and leaves no rows; the next tick retries
+
+The Expo now ended two days ago. The helper route `expo-surveys?fail=2` makes the second insert into the survey table fail. A tick must report no survey send. (The test turns the failure off again in `finally`, so a failed check can't leave it on for the rest of the run.) `survey_sent` must still be unset, there must be no survey rows, and no survey email. `cic_expo_survey_send` deletes the rows it made and claims nothing, so the next tick can try again.
+
+### The survey: two ticks at once, two days after; one email each to who was there
+
+1. With the lock held for 3 seconds, two ticks at once must report one survey send. `survey_sent` is now set, and the Expo has its own copy of the six starting questions, which are now frozen.
+2. "How did it go?" must go to three people: the student and Al Umna, who checked in, and Ray Thirty, a Representative of a table that arrived. Not `student2`, who signed up but didn't check in; not Rita Forty, whose table didn't arrive; not Rae Viewer; and not Fay Culty, who presented but was never checked in. A presenter counts only on top of another group.
+3. There must be three survey rows. Each email links to `?survey=` with its own row's ID and a 64-character `sig`, and says "open until" a weekday and date.
+
+### One person in several groups: alum2 gets one survey, as alumni, exhibitor and presenter
+
+Al Umna's row must have the groups `alumni,exhibitor,presenter`, their account's ID, and no items to rate: their own Talk isn't theirs to rate. Ray Thirty's row must be `exhibitor`, with no account (`user_id` 0) and no items.
+
+### Items: the student rates the Talk they chose, not the Workshop they were waitlisted for
+
+The student's row must be `student`, with one item to rate: `TALK_ID`. A waitlist place doesn't count.
+
+### The reminder: three days on, once, only to those who haven't answered
+
+1. A tick now must send no reminder: three days haven't passed.
+2. The helper route `expo-surveys?answered=` marks Ray Thirty's row answered, and `expo-survey-age?days=3` makes the survey three days old.
+3. A tick must report one reminder send, and a second tick none.
+4. "A minute for our survey?" must go to Al Umna and the student only, the student's with their own survey link. The student's row must be marked reminded, and no new "How did it go?" may go out.
+
+## Functions
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="tick" hash="c76aa823a1">
+<Summary>Runs the Expo's hourly job now, as if the time were the one given, and hands back what it sent.</Summary>
+
+**When it runs.** In every test of this part after the setup, and in the last tests of the file.
+
+**What goes in / what comes out.** `request`, and `at`, a <Term k="timestamp">timestamp</Term> in seconds, or nothing for now. It hands back `{ day_before, survey, reminder }`: for each email, how many Expos it went out for.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="tick">
+  <Step lines="1">An <Term k="anonymous-function">anonymous function</Term> kept in `tick`, with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Asks `POST /wp-json/ci-e2e/v1/expo-tick`, with `?at=` only when a time was given.</Step>
+  <Step lines="3">Checks that the route answered with success, and shows its text if not.</Step>
+  <Step lines="4">Hands back the answer read as <Term k="json">JSON</Term>.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The counts are per Expo, not per email: one day-before send to seven people is `day_before: 1`. The tests compare whole answers with `toEqual`, so a new count in the route's answer would break those checks.
+
+**Related.** The route runs [`cic_expo_hourly_tick`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_hourly_tick); it is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/). [`sum`](#fn-sum) adds up two answers.
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="sum" hash="85afed4e11">
+<Summary>Adds up one count across several answers from the hourly job.</Summary>
+
+**When it runs.** In the tests that run two ticks at once, and once in the reminder test.
+
+**What goes in / what comes out.** `rs`, an <Term k="array">array</Term> of [`tick`](#fn-tick) answers, and `k`, the count to add (`day_before`, `survey` or `reminder`). It hands back the total.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="sum">
+  <Step lines="1">Starts at 0 and adds each answer's `k`, with `reduce`.</Step>
+</Walkthrough>
+
+**If you changed this.** The overlap tests check that the total is 1. They don't care which of the two runs sent: either may win the lock.
+
+**Related.** Used with [`tick`](#fn-tick).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="mailsOf" hash="ac5610b504">
+<Summary>Reads the test mailbox and keeps the emails with one exact subject.</Summary>
+
+**When it runs.** In the tests of all three emails, after the mail queue has run.
+
+**What goes in / what comes out.** `request` and `subject`. It hands back the matching emails.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="mailsOf">
+  <Step lines="1">Reads every captured email with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and keeps those whose subject is exactly `subject`.</Step>
+</Walkthrough>
+
+**If you changed this.** The match is exact, so a change to a subject in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/), where all three are set, makes these tests find nothing. A test that expects no email would then still pass, so check those subjects by hand.
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="surveyRows" hash="0fc60d333d">
+<Summary>Reads the current Expo's survey rows, one per person sent the survey, from the test site's `expo-surveys` route.</Summary>
+
+**When it runs.** In the survey and reminder tests here, through [`rowOf`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/answering-the-survey/#fn-rowOf) in the next part, and in the last tests of the file.
+
+**What goes in / what comes out.** `request`. It hands back the rows: each with its `id`, `email`, `user_id`, `grps`, `items`, `reminded`, `answered`, and the `sig` its survey link carries.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="surveyRows">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/expo-surveys?expo=` with `PK.id`, reads the answer as JSON, and hands back its `rows`.</Step>
+</Walkthrough>
+
+**If you changed this.** The route makes each `sig` the same way the real email's link does, so the next part can open a person's survey without reading their email.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/). The next part's [`surveyData`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/answering-the-survey/#fn-surveyData) reads the same route's whole answer.
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="dayBefore" hash="7b4c8439ec">
+<Summary>Works out 9:00 am Chicago time on the calendar day before the Expo starts, plus some minutes.</Summary>
+
+**When it runs.** In the day-before tests, to choose the time each tick pretends it is, and in the test of a cancelled Expo near the file's end.
+
+**What goes in / what comes out.** `start`, the Expo's start as a timestamp, and `mins`, minutes to add (negative goes earlier). It hands back a timestamp.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="dayBefore">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Starts 25 hours before the start. The seeded Expo starts at 10:00 am, so that is about 9:00 am the day before.</Step>
+  <Step lines="3">Keeps [`hour`](#fn-dayBefore-hour), which reads what hour `t` is in Chicago.</Step>
+  <Step lines="4">Moves `t` by whole hours to make that hour 9. On the night the clocks change, 25 hours back can land at 8:00 or 10:00; this puts it right.</Step>
+  <Step lines="5">Adds the minutes, in seconds, and hands it back.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The plugin's rule is 9:00 Chicago time on the calendar day before. A time off by an hour would make the 8:59 test send, or the 9:05 test send nothing. The function only fixes the hour, so it relies on the start being on the hour, as the seeded Expo is.
+
+**Related.** It mirrors [`cic_expo_day_before_due`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_day_before_due), which counts from midnight on the start's date with [`cic_expo_local_at`](/codebase/careers-industry-core/inc/expo/rules/after-the-expo/#fn-cic_expo_local_at).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="dayBefore.hour" hash="c8ab9aad19">
+<Summary>Reads what hour of the day `t` is in Chicago, from 0 to 23.</Summary>
+
+**When it runs.** Once, inside [`dayBefore`](#fn-dayBefore).
+
+**What goes in / what comes out.** Nothing goes in: it reads `dayBefore`'s `t`. It hands back the hour as a <Term k="number">number</Term>.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="dayBefore.hour">
+  <Step lines="1">Turns `t` into a date and asks the browser's date tools for its hour in the `America/Chicago` <Term k="time-zone">time zone</Term>, on a 24-hour clock (`h23`), then makes it a number.</Step>
+</Walkthrough>
+
+**If you changed this.** Without `hourCycle: 'h23'`, US English writes the hour with AM or PM ("9 AM"), which `Number` can't read, so the hour would be `NaN` and so would every time `dayBefore` works out.
+
+**Related.** Used only by [`dayBefore`](#fn-dayBefore).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="ics" hash="99baab072e">
+<Summary>Finds the calendar file in one person's day-before email and hands back its text.</Summary>
+
+**When it runs.** In the test "the day before: nothing at 8:59…", once for each person whose day it checks.
+
+**What goes in / what comes out.** `who`, an email address. It hands back the text of the `.ics` attachment in that person's "see you tomorrow" email.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="ics">
+  <Step lines="1">Looks through `ms`, the day-before emails the test read, for the one sent to `who`, then through its attachments for the one whose name ends in `.ics`, and hands back its content.</Step>
+</Walkthrough>
+
+**If you changed this.** It is declared inside the test, so it sees that test's `ms`. The check before it has already made sure each email has exactly one `.ics`.
+
+**Related.** The calendar files come from [`cic_expo_day_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_day_ics) for an account, and from [`cic_expo_my_ics`](/codebase/careers-industry-core/inc/expo/myexpo/calendar-file/#fn-cic_expo_my_ics) for a Representative's own link, both called by [`cic_expo_day_before_for`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_for).
+</Function>

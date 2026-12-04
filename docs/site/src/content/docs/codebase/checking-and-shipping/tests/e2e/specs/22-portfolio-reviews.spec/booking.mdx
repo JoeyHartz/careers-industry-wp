@@ -1,0 +1,326 @@
+---
+title: Booking
+description: The fourth part of 22-portfolio-reviews.spec.js. The tests of a student filtering, booking, editing and cancelling a Review Session, two students racing for one time, a Reviewer opening the portfolio, a Reviewer withdrawing, and the waitlist.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Booking
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/): the five names set for the rest of the <Term k="file">file</Term>, then the "Booking" group. Its <Term k="end-to-end-test">end-to-end tests</Term> follow a [Review Session](/domain-words/#review-session) from the student's side: choosing a [Reviewer](/domain-words/#reviewer) and a [Slot](/domain-words/#slot), sharing a portfolio, editing, cancelling. Between those, they check every rule a booking must pass, and who may see the student's portfolio.
+
+The group is serial on its own too, and keeps `let` <Term k="variable">variables</Term> from test to test: `ev` (Portfolio Review Night), `rae` (Rae's sign-up ID), `mine` (the first student's session), and `winner` and `loser`, the two students of the race.
+
+## Where it fits
+
+- Booking is `POST /ci/v1/reviews/<id>/book` in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), open only to who [`cic_rev_rest_student`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student) allows. It calls [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book), whose rules are [`cic_rev_book_check`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book_check) and [`cic_rev_share_clean`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_share_clean), and whose messages are [`cic_rev_book_message`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book_message).
+- Editing is [`cic_rev_session_update`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session_update), cancelling [`cic_rev_cancel`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_cancel), and the waitlist [`cic_rev_wait_join`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_wait_join), [`cic_rev_wait_leave`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_wait_leave) and [`cic_rev_slot_opened`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened), all in `sessions.php`.
+- Every booking, cancellation and withdrawal is a [Session Change](/domain-words/#session-change): it runs inside the Review Event's <Term k="lock">lock</Term>, [`cic_rev_with_event`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_with_event), in [`change.php`](/codebase/careers-industry-core/inc/reviews/change/), which also decides who is emailed.
+- Who may open a portfolio is [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) for a Reviewer with an account, and [`cic_rev_token_portfolio_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_token_portfolio_ok) for one without.
+
+## Before reading this
+
+The [Portfolio reviews tour](/learn/05-features/03-reviews/), under "A student books a Review Session" and "Every change is a Session Change", follows the same path through the product code. The [Reviewers](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/reviewers/) part sets up what this group needs: Rae approved with three times ticked.
+
+## What runs when this part loads
+
+Five names are set at the top of the file, before the group, and the later groups use them too:
+
+- `PDF`, a few bytes that start like a real PDF file, enough for the site's upload check.
+- `REST`, the start of the plugin's REST addresses, `/wp-json/ci/v1/`.
+- [`nonceOf`](#fn-nonceOf), [`uploadPortfolio`](#fn-uploadPortfolio) and [`share`](#fn-share).
+
+Inside the group, `test.beforeEach` clears the rate limits, and two helpers are declared: [`who`](#fn-who) and [`book`](#fn-book).
+
+## The tests
+
+### A student filters by area, sees the best match first and books
+
+1. It notes Rae's sign-up ID and, signed in as `student`, uploads a portfolio PDF with [`uploadPortfolio`](#fn-uploadPortfolio).
+2. On the page, it holds the read the area filter sends (matched by [`filtered`](#fn-filtered), held by [`hold`](#fn-hold)) and clicks the Packaging chip. While that read waits, it picks Rae's first time, types a link, unticks "Use my portfolio PDF", and starts typing "Packaging " in the note.
+3. It marks the booking form with `data-before` and lets the read through. The form must be drawn anew, and there must be one booking form; typing "case study" must land in the same note. The link, the unticked box, the pressed chip and the picked time must all survive, and Rae must be first: she shares the most areas with Packaging, which is how [`cic_rev_rank`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_rank) orders Reviewers. In `review-event.js`, [`keepDraft`](/codebase/careers-industry/assets/js/sections/review-event/#fn-keepDraft) and [`formState`](/codebase/careers-industry/assets/js/sections/review-event/#fn-formState) keep them.
+4. It empties the link, ticks the PDF box again and books. The page must show "Your review" with the time. The account's Reviews tab must show Rae, the time and the Review Event.
+5. It keeps the student's session in `mine` for the later tests.
+
+### A booked time can't be unticked
+
+Signed in as `reviewer`, it unticks her first ticked time, the one the student booked, and saves. The page must say the time is already booked: [`cic_rev_set_slots`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_slots) refuses to drop a booked Slot.
+
+### Booking needs a portfolio and a note
+
+Signed in as `student`, three bookings through the <Term k="rest-api">REST API</Term>, each 400 with the field named in `data.fields`: an empty note (`note`); no PDF and no link (`portfolio`); and the link `javascript:alert(1)` (`url`), an address that would run code when clicked.
+
+### One review per student by default
+
+The student already holds a session, so booking Rae's last open time must answer 400 with a message about one review. A Review Event's `per_student` setting starts at 1.
+
+### A booking needs a signed-in, approved student, and the nonce
+
+The same booking, sent signed out, as `reviewer` with the <Term k="nonce">nonce</Term>, and as `student` without it, must each answer 401 or 403. Without the nonce, WordPress treats a request as signed out, so the last one counts as nobody.
+
+The test accepts either code each time. The code is stricter: [`cic_rev_rest_student`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_rest_student) answers 401 to someone signed out and 403 to someone signed in who isn't an approved student.
+
+### Two students can't take the same time
+
+This is a race, set up so it happens on every run however fast the computer is.
+
+1. `student2` and `student3` each get a window of their own from [`who`](#fn-who). They pick Rae's last open time, not the one `student` holds.
+2. The test asks the helper route `rev-hold` to hold the Review Event's booking lock for three seconds, and waits until it is held. A booking waits for the lock (up to 10 seconds, its comment says, in `change.php`).
+3. Both students book at once. When the lock is let go, both go ahead together, one after the other inside the lock.
+4. One answer must be 200 and the other 400, saying the time was taken. The winner's session ID is kept. The loser must hold no session, and the time must no longer be open.
+
+The two windows are left open on purpose: the next tests use `winner` and `loser`. They are closed only if this test fails, or at the end of "the student cancels and the time reopens".
+
+### A student can't see, edit or cancel another student's session
+
+The loser tries to `PATCH` the winner's session (with a new note) and to `DELETE` it, and to `DELETE` the first student's session. Each must answer 403 or 404. A `PATCH` passes the route's student check, and then [`cic_rev_session_update`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_session_update) answers 404 for a session that isn't theirs.
+
+The name says "see", but nothing here tries to read another student's session.
+
+### A student edits what they share, until the time starts
+
+Signed in as `student`: a `PATCH` with an empty note must answer 400. A `PATCH` with the note `Packaging, <b>please</b> be kind`, a link, and the areas Packaging, Branding and Nonsense must answer 200. On the account's Reviews tab, the edit form must show the note as `Packaging, please be kind`: the tags were stripped. It changes the note back to "Packaging case study" through the form.
+
+`cic_rev_session_update` refuses an edit once the session has started, but this test never tries one after the start.
+
+### The reviewer can open the student's portfolio; another reviewer can't
+
+1. Signed in as `reviewer`, it agrees to the student information terms (`POST /ci/v1/directory/terms`). A Reviewer must agree before they see students' details.
+2. The account's Reviews tab must show Ada Student and her note, with a portfolio link. Opening it must answer 200 with a PDF.
+3. With [`can`](#fn-can), it asks the site directly: Rae may open `student`'s portfolio; `faculty2` may not; Rae may not open `student2`'s or `student3`'s; and Rae may not open `student`'s resume.
+4. `faculty2`, in a window of their own, opens the same link: 403.
+
+The comment on the `student2` check says Rae has no session with that student. That is true of only one of `student2` and `student3`: the winner of the race does hold a session with Rae. It is refused because the race's bookings shared a link and no PDF, and [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) only counts sessions that share the PDF.
+
+### A reviewer without an account opens the portfolio and cancels with their link
+
+This test walks a Reviewer without an account, "Ned Nolink", through the whole portfolio path.
+
+1. Ned signs up, is approved, and offers one time with his token. The loser of the race uploads a portfolio and books that time with the note "Motion reel".
+2. Before Ned agrees to the terms, his own view shows no sessions, `terms.agreed` false, and terms that mention student information, and the note appears nowhere. The portfolio <Term k="route">route</Term> refuses his token (401).
+3. Agreeing without ticking is refused (400), with a wrong token refused (401), and by an Administrator with the nonce refused (403): only the private link counts as the Reviewer's agreement. With the token and the tick, it works, and his view now shows one session with the note.
+4. The portfolio route refuses no token, a wrong token, and the student (all 401). With Ned's token it answers 302, a <Term k="redirect">redirect</Term> to a link holding `cic_file=`, which serves the PDF. The same link with its session part removed answers 302 again, to the sign-in page.
+5. Staff can't decline a Reviewer with a review booked: `rev-status` answers 409 `cic_rev_booked`. Forced, the decline goes through, and then the portfolio route, the earlier signed link and Ned's own view are all refused. He is approved again.
+6. Cancelling with a wrong token is refused (401); with his token it works (200). The portfolio route then refuses him, because a cancelled session shares nothing, and cancelling again fails.
+
+### The student cancels and the time reopens
+
+The winner of the race cancels first, so [`countOf`](#fn-countOf) must find Rae with two open times. Signed in as `student`, the page must show the booking and no list of times. On the account's Reviews tab the student cancels (accepting the browser's confirm box): the note is gone, Rae has three open times again, and her card says "3 times open". The test then closes the race's two windows.
+
+Its last comment says booking again works, and that a student can't cancel after booking closes, but the test checks neither.
+
+### A student with no portfolio PDF books with a link
+
+`student3` removes their portfolio file. On the page, the booking form must not offer "Use my portfolio PDF". With a note and a link, the booking works and the form goes away. Through the REST API, asking for the PDF that isn't there, with a link, still books, and the session's `pdf` is false. With neither, it is refused, naming `pdf` or `portfolio`. [`cancel`](#fn-cancel) clears this student's sessions between steps and at the end.
+
+### A reviewer withdraws and their student can rebook
+
+1. `faculty2` signs up as "Fay Culty" and offers one time; `student` books it.
+2. Withdrawing is refused (401 or 403) signed out, to the student, and to Fay without the nonce.
+3. Fay withdraws on the page, accepting the confirm box. The page says she withdrew, and the button goes away.
+4. The student's account shows "Cancelled by the reviewer" with a "Book another time" link to the page's `#book`. The student's email names Fay and holds the same link. Staff get exactly one alert about it, not one per cancelled session: the withdrawal is one Session Change.
+5. Booking Fay again is refused, and she is gone from the list. The cancelled session doesn't count against the student's one review, so booking Rae works at once (then is cancelled).
+
+### A full event offers the waitlist, and a freed time is announced
+
+This test uses the first virtual date, held in `vev`, and four windows.
+
+1. Rae offers one time there, and `student2` books it (through [`vbook`](#fn-vbook)). The date is now full.
+2. Joining the waitlist is refused signed out, to `student` without the nonce, and to Rae.
+3. On the page, `student` is offered the waitlist, joins, and still sees they are on it after a reload.
+4. `student2` cancels. After the queued-email task, `student` gets a "time opened" email linking to the date.
+5. Now a time is open, so joining is refused (400). `student2` books and cancels again; within the hour, no second email goes out. [`cic_rev_slot_opened`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_slot_opened) skips anyone told in the last hour.
+6. `student2` books once more, `student3` joins and leaves the waitlist, and `student2` cancels.
+
+The first comment says Rae signed up to this date when her times were copied. In fact the copy test signed her up here directly, and copied her times to the other date.
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="nonceOf" hash="13f23b1e47">
+<Summary>Reads a REST nonce for whoever the tab is signed in as.</Summary>
+
+**When it runs.** In [`who`](#fn-who) and in many tests that send REST requests as a signed-in person, from the Booking group to the end of the file. It is also used once before it is declared, in "the generic sign-up refuses a Review Event" in the Event lists group: that works because no test runs until the whole file has loaded.
+
+**What goes in / what comes out.** The `page`. It hands back the nonce as text, for an `X-WP-Nonce` header.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="nonceOf">
+  <Step lines="1">Waits for [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) and hands back what it gives. It adds nothing: a shorter local name.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing would change unless you made it do more than `restNonce`.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="uploadPortfolio" hash="6aa7095c4b">
+<Summary>Uploads the tiny test PDF as the signed-in student's portfolio and checks the answer is 200.</Summary>
+
+**When it runs.** In "a student filters by area…", "a reviewer without an account opens the portfolio…" (for the loser of the race) and the Staff group's grid test.
+
+**What goes in / what comes out.** The `page` and `h`, the nonce header. Nothing comes back; it fails the test on any other answer.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="uploadPortfolio">
+  <Step lines="1">Sends `POST /wp-json/ci/v1/me/file` as a form with a file part: `slot` is `portfolio`, and the file is `portfolio.pdf`, of the PDF type, holding `PDF`.</Step>
+</Walkthrough>
+
+**If you changed this.** A booking that shares the PDF needs this first: [`cic_rev_has_portfolio_file`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_has_portfolio_file) checks the student has one.
+
+**Related.** The upload route, `/me/file`, is registered in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/), and [`accounts/files.php`](/codebase/careers-industry-core/inc/accounts/files/) keeps the files.
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="share" hash="344add2d78">
+<Summary>Builds a booking's body: by default the area Packaging, the note "Packaging case study", no link and the PDF, with any fields the caller gives laid over them.</Summary>
+
+**When it runs.** In nearly every booking from the Booking group to the end of the file.
+
+**What goes in / what comes out.** `over`, an <Term k="object">object</Term> of fields to change or add, usually `reviewer` and `slot`. It hands back a new object.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="share">
+  <Step lines="1">`Object.assign` copies the defaults into a new object, then copies `over` on top, so a field in `over` wins. `over || {}` lets the caller give nothing.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that books would send the new defaults. Several rely on `pdf: true` being the default.
+
+**Related.** The booking route reads `areas`, `note`, `url` and `pdf` from it, and `reviewer` and `slot`.
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="who" hash="ef8beb8746">
+<Summary>Opens a browser window of its own signed in as one person and reads their REST nonce.</Summary>
+
+**When it runs.** In the race, the second-reviewer check of the portfolio test, the link-only test, the withdrawal test and the waitlist test.
+
+**What goes in / what comes out.** `browser`, `baseURL` and `name`, a login. It hands back `{ ctx, page, h }`: the window, its tab, and the header `{ 'X-WP-Nonce': … }`. The caller closes `ctx`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="who">
+  <Step lines="1">A named <Term k="async-function">async function</Term> inside the group, so only its tests see it.</Step>
+  <Step lines="2-3">A new window, with its own <Term k="cookie">cookies</Term>, and a tab in it.</Step>
+  <Step lines="4">Signs in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Reads the nonce with [`nonceOf`](#fn-nonceOf) and hands all three back.</Step>
+</Walkthrough>
+
+**If you changed this.** The Emails and Staff groups each declare the same function again ([`who~2`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-who~2), [`who~3`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/#fn-who~3)). A change here doesn't reach them.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`nonceOf`](#fn-nonceOf).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="book" hash="891e6374a0">
+<Summary>Books a Review Session at Portfolio Review Night as one student, through the REST API.</Summary>
+
+**When it runs.** In the race, the no-account portfolio test and the withdrawal test.
+
+**What goes in / what comes out.** `u`, what [`who`](#fn-who) handed back, and `body`, usually from [`share`](#fn-share). It hands back the <Term k="response">response</Term> without checking it, so the test can.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="book">
+  <Step lines="1">`POST /wp-json/ci/v1/reviews/<id>/book` with the student's nonce and the body. `ev` is the group's variable, set in its first test.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads `ev` when it runs, not when it is declared, which is why it can be declared before `ev` is set.
+
+**Related.** The route calls [`cic_rev_book`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_book). [`vbook`](#fn-vbook) does the same for the virtual date.
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="filtered" hash="fdc703ccf4">
+<Summary>Says whether a request is the page's read of the Review Event with an area filter on.</Summary>
+
+**When it runs.** For each request the page sends in "a student filters by area…" while the hold rule is on, and once to wait for the held response.
+
+**What goes in / what comes out.** `u`, a `URL` object. It hands back `true` when the path is `/ci/v1/reviews/<address>` and the query holds `areas[]`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="filtered">
+  <Step lines="1">Tests the path with a <Term k="regular-expression">regular expression</Term> and checks for the `areas[]` parameter, which only the filter sends.</Step>
+</Walkthrough>
+
+**If you changed this.** The rule goes on only after the chips are drawn, so the page's first read is never held. Without the `areas[]` check, the rule would hold any read of the Review Event while it is on, not only the filter's, and the wait could catch the wrong response.
+
+**Related.** Used with [`hold`](#fn-hold).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="hold" hash="1c941601ae">
+<Summary>Keeps a caught request waiting until the test lets it go, then sends it on.</Summary>
+
+**When it runs.** For the filtered read in "a student filters by area…", until the test calls `release()`.
+
+**What goes in / what comes out.** `route`, Playwright's handle on the caught request. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="hold">
+  <Step lines="1">Waits for the <Term k="promise">promise</Term> `held`, which the test settles by calling `release`, then lets the request go on to the site unchanged.</Step>
+</Walkthrough>
+
+**If you changed this.** If it never waited, the redraw would land before the student typed, and the test would no longer prove that typing survives it.
+
+**Related.** Used with [`filtered`](#fn-filtered).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="can" hash="8de43ca933">
+<Summary>Asks the site whether one test account may open another's portfolio file.</Summary>
+
+**When it runs.** Five times in "the reviewer can open the student's portfolio…".
+
+**What goes in / what comes out.** `viewer` and `owner`, two logins. It hands back `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="can">
+  <Step lines="1">`GET /wp-json/ci-e2e/v1/can-view?viewer=…&owner=…&slot=portfolio` and reads `can` from the answer. The route asks `cic_file_can_view`, the plugin's own check.</Step>
+</Walkthrough>
+
+**If you changed this.** It asks the rule directly, with no page and no link, so it checks the rule even where no link is drawn.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/). `cic_file_can_view` in [`accounts/files.php`](/codebase/careers-industry-core/inc/accounts/files/) lets the owner and staff in, then asks a <Term k="filter">filter</Term> of the same name. For a portfolio, `sessions.php` answers that filter with [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="countOf" hash="de557e7a2e">
+<Summary>Reads how many of Rae's times are open at Portfolio Review Night, from the same answer the page draws.</Summary>
+
+**When it runs.** Twice in "the student cancels and the time reopens": before the cancel and after it.
+
+**What goes in / what comes out.** Nothing; it uses the student's tab and nonce. It hands back Rae's `open` count.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="countOf">
+  <Step lines="1">`GET /wp-json/ci/v1/reviews/<address>` with the nonce, finds Rae in `reviewers` and reads `open`. The list of times wouldn't do: a student who has booked sees their booking instead.</Step>
+</Walkthrough>
+
+**If you changed this.** The counts it expects (2, then 3) depend on Rae offering exactly three times, and on the student's booking being her only one once the race's winner has cancelled.
+
+**Related.** `open` comes from [`cic_rev_card`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_card) through [`cic_rev_viewer_data`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_viewer_data).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="cancel" hash="ce5b9be4a5">
+<Summary>Cancels every session `student3` still holds at Portfolio Review Night, checking each cancel works.</Summary>
+
+**When it runs.** Three times in the test of a student with no portfolio PDF who books with a link: after each of its two bookings, and in the `finally`.
+
+**What goes in / what comes out.** Nothing; it uses the window `u` from the test. Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="cancel">
+  <Step lines="1-2">Reads the student's `sessions` at the Review Event, or an empty list.</Step>
+  <Step lines="3">Sends `DELETE` for each one not already cancelled, and expects 200.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it, the second booking would be refused by the one-review rule, and later tests would find a time taken.
+
+**Related.** The `DELETE` route calls [`cic_rev_cancel`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_cancel).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="vbook" hash="815ee356cb">
+<Summary>Books a Review Session at the first virtual date as one student.</Summary>
+
+**When it runs.** Three times in "a full event offers the waitlist…", always for `student2`.
+
+**What goes in / what comes out.** `u`, a window from [`who`](#fn-who), and `body`. It hands back the response.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="vbook">
+  <Step lines="1">The same as [`book`](#fn-book), with `vev.id` in the address.</Step>
+</Walkthrough>
+
+**If you changed this.** Only the waitlist test would notice.
+
+**Related.** See [`book`](#fn-book).
+</Function>

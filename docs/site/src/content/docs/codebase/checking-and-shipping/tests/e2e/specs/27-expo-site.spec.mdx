@@ -1,0 +1,323 @@
+---
+title: 27-expo-site.spec.js
+description: The end-to-end tests of the Expo's pages in a browser. Group blocks shown only to the people their "Show to" names, the Expo status, sign-up, attending students, menu and Representative features, the converted landing page, the five Expo pages and the photo patterns, each checked for accessibility.
+source: tests/e2e/specs/27-expo-site.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The [Expo](/domain-words/#expo)'s pages change with who is looking. A student sees how to sign up, a partner sees how to register a table, and an [Exhibitor](/domain-words/#exhibitor) sees their table and the students who are coming. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that, in a real <Term k="browser">browser</Term>, signed in as each kind of person. It has five parts:
+
+- **"Show to" on Group <Term k="block">blocks</Term>.** Staff can mark a group of blocks for one audience: students, partners, [Expo Attendees](/domain-words/#expo-attendee) and so on. The page still holds every group, and a script shows only the matching ones. It tailors the page. It doesn't keep anything private.
+- **The Expo's features of this phase**: the status line, the sign-up, the attending students, the Expo menu and a [Representative](/domain-words/#representative)'s table, on a test page, then on the Expo page as Appearance › Convert pages rebuilds it.
+- **The five Expo pages** the theme makes: Exhibitors, Program, For partners, For students and [My Expo](/domain-words/#my-expo).
+- **The photo patterns**: Photo hero, Photo strip, Photo and figures, and Recap.
+- **Accessibility**: axe-core, a <Term k="library">library</Term> that checks a page against WCAG, the rules that make a page usable by everyone, including people who use a <Term k="screen-reader">screen reader</Term> or a keyboard, runs on the landing page, the five pages and the patterns, in the light and the dark color scheme.
+
+The same features through the <Term k="rest-api">REST API</Term> are tested in [`26-expo-attendees.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/).
+
+## Where it fits
+
+- It borrows `login`, `clearMail`, `watchErrors`, `waitForMail`, `linkIn`, `leaveDashboard`, `runCron` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- "Show to" starts on the server: the theme's `render_block` <Term k="filter">filter</Term> in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/#what-runs-when-the-file-loads) marks each group with `data-ci-show`, and a rule in [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) hides it. Then the theme's `site.js` decides: [`ciShow`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-ciShow) asks [`ciShowMatch`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-ciShowMatch) for each group, and asks `GET /wp-json/ci/v1/expo/me` through [`expoMe`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-expoMe) only when a group needs it. `ciShowMatch` mirrors the plugin's [`cic_expo_show_match`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_show_match). In the <Term k="block-editor">block editor</Term>, [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) adds the "Show to" choice and the tag, with [`showLabel`](/codebase/careers-industry/assets/js/block-options/#fn-showLabel).
+- The features are drawn by the theme's [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/): [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner), [`signupInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-signupInner), [`attInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-attInner), [`menuHtml`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-menuHtml) and [`repInner`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-repInner). The menu's items come from [`ci_expo_menu_front`](/codebase/careers-industry/inc/menus/#fn-ci_expo_menu_front).
+- The landing page is rebuilt by [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing), from the Convert pages screen in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/). The five pages come from [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for), and the My Expo upgrade is [`ci_expo_my_v2`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_my_v2).
+- The test site's routes: `limits`, `page/<view>` and `convert/<view>` ([mail and look-up routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), `expo-seed` ([Expo routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)), and `expo-page2`, `expo-act`, `expo-table`, `expo-alum-employer`, `expo-presenter`, `dir-terms` and `expo-my-page` ([account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)).
+
+## Before reading this
+
+Read [`26-expo-attendees.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/) first: it tests the rules behind these features. [`25-expo-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/25-expo-pagesspec/) tests the Expo's other four features the same way, and [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) explains axe-core. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node's `fs`, and the helpers. `AXE` is the whole text of axe-core's `axe.min.js`, read from the installed copy, to put into pages later. It asks for the tests to run in order (`mode: 'serial'`): later tests rely on the confirmation and sign-up earlier ones make. It keeps:
+
+- `REST` and `E2E`, the start of the plugin's routes and of the test site's;
+- `WHO`, the nine "Show to" values, each with the words its test group says. `''` is "everyone", `signed-out` is "signed-out visitors only", and so on to `presenters`;
+- `PK`, the test Expo's ids, and `PAGE`, the "Show to" test page's id and address.
+
+**Before the first test**, `test.beforeAll` clears the rate limits and the captured <Term k="email">emails</Term>, makes a fresh Expo with `expo-seed`, and asks `expo-page2` for the test page: one Group block for each "Show to" value, each saying "Group for …". **After the last test**, `test.afterAll` deletes that page, so later specs that count pages don't see it.
+
+## The tests
+
+**"Show to" on Group blocks.** All but the fifth open the test page with [`shown`](#fn-shown), which lists the groups the person sees.
+
+1. **Signed out: only "Everyone" and "Signed out" show, and the hidden groups are still in the HTML.** No `GET expo/me` is sent: nobody signed out can match a group that needs it. The page's own <Term k="html">HTML</Term>, fetched without a browser, holds every group's words and `data-ci-show="students"`, and no `data-ci-show=""`, since "Everyone" adds nothing.
+2. **A student sees "Everyone" and "Students".** The page sends `GET expo/me` exactly once. The test counts only this page's requests: signing in lands on the account page, whose My Expo card asks too.
+3. **A partner sees "Partners"; once their [Table Registration](/domain-words/#table-registration) is confirmed, "Exhibitors" too.** `employer2` registers Acme Labs, sees "Partners", and after `expo-act` confirms it, "Exhibitors" as well.
+4. **An alum with employer status sees "Alumni" and "Partners", even with no Expo.** [`set`](#fn-set) makes `alum2` an employer in Acme Labs, which is confirmed, so they also see "Exhibitors". With `GET expo/me` faked to answer 404, as it does outside an Expo season, they still see "Partners": that one is decided from the account, not from `expo/me`. With the status taken away, only "Alumni" is left.
+5. **Signed in, a "Signed out" group is hidden by the <Term k="css">stylesheet</Term> before `site.js` runs.** The test replaces `site.js` with an empty script, so it never runs. "Everyone" shows and "Signed out" is hidden, by the CSS alone.
+6. **An Expo Attendee sees "Expo Attendees".** The student signs up with `POST expo/attend` and sees "Expo Attendees" too.
+7. **An accepted [Panelist](/domain-words/#panelist) sees "Presenters" (and "Faculty" and "Expo Attendees"); a student doesn't.** `expo-presenter` signs `faculty2` up and gives them an accepted place on a new Panel. They see four groups, and `expo/me` says `presenter: true`. The student sees no "Presenters". The `finally` block removes the place.
+8. **Staff see every group, and the editor tags each group with who it is shown to.** `admin` sees all nine. In the block editor, which draws the page inside an <Term k="iframe">iframe</Term>, the students' group carries the class `ci-show-to` and the label "Shown to: Students", drawn by its `::before` <Term k="pseudo-element">pseudo-element</Term>. Eight groups are tagged, since "Everyone" has none. With the students' group picked, the Advanced panel's "Show to" choice reads `students` and offers the nine labels in order.
+
+**The status, sign-up, attending students, menu and Representative features.** The group's `test.beforeAll` makes a fresh Expo. It takes the student information terms away from four accounts and gives them back to `employer2` and `faculty2`. Ada (`student`) shares her profile; `student2` shares nothing but signs up to attend. Acme Labs (`employer2`) registers with Emma Ployer and Nora Nobody, who has no account, and is confirmed at table A7. Beta Co (`employer4`) registers and stays pending. Last, staff make a Published page holding the five features (`expo.menu`, `expo.status`, `expo.signup`, `expo.attendees` and `expo.rep`), kept in `pg`. `test.afterAll` deletes it. Most tests open it with [`open`](#fn-open) and find a feature with [`sec`](#fn-sec).
+
+9. **Signed out: a sign-in line and button, no sign-up form, no students, and no student names in the HTML.** The status line says "Sign in to sign up or register a table", and its sign-in link carries `to=`, where to come back. The sign-up feature has a sign-in link and no button. There are no attending students and no Representative box. The menu has its six chips, none marked as the current page, since this test page isn't in the menu. The page never asks for `expo/attendees` or `expo/rep`. The page's HTML, fetched without a browser, holds none of "Ada Student", "Sam", "Nora Nobody" or `"tbl"`, and the drawn page doesn't hold "Ada Student".
+10. **A student signs up, cancels and signs up again, and never sees attending students.** The status says "Sign up to attend". The button signs them up: "You're signed up. We emailed you the details.", and the status changes to "You're signed up". Cancel opens a confirm box, which the test accepts: "Your sign-up is cancelled.", and the status goes back. Signing up again brings back the cancel button.
+11. **Faculty see attending students once they sign up.** Before, none. After `faculty2` presses sign up, one card: Ada Student, tagged "Profile", linked to `?student=<id>#students` by [`profileHref`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-profileHref).
+12. **A confirmed Exhibitor sees their table and the attending students who share, linked to their profiles.** "Your table is confirmed", with A7. The sign-up feature draws nothing for a partner. One card, Ada, and no `student2`. Clicking it opens her profile, and the address loses `student=` but keeps `#students`, so a reload doesn't open it again.
+13. **A pending registration: waiting for confirmation, and no students.** "Your table registration is waiting for confirmation". The attending students box is drawn empty, so it is hidden.
+14. **An Exhibitor who hasn't agreed to the terms is told so, with a link to agree.** With `employer2`'s terms taken away, the feature says "Agree to the student information terms first." and links to `#students`. The `finally` block gives the terms back.
+15. **A Representative's link shows their table and the Expo; a bad link shows why.** After the mail queue runs, Nora's email holds her link. Opened on the test page, the box says "Your table at Illinois Design Expo (e2e)", with Nora, Acme Labs, A7, the place, the address, the day and hours, and a "Create an account" link to `/join/`. The <Term k="token">token</Term> is never in the drawn page, and once the answer has come, the address bar loses `t=` and `rep=` ([`dropRepFromUrl`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-dropRepFromUrl)). With one letter of the token changed, the feature says "That link isn't valid any more. Ask your organization for a new one.".
+16. **Staff see a staff line with the Expo screen, and the attending students.** "You're viewing as staff.", a link to the Expo's staff screen, no sign-up button, and exactly one card, Ada's.
+17. **The Expo menu: the Expo menu (Appearance › Menus) as chips, with the current page marked.** On Exhibitors, Program, For partners and For students, the chips read Overview, Exhibitors, Program, For partners, For students and My Expo, the current page is marked, and Overview links to `/events/illinois-design-expo/`. Then the test changes the For students page on its way to the browser, so its menu holds Overview, a link to `//evil.example/` and a `javascript:` link. Only Overview is drawn: [`menuHtml`](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/#fn-menuHtml) draws only a full address or a path on this site. On the home page, `CI.expoMenu` is `null`: a page without the menu feature isn't sent the menu.
+18. **Converting the Expo page gives the landing order, with its "Show to" groups and the Representative's table.** `convert/expo` converts without saving. Nothing is kept as it was, and the old sections `expo.head`, `expo.banner`, `expo.day`, `expo.students`, `expo.employers` and `expo.posted` are all converted. The pieces appear in a fixed order, which the test walks with [`f`](#fn-f): the breadcrumbs, the photo hero, the date, the status, My Expo and the Representative's table, the menu, the Exhibitors, then the students' part, the signed-out part, the sign-up, the partners' part, and so on to the attending students and the last band. There are two "Signed out" groups. The seven features `rep`, `signup`, `register`, `attendees`, `when`, `status` and `my` each appear once, and no group is for Exhibitors only. The comment above this test calls the order "spec 47": a numbered point of the Expo's design, not a test file.
+19. **Converting an Expo page that already holds an edited date feature keeps it, in the hero.** The test adds a date feature whose "Days" label staff renamed "SLEEPS" to the Expo page, and converts. There is one date feature, the edited one, placed after the start of the hero and before the Representative's table. The `finally` block puts the page's content back.
+20. **On the converted landing, a Representative's link shows their table, and signed-out visitors see their parts.** This test may take up to 90 seconds. Nora's link points at `/events/illinois-design-expo/`. [`convert`](#fn-convert) converts the Expo page on the Convert pages screen.
+    - Signed out, the link draws the page from blocks, with Nora's table. The hero shows the date and the status line, Overview is marked in the menu, two "Signed out" groups show, the sign-up offers a sign-in, and the students' and partners' groups are hidden. axe-core finds nothing in the light or dark color scheme.
+    - A student sees the students' group and not the signed-out or partners' ones. `faculty2` and `alum2` each see the sign-up with one button.
+    - The attending students' heading never flashes: while `GET expo/me` is held back, the section around the feature ([`around`](#fn-around)) is hidden, for `employer4` and `employer2`. Once it answers, it stays hidden for pending Beta Co and shows for Exhibitor Acme Labs.
+    - `employer5`, who may register, gets one registration form, not one in each "Show to" copy. Pending `employer4` gets one summary. A student gets no form, and the "Register a table" heading is hidden.
+    - The `finally` block closes the signed-out context and restores the page.
+
+**The Expo pages.** The group keeps `PAGES`, the five pages: each one's name, address, title, features and "Show to" values. Its `test.beforeAll` signs staff in and reads a REST <Term k="nonce">nonce</Term>.
+
+21. **They exist under the Expo, Published, with their heading, features and "Show to" groups.** For each page: Published at its address under `/events/illinois-design-expo/`, with its title, the breadcrumbs, the menu under the title, each of its features, no section that isn't a feature, and its "Show to" groups. Opened, its `<h1>` is the title, it has more than 100 characters of text, and each feature appears once. For students also has the review band's button to the portfolio reviews, the "Work through the resume guide" link, and a photo strip of five pictures.
+22. **A My Expo page made before them gains the [Expo Survey](/domain-words/#expo-survey) and opt-out once, in the <Term k="dashboard">dashboard</Term>; an editor's removal sticks.** [`my`](#fn-my) reads and resets the page through `expo-my-page`. First, [`leaveDashboard`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-leaveDashboard) takes every open tab out of the dashboard, so the only dashboard visits are the test's own.
+    - Reset, the page has neither feature. Opening the page on the site changes nothing.
+    - Two visits to the dashboard add both, once, at the end of the page, each in its section with its heading, with one more revision.
+    - After an editor removes the Expo Survey, a dashboard visit doesn't put it back.
+    - Reset again with the opt-out kept, a visit adds only the Expo Survey, and the opt-out stays once.
+    - The `finally` block restores the page.
+23. **They aren't listed on Appearance › Convert pages.** The screen lists "Illinois Design Expo" but none of the five titles.
+24. **axe passes in light**, and
+25. **axe passes in dark.** A new context in that color scheme opens each page, and [`axe`](#fn-axe) finds nothing.
+
+**The photo patterns.** The group's `test.beforeAll` reads the four patterns from WordPress's list of block patterns, checks each has the keywords "photo" and "expo", and makes a Published page from them, kept in `pg`. `test.afterAll` deletes it.
+
+26. **They render without missing blocks, with the styles applied and the placeholders drawn.** At phone width (375 pixels): no missing block, the photo hero's style, 12 drawn placeholders (five in the strip, one in the figures, six in the recap), a two-column mosaic, and a strip that scrolls sideways and snaps. The hero's overlay color equals the theme's `--navy` <Term k="design-token">design token</Term>, worked out in the same page, so a change to the token can't break it. At 1,280 pixels the mosaic has three columns. The comment above that check also says the first photo spans two by two, which the test doesn't check.
+27. **axe passes in light**, and
+28. **axe passes in dark.** Each opens the pattern page and runs axe-core. These two tests repeat the body of [`axe`](#fn-axe) word for word instead of calling it.
+
+## Functions
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="axe" hash="958a0ee0d6">
+<Summary>Scrolls through a page so everything has drawn, runs axe-core on its main area, and hands back a short line for each accessibility problem found.</Summary>
+
+**When it runs.** In the converted landing test, once in each color scheme, and in the two "axe passes" tests of the Expo pages, once for each page.
+
+**What goes in / what comes out.** `page`, opened on the page to check. It hands back an <Term k="array">array</Term> of <Term k="string">strings</Term>, one per broken rule: its id, then up to three places on the page with a short message each. An empty array means no problems.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="axe">
+  <Step lines="1">The name and its one <Term k="argument">argument</Term>. `async` means it waits for the browser along the way.</Step>
+  <Step lines="2">Inside the page, scrolls down 700 pixels at a time, pausing 60 milliseconds at each stop, then back to the top. Parts that fade in as they scroll into view get their chance to.</Step>
+  <Step lines="3">Waits 600 milliseconds more for the last effects to finish.</Step>
+  <Step lines="4">Puts axe-core's code, from `AXE`, into the page.</Step>
+  <Step lines="5-6">Runs it on `main`, with the WCAG 2 A and AA rules only, and turns each problem into one line. The message is cut to 110 characters.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every check that uses it expects an empty array, so a looser rule set would let problems through unnoticed. The photo patterns' axe tests have their own copy of these lines, which a change here doesn't reach.
+
+**Related.** The same way of checking as [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="signedIn" hash="627ce2dce8">
+<Summary>Opens a tab in a new browser context and signs a test person in there, and hands the tab back.</Summary>
+
+**When it runs.** In most tests, once for each person the test acts as, and in the groups' `test.beforeAll`.
+
+**What goes in / what comes out.** A Playwright `browser` and `who`, a test login like `faculty2`. It hands back the signed-in `page`.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="signedIn">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Opens a new context, the browser's version of a fresh private window, and a tab in it. Its <Term k="cookie">cookies</Term> are its own.</Step>
+  <Step lines="3">Signs it in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="4">Hands back the tab.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Unlike [`signedIn` in spec 26](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/#fn-signedIn), it doesn't keep a list of contexts. Each test closes its own with `page.context().close()`, most of them at the end, so a test that fails before that line leaves its context open.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="api" hash="9f432980b4">
+<Summary>Sends one request to the plugin's REST API as the tab's signed-in person, and hands back its status code and its body.</Summary>
+
+**When it runs.** When a test registers a table, signs up, reads `expo/me`, or saves what a student shares, and in the second group's `test.beforeAll`.
+
+**What goes in / what comes out.** `page`, signed in, `method`, `path`, like `expo/attend`, and `body`, the fields. It hands back `{ status, body }`. `body` is `null` when the answer isn't <Term k="json">JSON</Term>.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Gets a REST nonce with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request to `/wp-json/ci/v1/<path>` from the tab, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term>.</Step>
+  <Step lines="4">Reads the <Term k="status-code">status code</Term>, and the body as JSON, or `null`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the same as [`api` in spec 25](/codebase/checking-and-shipping/tests/e2e/specs/25-expo-pagesspec/#fn-api), letter for letter. A change to one should go to the other.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The routes are in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="shown" hash="8c6bb4510a">
+<Summary>Opens the "Show to" test page, waits until every group is decided, and hands back the "Show to" values of the groups the person sees, in page order.</Summary>
+
+**When it runs.** In every test of the first part but the fifth, the one that stops `site.js`; often twice, before and after something changes.
+
+**What goes in / what comes out.** `page`, signed in as someone or not. It hands back an array like `['', 'students']`, where `''` is "Everyone".
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="shown">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2">Starts collecting the page's script errors with [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors).</Step>
+  <Step lines="3">Opens the test page, `PAGE.link`.</Step>
+  <Step lines="4-5">Waits until no group is still undecided: every group with `data-ci-show` has either `data-ci-show-on` or `data-ci-show-off`. Those two are what [`ciShow`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-ciShow) sets, some at once and some after `GET expo/me` answers.</Step>
+  <Step lines="6">Starts an empty list.</Step>
+  <Step lines="7-9">For each "Show to" value in `WHO`, adds it to the list when the group's words, "Group for " and then that value's words, are visible.</Step>
+  <Step lines="10">Fails the test if the page had a script error.</Step>
+  <Step lines="11">Hands back the list.</Step>
+  <Step lines="12">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Reading visibility before the wait would catch the groups while they are all still hidden, and every test would see only "Everyone". The list follows `WHO`'s order, which is the page's order, so the tests compare whole lists.
+
+**Related.** Calls [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors). The page comes from the test site's `expo-page2` route.
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="set" hash="3df87b4f91">
+<Summary>Makes `alum2` an employer in Acme Labs, or takes that away, and checks what the site now says about them.</Summary>
+
+**When it runs.** In the test "an alum with employer status sees "Alumni" and "Partners"…": `approved` at the start, `off` near the end, and `off` again in its `finally` block.
+
+**What goes in / what comes out.** `status`: `approved` or `off`. It hands back nothing. It fails the test unless the answer's `alum_employer` is true for `approved` and false for anything else.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="set">
+  <Step lines="1">An <Term k="anonymous-function">anonymous function</Term> kept in `set`. It sends `POST /wp-json/ci-e2e/v1/expo-alum-employer?login=alum2&to=employer2&status=<status>` and checks `alum_employer` in the answer. With `off`, the route also removes the link to the organization.</Step>
+</Walkthrough>
+
+**If you changed this.** An alum with employer status counts as a partner in [`ciShowMatch`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-ciShowMatch), from `alumEmployer` on the signed-in account. Leaving it on would change what `alum2` sees in later tests and specs.
+
+**Related.** The route is on the [account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/) page. Spec 24 has a similar [`set`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/#fn-set).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="sec" hash="55b0e517a6">
+<Summary>Finds one Expo feature on a page by its short name, like `status` or `rep`.</Summary>
+
+**When it runs.** In [`open`](#fn-open), in [`around`](#fn-around), and in the tests of the second part that check a feature on a page: all but the two that convert the Expo page's content without opening it.
+
+**What goes in / what comes out.** `page` and `id`, the feature's name after `expo.`. It hands back a Playwright locator, a description of where to look, for `[data-ci-sec="expo.<id>"]`. Nothing is looked up until a check uses it.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="sec">
+  <Step lines="1">An anonymous function kept in `sec`. Every feature placed on a page is wrapped in an element with `data-ci-sec` and its name.</Step>
+</Walkthrough>
+
+**If you changed this.** The third part has its own copy, [`sec~2`](#fn-sec~2). They are the same.
+
+**Related.** Used by [`open`](#fn-open) and [`around`](#fn-around).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="open" hash="f5ba60cb61">
+<Summary>Opens the second part's test page and waits until the status line has drawn.</Summary>
+
+**When it runs.** In most tests of the second part.
+
+**What goes in / what comes out.** `page` and `query`, empty unless a test adds something to the address. It hands back the list [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) fills, so the test can check it at the end.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="open">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Starts collecting the page's script errors.</Step>
+  <Step lines="3">Opens the test page, `pg.link`, with `query` after it.</Step>
+  <Step lines="4">Waits for the status feature's `.expo-line` to be visible.</Step>
+  <Step lines="5">Hands back the error list.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The status line is drawn by [`statusInner`](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/#fn-statusInner). For a signed-out visitor it comes at once. For a student or a partner it comes only once `GET expo/me` has answered, which is what the comment above the function means. Staff get their line before that answer, so their staff link may come a moment later; the check on it waits for it. Checks made before the wait would see the features half drawn.
+
+**Related.** Calls [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`sec`](#fn-sec).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="f" hash="a4a9aa8ff6">
+<Summary>Writes the block comment that places one Expo feature on a page, so the test can look for it.</Summary>
+
+**When it runs.** In the test "converting the Expo page gives the landing order…".
+
+**What goes in / what comes out.** `id`, a feature's name after `expo.`. It hands back a string like `<!-- wp:ci/section {"s":"expo.when","c":true} /-->`.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="f">
+  <Step lines="1">An anonymous function kept in `f`. It joins the start of the comment, the name and the end. `"c":true` marks the section as a feature.</Step>
+</Walkthrough>
+
+**If you changed this.** The test looks for the exact text, so a converter that wrote the attributes in another order would fail it, though WordPress would read both the same.
+
+**Related.** The text is written by [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="convert" hash="bff299dc5e">
+<Summary>Presses Convert or Restore on the Illinois Design Expo row of the Convert pages screen, as staff, and waits for the success notice.</Summary>
+
+**When it runs.** In the converted landing test: Convert near the start, Restore in its `finally` block.
+
+**What goes in / what comes out.** `label`, the button's words: `Convert` or `Restore`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="convert">
+  <Step lines="1">An anonymous function kept in `convert`, so it can use the group's staff tab `admin`.</Step>
+  <Step lines="2">Opens Appearance › Convert pages.</Step>
+  <Step lines="3">Finds the table row whose bold name is exactly "Illinois Design Expo".</Step>
+  <Step lines="4">Restore asks first in a confirm box, so for Restore it accepts the next box.</Step>
+  <Step lines="5">Clicks the button and waits for the next page, at the same time.</Step>
+  <Step lines="6">Fails unless the new page shows a success notice.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** If Restore didn't run, the Expo page would stay converted for every later spec.
+
+**Related.** The screen is in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/). The converted content comes from [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="around" hash="5e5813d7db">
+<Summary>Finds the page section that holds the attending students feature on the converted landing page.</Summary>
+
+**When it runs.** In the converted landing test, for `employer4` and `employer2`.
+
+**What goes in / what comes out.** `pg2`, a tab. It hands back a locator for the Group block with the `is-style-section` style that holds that feature.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="around">
+  <Step lines="1">An anonymous function kept in `around`. It looks for `.wp-block-group.is-style-section` that has the attending students feature, found with [`sec`](#fn-sec), inside it. It is called `pg2` so as not to hide the group's `pg`.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the section, with its heading, that must stay hidden while `GET expo/me` is on its way, and show only if students are drawn.
+
+**Related.** Calls [`sec`](#fn-sec).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="sec~2" hash="55b0e517a6">
+<Summary>Finds one Expo feature on a page by its short name, in the Expo pages part.</Summary>
+
+**When it runs.** In the test "exist under the Expo, published…".
+
+**What goes in / what comes out.** `page` and `id`. It hands back a locator for `[data-ci-sec="expo.<id>"]`.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="sec~2">
+  <Step lines="1">The same line as [`sec`](#fn-sec), made again inside this `test.describe`.</Step>
+</Walkthrough>
+
+**If you changed this.** A change here doesn't reach [`sec`](#fn-sec), and the other way round.
+
+**Related.** The same as [`sec`](#fn-sec).
+</Function>
+
+<Function file="tests/e2e/specs/27-expo-site.spec.js" name="my" hash="fc25e2226d">
+<Summary>Reads the My Expo page's state from the test site, or changes it first, and hands back the answer.</Summary>
+
+**When it runs.** Many times in the test "a My Expo page made before them gains the Expo Survey and opt-out once…".
+
+**What goes in / what comes out.** `q`, nothing to read, or a <Term k="query-variable">query</Term> like `do=reset`, `do=remove&s=expo.survey`, `do=reset&keep=expo.optout` or `do=restore` to change. It hands back `{ survey, optout, v2, revisions, content, blocks }`: whether each feature is on the page, whether the upgrade ran, the number of revisions, the content, and the markup a new page would have for each.
+
+<Walkthrough file="tests/e2e/specs/27-expo-site.spec.js" name="my">
+  <Step lines="1">With `q`, sends `POST /wp-json/ci-e2e/v1/expo-my-page?<q>`, otherwise `GET` of the same route, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The upgrade, [`ci_expo_my_v2`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_my_v2), runs on a dashboard visit and only once. `do=reset` forgets that it ran, so the test can see it run again.
+
+**Related.** The route is on the [account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/) page.
+</Function>

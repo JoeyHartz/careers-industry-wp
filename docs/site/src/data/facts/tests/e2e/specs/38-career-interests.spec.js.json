@@ -1,0 +1,265 @@
+{
+ "person": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "most tests, to check what a save did, often inside `expect.poll`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/ci-person?who=<login>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, login, kind, stored, shown, asked, share, options }",
+    "note": "the answer; not checked for an error status"
+   }
+  ]
+ },
+ "setPerson": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "most tests, to set a person up before checking"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/ci-person",
+    "note": "JSON `{ who, as?, major?, year?, picks?, share? }`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, login, password }",
+    "note": "the password only for an account the route made or converted"
+   }
+  ],
+  "assumes": [
+   "The route writes `picks` and `share` straight onto the account, replacing what was there."
+  ]
+ },
+ "signInAs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "the tests that sign in a throwaway account"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "cookie",
+    "name": "wordpress_*",
+    "note": "the sign-in cookies are removed, `wordpress_test_cookie` kept, then the form sets new ones"
+   },
+   {
+    "kind": "dom",
+    "name": "#user_login, #user_pass",
+    "note": "the login and the password typed into the sign-in form"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-login.php"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-login.php",
+    "note": "the form, with the login and password"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#login_error",
+    "note": "must be absent"
+   }
+  ]
+ },
+ "me": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "\"a student saves Career Interests…\", \"only students can save\" and \"after conversion to alumni…\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/me",
+    "note": "with the `X-WP-Nonce` header"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the account data",
+    "note": "the tests read `careerInterests` and `ciOptions`"
+   }
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "the storing tests, the conversion test and \"a save must say what it changes\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/career-interests",
+    "note": "with the `X-WP-Nonce` header and the test's body as JSON"
+   }
+  ]
+ },
+ "set": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "twice in \"a Pathway set to draft or trashed…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/wp/v2/ci_pathway/<id>",
+    "note": "staff's nonce and the fields to change; the answer must be a success"
+   }
+  ]
+ },
+ "cards": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "\"Career Interests reach faculty, partners and alumni only when the student shares them\", once per viewer"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login",
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/dir-terms?login=<who>&on=1"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/directory"
+   },
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/directory/<id>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "`student2`'s card in the list and the full card"
+   }
+  ]
+ },
+ "tick": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "the tests of ticking on the Pathways page"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "checkbox named exactly `name`",
+    "note": "by its accessible name"
+   }
+  ]
+ },
+ "item": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "\"the directory shows shared Career Interests and filters by Pathway and Industry\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#ax-dir .ac-item",
+    "note": "the card with a heading of that name"
+   }
+  ]
+ },
+ "acctUrl": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "the conversion test and \"the staff account screen shows a student's Career Interests…\""
+   }
+  ]
+ },
+ "count": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "six times in \"the Career Interests report counts approved students and past classes…\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "table.widefat tbody tr td:nth-child(5)",
+    "note": "of the row matching kind, name, Graphic Design and year"
+   }
+  ],
+  "assumes": [
+   "The name holds no regular-expression character other than `&`: only `&` is escaped."
+  ]
+ },
+ "status": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/38-career-interests.spec.js",
+    "note": "twice in \"trashing a Pathway or Industry students ticked asks first…\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/pathways-state"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "pathways[].status",
+    "note": "of the test's Pathway, found by ID"
+   }
+  ]
+ }
+}

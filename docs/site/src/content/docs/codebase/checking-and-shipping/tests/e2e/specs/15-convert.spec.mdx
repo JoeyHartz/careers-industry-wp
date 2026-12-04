@@ -1,0 +1,187 @@
+---
+title: 15-convert.spec.js
+description: The end-to-end tests of Appearance › Convert pages. Every page converts to valid blocks, a preview saves nothing, a converted page looks like the original and its live parts work, its snapshot covers them, and Restore puts the original back.
+source: tests/e2e/specs/15-convert.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+The site's own pages start as sections that `site.js` draws in the <Term k="browser">browser</Term>. Appearance › Convert pages turns such a page into ordinary WordPress <Term k="block">blocks</Term>, so staff can edit every word in the <Term k="block-editor">block editor</Term>. Each section's lively part, like a form or a feed, stays a section block marked as a feature. This <Term k="file">file</Term> holds four <Term k="end-to-end-test">end-to-end tests</Term> of that tool. They check that every page converts to valid blocks, that Preview saves nothing, that a converted page looks like the original and still works, and that Restore puts back exactly what was there.
+
+## Where it fits
+
+- It borrows `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/), and reads `axe-core`, an <Term k="accessibility">accessibility</Term> checker, as [spec 12](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) does.
+- It asks the test site's <Term k="route">routes</Term> `GET /wp-json/ci-e2e/v1/convert/<view>` (a page converted without saving) and `GET /wp-json/ci-e2e/v1/page/<view>` (a page's id), from [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/).
+- The converter is [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) in `convert.php`, with its generators in [`convert-sections.php`](/codebase/careers-industry/inc/convert-sections/), [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/). The screen and its buttons are in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/). Snapshots are in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/).
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`. [Spec 12](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks pages built from blocks.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, reads `axe.min.js` into `AXE`, and loads the helpers. `VIEWS` lists the 19 site pages the tool converts, by their view names. Then come the small <Term k="function">functions</Term> below. `test.describe.configure({ mode: 'serial' })` runs the four tests in order, one after another, because converting changes the pages the other tests read. `DRAWN` lists the pages with a section that was animated or drawn: once converted, those are static blocks, laid out differently, and a drawn headline may become a heading of its own. So the last test checks only that their old headings are all still there, in order, and not where they sit.
+
+## The tests
+
+1. **Every page converts to valid blocks, with its live parts as features.** It asks [`conv`](#fn-conv) for every view. The credit page's converted list includes every one of its sections, from its heading (`credit.head`) to its questions (`credit.faq`). No page keeps a whole section (`kept` is empty). The partners page's drawn art became image blocks showing `assets/patterns/placeholder.svg`. The live parts are features, written as `"s":"credit.apply","c":true`, and the credit checker's number `2.2` is a paragraph block in the eyebrow style, which comes before its heading "Can I *apply?*" and then the feature itself. In the editor, [`walk`](#fn-walk) finds no invalid or unknown block in any converted page.
+2. **A converted page looks like the original and its live parts work; Restore puts it back.** It saves the credit page's content as it is now, then opens the page as a visitor with motion turned down and notes where each heading sits ([`layout`](#fn-layout)).
+   - **Preview.** On Convert pages, the credit row's Preview link opens the page drawn from blocks (`#view.ci-native`) with the note `.ci-conv-note`. The page itself is unchanged: [`serverMain`](#fn-serverMain) still finds `data-view="credit"` and no `ci-native`. Preview is [`ci_conv_preview_url`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_preview_url) and [`ci_conv_preview_request`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_preview_request).
+   - **Convert.** The row's Convert button reports "Converted 1 page". Before any script runs, the page's `<main>` is `ci-native` and holds the heading "How to *apply*", the questions as `wp-block-details is-style-faq`, and the checker's place. The visitor's tab shows the same headings within 12 pixels of where they were, and a page within 12 pixels of the same length. The checker's number is `2.2`, it draws no heading of its own, and ticking its three boxes shows a good result (`#elig-result` gets `ok`). A question opens when clicked. The saving is [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply).
+   - **Snapshot.** It takes the page's snapshot the way Appearance › Page snapshots does: it reads a capture <Term k="nonce">nonce</Term> from that screen, opens the page with `?ci_snapshot=` and waits for the page to send `POST /ci/v1/snapshot`. The screen then says "Up to date", and the page's `<main>` now holds the checker (`elig-result`) and no "needs JavaScript" message, so a visitor without <Term k="javascript">JavaScript</Term> sees it. The screen is [`ci_snapshots_page`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshots_page).
+   - **Restore.** At the end ([`adminForm`](#fn-adminForm) with "Restore"), the page's saved content is exactly what it was before, and its `<main>` is no longer `ci-native`. Restore is [`ci_conv_restore`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_restore).
+3. **A draft page made of sections can be previewed converted.** It makes a draft page holding the credit page's sections. Its Preview opens with `200`, drawn from blocks, with the questions visible. The draft is deleted at the end.
+4. **Converting every page: each looks like it did, without errors; Restore all puts them back.** It notes every page's layout as a visitor sees it, then presses "Convert all", which reports "Converted 19 pages". On each page, drawn from blocks now: for a page not in `DRAWN`, the list of section headings is the same as before, and each is within 16 pixels of where they were, and the page within 16 pixels of the same length. For a page in `DRAWN`, every old heading is still there, in order, though new ones may sit between them. The axe checker finds no WCAG 2 A or AA problem in `main`, in the light theme for every page, and in the dark theme for five of them. No page errors happened. At the end, "Restore all" runs, and the screen has no "Converted" list left. The screen is [`ci_conv_screen`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen).
+
+## Functions
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="conv" hash="e2df47fc7b">
+<Summary>Asks the test site for one of the site's pages converted to blocks, without saving anything.</Summary>
+
+**When it runs.** In the first test, once for each view in `VIEWS`.
+
+**What goes in / what comes out.** A Playwright `request` and `view`, a view name like `credit`. It hands back the answer read as <Term k="json">JSON</Term>: the converted `content`, the lists of sections `converted` and `kept`, and the page's `id`.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="conv">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/convert/<view>`. The route runs [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) on the page and hands back what it wrote.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads what the Convert button would save, without saving, so the first test changes nothing on the site.
+
+**Related.** Specs 19 and 21 have their own `conv` asking the same route.
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="pageId" hash="43297e75f5">
+<Summary>Asks the test site for the id of one of the site's pages, by its view name.</Summary>
+
+**When it runs.** In the second and third tests for the credit page, and in the fourth for every view.
+
+**What goes in / what comes out.** A Playwright `request` and `view`. It hands back the page's id, a number, or `0` when the theme has no page for that view.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="pageId">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/page/<view>`, which reads the theme's <Term k="option">option</Term> `ci_pages`, and hands back the `id` of the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests read and compare page content by this id. A wrong id would compare the wrong page.
+
+**Related.** The option is filled by [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages).
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="serverMain" hash="299fad4f2c">
+<Summary>Reads a page's `<main>` as the server sends it, without running any script, so a test can see what a visitor without JavaScript gets.</Summary>
+
+**When it runs.** In the second test, before converting, after converting, after the snapshot and after Restore.
+
+**What goes in / what comes out.** A Playwright `request` and `path`, a page's address like `/internship-credit/`. It hands back the text from `<main id="view"` to its `</main>`, or an empty string when there is none.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="serverMain">
+  <Step lines="1">The name and its two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Asks for the page with the header `Cache-Control: no-cache`, so no saved copy on the way is used, and reads the answer as text.</Step>
+  <Step lines="3">Finds `<main id="view"` and everything up to the first `</main>` with a <Term k="regular-expression">regular expression</Term>. `[\s\S]*?` means "any characters, as few as possible".</Step>
+  <Step lines="4">Hands back what it found, or `''`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A `request` runs no scripts, which is the point: the converted page must hold its words before `site.js` runs.
+
+**Related.** The `<main>` comes from [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area), or [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) for a page `site.js` draws whole.
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="layout" hash="26c5d111d6">
+<Summary>Measures a page as drawn in the browser: each visible section heading's first words and how far down the page it sits, and where the main area ends.</Summary>
+
+**When it runs.** In the second test before and after converting the credit page, and in the fourth for every page before and after Convert all.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back an object: `h2`, a list of `[first 24 characters, distance from the top]` for each visible `h2` in `#view`, and `end`, how far down `#view` ends. Distances are in pixels.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="layout">
+  <Step lines="1">Runs the steps inside the page, in the browser.</Step>
+  <Step lines="2">[`top`](#fn-layout-top) measures one element's distance from the top of the page.</Step>
+  <Step lines="3">Finds the main area, `#view`.</Step>
+  <Step lines="4">Lists every `h2` in it that is shown (`offsetParent` is empty for a hidden one), each as its trimmed first 24 characters and its `top`, and works out where the main area's bottom edge sits.</Step>
+  <Step lines="5">The end.</Step>
+</Walkthrough>
+
+**If you changed this.** The comparisons allow 12 pixels in the second test and 16 in the fourth. A measure that included hidden headings would compare things a visitor can't see.
+
+**Related.** Uses [`layout.top`](#fn-layout-top).
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="layout.top" hash="ce93c7701a">
+<Summary>Gives how far an element sits from the very top of the page, in whole pixels, wherever the page is scrolled.</Summary>
+
+**When it runs.** Inside [`layout`](#fn-layout), once for each heading.
+
+**What goes in / what comes out.** An element `e`. It hands back a whole number of pixels.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="layout.top">
+  <Step lines="1">`getBoundingClientRect().top` is the distance from the top of the window. Adding `scrollY`, how far the page is scrolled, gives the distance from the top of the page. `Math.round` makes it whole.</Step>
+</Walkthrough>
+
+**If you changed this.** Without `scrollY`, a measurement would change with how far the page happened to be scrolled.
+
+**Related.** Used by [`layout`](#fn-layout).
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="axe" hash="74c00baf22">
+<Summary>Runs the axe accessibility checker on a page's main area for the WCAG 2 A and AA rules, and hands back one line for each problem found.</Summary>
+
+**When it runs.** In the fourth test, for every converted page in the light theme, and five of them in the dark theme.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back a list of lines like `color-contrast: main h2 (Element has insufficient color contrast…)`, empty when there is no problem.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="axe">
+  <Step lines="1">The name and its argument.</Step>
+  <Step lines="2">Adds the checker's code, read when the file loaded, to the page.</Step>
+  <Step lines="3">Runs it on `main` with only the `wcag2a` and `wcag2aa` rules.</Step>
+  <Step lines="4">Turns each problem into one line: its id, then up to three places it was found, each with the start of its message.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** WCAG is the usual standard for accessible websites. Adding rules would fail pages for problems the site has never been checked against.
+
+**Related.** [Spec 12](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) runs the same checker inline.
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="adminForm" hash="6fd6a26e1d">
+<Summary>Opens Appearance › Convert pages, presses the first button with the label given, and waits for the success or error notice.</Summary>
+
+**When it runs.** In the `finally` of the second test ("Restore"), and in the fourth ("Convert all", then "Restore all").
+
+**What goes in / what comes out.** A Playwright `page`, signed in as the Administrator, and `label`, the start of a button's text. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="adminForm">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Opens the screen, `themes.php?page=ci-convert`.</Step>
+  <Step lines="3">A Restore button asks "are you sure" first, so for a label with "Restore" in it, the next such box is accepted.</Step>
+  <Step lines="4">Clicks the first button whose text holds the label, and waits for the page it sends to, both at once.</Step>
+  <Step lines="5">A success or error notice must be visible.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It accepts an error notice as well, so it doesn't prove the button worked. The tests check that themselves afterwards, by the page's content or the notice's words.
+
+**Related.** The screen is [`ci_conv_screen`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_screen).
+</Function>
+
+<Function file="tests/e2e/specs/15-convert.spec.js" name="walk" hash="765d7f4023">
+<Summary>Visits one block and every block inside it, noting each that the editor finds invalid or doesn't know, with the start of its text.</Summary>
+
+**When it runs.** Inside the editor page, from the first test, once for each top-level block of each converted page.
+
+**What goes in / what comes out.** `v`, the view's name, and `b`, a block as `wp.blocks.parse` gives it. It hands back nothing. It adds a line like `credit: core/heading <h2 …` to `out` for each bad block.
+
+<Walkthrough file="tests/e2e/specs/15-convert.spec.js" name="walk">
+  <Step lines="1">If the block isn't valid or is `core/missing`, notes its view, name and the first 80 characters of its original text. Then it calls itself on each inner block (<Term k="recursion">recursion</Term>).</Step>
+</Walkthrough>
+
+**If you changed this.** A block the converter wrote slightly differently from how the editor would save it is invalid, and staff would see a warning on it. The start of its text shows which one.
+
+**Related.** [`walk`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-walk) in spec 12 does the same for patterns.
+</Function>

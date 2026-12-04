@@ -1,0 +1,432 @@
+---
+title: 31-expo-return.spec.js
+description: End-to-end tests of Return Invitations and the early window. Who staff see to invite, sending once even from three tabs, a failed send that leaves nothing behind, the opt-out link, the account checkbox and the opt-out on My Expo, and only invited organizations registering early.
+source: tests/e2e/specs/31-expo-return.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This file's <Term k="end-to-end-test">end-to-end tests</Term> check [Return Invitations](/domain-words/#return-invitation): the <Term k="email">emails</Term> staff send, once a year, to the people who took part in last year's [Expo](/domain-words/#expo), asking them back. Then they check the early window, a few days in which only the [Partner Organizations](/domain-words/#partner-organization) that were invited can register a table. The file's comment names the rules, R11 to R13.
+
+The tests build a past year first. Last year's Expo had [Exhibitors](/domain-words/#exhibitor) and [Expo Attendees](/domain-words/#expo-attendee), and a year on some of them have changed: one student is an alum now, one partner is suspended, one student has opted out, and one organization has no members left. Then the helper route `expo-next` makes the next Expo, [Published](/domain-words/#published) 200 days out. Staff see who would be invited, untick someone and send. The tests check that a Send goes out once, from any number of tabs.
+
+The tests run in order (`mode: 'serial'`): later tests rely on what earlier ones made. The test runner lists it in shard 2 of [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/).
+
+<Flow title="The Send test, step by step">
+  <Stage label="Untick" who="browser">Three staff tabs open the next Expo's screen and untick Fay Culty. [`admin.js`](/codebase/careers-industry-core/assets/admin-js/) changes each Send button to "Send 4 Return Invitations".</Stage>
+  <Stage label="Hold" who="server">The test asks the test site's helper route `expo-hold` to hold the Expo's <Term k="lock">lock</Term> for three seconds.</Stage>
+  <Stage label="Send" who="browser">Two tabs press Send at once. Each posts its form to wp-admin, and both wait on the lock.</Stage>
+  <Stage label="Claim" who="plugin">[`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) checks for staff and the nonce. Under the lock, [`cic_expo_return_send`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_send) records a row for each ticked person, queues their emails and sets `returns_sent`. The second Send finds it set and is refused.</Stage>
+  <Stage label="Check" who="browser">The test runs the mail queue with [`flushQueue`](#fn-flushQueue) and checks that exactly four invitations went.</Stage>
+</Flow>
+
+## Where it fits
+
+- Who is invited is worked out by [`cic_expo_return_list`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_list), and drawn for staff by [`cic_expo_admin_returns`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_admin_returns). Its "Tick all / none" buttons and the count on the Send button are in [`admin.js`](/codebase/careers-industry-core/assets/admin-js/).
+- The Send button goes through [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) to [`cic_expo_do_returns_send`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_do_returns_send), which calls [`cic_expo_return_send`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_send) under the Expo's <Term k="lock">lock</Term>. A second Send is refused by [`cic_expo_return_refusal`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_refusal). Each email's buttons are chosen by [`cic_expo_return_vars`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_vars).
+- The opt-out link is `GET` and `POST /wp-json/ci/v1/expo/optout?u=&sig=`. [`cic_expo_optout_find`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_find) checks its <Term k="signature">signature</Term>, [`cic_expo_optout_view`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_view) answers, and [`cic_expo_set_invites`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_set_invites) saves. The account's checkbox is [`expoInvitesCard`](/codebase/careers-industry/assets/js/account/overview/#fn-expoInvitesCard), and the opt-out on a page is drawn by [`optoutInner`](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/#fn-optoutInner).
+- The early window's dates are checked by [`cic_expo_early_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_early_in). While it is on, [`cic_expo_early_on`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_early_on) says so, and [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) refuses an organization that wasn't invited. The page says why with [`earlyText`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-earlyText).
+
+## Before reading this
+
+[`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/) explains signing in and reading the test mailbox. The helper routes this file calls are on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/) and [the accounts and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/). The tour [The Illinois Design Expo](/learn/05-features/02-expo/) explains Return Invitations.
+
+## What this file declares
+
+- `REST` and `E2E`, the plugin's and the test site's route prefixes; `EXPO_ADMIN`, the Expo screens' address; `SUBJECT`, the Return Invitation's subject line; `TZ`, Chicago's <Term k="time-zone">time zone</Term>.
+- `PK`, last year's Expo once `expo-next` has run; `NEXT`, the new Expo; `GAMMA`, Gamma Studio's ID; `LINK`, the test page; `pages`, one tab per person.
+- [`as`](#fn-as), [`api`](#fn-api) and [`submit`](#fn-submit), as in [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/).
+- [`chicagoDay`](#fn-chicagoDay), [`ymd`](#fn-ymd) and [`monthDay`](#fn-monthDay), for dates in Chicago.
+- [`flushQueue`](#fn-flushQueue), [`invites`](#fn-invites), [`reg`](#fn-reg), [`setEarly`](#fn-setEarly) and [`optoutParts`](#fn-optoutParts).
+
+## Before and after the tests
+
+**`test.beforeAll`** builds last year:
+
+1. It clears the rate limits and any opt-out `student` or `student2` kept from an earlier try, runs the mail queue and empties the mailbox. It seeds a fresh Expo into `PK`.
+2. `student`, `student2`, `student3`, `faculty2` and `alum2` sign up for it.
+3. Emma Ployer (`employer2`) registers Acme Labs' table, and the helper route `expo-act` confirms it. `employer4` registers Beta Co's, which stays pending. `employer5` registers Gamma Studio's, which is confirmed, and then the helper route `expo-unlink` takes `employer5` out of Gamma Studio, its only member.
+4. A year on: the helper route `expo-kind` makes `student3` an alum and suspends `employer3`, Acme Labs' other member. `student2` opts out in the account, through `POST me/expo-invites`.
+5. `expo-next` marks this Expo past, ended 30 days ago, and makes `NEXT`. The helper route `expo-page` makes a test page with table registration on it. It runs the mail queue and empties the mailbox.
+
+**`test.afterAll`** closes every tab, deletes the test page, gives `student3` and `employer3` back the kind they had, clears both opt-outs, puts `employer5` back into Gamma Studio, reseeds the Expo, runs the mail queue and empties the mailbox.
+
+## The tests
+
+### Staff see who gets a Return Invitation, grouped, and the organizations with no members left
+
+On `NEXT`'s screen, the Return Invitations box must say "From Illinois Design Expo (e2e)". By group, with [`names`](#fn-names): Emma Ployer for Acme Labs among the Exhibitors, Ada Student among the students, Fay Culty among faculty, and Al Umna and Sam student3 among the alumni. `student3` signed up as a student, and is listed as an alum now. The box must not name `employer3` (suspended), Bea Four (Beta Co's registration was only pending) or `student2` (opted out).
+
+All five boxes start ticked. Each of the four groups has its own "Tick all / none". Unticking the alumni makes the button "Send 3 Return Invitations", and ticking them again "Send 5". Gamma Studio is listed apart, under "Organizations with no members left", with last year's [Representative](/domain-words/#representative) and a link to edit the organization. There is no early-window warning yet.
+
+### The early window: both dates or neither, before the registration deadline; staff are warned while nothing is sent
+
+Through [`setEarly`](#fn-setEarly), staff try three wrong windows on `NEXT`'s details form. Each must show its error:
+
+- only a start: "Give both dates for invited organizations only, or neither."
+- an end before the start: "Invited organizations only must end after it starts."
+- an end 190 days out: "Invited organizations only must end by the table registration deadline."
+
+Today to tomorrow saves. The fields must keep the dates, and the warning `#expo-early-warn` must say that no Return Invitations have been sent.
+
+### A Send that can't be recorded sends nothing and claims nothing, so staff can send again
+
+1. Through the helper route `expo-returns-fail`, it adds a row for `faculty2`, the kind a send that died midway leaves, and makes the second insert into the returns <Term k="table">table</Term> fail.
+2. Staff press Send and accept the confirm box. The error must be "The Return Invitations couldn’t be recorded, so none were sent. Please try again.". In `finally`, the forced failure is turned off.
+3. No rows may be left, the leftover included, the Expo's `returns_sent` must be 0, and the mail queue must send no invitation.
+4. The screen must still offer "Send 5 Return Invitations" and the warning. It adds another leftover `faculty2` row for the test after next.
+
+### Send is refused with another form's nonce, and to anyone but staff: nothing is recorded or sent
+
+1. It reads the Send form's address and fields. Posting them as staff with the <Term k="nonce">nonce</Term> of another form on the screen must answer 403: `cic_expo_admin_actions` checks the nonce made for the action it names, `cic_expo_returns_send`.
+2. A student, in a context of their own, posts the same fields to `admin-post.php`. It must answer 403, since that check for staff comes before the nonce.
+3. The rows must be as before, the leftover still there, and no invitation may be sent.
+
+### Send: once, to the ticked people only, even from two tabs at once or a stale one
+
+1. Three staff tabs open `NEXT`'s screen, each unticks Fay Culty, and each shows "Send 4 Return Invitations".
+2. The helper route `expo-hold` holds the Expo's lock for three seconds, and the test waits until it is held. Two tabs press Send at once. Both wait on the lock, up to ten seconds in [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), and go ahead together when it is let go.
+3. One sends and the other is refused. The two tabs are the same account, whose notice has one slot ([`cic_flash`](/codebase/careers-industry-core/inc/helpers/#fn-cic_flash)), so they may show one or both notices. Each notice must be "Sent 4 Return Invitations. They go out over the next few minutes." or "Return Invitations were already sent.", and none may show twice.
+4. The third tab, still showing Send, presses it. It must say "Return Invitations were already sent.".
+5. After the mail queue runs, exactly four invitations go: Al Umna, Emma Ployer, Ada Student and `student3`. Emma Ployer's says "Register a table" and links to the For partners page. Ada Student's says "Sign up to attend" and links to For students. `student3`'s links to the Expo page, as an alum's does. Every one has "Don’t invite me to future Expos:" and an opt-out link.
+6. The screen must show "Sent" with the date and "1 Exhibitor, 1 student, 0 faculty, 2 alumni", with no Send button and no warning. The recorded rows must be exactly the four people sent to, so the leftover `faculty2` row is gone. After one more run of the mail queue, there must still be four invitations.
+
+### The opt-out link in the email works for one click without signing in, and a changed signature is refused
+
+1. With [`optoutParts`](#fn-optoutParts), it reads Ada Student's opt-out link. `GET` must answer 200, `no-store`, `{ email: 's•••@illinois.edu', out: false }`, and a second `GET` changes nothing.
+2. A mail program's one-click `POST`, with `List-Unsubscribe=One-Click`, must answer 200, `no-store` and `out: true`, and stay so.
+3. A changed signature, the next person's number, and no signature must each answer 403 `cic_expo_optout_bad`, to `GET` and `POST`.
+4. A `POST` with `on=1` turns invitations back on, and another `POST` opts out again.
+
+### The account shows the opt-out ticked, unticking turns invitations back on, and a failed save puts the box back
+
+1. As the student, `GET me` must say `expoInvites: false`. On the account page, "Don’t invite me to future Illinois Design Expos" must be ticked, in its section.
+2. The test makes the save fail: it holds each request to `me/expo-invites` for 300 milliseconds, then drops it. Clicking the box must leave it ticked once the failure comes back.
+3. With the save working again, unticking must show a toast saying "may invite you", and `expoInvites` must be `true`. Ticking must show "won’t invite", and `expoInvites` must be `false`.
+4. `POST me/expo-invites` with `out: false` turns invitations back on. The same request without a nonce must answer 401, and change nothing.
+
+### The account opt-out is saved once however often it is sent
+
+As `student2`, who opted out in `test.beforeAll`, `POST me/expo-invites` with `out: true` twice must answer `{ out: true }` both times, and `expoInvites` must stay `false`.
+
+### On My Expo, the opt-out link shows the masked email; Stop and Undo work, and the address loses the signature
+
+1. It reads Ada Student's opt-out link again, with [`out`](#fn-out) to read whether the student is out. They aren't, as the account test left them. The helper route `expo-page` updates the test page to hold table registration, [My Expo](/domain-words/#my-expo), Panel invitations and the opt-out.
+2. Signed out, it opens the page with `optout` and `sig` added. The box must ask "Stop inviting s•••@illinois.edu to future Illinois Design Expos?", the address must lose its query values, and My Expo and Panel invitations must draw nothing.
+3. "Stop inviting me" must say "Done. You won’t get Return Invitations." and opt the student out. The link again says the same, with Undo. Undo must say "We’ll invite you to future Expos again." and show "Stop inviting me" again.
+4. A changed signature must show "This link doesn’t work. Open the whole link from your email, or change this in your account." with no button. Without a link, the opt-out box draws nothing. No script error may have happened.
+
+### While the early window is on, only invited organizations can register
+
+1. As `employer4`, `GET expo/me` must say `can: 'early'` with `early_to` in the future. Registering Beta Co's table must answer 403 `cic_expo_early`, with the message "Until" tomorrow's date (from [`monthDay`](#fn-monthDay)) ", only organizations we invited can register. Everyone can register from then.".
+2. On the test page, the registration box must show that message and the contact link, with no form.
+3. As Emma Ployer, whose Acme Labs was invited, `can` must be empty, and registering must answer 201.
+
+### Once the early window ends, everyone can register
+
+Staff set the window from two days ago to today, so it is over. `employer4`'s `can` must be empty, and Beta Co's table registers with 201.
+
+## Functions
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="as" hash="b5193149ca">
+<Summary>Hands back a tab signed in as one person, making it the first time and reusing it after that.</Summary>
+
+**When it runs.** In `test.beforeAll`, and in the tests that act as a student or a partner.
+
+**What goes in / what comes out.** `browser`, Playwright's browser, and `who`, a test account's login. It hands back that person's tab.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="as">
+  <Step lines="1">An <Term k="async-function">async function</Term> with two <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">Only when the file's `pages` <Term k="object">object</Term> has no tab for this person yet…</Step>
+  <Step lines="3">…opens a new browser context, the browser's version of a fresh private window with its own <Term k="cookie">cookies</Term>, and a tab in it.</Step>
+  <Step lines="4">Signs the tab in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Keeps the tab in `pages`, under the login.</Step>
+  <Step lines="7-8">Hands back the person's tab.</Step>
+</Walkthrough>
+
+**If you changed this.** Every call for the same person gets the tab `test.beforeAll` signed in, so each person signs in once for the whole file. `test.afterAll` closes every tab in `pages`.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login). The same helper is in [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/#fn-as).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="api" hash="9f432980b4">
+<Summary>Sends a <Term k="request">request</Term> to one of the plugin's `ci/v1` routes as the tab's signed-in person, and hands back the status and the <Term k="json">JSON</Term> answer.</Summary>
+
+**When it runs.** Wherever a test signs someone up, registers a table, reads `expo/me` or `me`, or changes the account's opt-out.
+
+**What goes in / what comes out.** `page`, a signed-in tab; `method`; `path`, the part after `/wp-json/ci/v1/`; and `body`, the data to send, if any. It hands back `{ status, body }`, with `body` `null` when the answer isn't JSON.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Reads the REST <Term k="nonce">nonce</Term> with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request from the tab's own cookies, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term>.</Step>
+  <Step lines="4">Hands back the status and the answer read as JSON, or `null` if that fails.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The account test's last check sends the same request without the nonce, by hand, to show WordPress then treats it as signed out (401). Through `api` it would succeed.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The Expo's routes are added in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="submit" hash="b9d4f67616">
+<Summary>Clicks something that sends a form, and waits for the page that comes back.</Summary>
+
+**When it runs.** Through [`setEarly`](#fn-setEarly), and for each Send button pressed.
+
+**What goes in / what comes out.** `page`, the staff tab, and `locator`, the button. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="submit">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Starts waiting for the next page load and clicks, together, with `Promise.all`, so a fast page load can't be missed.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The two-tab Send relies on it: each tab's `submit` waits for its own page to come back, after the lock is let go.
+
+**Related.** The same helper is in [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="chicagoDay" hash="aa0d2e76fa">
+<Summary>A calendar day some number of days from today in Chicago, as noon UTC on that date.</Summary>
+
+**When it runs.** Through [`ymd`](#fn-ymd) and [`monthDay`](#fn-monthDay).
+
+**What goes in / what comes out.** `n`, a number of days, which may be negative. It hands back a `Date`.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="chicagoDay">
+  <Step lines="1">An arrow function kept in `chicagoDay`.</Step>
+  <Step lines="2">Writes today's date in Chicago in the Canadian style, `YYYY-MM-DD`, and splits it into year, month and day <Term k="number">numbers</Term>.</Step>
+  <Step lines="3">Makes noon UTC on that date plus `n` days. `Date.UTC` carries a day past the month's end into the next month.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It adds calendar days, not 24-hour steps, as its comment says: across a change of clocks, adding 24 hours can skip or repeat a day. Both [`ymd`](#fn-ymd) and [`monthDay`](#fn-monthDay) read the date in UTC, where noon is safely inside the day.
+
+**Related.** The staff form reads the dates as Chicago days, in [`cic_expo_early_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_early_in).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="ymd" hash="0eb5eb9714">
+<Summary>A day some number of days from today in Chicago, written as the date fields take it.</Summary>
+
+**When it runs.** In the early-window tests, for each date staff type, and to check the saved fields.
+
+**What goes in / what comes out.** `n`, a number of days. It hands back a <Term k="string">string</Term> like `2027-06-21`.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="ymd">
+  <Step lines="1">Takes [`chicagoDay`](#fn-chicagoDay)'s date and keeps the first ten characters of its ISO form, the date.</Step>
+</Walkthrough>
+
+**If you changed this.** The ISO form is always in UTC. `chicagoDay` hands back noon UTC on the Chicago date, so the first ten characters are that date.
+
+**Related.** Calls [`chicagoDay`](#fn-chicagoDay).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="monthDay" hash="afbcaef994">
+<Summary>A day some number of days from today in Chicago, written as the site writes it, like "November 20".</Summary>
+
+**When it runs.** Once, in the test "while the early window is on…", to build the message an organization sees.
+
+**What goes in / what comes out.** `n`, a number of days. It hands back a string with the month's name and the day.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="monthDay">
+  <Step lines="1">Writes [`chicagoDay`](#fn-chicagoDay)'s date in US English, the month in full and the day, read in UTC so the date doesn't move.</Step>
+</Walkthrough>
+
+**If you changed this.** The test compares the whole message exactly, so its date must be written the same way the plugin writes it.
+
+**Related.** Calls [`chicagoDay`](#fn-chicagoDay). The message is the one [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create) refuses with, and [`earlyText`](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/#fn-earlyText) shows.
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="flushQueue" hash="2ae8a595f3">
+<Summary>Runs the plugin's mail queue now, so the emails waiting in it are sent to the test mailbox.</Summary>
+
+**When it runs.** In `test.beforeAll` and `test.afterAll`, and before each check of the mailbox.
+
+**What goes in / what comes out.** `request`, Playwright's request maker. It hands back what [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) does.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="flushQueue">
+  <Step lines="1">Runs the <Term k="cron">cron</Term> task `cic_acct_mailq`, which sends the queued emails with [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run).</Step>
+</Walkthrough>
+
+**If you changed this.** Return Invitations are queued, not sent at once ("They go out over the next few minutes."), so without this the mailbox would stay empty.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="invites" hash="ddf7a4d30d">
+<Summary>Reads the Return Invitations in the test mailbox.</Summary>
+
+**When it runs.** After each Send or refused Send, and in the opt-out tests, to find a person's email.
+
+**What goes in / what comes out.** `request`. It hands back the mailbox's emails whose subject is `SUBJECT`, "You’re invited to Illinois Design Expo (next)".
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="invites">
+  <Step lines="1">Reads the mailbox with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and keeps the emails with that exact subject.</Step>
+</Walkthrough>
+
+**If you changed this.** The subject names the new Expo, "Illinois Design Expo (next)", as `expo-next` titles it.
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="reg" hash="a70530de51">
+<Summary>Builds the data for a table registration with one Representative.</Summary>
+
+**When it runs.** For every table registered in the file.
+
+**What goes in / what comes out.** `pkg`, a Sponsorship Package's ID, and the Representative's `name` and `email`. It hands back the body `POST expo/registration` takes.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="reg">
+  <Step lines="1">Makes `{ package_id, looking: 'Designers', reps: [{ name, email }] }`.</Step>
+</Walkthrough>
+
+**If you changed this.** Acme Labs' and Beta Co's Representatives are given their Members' own names and addresses. Gamma Studio's, Gil Gamma, has an address no account has, and the first test looks for exactly "Gil Gamma (gil@gamma-e2e.example)" under the organizations with no members left, so changing that name or address breaks it.
+
+**Related.** The route is answered by [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="setEarly" hash="7bd899baf9">
+<Summary>Sets the early window's two dates on the new Expo's details form, as staff do, and saves.</Summary>
+
+**When it runs.** Four times in the test "the early window…", and once in the test "once the early window ends…".
+
+**What goes in / what comes out.** `page`, a staff tab, and `from` and `to`, dates as `YYYY-MM-DD`, or empty. It hands back the tab, on the screen that comes back.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="setEarly">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">Opens `NEXT`'s screen.</Step>
+  <Step lines="3-4">Types the two dates into `#expo-early-from` and `#expo-early-to`.</Step>
+  <Step lines="5">Presses "Save details" in the details form, with [`submit`](#fn-submit).</Step>
+  <Step lines="6">Hands back the tab.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It opens the screen afresh each time, so a refused save's edits never carry into the next try.
+
+**Related.** Calls [`submit`](#fn-submit). Saving goes through [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), which checks the dates with [`cic_expo_early_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_early_in).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="names" hash="95fad55141">
+<Summary>Finds the names listed in one group of the Return Invitations box.</Summary>
+
+**When it runs.** In the first test, once for each group.
+
+**What goes in / what comes out.** `grp`: `exhibitor`, `student`, `faculty` or `alumni`. It hands back a locator for that group's names.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="names">
+  <Step lines="1">Looks inside the box for the group's part (`[data-grp]`), and in it for each person's label (`label.cic-ret__who`).</Step>
+</Walkthrough>
+
+**If you changed this.** The test checks each group's whole list in order, so one person too many or too few in a group fails it.
+
+**Related.** The box is drawn by [`cic_expo_admin_returns`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_admin_returns).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="state" hash="a42f5d3c56">
+<Summary>Reads the new Expo's recorded Return Invitations and whether they count as sent.</Summary>
+
+**When it runs.** In the test "a Send that can't be recorded…", after the failed Send.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ rows, sent }`: the logins of the people recorded, and the Expo's `returns_sent`.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="state">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/expo-returns-fail?expo=` with `NEXT.id`, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** `{ rows: [], sent: 0 }` is the test's proof that a failed send claimed nothing: a `returns_sent` left set would stop staff sending again.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/). The next test has the same line, [`state~2`](#fn-state~2).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="state~2" hash="a42f5d3c56">
+<Summary>The same reading as [`state`](#fn-state), in the test of refused Sends.</Summary>
+
+**When it runs.** Twice in the test "Send is refused with another form's nonce…": before the refused Sends and after them.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `{ rows, sent }`.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="state~2">
+  <Step lines="1">Asks `expo-returns-fail?expo=` with `NEXT.id`, and reads the answer as JSON.</Step>
+</Walkthrough>
+
+**If you changed this.** The test compares after with before, not with an empty list, because the test before left a `faculty2` row on purpose.
+
+**Related.** The same as [`state`](#fn-state).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="send" hash="89ea773a55">
+<Summary>Presses Send in one tab's Return Invitations box and waits for the screen that comes back.</Summary>
+
+**When it runs.** Three times in the test "Send: once…": two tabs together, then the third.
+
+**What goes in / what comes out.** `p`, a staff tab. It hands back a <Term k="promise">promise</Term> that settles once the screen is back.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="send">
+  <Step lines="1">Clicks the button whose name starts with "Send" in `#expo-returns`, with [`submit`](#fn-submit). Each tab was set to accept the confirm box when it was opened.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't wait before returning, so `Promise.all` can press it in two tabs at the same time.
+
+**Related.** Calls [`submit`](#fn-submit).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="to" hash="e2b7117cec">
+<Summary>Finds the text of the Return Invitation sent to one address.</Summary>
+
+**When it runs.** In the test "Send: once…", to check each person's buttons and links.
+
+**What goes in / what comes out.** `who`, an address. It hands back that email's `message`.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="to">
+  <Step lines="1">Finds the email in `ms`, the test's invitations, whose `to` is `who`, and hands back its text.</Step>
+</Walkthrough>
+
+**If you changed this.** It throws if there is no email to `who`, which fails the test with a less clear message than a failed check would.
+
+**Related.** The buttons and links in each email are chosen by [`cic_expo_return_vars`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_return_vars).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="optoutParts" hash="a3a8728108">
+<Summary>Reads the person's number and the signature from the opt-out link in an email.</Summary>
+
+**When it runs.** In the opt-out link test and the My Expo opt-out test, on Ada Student's invitation.
+
+**What goes in / what comes out.** `msg`, an email from the test mailbox. It hands back `{ u, sig }`, both <Term k="string">strings</Term>.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="optoutParts">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2">Looks in the text with a <Term k="regular-expression">regular expression</Term> for `?optout=`, the number, then `sig=` and the signature. The `&` between them may be written as `&#038;`, `&#38;`, `&amp;` or plain, as the email's HTML may have it.</Step>
+  <Step lines="3">Checks one was found, naming the address if not.</Step>
+  <Step lines="4">Hands back the number and the signature.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It matches only the link to the page, the one with `?optout=`. The plugin's REST address for opting out uses `u=` instead, but signs the same words, `expo-optout|` and the number, so the tests can use this number and signature with it too.
+
+**Related.** The link is built by [`cic_expo_optout_link`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_link).
+</Function>
+
+<Function file="tests/e2e/specs/31-expo-return.spec.js" name="out" hash="148c54d4c4">
+<Summary>Reads, through the opt-out link's REST address, whether Ada Student is opted out.</Summary>
+
+**When it runs.** Three times in the My Expo opt-out test: before, after Stop and after Undo.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` when the student is opted out.
+
+<Walkthrough file="tests/e2e/specs/31-expo-return.spec.js" name="out">
+  <Step lines="1">Asks `GET expo/optout?u=&sig=` with the student's number and signature, and hands back the answer's `out`.</Step>
+</Walkthrough>
+
+**If you changed this.** `GET` only reads: the opt-out link test proves a `GET` changes nothing. A `POST` here would opt the student out.
+
+**Related.** The answer comes from [`cic_expo_optout_view`](/codebase/careers-industry-core/inc/expo/returns/#fn-cic_expo_optout_view).
+</Function>

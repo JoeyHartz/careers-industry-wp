@@ -1,0 +1,70 @@
+---
+title: 28-expo-program.spec.js
+description: The Expo Program spec. What its tests prove about Spaces, the Expo Schedule and the run of show, Program Items and their presenters, Program Pitches and Panel invitations, how they depend on each other, and a map of the file's parts.
+source: tests/e2e/specs/28-expo-program.spec.js
+sidebar:
+  label: About 28-expo-program.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for the staff side of the [Expo](/domain-words/#expo)'s day. Staff plan the [Expo Schedule](/domain-words/#expo-schedule): they add [Spaces](/domain-words/#space) and [Schedule Entries](/domain-words/#schedule-entry), are warned of clashes, and move the whole day. They build the [Program](/domain-words/#program) from [Program Items](/domain-words/#program-item), decide on [Program Pitches](/domain-words/#program-pitch), and invite [Panelists](/domain-words/#panelist).
+
+Most tests work two sides at once. Staff click through the Expo screen in wp-admin, and the test then reads what the plugin's <Term k="rest-api">REST API</Term> answers and which <Term k="email">emails</Term> landed in the test site's mailbox. What a person taking part sees of the day, My Expo, is tested in the next file, [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/).
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. The file marks each part after the first with a comment like `/* ---------- Program Pitches ---------- */`.
+
+| Page | What it covers |
+|---|---|
+| [Spaces and the Expo Schedule](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/) | The file's helpers, then the Fixed Entries a new Expo starts with, Spaces, clashes, new hours, moving the day, the Expo's [Review Event](/domain-words/#review-event) following its entry, the run of show, the <Term k="csv">CSV</Term>, and New Expo copying the schedule. |
+| [Program Items](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/program-items/) | Staff make a Workshop with presenters, publish it and time it; the public answer; moving it or the Expo emails its presenters; a Panel; cancelling an item. |
+| [Program Pitches](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/program-pitches/) | Who may pitch, the checks on a pitch, its emails, who sees it, an alum signed up by pitching, staff asking for changes, approving and declining, a withdrawal, and the close date. |
+| [Panels](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/panels/) | Inviting from the Panel pool, the signed links, accepting on My Expo, declining from an account, the one reminder, and an answer after the Expo. |
+| [An Expo made before the Expo Schedule](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/older-expos/) | The Expo screen puts back a missing career fair entry, or the whole starting schedule, once. |
+
+## Where it fits
+
+A typical test here acts as staff on a screen, then checks what the plugin did. Choose Next to follow one: staff move the Expo a week later.
+
+<Flow title="One test, step by step">
+  <Stage label="Seed" who="server">Before any test, `test.beforeAll` asks the test site's helper <Term k="route">route</Term> `expo-seed?schedule=defaults` for a fresh Expo, "Illinois Design Expo (e2e)", 40 days away, with its three [Fixed Entries](/domain-words/#fixed-entry).</Stage>
+  <Stage label="Read" who="browser">The test reads the Expo's entries through the helper route `expo-schedule`, which the [`schedule`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-schedule) helper calls.</Stage>
+  <Stage label="Act" who="browser">Signed in as `admin`, it opens the Expo screen, types a new date and presses "Save details". [`submit`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-submit) waits for the screen the form goes back to.</Stage>
+  <Stage label="Work" who="plugin">[`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) hands the form to [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save), which moves every entry with [`cic_expo_schedule_follow`](/codebase/careers-industry-core/inc/expo/schedule/defaults-and-moving/#fn-cic_expo_schedule_follow) and says how many moved.</Stage>
+  <Stage label="Check" who="browser">The test checks the notice on the screen, then reads the entries again: each is on the new day at the same Chicago clock time, in the same Space.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `mail`, `waitForMail`, `clearMail`, `linkIn`, `runCron` and `restNonce`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `expo-seed`, `expo-schedule`, `expo-entries-drop` and `expo-review` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); `expo-act`, `expo-invite-age` and `expo-end` (on [the account and Program routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)); `rev-reviewer` and `rev-approve` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); `rev-session` and `cron` (on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)); and `limits` and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)).
+- The product code it reaches is in `careers-industry-core/inc/expo/`: the staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/), the schedule in [`schedule.php`](/codebase/careers-industry-core/inc/expo/schedule/), the Program in [`program.php`](/codebase/careers-industry-core/inc/expo/program/), pitches in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/), the Expo's Review Event in [`review.php`](/codebase/careers-industry-core/inc/expo/review/), the routes in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/) and the emails in [`notify.php`](/codebase/careers-industry-core/inc/expo/notify/). One Panel test opens the real My Expo page, drawn by the Panel invitations part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists it in shard 1.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The tour [The Illinois Design Expo](/learn/05-features/02-expo/) explains the feature, under "Partners and alumni pitch the Program" and "The Expo Schedule". [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) tests the Table Registrations that one test here makes.
+
+## How the tests depend on each other
+
+The file sets `test.describe.configure({ mode: 'serial' })`, and its top comment says why: later tests rely on what earlier ones make. In serial mode, one failed test skips every test after it.
+
+The tests pass a story along. "Room 101" and the entries "Workshop A" and "Talk B", made in the first part, are counted by the run of show and the CSV. The Workshop "Cardboard prototyping" is made, moved and cancelled in the Program Items part. The Panel "Careers in design", made there too, is the Panel the Panels part invites people to. Emma Ployer (`employer2`) registers a table in the Program Pitches part, and the Panels part confirms it, which puts her and her new [Representative](/domain-words/#representative) in the Panel pool. When you change one test, read the ones after it.
+
+Several parts declare their own `let` <Term k="variable">variables</Term> (`emma`, `alum`, `pitchId`, `fay`, the object `inv`) and fill them in an early test, so the later tests can use them.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, and the seven helpers listed above.
+- It sets the whole file to serial mode.
+- It sets the addresses it uses: `REST` (`/wp-json/ci/v1/`), `E2E` (`/wp-json/ci-e2e/v1/`) and `EXPO_ADMIN`, the Expo tab of Events in wp-admin. `PK` starts empty and holds the seeded Expo's IDs.
+- `contexts` is a list that [`newContext`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-newContext) adds every browser window to, and `test.afterAll` closes them all after the last test.
+- `test.beforeAll` clears the site's rate limits with `DELETE limits`, posts to `expo-seed?schedule=defaults`, keeps its answer in `PK` (`PK.id` and the package `PK.table`), and signs `admin` in once into the variable `admin`, which every staff test uses.
+- Each part then declares its own helpers and constants before its tests: `ITEM`, `PITCH`, `PANEL`, `INVITE` and `REMINDER` are the titles and email subjects the tests look for. No test runs until the whole file has loaded.

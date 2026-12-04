@@ -1,0 +1,76 @@
+{
+ "setup": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "most tests, once per throwaway person" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/privacy/setup", "note": "`?kind=` when a kind is given" }
+  ]
+ },
+ "run": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "almost every test" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/privacy/run?what=<what>&email=<email>", "note": "`export`, `erase`, `delete`, `state`, `uninstall-dry` or `uninstall-off`" }
+  ]
+ },
+ "ans": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "the test \"Portfolio review sessions are exported and erased for the student…\", three times" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/rev-answer", "note": "with the past session, `who`, `q`, `label` and `value`" }
+  ],
+  "assumes": ["`past` (the session that already happened) is set in the test before it is called."]
+ },
+ "register": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "the first, second and fourth tests of the \"Illinois Design Expo Table Registrations\" block" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login", "tests/e2e/helpers.js#restNonce", "register.call"],
+  "writes": [
+   { "kind": "global", "name": "contexts", "note": "each new browser context, closed by the block's `test.afterAll`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci/v1/expo/registration", "note": "only when a body is given" }
+  ]
+ },
+ "register.call": {
+  "sends": [
+   { "kind": "http", "name": "<method> /wp-json/ci/v1/<path>", "note": "as the signed-in partner, with `X-WP-Nonce`" }
+  ]
+ },
+ "at": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "the test \"an Expo Attendee is exported, erased, and removed with the account\"" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST or GET /wp-json/ci-e2e/v1/expo-attendee?id=<expo>&email=<email>" }
+  ]
+ },
+ "held": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "the test \"erasing while the Expo is busy…\", after each hold is asked for" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/expo-hold/<id>", "note": "again and again for up to 5 seconds" }
+  ]
+ },
+ "st": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "the test \"Program Pitches, Program roles and choices are exported and erased…\"" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/expo-priv-state", "note": "with `uid`, `item`, `waiting` and `foreign`" }
+  ]
+ },
+ "st~2": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/16-privacy.spec.js", "note": "the test \"Expo Survey answers, Return Invitations and the opt-out are exported and erased…\"" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/expo-priv-state", "note": "with `uid`, `item` and `waiting`" }
+  ]
+ }
+}

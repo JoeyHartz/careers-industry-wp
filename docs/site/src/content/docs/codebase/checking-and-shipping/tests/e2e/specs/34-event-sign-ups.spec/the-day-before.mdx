@@ -1,0 +1,125 @@
+---
+title: "The day before"
+description: "The last part of 34-event-sign-ups.spec.js. The test of the day-before reminder: who gets \"Tomorrow:\", who doesn't, which rows are marked, and that a second run sends nothing."
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: The day before
+  order: 6
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/), "The day before". Once a day, the plugin queues a "Tomorrow: …" <Term k="email">email</Term> for every confirmed sign-up whose [Event](/domain-words/#event) starts tomorrow in Chicago. Its one <Term k="end-to-end-test">end-to-end test</Term> checks the rule for who gets one: only confirmed people, only of a [Published](/domain-words/#published) Event that isn't [Cancelled](/domain-words/#cancelled), and only at the Event's own start. It also checks that a reminder is sent once.
+
+## Where it fits
+
+- The daily task is [`cic_signup_queue_reminders`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_queue_reminders). It does nothing unless the Accounts setting "Event reminders" is on. It reads every `confirmed` row not yet reminded whose start is tomorrow.
+- For each, [`cic_signup_reminder_wanted`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_reminder_wanted) decides. The plugin's test Event, which only Administrators and the site's own test accounts see, is always reminded. Any other must be Published, not Cancelled, and the row must be at the Event's stored start.
+- A row that gets its reminder is marked `reminded = 1`. A row that doesn't is left unmarked, so an Event published again before its day still reminds.
+
+## Before reading this
+
+[Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) explains the file's shared helpers.
+
+## What runs when this part loads
+
+The group sets `TEST_EVENT`, the plugin's test Event's title, "Test event (only you can see this)". It declares [`workshop~4`](#fn-workshop~4), [`remind`](#fn-remind) and [`told`](#fn-told). The test declares [`testRow`](#fn-testRow) inside itself.
+
+## The tests
+
+### Confirmed people of a Published Event at its start are reminded once; a Cancelled or Draft Event and a start it moved from are not
+
+It makes four workshops for tomorrow: `pub`; `off`, which it cancels; `draft`, a [Draft](/domain-words/#draft); and `moved`, at 10 am, which it moves to 3 pm while nobody is signed up. The start must then be five hours later.
+
+It seeds:
+
+- `pub`: `student` `confirmed`, `student2` on the `waitlist`, `student3` `cancelled`.
+- `off`: `student` `confirmed`, written after the cancel, so it is a live row all the same.
+- `draft`: `student` `confirmed`.
+- `moved`: `student2` `confirmed` at its start, and `student3` `confirmed` at 10 am, the start it moved from.
+- The test Event: `student3` `confirmed`.
+
+Then:
+
+1. With the setting off, nobody gets anything.
+2. With it on, exactly three reminders: `student` for `pub`, `student2` for `moved`, and `student3` for the test Event. Each run answers the setting's state from before, the same each time, because the route puts it back after.
+3. Only the reminded rows are marked 1. `pub`'s waitlist and cancelled rows, `off`'s and `draft`'s rows, and `moved`'s stray row stay 0.
+4. A second run reminds nobody.
+5. In a `finally` block it sets the test Event's row to `cancelled`, so no account lists it.
+
+## Functions
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop~4" hash="70cb69d8f3">
+<Summary>The body for a workshop tomorrow, 4 to 5 pm in Room 145, with any field replaced or added.</Summary>
+
+**When it runs.** For the four Events of the reminder test.
+
+**What goes in / what comes out.** `title` and `more`. It hands back the body.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop~4">
+  <Step lines="1">`day(1)` is tomorrow in Chicago. Then `...more` over the defaults.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event that isn't tomorrow is never reminded, so the test would expect nothing and fail.
+
+**Related.** The other copies are [`workshop`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/sign-up-on-the-page/#fn-workshop) and [`workshop~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-workshop~2).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="remind" hash="1d3baa4145">
+<Summary>Runs the day-before reminder now, with the "Event reminders" setting on or off for that run only.</Summary>
+
+**When it runs.** Three times in the test.
+
+**What goes in / what comes out.** `request` and `on` (true unless given). It hands back `was`: whether the setting was on before the run.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="remind">
+  <Step lines="1">An <Term k="anonymous-function">anonymous function</Term> kept in a <Term k="constant">constant</Term>; `on = true` is the value when none is given.</Step>
+  <Step lines="2-3">Posts `{ on }` to `/wp-json/ci-e2e/v1/signup-reminders` and checks it worked.</Step>
+  <Step lines="4-5">Hands back `was`.</Step>
+</Walkthrough>
+
+**If you changed this.** The route puts the setting back even if the run fails, so the test site keeps its own state.
+
+**Related.** The route runs [`cic_signup_queue_reminders`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_queue_reminders); it is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#sign-ups-and-their-lock).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="told" hash="9bc4a3ee36">
+<Summary>Sends the queued emails, and hands back who got each of a list of subjects.</Summary>
+
+**When it runs.** After each reminder run.
+
+**What goes in / what comes out.** `request` and `subjects`. It hands back an <Term k="object">object</Term> with one key per subject, each holding the sorted addresses it went to (an empty list for none).
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="told">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">Runs `cic_acct_mailq`, the queued-email task.</Step>
+  <Step lines="3">Reads the caught mail.</Step>
+  <Step lines="4-5">For each subject, the addresses of the emails with exactly that subject, sorted, built into one object with `Object.fromEntries`.</Step>
+</Walkthrough>
+
+**If you changed this.** Comparing the whole object with `toEqual` checks both who got a reminder and who didn't, in one line.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) and [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="testRow" hash="f57944c20e">
+<Summary>Writes `student3`'s row for the plugin's test Event, with a given status.</Summary>
+
+**When it runs.** Twice: `confirmed` before the runs, and `cancelled` in the `finally` block.
+
+**What goes in / what comes out.** `status`. It hands back the response.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="testRow">
+  <Step lines="1">Posts `{ test: true, rows }` to `/wp-json/ci-e2e/v1/event-signups`. With `test`, the row belongs to the test Event, at `before`, tomorrow at 10 am. A second write replaces the first.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the clean-up, `student3`'s account would list the test Event in later tests.
+
+**Related.** [`signups`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-signups) calls the same route for a real Event.
+</Function>

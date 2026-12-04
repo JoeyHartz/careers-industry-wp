@@ -1,0 +1,103 @@
+---
+title: 19-features.spec.js
+description: The end-to-end tests of features on converted pages. A section's live part, kept as a feature among ordinary blocks, works where it is placed, keeps working when the blocks around it are removed, and is drawn and edited on its own in the editor.
+source: tests/e2e/specs/19-features.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+When a page is converted to <Term k="block">blocks</Term>, each section's heading and intro become ordinary blocks, and its live part (a form, a feed, a guide, a list from the site's own content) stays a section block marked with `c`. The site calls that a feature. This <Term k="file">file</Term> holds three <Term k="end-to-end-test">end-to-end tests</Term> of features. They check that features work where they are placed, that removing the blocks around one leaves it working, and that the <Term k="block-editor">block editor</Term> shows a feature as its live part, with a side panel that leaves out the wording now in blocks.
+
+## Where it fits
+
+- It borrows `login`, `clearMail`, `waitForMail`, `watchErrors` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It makes its test pages from the converter's output, through the test site's <Term k="route">route</Term> `GET /wp-json/ci-e2e/v1/convert/<view>` ([`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)), so the site's own pages are never touched.
+- The features are written by [`ci_conv_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature) and the generators in [`convert-features.php`](/codebase/careers-industry/inc/convert-features/). In the <Term k="browser">browser</Term>, [`mountSection`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-mountSection) draws each one and hides the group around a feature with nothing to show. In the editor, [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) draws it and its side panel.
+
+## Before reading this
+
+[Spec 15](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) explains converting. The [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, then sets up the three small <Term k="function">functions</Term> below. The rest is three tests.
+
+## The tests
+
+1. **Features work where they are placed: the inquiry form, the job board, the countdown, the guides.** It makes copies of the converted Contact, Jobs, Events, Portfolio and Community pages, and opens each in a signed-out tab, collecting page errors with [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors).
+   - **Contact**, opened with `?interest=Recruiting`: the heading block beside the form says "Write". It fills in and sends the form. The form's place then thanks "Pat", and an <Term k="email">email</Term> arrives with the subject "Inquiry: Recruiting from Pat Features".
+   - **Jobs**: the list shows, and searching for `zzzz-nothing-matches` changes the count.
+   - **Events**: the fair's countdown (`#cd`) shows, and the feature draws no heading of its own (its heading is a block now).
+   - **Portfolio**: the portfolio guide shows, and the page holds no `u003c` or `u003e`: the guide's headings are words, not escaped code. That was a bug fixed in 1.29.0, which [`ci_fix_unslashed_steps`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_fix_unslashed_steps) also repairs on old pages.
+   - **Community**: a heading shows, but the group around the community partners feature is hidden, because the test site has no community partners. A feature that draws nothing hides the blocks around it, as the whole section did.
+   - No page errors happened.
+2. **The blocks around a feature can be removed, and the feature still works.** It copies the converted credit page with the eligibility checker's number (`2.2`) and heading ("Can I *apply?*") cut out, so the feature is alone in its column. The page has no "Can I apply?" heading, and ticking the checker's three boxes still shows a good result (`#elig-result` gets `ok`). No page errors happened.
+3. **The editor draws a feature as its live part, and its panel leaves out the wording that became blocks.** It opens a copy of the converted credit page in the editor and turns off the welcome guide. Inside the editor's frame, the checker's block shows the checker with no `h2` of its own, and the heading "Can I apply?" is an ordinary heading block beside it. Selecting the feature, the side panel says "A feature" and has a Wording section. Opened, that section offers the checkbox wording ("Checkbox 1") but not the heading's wording ("Can I apply? › Heading").
+
+Every test deletes the copies it made at the end (`finally`).
+
+## Functions
+
+<Function file="tests/e2e/specs/19-features.spec.js" name="conv" hash="e2df47fc7b">
+<Summary>Asks the test site for one of the site's pages converted to blocks, without saving anything.</Summary>
+
+**When it runs.** From [`copyOf`](#fn-copyOf), once for each copy made.
+
+**What goes in / what comes out.** A Playwright `request` and `view`, like `credit`. It hands back the answer read as <Term k="json">JSON</Term>, whose `content` is the converted blocks.
+
+<Walkthrough file="tests/e2e/specs/19-features.spec.js" name="conv">
+  <Step lines="1">Sends `GET /wp-json/ci-e2e/v1/convert/<view>`, which runs [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) without saving.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests test what the converter writes today, so a change to the converter shows here at once.
+
+**Related.** The same as [`conv`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/#fn-conv) in spec 15.
+</Function>
+
+<Function file="tests/e2e/specs/19-features.spec.js" name="admin" hash="8227d60c88">
+<Summary>Signs the page in as the test Administrator, opens the dashboard, and hands back the header that lets the page's requests change things through WordPress's <Term k="rest-api">REST API</Term>.</Summary>
+
+**When it runs.** At the start of every test in this file.
+
+**What goes in / what comes out.** A Playwright `page`. It hands back an object with one header, `X-WP-Nonce`, holding a REST <Term k="nonce">nonce</Term>.
+
+<Walkthrough file="tests/e2e/specs/19-features.spec.js" name="admin">
+  <Step lines="1">The name and its <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Signs in as `admin` with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="3">Opens `/wp-admin/`.</Step>
+  <Step lines="4">Asks [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) for a nonce and hands it back as the `X-WP-Nonce` header.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the header, WordPress would refuse to make or delete the copies.
+
+**Related.** The same as [`admin`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/#fn-admin) in spec 12.
+</Function>
+
+<Function file="tests/e2e/specs/19-features.spec.js" name="copyOf" hash="51694cda15">
+<Summary>Publishes a new page holding one of the site's pages as the converter writes it, changed first if asked, and hands back what WordPress answers about it.</Summary>
+
+**When it runs.** Five times in the first test, and once in each of the other two.
+
+**What goes in / what comes out.** A Playwright `page`, `h`, the header from [`admin`](#fn-admin), `view`, and `edit`, an optional function that changes the content. It hands back the new page, with its `id` and `link`.
+
+<Walkthrough file="tests/e2e/specs/19-features.spec.js" name="copyOf">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Reads the converted content with [`conv`](#fn-conv), using the signed-in page's `request`.</Step>
+  <Step lines="3">With an `edit` function, runs it on the content and keeps what it hands back.</Step>
+  <Step lines="4">Publishes a page titled like "Features credit 1780000000000" with that content.</Step>
+  <Step lines="5">WordPress must answer `201`.</Step>
+  <Step lines="6">Hands back the answer read as JSON.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The copies keep the tests away from the site's own pages, which other specs read. Converting a real page here would change what those specs see.
+
+**Related.** Calls [`conv`](#fn-conv).
+</Function>

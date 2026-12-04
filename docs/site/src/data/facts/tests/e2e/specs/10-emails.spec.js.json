@@ -1,0 +1,52 @@
+{
+ "openEmail": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/10-emails.spec.js",
+    "note": "\"an edited email is the one sent\" (twice) and \"an email can't be saved without the code\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".cic-em-t a",
+    "note": "the list's link whose text is exactly the label"
+   },
+   {
+    "kind": "dom",
+    "name": "h2.title",
+    "note": "must be the label once the form is open"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/admin.php?page=cic-settings&tab=email",
+    "note": "then the click on the email's link"
+   }
+  ],
+  "assumes": [
+   "The page is signed in as an Administrator, and no two emails share a name."
+  ]
+ },
+ "act": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/10-emails.spec.js",
+    "note": "Preview, Send me a test and Save in \"an edited email is the one sent\", and Save in \"an email can't be saved without the code\""
+   }
+  ],
+  "assumes": [
+   "An email's edit form is open; `name` is `save`, `preview` or `test`."
+  ],
+  "sends": [
+   {
+    "kind": "other",
+    "name": "click on input[name=\"cic_email_act_<name>\"]",
+    "note": "the button's `onclick` sets the form's hidden `cic_email_act` to its action, and the form is sent to `admin_init` in `emails.php`"
+   }
+  ]
+ }
+}

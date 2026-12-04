@@ -1,0 +1,159 @@
+---
+title: Sign up on the Event page
+description: The third part of 34-event-sign-ups.spec.js. The tests that a student can sign up and cancel from an Event's own page, what a signed-out visitor sees with accounts in preview and on for everyone, and which Event pages show no button.
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: Sign up on the Event page
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/), the "Sign up on the Event page" group. Every [Event](/domain-words/#event) has its own page, and while sign-up is open the page offers the same Sign up button the lists do. Its <Term k="end-to-end-test">end-to-end tests</Term> check the button in a real <Term k="browser">browser</Term>: for a student, for a visitor who isn't signed in, and on the pages that must not offer it.
+
+## Where it fits
+
+- The page is drawn on the server by [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) in the <Term k="theme">theme</Term>. While sign-up is open, and the Event is neither [Cancelled](/domain-words/#cancelled) nor [Past](/domain-words/#past), it prints an empty paragraph, `<p class="ev-signup" data-ev-signup …>`, holding the Event's key and start.
+- In the browser, [`fillEvSignups`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-fillEvSignups) fills that paragraph with [`evSignup`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignup)'s button: "Sign up", "✓ Signed up", or "Sign in to sign up" for a signed-out visitor. It draws nothing when accounts are in preview and nobody is signed in.
+- A press runs [`evSignupClick`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignupClick). Cancelling asks "Cancel your sign-up for …?" first, and on an Event's own page the title in that question is the page's.
+- The request goes to the plugin's `POST /wp-json/ci/v1/signups`, which [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add) and [`cic_signup_cancel`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cancel) answer.
+
+## Before reading this
+
+[Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) explains the file's shared helpers.
+
+## What runs when this part loads
+
+The group declares [`as`](#fn-as), [`workshop`](#fn-workshop), [`mount`](#fn-mount) and [`inList`](#fn-inList). One test declares [`signInLink`](#fn-signInLink) and [`setLive`](#fn-setLive) inside itself.
+
+## The tests
+
+### A student signs up from the Event's page, sees it there, in the list and on the staff Sign-ups screen, and cancels from the page
+
+In a window of its own, `student` opens a new workshop's page. The button says "Sign up", with `aria-pressed="false"` (a <Term k="screen-reader">screen reader</Term> reads it as not pressed). Pressing it makes "✓ Signed up", and the row is `confirmed`. After a reload the button still says so, now pressed. The Workshops list shows the same, and the staff Sign-ups screen lists the `student` account's address.
+
+Back on the page, pressing the button again asks "Cancel your sign-up for", then the Event's title and a question mark; the test accepts, and the button says "Sign up" again. The row is `cancelled`, and a reload agrees. No script error happened on the student's page.
+
+### A signed-out visitor sees what the list shows them, with accounts in preview and on for everyone, and no error
+
+1. With accounts in preview, the test site's own setting, the Workshops list shows the Event with no buttons (`.ev-acts`). The page has the empty paragraph, which stays empty and hidden.
+2. With accounts on for everyone ([`setLive`](#fn-setLive) as the Administrator), the list entry shows one "Sign in to sign up" link, and the page's paragraph holds that one link and nothing else. The link's `to` brings the visitor back to this page after signing in. There is no Sign up button.
+3. In a `finally` block, which runs even if a check fails, it turns the setting off again.
+
+No script error and no console error happened.
+
+### A Cancelled, a Past and a sign-up-off Event's page has no button
+
+As `student`, an open Event's page shows "Sign up", so the account could sign up. Then the pages of a Cancelled Event, a Past one and one with sign-up off each answer 200 with their heading, but have neither the paragraph nor a button.
+
+## Functions
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="as" hash="cbc7b20154">
+<Summary>Opens a separate browser window signed in as a test account, and hands back the window and its tab.</Summary>
+
+**When it runs.** In all three tests, for the student, and for the Administrator who turns accounts on.
+
+**What goes in / what comes out.** `browser`, `baseURL` (the test site's address) and `who`, a login. It hands back `{ ctx, page }`; the caller closes `ctx`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="as">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2-3">A new browser context, with <Term k="cookie">cookies</Term> of its own, pointed at the test site, and a tab in it.</Step>
+  <Step lines="4">Signs the tab in.</Step>
+  <Step lines="5-6">Hands both back.</Step>
+</Walkthrough>
+
+**If you changed this.** A second window is how one test acts as two people at once: the test's own `page` stays signed out or signed in as someone else.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login). The same function is [`as~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-as~2), and spec 36's [`as`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/series-on-the-lists/#fn-as).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop" hash="59b8a6c16b">
+<Summary>The body for a workshop four days away, 4 to 5 pm in Room 145, with any field replaced or added.</Summary>
+
+**When it runs.** For every Event this group makes.
+
+**What goes in / what comes out.** `title` and `more`, an <Term k="object">object</Term> of fields that win over the defaults. It hands back the body for [`event`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-event).
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop">
+  <Step lines="1">The defaults, then `...more` spread over them, so `{ date: day(-2) }` makes a Past one and `{ signup: '0' }` one with sign-up off.</Step>
+</Walkthrough>
+
+**If you changed this.** The Event Type `workshops` is why the tests look on `/events/workshops/`.
+
+**Related.** [`workshop~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-workshop~2) and the later copies differ only in the day.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="mount" hash="42561cb324">
+<Summary>Finds the sign-up paragraph on an Event's page.</Summary>
+
+**When it runs.** In all three tests.
+
+**What goes in / what comes out.** `page`. It hands back a locator for `#view.ci-event [data-ev-signup]`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="mount">
+  <Step lines="1">The paragraph the theme prints, inside the page's main area when it holds an Event.</Step>
+</Walkthrough>
+
+**If you changed this.** The third test looks for `[data-ev-signup]` anywhere on the page instead, so it would still catch a paragraph moved elsewhere.
+
+**Related.** The theme's [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="inList" hash="f39549597c">
+<Summary>Finds an Event's entry on a list page by its title.</Summary>
+
+**When it runs.** In the first two tests, on `/events/workshops/`.
+
+**What goes in / what comes out.** `page` and `title`. It hands back a locator for the first `#view article.ev` holding the title.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="inList">
+  <Step lines="1">Each entry on a list is an `article.ev`; `.first()` keeps one even if the title appeared twice.</Step>
+</Walkthrough>
+
+**If you changed this.** Nothing else depends on it.
+
+**Related.** The lists are drawn by `site.js`; see [its event lists part](/codebase/careers-industry/assets/js/site/event-lists/).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signInLink" hash="64678d3ac9">
+<Summary>Finds the "Sign in to sign up" link inside part of a page.</Summary>
+
+**When it runs.** In the signed-out test, on the list entry and on the page's paragraph.
+
+**What goes in / what comes out.** `loc`, a locator. It hands back a locator for the links in it holding that text.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signInLink">
+  <Step lines="1">Any `a` inside `loc` whose text holds "Sign in to sign up".</Step>
+</Walkthrough>
+
+**If you changed this.** The words come from `evSignup` in `site.js`; the two must match.
+
+**Related.** The theme's [`evSignup`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignup).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="setLive" hash="dd87467cc1">
+<Summary>Turns accounts on for everyone, or back to preview, through Settings › Accounts, as the Administrator.</Summary>
+
+**When it runs.** Twice in the signed-out test: on, then off in its `finally` block.
+
+**What goes in / what comes out.** `on`, true or false. It hands back nothing; it fails the test if the box didn't keep the new state.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="setLive">
+  <Step lines="1">The helper is made inside the test and uses the test's `admin` window.</Step>
+  <Step lines="2">Opens Settings › Accounts.</Step>
+  <Step lines="3">Ticks or unticks the `cic_acct[live]` box.</Step>
+  <Step lines="4">Presses the form's first submit button and waits for the page it leads to. Starting both together means the wait can't miss a fast answer.</Step>
+  <Step lines="5">After the save, the box must show the new state.</Step>
+  <Step lines="6">The end of the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** It saves a setting for the whole test site, the `live` key of the <Term k="option">option</Term> `cic_acct`. Turning it off at the end assumes it was off before, which is the test site's own state.
+
+**Related.** None in this file. The test site also has a route for this, `ci-live`, which this test doesn't use.
+</Function>

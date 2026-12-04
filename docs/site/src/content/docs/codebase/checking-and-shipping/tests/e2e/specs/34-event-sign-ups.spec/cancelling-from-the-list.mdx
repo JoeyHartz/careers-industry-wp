@@ -1,0 +1,91 @@
+---
+title: Cancelling from the list, and stale lists
+description: The fifth part of 34-event-sign-ups.spec.js. The test that cancels an Event from All events end to end, and the test that a sign-up is decided by the Event itself, not by a cached list from before it was cancelled or moved.
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: Cancelling from the list, and stale lists
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fifth part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/). It holds two groups of one test each.
+
+"Cancelling from All events" walks the whole path staff take: the Cancel link on an [Event](/domain-words/#event)'s row, the confirmation, the <Term k="email">emails</Term>, what a second press does, and what visitors and the student see afterward.
+
+"Sign-ups follow the Event itself" checks a quieter promise. The public list of Events is kept in a <Term k="cache">cache</Term>, the <Term k="transient">transient</Term> `cic_ev_site`, for up to ten minutes. A sign-up must never trust that copy: it must read the Event itself, so a [Cancelled](/domain-words/#cancelled) Event, or a start the Event has moved away from, takes nobody.
+
+## Where it fits
+
+- The Cancel link opens [`cic_event_cancel_screen`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_cancel_screen); its button posts to the `admin_post_cic_event_cancel` handler in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/), which runs [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel). A second cancel's notice adds how many were emailed the first time, with [`cic_event_mailed_says`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_mailed_says).
+- A Cancelled Event's row gets no Restore button once people were told ([`cic_event_restore_button`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_restore_button)).
+- A sign-up is decided by [`cic_signup_open_copy`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_open_copy), which reads the Event's own state, sign-up and stored start, never the cached list. When the Event isn't open at that start, it answers 404 with "That event isn’t open for sign-up."
+
+## Before reading this
+
+[Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) explains the file's shared helpers and the simpler cancel tests.
+
+## What runs when this part loads
+
+The first group declares nothing. The second declares [`workshop~3`](#fn-workshop~3), and its test declares [`signUp`](#fn-signUp) inside itself.
+
+## The tests
+
+### The confirmation names the Event and the people; both are emailed once, the Event leaves the lists and keeps its page
+
+It makes a workshop with `student` `confirmed` and `student2` on the `waitlist`, and a second workshop, "Still on", as the list's control: something that must stay.
+
+1. As the Administrator, the Cancel link on the row (in All events › Upcoming) opens "Cancel", then the Event's title in bold and a question mark, and "Cancelling emails 2 people who are signed up or on the waitlist. This cannot be undone once they are emailed." The test keeps the form's fields to send again later.
+2. "Cancel this Event" shows "Cancelled. 2 people were emailed." Both students get one "Cancelled: …" email.
+3. The same form sent again answers 302: the notice waits for the next page. Nobody is emailed, and `mailed` stays 2. All events › Cancelled then shows "This Event is already Cancelled. 2 people were emailed."
+4. Its row in Cancelled says "Cancelled", with neither Restore nor Cancel.
+5. It is gone from the public list. As `student`, its page answers 200 and says "Cancelled", with no Sign up button. The Workshops list shows "Still on" but not this Event, and the student's account no longer lists it.
+
+### A sign-up is decided by the Event, not by a list cached before it was cancelled or moved
+
+1. It makes two workshops, `gone` and `moved`, and reads the cached list (through the `events-cache` <Term k="route">route</Term>), keeping each one's entry.
+2. It cancels `gone`, and moves `moved` a day later; its start changes.
+3. It writes the old copy back into the cache, as a page view that began before those saves would. Now the public list shows `gone` again.
+4. As `student3`, a sign-up for `gone` at its listed start, and for `moved` at the start it moved from, each answer 404 with "That event isn’t open for sign-up.". Neither Event has a row.
+5. A sign-up for `moved` at its real start works and is `confirmed`, at that start. The test then cancels it.
+6. In a `finally` block it saves `moved` once more, which clears the stale list; `gone` is no longer listed.
+
+## Functions
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop~3" hash="8d6c491447">
+<Summary>The body for a workshop five days away, 4 to 5 pm in Room 145, with any field replaced or added.</Summary>
+
+**When it runs.** For both Events of the stale-list test.
+
+**What goes in / what comes out.** `title` and `more`. It hands back the body.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop~3">
+  <Step lines="1">The defaults, then `...more` over them.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as [`workshop~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-workshop~2)'s, and so is its <Term k="hash">hash</Term>.
+
+**Related.** See [`workshop~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-workshop~2).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp" hash="ace4430b29">
+<Summary>Sends the plugin's own sign-up request as `student3`, for an Event key and a start time.</Summary>
+
+**When it runs.** Four times in the stale-list test.
+
+**What goes in / what comes out.** `key`, `ts` (the start, in seconds) and `more` (here `{ cancel: 1 }` to cancel). It hands back the response.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="signUp">
+  <Step lines="1">Posts `{ key, ts, ...more }` to `/wp-json/ci/v1/signups` with the student's tab and the <Term k="nonce">nonce</Term> in `h`. This is the request the Sign up button sends, sent with a start the button would no longer offer.</Step>
+</Walkthrough>
+
+**If you changed this.** Sending it by hand is what lets the test ask for a start the page no longer shows.
+
+**Related.** The route calls [`cic_signup_add`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_add) or [`cic_signup_cancel`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_cancel).
+</Function>

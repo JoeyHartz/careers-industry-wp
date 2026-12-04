@@ -1,0 +1,51 @@
+{
+ "pattern": {
+  "triggers": [
+   { "kind": "file-load", "name": "tests/e2e/specs/18-layout.spec.js", "note": "five times, while `CONTENT` is built" }
+  ],
+  "reads": [
+   { "kind": "file", "name": "careers-industry/patterns/<n>.php" }
+  ],
+  "assumes": ["The pattern file has one `?>`, closing its PHP header, and no PHP among its blocks."]
+ },
+ "sec": {
+  "triggers": [
+   { "kind": "file-load", "name": "tests/e2e/specs/18-layout.spec.js", "note": "twice, while `CONTENT` is built" }
+  ]
+ },
+ "para": {
+  "triggers": [
+   { "kind": "file-load", "name": "tests/e2e/specs/18-layout.spec.js", "note": "four times, while `CONTENT` is built" }
+  ]
+ },
+ "group": {
+  "triggers": [
+   { "kind": "file-load", "name": "tests/e2e/specs/18-layout.spec.js", "note": "three times, while `CONTENT` is built" }
+  ]
+ },
+ "box": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/18-layout.spec.js", "note": "inside `page.evaluate` in each \"one grid at …px\" test" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "the element's bounding box" }
+  ]
+ },
+ "content": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/18-layout.spec.js", "note": "inside `page.evaluate` in each \"one grid at …px\" test, once per section" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": ".wrap", "note": "its bounding box and computed left and right padding" }
+  ],
+  "assumes": ["Every section placed on the page draws a `.wrap` inside it."]
+ },
+ "textCentre": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/18-layout.spec.js", "note": "inside `page.evaluate` in each \"one grid at …px\" test" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "the element's text", "note": "measured through a range" }
+  ]
+ }
+}

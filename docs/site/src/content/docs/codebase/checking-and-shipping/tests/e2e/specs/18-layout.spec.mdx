@@ -1,0 +1,162 @@
+---
+title: 18-layout.spec.js
+description: The end-to-end tests of the page grid on pages built from blocks. Sections, wide blocks and the theme's patterns share one left and right edge at every width, other blocks start on that left edge, centered things stay centered, and the editor lays them out the same.
+source: tests/e2e/specs/18-layout.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+A page built from <Term k="block">blocks</Term> mixes the site's sections, the theme's <Term k="block-pattern">patterns</Term> and ordinary blocks. For the page to look like one design, their edges must line up. This <Term k="file">file</Term> holds five <Term k="end-to-end-test">end-to-end tests</Term> of that "one grid". Four measure one test page at four window widths. Sections, wide blocks and full-width bands must share the same left and right edges. Blocks that aren't wide must start on that left edge, at most 760 pixels wide, instead of sitting in the middle. A group set to center, and centered text, must stay centered. The fifth test checks that the <Term k="block-editor">block editor</Term> lays the blocks out the same way.
+
+## Where it fits
+
+- It borrows `login` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- It reads five of the theme's patterns straight from their files in [`patterns/`](/codebase/careers-industry/patterns/): [`split-section`](/codebase/careers-industry/patterns/split-section/), [`faq`](/codebase/careers-industry/patterns/faq/), [`cards`](/codebase/careers-industry/patterns/cards/), [`navy-band`](/codebase/careers-industry/patterns/navy-band/) and [`text-with-buttons`](/codebase/careers-industry/patterns/text-with-buttons/).
+- The grid comes from the theme's <Term k="css">CSS</Term>: [`theme.json`](/codebase/careers-industry/theme/) sets the content width to 760 pixels and the wide width to 1264, and the layout rules for pages built from blocks, and for the editor, are in [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). A section's place on the page is drawn by [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount).
+
+## Before reading this
+
+The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`. [Spec 12](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks pages built from blocks.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect`, Node.js's `fs` and `path`, and the two helpers, and sets up the four small <Term k="function">functions</Term> that write blocks. Then:
+
+1. **`CONTENT`** is the test page's content, in order: the credit questions section, the split section pattern, a plain heading, a plain paragraph (`probe-plain`), the partner levels section, the FAQ pattern, the cards pattern, a paragraph in a default group (`probe-in-group`), one in a wide group (`probe-in-wide`), one in a group set to center (`probe-centred`), the navy band pattern and the text with buttons pattern. The `probe-…` classes are there only so the tests can find those blocks.
+2. **`test.beforeAll`** signs in as the Administrator in a page of its own, gets a REST <Term k="nonce">nonce</Term>, and publishes the test page. `pg` and `h` keep the page and the header for every test.
+3. **`test.afterAll`** signs in again and deletes the page.
+4. **A <Term k="loop">loop</Term>** makes one test for each width: 1600, 1440, 1024 and 390 pixels.
+
+## The tests
+
+1. **One grid at 1600, 1440, 1024 and 390 pixels** (four tests). Each opens the page in a window of that width and waits until the credit questions show. Inside the page, it measures, using the small functions [`box`](#fn-box), [`content`](#fn-content) and [`textCentre`](#fn-textCentre):
+   - `sections`: the inner edges of each section's content, for every section placed straight in the page's content;
+   - `wide`: the edges of each wide block placed straight in the content;
+   - `bands`: the edges of what sits inside each full-width block that isn't a section, when it has any height;
+   - `plain`: the edges of the plain paragraph, the paragraphs in the default and wide groups, and the plain heading;
+   - `centred`: the edges of the paragraph in the centered group;
+   - `centredText`: the middle of the text of each centered block (`.has-text-align-center`) in the last section-style group;
+   - `mid`: the middle of the window.
+
+   The first section's edges are the grid, `L` and `R`. Every section, wide block and band must be within 1 pixel of both. Every plain block must start within 1 pixel of `L` and be at most 761 pixels wide. The centered group, and each centered block of text, must have its middle within 2 pixels of the window's middle.
+2. **The editor lays blocks out on the same grid.** It opens the test page in the editor at 1600 pixels and waits up to 30 seconds for the plain paragraph to show inside the editor's frame. The plain paragraph must start within 1 pixel of the first wide block's left edge, and be at most 761 pixels wide.
+
+## Functions
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="pattern" hash="52137a2ebd">
+<Summary>Reads one of the theme's patterns from its file and hands back its blocks, without the PHP header at the top.</Summary>
+
+**When it runs.** When the file loads, five times while `CONTENT` is built.
+
+**What goes in / what comes out.** `n`, the pattern's file name without `.php`, like `navy-band`. It hands back the pattern's blocks as text.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="pattern">
+  <Step lines="1">Reads `careers-industry/patterns/<n>.php` from the repository, three folders up from this file. A pattern file starts with a <Term k="php">PHP</Term> part that names the pattern and ends with `?>`. The function splits the text at `?>`, drops the first piece, joins the rest back and trims the spaces at the ends.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the pattern's text as it is in the file, not as WordPress would give it. A pattern that printed anything with PHP inside its blocks would reach the page with that PHP as text.
+
+**Related.** The patterns are in [`patterns/`](/codebase/careers-industry/patterns/).
+</Function>
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="sec" hash="02417e9fbe">
+<Summary>Writes one section block as block text, by the section's name.</Summary>
+
+**When it runs.** When the file loads, twice while `CONTENT` is built.
+
+**What goes in / what comes out.** `s`, the section's name like `credit.faq`. It hands back `<!-- wp:ci/section {"s":"credit.faq"} /-->`.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="sec">
+  <Step lines="1">Builds the block comment around the name.</Step>
+</Walkthrough>
+
+**If you changed this.** The sections set the grid: the first one's edges are what everything else is compared with.
+
+**Related.** The block is drawn on the server by [`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount).
+</Function>
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="para" hash="23b8ef7d6d">
+<Summary>Writes one paragraph block holding the text given, with a class of its own when one is given.</Summary>
+
+**When it runs.** When the file loads, four times while `CONTENT` is built.
+
+**What goes in / what comes out.** `t`, the text, and `cls`, an optional class like `probe-plain`. It hands back the block as text.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="para">
+  <Step lines="1">Writes the paragraph's opening comment, with `{"className":"…"}` when there is a class, the `<p>` with the same class, and the closing comment.</Step>
+</Walkthrough>
+
+**If you changed this.** The class must be in both places, the comment and the `<p>`, as WordPress saves it, or the editor would find the block invalid.
+
+**Related.** [`group`](#fn-group) wraps three of them.
+</Function>
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="group" hash="5c3ff132a1">
+<Summary>Writes one group block around other blocks, with the settings and class given.</Summary>
+
+**When it runs.** When the file loads, three times while `CONTENT` is built.
+
+**What goes in / what comes out.** `inner`, the blocks inside, `attrs`, the group's settings like `{ align: 'wide', layout: { type: 'constrained' } }`, and `cls`, an optional class. It hands back the block as text.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="group">
+  <Step lines="1">Writes the opening comment with the settings as <Term k="json">JSON</Term>, a `<div class="wp-block-group">` with the extra class, the inner blocks, and the closing comment.</Step>
+</Walkthrough>
+
+**If you changed this.** The class must match the settings, as WordPress would save them: `alignwide` for a wide group, `is-content-justification-center` for a centered one.
+
+**Related.** Uses the output of [`para`](#fn-para).
+</Function>
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="box" hash="9dedab6aa4">
+<Summary>Measures an element's left and right edges on the screen.</Summary>
+
+**When it runs.** Inside the page, in each width test, for wide blocks, bands, plain blocks and the centered group.
+
+**What goes in / what comes out.** An element. It hands back `[left, right]`, in pixels from the window's left side.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="box">
+  <Step lines="1">Reads the element's `getBoundingClientRect()` and hands back its `left` and `right`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every edge check uses it or [`content`](#fn-content), so both must measure the same way.
+
+**Related.** [`content`](#fn-content) measures a section's inner edges instead.
+</Function>
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="content" hash="953c593e8a">
+<Summary>Measures where a section's content starts and ends: the edges of its `.wrap` box, inside its padding.</Summary>
+
+**When it runs.** Inside the page, in each width test, once for each section.
+
+**What goes in / what comes out.** A section's element. It hands back `[left, right]`.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="content">
+  <Step lines="1">Finds the section's first `.wrap`, measures it, reads its computed padding, and moves each edge inward by that padding.</Step>
+</Walkthrough>
+
+**If you changed this.** A section's `.wrap` has padding on both sides at every width, 16 to 48 pixels, growing with the window (`site.css`), so its outer edges would not line up with a wide block's. Measuring inside the padding compares where the words start.
+
+**Related.** [`box`](#fn-box).
+</Function>
+
+<Function file="tests/e2e/specs/18-layout.spec.js" name="textCentre" hash="af248c6f0a">
+<Summary>Finds the middle of an element's text on the screen, rather than the middle of its box.</Summary>
+
+**When it runs.** Inside the page, in each width test, for each block of centered text in the last section-style group.
+
+**What goes in / what comes out.** An element. It hands back a number of pixels from the window's left side.
+
+<Walkthrough file="tests/e2e/specs/18-layout.spec.js" name="textCentre">
+  <Step lines="1">Makes a range, the <Term k="browser">browser</Term>'s way to select a stretch of text, around everything in the element, measures it, and hands back the point halfway between its left and right edges.</Step>
+</Walkthrough>
+
+**If you changed this.** A box can be centered while its text sits to one side, or the other way round. Measuring the text checks what a visitor sees.
+
+**Related.** [`box`](#fn-box) measures boxes.
+</Function>

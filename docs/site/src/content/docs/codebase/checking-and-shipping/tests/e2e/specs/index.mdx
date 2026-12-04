@@ -1,0 +1,114 @@
+---
+title: The specs folder
+description: How an end-to-end spec file is built from test, expect, page and request, what it borrows from helpers.js, site.js and the test site's helper routes, how the specs run in order and in shards, and what each spec proves.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+The `tests/e2e/specs/` <Term k="folder">folder</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> themselves. Each <Term k="file">file</Term> is a spec: the tests for one area of the site, from the public pages to the [Expo](/domain-words/#expo) and [Pathways](/domain-words/#pathway). The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite builds a test site for them; this page explains the specs.
+
+## How a spec file is built
+
+A spec is <Term k="javascript">JavaScript</Term>, run by <Term k="node">Node.js</Term> inside <Term k="playwright">Playwright</Term>. Its first lines load what it needs:
+
+- **`test`** makes one test. It takes a name, written as a sentence that says what must be true ("an inquiry reaches Industry Relations"), and an <Term k="async-function">async function</Term> that does the work. The test passes if the function finishes, and fails at the first check that doesn't hold or the first error.
+- **`expect`** is the check. `expect(r.status()).toBe(403)` stops the test unless the status is 403. A check on the page, like `await expect(page.locator('h1')).toContainText('Confirmed')`, keeps trying for up to ten seconds before it fails, because a page may still be drawing.
+- **`test.describe`** groups tests under one heading, as spec 08 does. Some specs add `test.describe.configure({ mode: 'serial' })`: their tests depend on each other, so a failure skips the rest.
+- **`test.beforeEach`** runs before every test of the file, for example to clear the site's rate limits.
+
+The function each test gets is handed what it asks for by name:
+
+- **`page`**: a <Term k="browser">browser</Term> tab, opened fresh for each test, with its own <Term k="cookie">cookies</Term>. `page.goto('/jobs/')` opens a page; `page.locator('#view')` finds part of it; `page.evaluate(…)` runs code inside the tab.
+- **`request`**: a way to send <Term k="request">requests</Term> with no tab at all, as an anonymous visitor. `page.request` sends them with the tab's sign-in instead.
+- **`browser`**: the browser itself, for a test that needs a second, separate window (`browser.newContext()`).
+
+All of a test's code runs in Node, except what `page.evaluate` sends into the tab. Because each test is a <Term k="function">function</Term> with no name, the source index lists no functions for most specs. Their pages walk through the tests. Where a spec names a helper of its own, like `serverMain` in spec 02, it gets a function entry.
+
+## What the specs borrow
+
+Every spec starts with `require('../helpers')`, and takes what it needs from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/):
+
+- [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) signs a tab in as a test person, and [`formLogin`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-formLogin) does it through the sign-in form for a session of its own.
+- [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail), [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) and [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn) read the <Term k="email">emails</Term> the test site caught, and the links in them.
+- [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) gets the <Term k="nonce">nonce</Term> the <Term k="rest-api">REST API</Term> wants from a signed-in browser.
+- [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) runs a background task now, because the test site's scheduled tasks are off.
+- [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors), [`watchQuiet`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchQuiet) and [`ourPhpErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-ourPhpErrors) catch script errors, wait for a page to settle, and read the theme's and plugin's lines in the <Term k="php">PHP</Term> log.
+
+A spec that needs the test site's address, like spec 08, loads [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/).
+
+Many tests also call the test site's own routes under `/wp-json/ci-e2e/v1/`, which its <Term k="must-use-plugin">must-use plugin</Term> [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) adds. They do what a test can't do through the site's pages, or can't do quickly: read the caught email, clear rate limits, look up an ID, make an [Event](/domain-words/#event) with the Details box's own save, or make a database write fail on purpose. They are grouped on their own pages: [mail and privacy](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/), [Events](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/), [Portfolio reviews and background tasks](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/), [accounts and the Program](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/), [the Expo](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/), and [Partner Organizations and Pathways](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/). [Its switches](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/guards-and-switches/) are turned on by a header a test sends.
+
+## How a test runs
+
+Choose Next to follow one test, an inquiry sent from the Contact page, from start to end.
+
+<Flow title="One test, from start to end">
+  <Stage label="Start" who="browser">Playwright opens a fresh tab, with no cookies, pointed at the test site's address from `site.js`.</Stage>
+  <Stage label="Act" who="browser">The test opens `/contact/`, types into the form and presses Send, as a visitor would. The theme's `site.js` sends the form to the plugin's REST API.</Stage>
+  <Stage label="Server" who="plugin">The plugin checks the form, saves the inquiry and sends an email. The test site's plugin catches the email and keeps it.</Stage>
+  <Stage label="Check" who="browser">The test checks the page thanks the visitor, then asks the test site's `/mail` route for the email and checks its subject and text.</Stage>
+  <Stage label="End" who="server">Playwright closes the tab. If any check failed, it keeps a trace of every step and a screenshot.</Stage>
+</Flow>
+
+## Order, sharing and shards
+
+[`playwright.config.js`](/codebase/checking-and-shipping/tests/e2e/playwrightconfig/) runs one test at a time, with one worker, in a fixed order: the spec files in name order, and the tests in each file from top to bottom. That is why the files start with a number. In CI, a failed test is tried once more, and a test that passes only on its second try still fails the run.
+
+All the specs on one test site share it: its pages, its accounts and its settings. A test that changes something should put it back, usually in a `finally` that runs even when the test fails. Several don't, and their pages say so: what they leave can surprise a later spec in the same shard.
+
+The suite is cut into four shards, each run on its own test site at the same time. [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) lists the specs of the first three; the fourth takes every spec not listed, so a new spec always runs. Within a shard the specs still run in name order. Every spec must pass on a fresh site, with the two exceptions the [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) names: spec 35 must follow spec 22, and spec 04's second test reads the email its first test left.
+
+## The specs
+
+Each spec's page explains what each of its tests proves and which product code it runs.
+
+| Spec | What it proves |
+|---|---|
+| [`01-public.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/01-publicspec/) | The job feed, Events and advising times come through; every public page draws real content with no script error; the guide script loads only where a guide is shown. |
+| [`02-snapshots.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/02-snapshotsspec/) | Rebuilding every page snapshot gives visitors real content without JavaScript and nothing personal; saving a page in the editor takes a new one. |
+| [`03-forms.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/03-formsspec/) | An inquiry reaches Industry Relations; an advising request is held, then confirmed from the adviser's email; a made-up link is refused. |
+| [`04-accounts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/04-accountsspec/) | A student's personal email counts only once its emailed link is used, and the link works once. |
+| [`05-permissions.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/05-permissionsspec/) | Editors can't open inquiries or Partner Organizations; a Contributor can't store a `javascript:` link; a Contributor can't store a snapshot. |
+| [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) | Every Careers & Industry dashboard screen and tab opens without an error. |
+| [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) | The main pages pass the WCAG 2 A and AA checks of axe-core, in the light and dark themes. |
+| [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) | Routes refuse those who may not use them; resumes open only through signed links; sign-up, two-step and lockouts hold; acting as someone has limits; hostile text never runs. |
+| [`09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) | Site messages and shared wording show where they should; a page needs a Search snippet to be published, and it is the only search text; the editor finds wording. |
+| [`10-emails.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/10-emailsspec/) | Settings › Email lists and searches every email; an edit is what is sent; an email can't lose its code; partner alerts go to the address set. |
+| [`11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) | Staff's everyday screens: inquiries' status and filters, one-time notices, advising hours, approving several partners at once. |
+| [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) | The theme's patterns are valid blocks, a page built from them draws in the design system and passes WCAG 2 AA, and the motion options work. |
+| [`13-features-in-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/13-features-in-blocksspec/) | The site's features placed among blocks fill their places and work as on their own pages. |
+| [`14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) | The header and footer template parts are valid, edits to them show on the site, and old wording moves into them once. |
+| [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) | Converting pages to blocks gives valid blocks, a preview saves nothing, a converted page looks and works like the original, and Restore undoes it. |
+| [`16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) | WordPress's export and erase tools find what the plugin keeps about a person; deleting an account removes the records that held its email; deleting the plugin removes its data only when that is turned on. |
+| [`17-scripts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/17-scriptsspec/) | Every page loads the site script and only the section files it shows; the editor has them all. |
+| [`18-layout.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/18-layoutspec/) | Pages built from blocks share one grid at every width, and the editor lays them out the same. |
+| [`19-features.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/19-featuresspec/) | On converted pages each live part is a feature that works where it is placed, and the blocks around it can be removed. |
+| [`20-patterns.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/20-patternsspec/) | Every section is a pattern of ordinary blocks, the inserter offers features, and a page built from them works. |
+| [`21-motion.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/21-motionspec/) | The site's motion comes back on pages built from blocks, through block styles. |
+| [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) | [Review Events](/domain-words/#review-event) from start to end: their pages, Reviewers, booking, the waitlist, staff's screens and the Session Survey. |
+| [`23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) | Who may book career advising, send inquiries and book meetings. |
+| [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) | [Table Registrations](/domain-words/#table-registration): one per organization, a limited package can't be oversold, and only members see it. |
+| [`25-expo-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/25-expo-pagesspec/) | The four Expo features on a page built from blocks change with who is looking. |
+| [`26-expo-attendees.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/26-expo-attendeesspec/) | [Expo Attendees](/domain-words/#expo-attendee) sign up and cancel, get a calendar file, and the deadline stops them but not staff. |
+| [`27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) | The Expo's pages and menu, and "Show to" on Group blocks. |
+| [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/) | [Spaces](/domain-words/#space), the [Expo Schedule](/domain-words/#expo-schedule) and the run of show. |
+| [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/) | [My Expo](/domain-words/#my-expo), Talks, and [Workshop Places](/domain-words/#workshop-place) with their waitlist. |
+| [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/) | Cancelling an Expo sends each person one email, once; check-in and the report. |
+| [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/) | [Return Invitations](/domain-words/#return-invitation) and the early window. |
+| [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) | What staff set on a [Partner Organization](/domain-words/#partner-organization) shows on the public pages, and Members' edits. |
+| [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/) | Events made on the site: their pages, the lists, and addresses that keep working when the title, date or type changes. |
+| [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) | Sign-ups for Events, and what staff changes and cancellations do to them. |
+| [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/) | A Portfolio Reviews Event with booking owns its Review Event. |
+| [`36-series-and-site-calendar.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/) | Duplicate, [Series](/domain-words/#series) and the [Site calendar](/domain-words/#site-calendar). |
+| [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) | Pathways as records of their own: the one-time move, the new-site seed, and the Pathways page. |
+| [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) | Students' [Career Interests](/domain-words/#career-interests), and who may see them. |
+| [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) | Pathway and [Industry](/domain-words/#industry) pages, shown once staff turn them on. |
+
+## Before reading the specs
+
+Start with the [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) and [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). [Browser and server](/learn/00-foundations/02-browser-and-server/) explains requests. Part 6, Checking & shipping, will cover testing as a lesson.

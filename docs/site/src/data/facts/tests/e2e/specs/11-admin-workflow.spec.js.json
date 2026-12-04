@@ -1,0 +1,83 @@
+{
+ "clearMailFor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "the test \"an action in wp-admin reports once, and refreshing the page doesn’t repeat it\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "DELETE /wp-json/ci-e2e/v1/mail"
+   }
+  ]
+ },
+ "day": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "the test \"weekly advising hours are set with time pickers and saved in the same format\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "input[name=\"cic_adv[hours][n]\"]",
+    "note": "and its parent, where the time pickers are"
+   }
+  ],
+  "assumes": [
+   "The settings screen's script puts each day's time pickers in the same parent as the hidden hours box."
+  ]
+ },
+ "readyPartner": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/11-admin-workflow.spec.js",
+    "note": "the test \"several partners are approved at once, each with the choices on their row\", once per partner"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#waitForMail",
+   "tests/e2e/helpers.js#linkIn"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/auth/join",
+    "note": "as an employer partner; expects 201"
+   },
+   {
+    "kind": "http",
+    "name": "GET the cic_verify= link",
+    "note": "from the confirmation email"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/auth/signin"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/auth/setup",
+    "note": "`method: email`"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/auth/setup/confirm",
+    "note": "the six-digit code from the email's subject; expects 200"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/auth/signout",
+    "note": "any error ignored"
+   }
+  ],
+  "assumes": [
+   "The `request` belongs to a fresh browser context, so its sign-in cookies don't mix with another person's."
+  ]
+ }
+}

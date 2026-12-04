@@ -1,0 +1,183 @@
+---
+title: Changing an Event people signed up for
+description: The fourth part of 34-event-sign-ups.spec.js. The tests of what a change of day, title, place or limit does to the people signed up, turning sign-up off, Draft, Past and Cancelled Events, a Past Event given a new date, and a move that can't take its sign-ups with it.
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: Changing an Event
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/), the "Changing an Event people signed up for" group. A sign-up row keeps a copy of the [Event](/domain-words/#event)'s start, title, time and place, so the person's account and emails can show them. Its <Term k="end-to-end-test">end-to-end tests</Term> check that a change to the Event reaches those rows, that the people are emailed only about what matters to them (the time or the place), and that a change the plugin can't carry out safely is refused or put back, with staff told why.
+
+## Where it fits
+
+- Staff's save is [`cic_event_apply`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply), which the Details box runs and the test site's `event` <Term k="route">route</Term> runs too. It refuses turning sign-up off while people are signed up, and refuses a new date for a [Past](/domain-words/#past) Event people signed up for ([`cic_event_redate_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_redate_refusal)).
+- After the save, [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save) plans what follows with [`cic_event_move_plan`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_move_plan), moves the rows with [`cic_signup_move`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_move), and queues "Changed: …" only when [`cic_event_change_mails`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_change_mails) says the time or place changed.
+- `cic_signup_move` holds the sign-up <Term k="lock">lock</Term> of both starts and waits up to 10 seconds for each. The save tries twice. When it still can't, [`cic_event_put_time_back`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_put_time_back) puts the old time and place back and staff read the sentence the spec keeps in `MOVE_BUSY`.
+- After a save of a Published Event that is still to come, `cic_event_after_save` moves people off the waitlist while there is room, with [`cic_signup_promote_now`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote_now). It takes the start's lock and calls [`cic_signup_promote`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_promote). That is how a higher limit moves someone up.
+
+## Before reading this
+
+[Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) explains the file's shared helpers.
+
+## What runs when this part loads
+
+The group sets `MOVE_BUSY`, the sentence staff read when the sign-ups couldn't move, and declares [`as~2`](#fn-as~2), [`openDetails`](#fn-openDetails), [`save`](#fn-save), [`row`](#fn-row) and [`workshop~2`](#fn-workshop~2). One test declares [`save~2`](#fn-save~2) inside itself.
+
+## The tests
+
+### Moving the start to another day in the editor tells the person, moves their sign-up and the address
+
+1. With `student` signed up, the Details box says "1 person is signed up and will be emailed about a change of time or place." The test types a new date, three days later, and presses Update. No error notice.
+2. Exactly one "Changed: …" email reaches the `student` account's address. The editor saves the post and then the Details box, and the two are one change, so there is one email, not two. It names the new day, then "Before:", then the old day.
+3. The list's answer has the new date and a new address (the date is part of it). The old address answers 301, a permanent <Term k="redirect">redirect</Term>, to the new one, which answers 200.
+4. The student's account shows the Event once, on the new day. Staff still see the student on the Sign-ups screen, and the row is still `confirmed`.
+
+### A new title emails nobody but shows in the account; a new place emails once, naming the old; the same place re-spaced emails nobody
+
+1. A new title: no "Changed:" email, and the student's account shows the new title.
+2. A new place, "Room 200": one email, naming the new place, then "Before:", then "Room 145". The account shows Room 200.
+3. "  Room 200 " with extra spaces: no email, because the place is cleaned before it is compared.
+
+### Raising the limit moves the next person off the waitlist and sends them the usual email
+
+With a limit of one, `student` `confirmed` and `student2` on the `waitlist`, a limit of two makes both `confirmed`. `student2` gets the usual "You’re in: …", and nobody gets "Changed:". Lowering the limit to one again moves nobody back.
+
+### Turning sign-up off while people are signed up is refused; the form keeps what was typed and the Event keeps sign-up
+
+In the editor, the test unticks Sign-up and presses Update. A notice says "People are signed up, so sign-up cannot be turned off. Cancel the Event instead, or leave sign-up on." and the Event is still Published. After a reload, the Details box still says so and shows the box unticked, as typed. The list's answer still has `signup: true`, the page answers 200, and the row is still `confirmed`.
+
+### A change of time or place to a Draft, a Past or a Cancelled Event emails nobody
+
+It makes three Events with two rows each: a [Draft](/domain-words/#draft), a Past one, and one it cancels (and sends that cancel's emails). It adds a live row to the Cancelled Event as well, so only its being Cancelled can keep the email from going. Then it changes each one's time or place. No email has the test's tag in its subject.
+
+### A Past Event people were signed up for cannot be given a date to come, also by way of a Draft; one nobody is signed up for can
+
+1. `held`, three days ago, with two rows. Moving it six days ahead is refused with "The Details were not saved: This Event has passed and people were signed up for it. Make a new Event for the new date. The Event is still Published with the details it had." The rows and the start are as they were, and it isn't listed.
+2. A Past Event may leave Published, so making it a Draft works. But giving the Draft a date to come is refused the same way, and the Draft keeps its past date.
+3. A change on its own past day still goes through.
+4. `free`, three days ago, with only a `cancelled` row, can move six days ahead: it is listed again.
+5. No email has the test's tag in its subject.
+
+### When the sign-ups cannot be moved, the time is put back, staff are told and nobody is emailed
+
+This test may take two minutes. It holds the sign-up lock of the Event's start for 30 seconds through the `event-hold` route, longer than the save waits (twice 10 seconds), and waits until the hold has begun. It then asks for a new date, a new place and a description.
+
+1. The save answers `MOVE_BUSY`. The hold then ends and says it held.
+2. The Event has its old date, time, place and address, but the new description. Its page answers 200, the row is still `confirmed`, and nobody is emailed.
+3. In the editor, the Details box shows `MOVE_BUSY` and the date staff typed. Pressing Update again goes through: the date moves, and the student gets one "Changed:" email.
+
+## Functions
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="as~2" hash="9378db34f2">
+<Summary>Opens a separate browser window signed in as a test account: this group's copy of [`as`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/sign-up-on-the-page/#fn-as).</Summary>
+
+**When it runs.** In the move and rename tests, as `student`.
+
+**What goes in / what comes out.** `browser`, `baseURL` and `who`. It hands back `{ ctx, page }`.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="as~2">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2-3">A new browser context at the test site, and a tab, here called `p`.</Step>
+  <Step lines="4">Signs the tab in.</Step>
+  <Step lines="5-6">Hands both back.</Step>
+</Walkthrough>
+
+**If you changed this.** It differs from `as` only in the tab's <Term k="variable">variable</Term> name.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="openDetails" hash="17a9a37d16">
+<Summary>Opens an Event in the block editor with the Details box showing.</Summary>
+
+**When it runs.** In the move, sign-up-off and busy tests, sometimes twice to see what a reload shows.
+
+**What goes in / what comes out.** `page` and the Event's `id`. It hands back nothing; it fails the test if the box's date field never shows.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="openDetails">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2-3">Opens the editor and waits until it knows which post is open.</Step>
+  <Step lines="4">Turns off the welcome guide.</Step>
+  <Step lines="5-9">If the date field isn't showing, a newer editor has folded the boxes into a pane under the content. Its toggle sits under the pane's resize handle, where a click could miss, so the test focuses it and presses Enter.</Step>
+  <Step lines="10-11">Waits for the date field, `#cic-ev-date`.</Step>
+</Walkthrough>
+
+**If you changed this.** [`e2e.yml`](/codebase/checking-and-shipping/github/workflows/e2e/) runs the suite on the newest WordPress only; the check on the date field lets the same helper work on an older editor, where the box shows without the toggle.
+
+**Related.** Spec 36's [`editor`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-editor) is the same, with the ID optional.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="save" hash="4c9dc56d50">
+<Summary>Presses Update (or Save) in the block editor and waits for both of its saves: the post, then the Details box.</Summary>
+
+**When it runs.** In the move, sign-up-off and busy tests.
+
+**What goes in / what comes out.** `page`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="save">
+  <Step lines="1">The function and its argument.</Step>
+  <Step lines="2">Clicks the header's button named exactly "Update" or "Save". The two class names cover newer and older editors.</Step>
+  <Step lines="3-4">Waits until neither save is running.</Step>
+</Walkthrough>
+
+**If you changed this.** The Details box is saved by a second request after the post's own. Waiting for only the first would check the Event before its facts were saved.
+
+**Related.** The same wait is [`saved`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/leaving-published/#fn-saved).
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="row" hash="42ffcc3d07">
+<Summary>Finds one Event's entry in the list's REST answer, by its key.</Summary>
+
+**When it runs.** In the move, sign-up-off and busy tests, to read the Event's date, time, place, description, address and sign-up as visitors get them.
+
+**What goes in / what comes out.** `request` and `key`. It hands back the entry, or `undefined` when the Event isn't listed.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="row">
+  <Step lines="1">Asks `/wp-json/ci/v1/events` and finds the entry whose `id` is the key.</Step>
+</Walkthrough>
+
+**If you changed this.** The busy test polls it until the date changes, because the second save takes a moment.
+
+**Related.** [`listed`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-listed) reads the same answer.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop~2" hash="8d6c491447">
+<Summary>The body for a workshop five days away, 4 to 5 pm in Room 145, with any field replaced or added.</Summary>
+
+**When it runs.** For every Event this group makes.
+
+**What goes in / what comes out.** `title` and `more`. It hands back the body.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="workshop~2">
+  <Step lines="1">The defaults, then `...more` over them.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests compare emails and the account with Room 145 and with five days away, so those defaults are part of them.
+
+**Related.** [`workshop`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/sign-up-on-the-page/#fn-workshop) is four days away.
+</Function>
+
+<Function file="tests/e2e/specs/34-event-sign-ups.spec.js" name="save~2" hash="bcac8171d8">
+<Summary>Saves an Event through the test site's `event` route and hands back only what the save refused.</Summary>
+
+**When it runs.** In the Past-Event test, five times.
+
+**What goes in / what comes out.** `body`. It hands back `error`: `''` when the save went through, else the sentence.
+
+<Walkthrough file="tests/e2e/specs/34-event-sign-ups.spec.js" name="save~2">
+  <Step lines="1">Posts the body to `/wp-json/ci-e2e/v1/event` and takes `error` from the answer. Unlike [`event`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-event), it doesn't fail on a refusal.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't check the request itself worked; a failed request would show as an `error` of `undefined`, which fails the test's comparison all the same.
+
+**Related.** The route is on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/#making-and-changing-events).
+</Function>

@@ -1,0 +1,267 @@
+---
+title: A Series on the lists
+description: The second part of 36-series-and-site-calendar.spec.js. The tests that a Series is one entry with its dates on the lists and Other dates on each Event's page, what unlinking, cancelling and a Draft change, how Event Types and audiences split it, a Reviewer's times copied to the other dates, and the Expo on Fairs & Events.
+source: tests/e2e/specs/36-series-and-site-calendar.spec.js
+sidebar:
+  label: A Series on the lists
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`36-series-and-site-calendar.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/), the "A Series on the lists" group. Its <Term k="end-to-end-test">end-to-end tests</Term> look at a [Series](/domain-words/#series) the way visitors do. On a list, its upcoming [Published](/domain-words/#published) [Events](/domain-words/#event) with the same [Event Type](/domain-words/#event-type) and audience are one entry, led by the earliest, listing the dates. On each Event's own page, the other dates are listed under "Other dates". The last two tests check the same idea for a [Reviewer](/domain-words/#reviewer), who can copy their times to every date of a Series, and check that the [Expo](/domain-words/#expo) appears on Fairs & Events once.
+
+## Where it fits
+
+- The plugin folds a list's rows with [`cic_event_rows_folded`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_folded). Each folded entry keeps its first three dates, each as `{ d, url }` (the date written like "Feb 9", and that Event's address), and `more`, how many further dates there are.
+- In the browser, `evDates` in [`site.js`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evDates) writes those as links in `.ev-dates`, then "and 2 more" when `more` is 2. An entry with fewer than two dates gets no `.ev-dates` line.
+- An Event's page gets its other dates from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view): the Series' other members that are Published, not [Cancelled](/domain-words/#cancelled) and not [Past](/domain-words/#past), earliest first. The theme's [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) draws them in `.ev-others`.
+- The Expo joins the lists through [`cic_event_rows_with_expo`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_rows_with_expo).
+- A Reviewer's "copy to the other dates" is in the reviews code: `cic_rev_series_targets` in [`reviews/reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) finds the other dates they could join, and the page's button is drawn by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/).
+
+## Before reading this
+
+[Duplicate and Series](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/) explains the file's shared helpers and how a Series is made.
+
+## What runs when this part loads
+
+The group declares [`as`](#fn-as), [`series`](#fn-series), [`label`](#fn-label), [`onType`](#fn-onType), [`onAll`](#fn-onAll), [`datesOf`](#fn-datesOf), [`othersOf`](#fn-othersOf) and [`unlink`](#fn-unlink). Two tests declare helpers inside themselves: [`chip`](#fn-chip), and [`clock`](#fn-clock) and [`times`](#fn-times).
+
+## The tests
+
+### A Series of three is one entry with its three dates, each linking to its own page; signing up from it signs up for the first only
+
+1. A Series of three workshops, 8, 15 and 22 days away. On `/events/workshops/` and on `/events/`, it is one entry whose dates are the three, as "Feb 9"-style labels, each linking to its own page, with no "more". No script error.
+2. The list's <Term k="rest-api">REST API</Term> answer has the Series once, led by the first Event's key, with three dates and `more` 0.
+3. As `student`, the entry's Sign up button carries the first Event's key. Pressing it signs up for the first only; the other two have no rows.
+4. Each Event's page says "Other dates" and links the other two, earliest first. The first page's first link names the second date.
+
+### A Series of five shows three dates and "and 2 more"
+
+On the Workshops list, the one entry links the first three dates, and its text is the first three dates, separated by commas, then " and 2 more". The fifth Event's page links all four others.
+
+### An unlinked Event is its own entry again; a Cancelled or Draft member is in no dates and no Other dates; cancelling one of the last two that fold leaves an ordinary entry
+
+A Series of five: `a` to `e`. The test unlinks `b`, cancels `d`, and puts `e` back to [Draft](/domain-words/#draft).
+
+1. The Workshops list has two entries with the title: the Series, folding only `a` and `c`, and `b` alone, with no dates line.
+2. `a`'s page lists only `c`; `b`'s has no Other dates. `d`'s own page, though Cancelled, lists `a` and `c`; `c`'s lists `a`. None of these pages lists `d` or `e`.
+3. Cancelling `c` leaves `a` an ordinary entry, with no dates line, and nothing on the list links to `c`. `a`'s page has no Other dates; `d`'s lists only `a`.
+
+### Members with different Event Types fold only within each list
+
+A Series of three where the third is changed to Guest Speakers. Workshops shows one entry with the first two dates. Guest Speakers shows the third alone. `/events/` shows two entries: the pair, and the third alone. The third's page still lists the other two: on an Event's page, a Series is one Series whatever the Type.
+
+### Members for different audiences fold only within each audience: each chip shows its own Events and dates
+
+A Series of three for students (`S`), with the second changed to partners (`P`). `/events/` shows two entries. The Partners chip (its `aria-pressed` turns true) shows only the second, with no dates. The Students chip shows the first and third, folded. `a`'s page lists both others, whoever each date is for.
+
+### A Reviewer who saves and copies on one date of a Series with booking is signed up on its other live dates at the same times of day
+
+The full name goes on: a time that is no Slot there is skipped; an unlinked or Cancelled member is left alone.
+
+1. A Series of five Portfolio Reviews Events with booking, `a` to `e`. `c` is changed to start at 4:20 pm, so 4:00 pm is no [Slot](/domain-words/#slot) there. `d` is unlinked and `e` cancelled. Each has a [Review Event](/domain-words/#review-event).
+2. As `reviewer`, on `a`'s page: volunteer, pick the form's first chip, submit ("You're reviewing"), and tick 4:00 pm and 4:40 pm.
+3. The Reviewer's own REST answer says `copies: 2`: `b` and `c`. Pressing the copy button says "Saved. You’re also signed up for 2 other dates."
+4. The times, read in Chicago: `a` and `b` have 4:00 and 4:40 PM; `c` only 4:40 PM; `d` and `e` have no Reviewer.
+5. On `b`'s page, they are reviewing, two times are ticked, and there is no copy button, since nothing is left to copy to.
+
+### A public Expo is on Fairs & Events once, linking to the Expo page, with no sign-up; not on a type page or the home page
+
+1. After `expo-seed`, the list's answer holds one entry of type `expo`: no key, no sign-up, no Event Type page (`page` is empty), titled "Illinois Design Expo (e2e)" at "Krannert Center", with the address `/events/illinois-design-expo/`.
+2. As `student`, `/events/` shows it once, with one link (to that address), no Sign up button and no "Sign in to sign up". No script error.
+3. It is on neither the Workshops nor the Portfolio Reviews list, and not among the home page's cards.
+
+## Functions
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="as" hash="9378db34f2">
+<Summary>Opens a separate browser window signed in as a test account, and hands back the window and its tab.</Summary>
+
+**When it runs.** In the sign-up test (`student`), the Reviewer test (`reviewer`) and the Expo test (`student`).
+
+**What goes in / what comes out.** `browser`, `baseURL` and `who`. It hands back `{ ctx, page }`; the caller closes `ctx`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="as">
+  <Step lines="1">The function and its <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">A new browser context at the test site, with its own <Term k="cookie">cookies</Term>, and a tab.</Step>
+  <Step lines="4">Signs the tab in.</Step>
+  <Step lines="5-6">Hands both back.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as spec 34's [`as~2`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/#fn-as~2), and so is its <Term k="hash">hash</Term>.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="series" hash="9e36ee880d">
+<Summary>Makes a Series of Published workshops: the first on one day, then a published copy of it on each other day.</Summary>
+
+**When it runs.** At the start of the first six tests of the group.
+
+**What goes in / what comes out.** `request`, `title`, `days` (a list of day counts from today) and `more` (fields for the first Event, which the copies inherit). It hands back the Events, in the order of `days`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="series">
+  <Step lines="1">The function and its arguments.</Step>
+  <Step lines="2">The first Event: a workshop on the first day, 4 to 5 pm in Room 145, with `more` over it.</Step>
+  <Step lines="3">The list it will hand back starts with that one.</Step>
+  <Step lines="4-7">For each other day: duplicate the first, then give the copy its date and times and publish it, keeping the answer.</Step>
+  <Step lines="8-9">Hands the list back.</Step>
+</Walkthrough>
+
+**If you changed this.** The copies are given 4 to 5 pm again, the times their form would show. Changing the first's times through `more` would leave the copies at 4 to 5 pm.
+
+**Related.** Calls [`event`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-event) and [`duplicate`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-duplicate).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="label" hash="825152f98a">
+<Summary>Writes the date `n` days from today the way the lists do, like "Feb 9".</Summary>
+
+**When it runs.** Whenever a test compares a list's dates.
+
+**What goes in / what comes out.** `n`. It hands back the short month and the day.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="label">
+  <Step lines="1">Takes [`day(n)`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day), makes noon <Term k="time-zone">UTC</Term> on that day, and writes it in US English in UTC, so the day can't shift.</Step>
+</Walkthrough>
+
+**If you changed this.** It must match how the plugin words a list date; a different style would fail every comparison.
+
+**Related.** Calls [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="onType" hash="ce7d7d47e0">
+<Summary>Finds the entries with a title on an Event Type's list page.</Summary>
+
+**When it runs.** In most tests of the group, on pages like `/events/workshops/`.
+
+**What goes in / what comes out.** `page` and `title`. It hands back a locator for every `#view .ev-list article.ev` holding the title.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="onType">
+  <Step lines="1">An Event Type's page draws its list inside `.ev-list`.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests count with it, so it must match every entry, not only the first.
+
+**Related.** [`onAll`](#fn-onAll) does the same on `/events/`.
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="onAll" hash="d8253c6b69">
+<Summary>Finds the entries with a title on Fairs & Events, `/events/`.</Summary>
+
+**When it runs.** In the tests that look at `/events/`.
+
+**What goes in / what comes out.** `page` and `title`. It hands back a locator for every `#ev-list article.ev` holding the title.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="onAll">
+  <Step lines="1">Fairs & Events draws its whole list inside `#ev-list`.</Step>
+</Walkthrough>
+
+**If you changed this.** A chip draws the list again for its audience, so after each chip the audience test counts only the entries drawn for it.
+
+**Related.** [`onType`](#fn-onType).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="datesOf" hash="5deb1bfc31">
+<Summary>Reads the dates an entry lists, each as its text and the address it links to.</Summary>
+
+**When it runs.** Whenever a test checks which dates a Series entry shows.
+
+**What goes in / what comes out.** `entry`, a locator. It hands back a list of `[ text, href ]`.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="datesOf">
+  <Step lines="1">Inside the browser, takes every link in the entry's `.ev-dates` and keeps its text and its full address. The <Term k="variable">variable</Term> `as` here is a list of links, not the [`as`](#fn-as) helper.</Step>
+</Walkthrough>
+
+**If you changed this.** `a.href` is the full address, which is why the tests compare it with each Event's `url`.
+
+**Related.** The dates are drawn by `evDates` in [`site.js`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evDates).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="othersOf" hash="109881b25c">
+<Summary>Reads an Event page's Other dates, each as its text and the address it links to.</Summary>
+
+**When it runs.** Whenever a test checks what an Event's page lists.
+
+**What goes in / what comes out.** `page`. It hands back a list of `[ text, href ]`, empty when the page has none.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="othersOf">
+  <Step lines="1">Every link in `#view .ev-others li`, with its text and full address.</Step>
+</Walkthrough>
+
+**If you changed this.** Most tests compare only the addresses, `x[1]`.
+
+**Related.** The section is drawn by the theme's [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="unlink" hash="df156ecdd3">
+<Summary>Presses Unlink from this Series in an Event's Details box, and checks it lands back on the same Event.</Summary>
+
+**When it runs.** In the unlink test and the Reviewer test.
+
+**What goes in / what comes out.** `page` (signed in as staff) and the Event's `id`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="unlink">
+  <Step lines="1">The helper and its arguments.</Step>
+  <Step lines="2">Opens the Event's editor.</Step>
+  <Step lines="3">Presses the button and checks the page it lands on is this Event's editor.</Step>
+  <Step lines="4">The end of the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** The handler leads back to the same Event; a different landing would fail here.
+
+**Related.** Calls [`editor`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-editor) and [`leaveFor`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-leaveFor).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="chip" hash="7f7c7068f1">
+<Summary>Finds one audience chip on Fairs & Events.</Summary>
+
+**When it runs.** In the audience test.
+
+**What goes in / what comes out.** `v`, the chip's value (`Partners`, `Students`). It hands back a locator.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="chip">
+  <Step lines="1">The button with `data-action=ev-aud` and that `data-v`.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the test's `page`, so it only works inside that test.
+
+**Related.** None in this file.
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="clock" hash="7c0a40d391">
+<Summary>Writes a time in seconds as a Chicago clock time, like "4:00 PM".</Summary>
+
+**When it runs.** Through [`times`](#fn-times), in the Reviewer test.
+
+**What goes in / what comes out.** `ts`, a <Term k="timestamp">timestamp</Term> in seconds. It hands back the clock time.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="clock">
+  <Step lines="1">Multiplies by 1,000 (JavaScript counts milliseconds) and writes the hour and minutes in Chicago.</Step>
+</Walkthrough>
+
+**If you changed this.** The page writes "4:00 pm"; this writes "4:00 PM". The test compares its output with times written out in the test, like `'4:00 PM'`, never with the page's text.
+
+**Related.** Used by [`times`](#fn-times).
+</Function>
+
+<Function file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="times" hash="9974611dac">
+<Summary>Reads the Slots each Reviewer of an Event's Review Event offers, as Chicago clock times.</Summary>
+
+**When it runs.** Five times in the Reviewer test, once per Event.
+
+**What goes in / what comes out.** `x`, an Event. It hands back one list per Reviewer, each a list of times.
+
+<Walkthrough file="tests/e2e/specs/36-series-and-site-calendar.spec.js" name="times">
+  <Step lines="1">Reads the Review Event with [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-rev) and turns each Reviewer's Slots into clock times.</Step>
+</Walkthrough>
+
+**If you changed this.** An Event with no Reviewer gives an empty list, which is how the test sees `d` and `e` were left alone.
+
+**Related.** Calls [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/36-series-and-site-calendarspec/duplicate-and-series/#fn-rev) and [`clock`](#fn-clock).
+</Function>

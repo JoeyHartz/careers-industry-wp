@@ -1,0 +1,190 @@
+---
+title: The Session Survey
+description: The last part of 22-portfolio-reviews.spec.js. The tests of editing the Session Survey's questions, then of the survey after a Review Session - both people asked once, Review Notes reaching only the student, No-shows for staff, a signed link that can't be reused or forged, one reminder, and an Administrator acting as the student.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Session Survey
+  order: 7
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the last part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/). After a [Review Session](/domain-words/#review-session), the student and the [Reviewer](/domain-words/#reviewer) each get the [Session Survey](/domain-words/#session-survey). The Reviewer may write [Review Notes](/domain-words/#review-notes) that only the student sees, and each side says whether the other attended, which is how staff learn of a [No-show](/domain-words/#no-show).
+
+Two groups of <Term k="end-to-end-test">end-to-end tests</Term> cover it:
+
+- **Session Survey.** Staff edit the questions on Settings › Session Survey.
+- **Session Survey, answered.** A session ends, both people are asked, the Reviewer answers, and the tests follow the answers to the student, to staff and to an Administrator acting as the student.
+
+## Where it fits
+
+- The questions are kept by [`survey.php`](/codebase/careers-industry-core/inc/reviews/survey/): [`cic_rev_survey_questions`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_questions) reads them and [`cic_rev_survey_clean`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_clean) checks an edit. The settings screen is [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page), and its Add, Move up and Delete buttons are in [`careers-industry-core/assets/admin.js`](/codebase/careers-industry-core/assets/admin-js/).
+- The survey emails go out from [`cic_rev_survey_tick`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_tick), which the hourly <Term k="cron">cron</Term> task `cic_rev_hourly` runs. The signed link is made by [`cic_rev_survey_link`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_link) and checked by [`cic_rev_survey_ok`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok). Answers are saved by [`cic_rev_survey_save`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_save).
+- Staff's view of the answers is [`cic_rev_admin_survey`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_survey), with No-shows counted by [`cic_rev_noshows`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_noshows). The student's notes come from [`cic_rev_notes_for`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_notes_for) through [`cic_rev_student_sessions`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_student_sessions), which leaves them out while an Administrator is acting as the student ([`cic_acting_admin`](/codebase/careers-industry-core/inc/accounts/actas/#fn-cic_acting_admin)).
+- In the <Term k="browser">browser</Term>, the survey form on the Review Event's page is drawn by [`svDraw`](/codebase/careers-industry/assets/js/sections/review-event/#fn-svDraw) and its neighbors in `review-event.js`.
+
+## Before reading this
+
+The [Portfolio reviews tour](/learn/05-features/03-reviews/), under "The day before and the day after", explains the survey in the product code.
+
+## The tests: Session Survey
+
+The group sets `SURVEY`, the settings screen's address, and two helpers: [`rowOf`](#fn-rowOf) and [`labels`](#fn-labels).
+
+### Admins add, reword, reorder and delete questions
+
+Signed in as `admin`, with [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) on:
+
+1. There are seven questions. The built-in ones, the notes for the student and "Did your reviewer attend?", have no Delete button; "How useful was your review?" has one.
+2. It adds a question, words it "What should we change?", makes it a short answer asked of both people, and presses Move up seven times. Move up is then turned off: it is first. The test finds the new row by its field names (`q[n1]`), which stay the same as it moves.
+3. It rewords "How useful was your review?" to "How helpful was it?", and deletes the question that asks what to tell Careers staff (accepting the confirm box).
+4. Save survey: "Saved". After a reload there are seven questions, the new one first and asked of both, the reworded one present and the old wording gone. The notes row still has no Delete button, and no script error happened.
+
+These changes stay on the test site for the rest of the file.
+
+### A bad save keeps what the admin typed and says why
+
+It adds a choice question "Pick a colour" with only one choice, "Red", and saves. The error must say a choice question needs 2 to 10 choices, and the form must still hold the question and "Red", so nothing typed is lost. Opening the screen afresh shows it was not saved.
+
+## The tests: Session Survey, answered
+
+This group is serial. It keeps `ev`, `sid` (the session), and `rLink` and `sLink` (the Reviewer's and the student's survey links). Its helpers are [`asText~3`](#fn-asText~3), [`mine~2`](#fn-mine~2) and [`countOf~2`](#fn-countOf~2). `mine~2` matches only emails that link to this session's survey, so a session left over from an earlier run can't be counted.
+
+### After a session both people get the survey, and notes reach the student
+
+1. The helper route `rev-session` makes a booked session for `student2` with Rae, five days from now. After the hourly task and the queued-email task, `student2` has no survey email: the session hasn't happened.
+2. The helper route `rev-age` moves the session to two hours ago. The hourly task runs twice, then the queued-email task. Rae and `student2` each get exactly one "How was…" email: Rae's names the student, the student's names Rae. Their links carry `w=reviewer` and `w=student`.
+3. In a signed-out window, the Reviewer's link opens the survey. The page is marked `no-store`, so nothing keeps a copy of a personal link. The form asks "Did the student attend?" and names the student.
+4. It answers No to attending and 4 to how prepared, writes `NOTES` for the student, and sends: "Thank you", with no script error. Opening the link again says it is already done.
+5. After the queued-email task, `student2` gets a "notes from" email that names Rae but doesn't hold the notes themselves. Signed in, the student's account shows the notes and Rae.
+
+### Staff see answers and No-shows, never the notes
+
+On Portfolio Review Night's staff screen, the survey box must show "Student No-shows: 1", "Reviewer No-shows: 0" and the question "Did the student attend?". Neither the notes nor the words "Notes for the student" appear anywhere on the screen. On `student2`'s own Accounts screen, the "Portfolio review No-shows" row says "1 as a student", because Rae said the student didn't attend. The CSV download doesn't hold the notes either.
+
+### An answer keeps its wording
+
+It rewords "How prepared was the student?" to "How ready was the student?" on the settings screen and saves. The Review Event's survey box still shows the old wording, not the new one: an answer is stored with the wording it was given under. The rewording is not undone.
+
+### A survey link can't be reused or forged
+
+It takes the survey's REST <Term k="route">route</Term>, `/ci/v1/reviews/survey/<sid>`, and the Reviewer's <Term k="signature">signature</Term> `t` from `rLink`.
+
+- A signature with its last letter changed is refused for both reading and sending (403).
+- The Reviewer's signature doesn't open the student's side (403). Each side's link is signed for that side.
+- Sending answers again for the side that already answered is refused with 409.
+- Reading it afterwards says `done` is true, and the answer is marked `no-store`.
+
+Its comment says "the answers from the first submission are the ones kept", but the test only reads `done`. It never compares the stored answers with the first ones.
+
+### One reminder, the next day
+
+`rev-age` moves the session's last change 25 hours into the past, as if the survey email had gone out a day ago. After two hourly runs and the queued-email task, `student2` gets exactly one "Reminder: how was…" email, and Rae none, because she answered. Moved 60 hours into the past, one more run sends nothing more: the only survey email since the mailbox was emptied is that one reminder.
+
+### An Administrator acting as the student doesn't see the Review Notes
+
+Signed in as `admin`, it opens `student2`'s Accounts screen and presses the button that starts acting as that student. The account page opens with the acting-as bar (`.cic-actas`). The `/ci/v1/me` answer names Rae (the sessions are there) but doesn't hold the notes, and neither does the account page.
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="rowOf" hash="9b5e1da94d">
+<Summary>Finds a question's row on Settings › Session Survey by the question's exact wording.</Summary>
+
+**When it runs.** In "admins add, reword, reorder and delete questions", for the built-in rows and the ones it rewords or deletes.
+
+**What goes in / what comes out.** The `page` and `wording`. It hands back a locator for every `[data-cic-sv-row]` that holds a wording field with exactly that value.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="rowOf">
+  <Step lines="1">Keeps the rows that have an `input[data-sv="label"]` whose `value` <Term k="attribute">attribute</Term> is the wording.</Step>
+</Walkthrough>
+
+**If you changed this.** It matches the `value` attribute, the wording as the page arrived. A row whose wording is typed over keeps matching its old wording, which is why the test can reword a row and then find another by its own.
+
+**Related.** The rows are drawn by [`cic_rev_survey_row`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_row). "An answer keeps its wording" builds the same locator inline.
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="labels" hash="104501efe8">
+<Summary>Reads the wording of every question on Settings › Session Survey, in order.</Summary>
+
+**When it runs.** In both tests of the Session Survey group.
+
+**What goes in / what comes out.** The `page`. It hands back an <Term k="array">array</Term> of the wordings as they are now, typed changes included.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="labels">
+  <Step lines="1">Runs in the page: for each wording field, takes its current `value`.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads what is in the fields now, unlike [`rowOf`](#fn-rowOf). That is how the bad-save test sees that the typed question is still there.
+
+**Related.** Used next to [`rowOf`](#fn-rowOf).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asText~3" hash="0622595719">
+<Summary>Turns an email's HTML body into plain words: the last group's copy of [`asText`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-asText).</Summary>
+
+**When it runs.** In "after a session both people get the survey…", for the two survey emails and the notes email.
+
+**What goes in / what comes out.** `m`, one email. It hands back its `message` as text.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asText~3">
+  <Step lines="1">Tags become spaces, the apostrophe <Term k="html-entity">entities</Term> become `'`, and `&amp;` becomes `&`.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as `asText`'s, and so is its hash.
+
+**Related.** See [`asText`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-asText).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="mine~2" hash="33c3af71e1">
+<Summary>Says whether an email is one of this session's survey emails: the right subject, the right person, and a link to this session's survey.</Summary>
+
+**When it runs.** In [`countOf~2`](#fn-countOf~2), and directly in the `waitForMail` calls of the survey and reminder tests.
+
+**What goes in / what comes out.** `x`, an email; `re`, a <Term k="regular-expression">regular expression</Term> for the subject; and `to`, an address. It hands back `true` or `false`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="mine~2">
+  <Step lines="1">The subject must match, `to` must hold the address, and the body must hold `survey=` and the session's ID, not followed by another digit (`(?!\d)`), so session 12 doesn't match session 123.</Step>
+</Walkthrough>
+
+**If you changed this.** Dropping the link check would count survey emails of sessions left from an earlier run on the same site.
+
+**Related.** Called by [`countOf~2`](#fn-countOf~2). The link is made by [`cic_rev_survey_link`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_link).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="countOf~2" hash="b8ea53394e">
+<Summary>Counts this session's survey emails to one person whose subject matches a pattern.</Summary>
+
+**When it runs.** In the survey test and the reminder test.
+
+**What goes in / what comes out.** `request`, `re` and `to`. It hands back a <Term k="number">number</Term>.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="countOf~2">
+  <Step lines="1">Reads the mailbox with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and counts the emails [`mine~2`](#fn-mine~2) accepts.</Step>
+</Walkthrough>
+
+**If you changed this.** It counts since the last [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail): the reminder test's last check relies on that.
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and [`mine~2`](#fn-mine~2).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="qs" hash="3842791b01">
+<Summary>Builds the query part of a survey address: which side, and its signature.</Summary>
+
+**When it runs.** Five times in "a survey link can't be reused or forged".
+
+**What goes in / what comes out.** `w`, the side (`reviewer` or `student`), and `tt`, a signature. It hands back `?w=<side>&t=<signature>`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="qs">
+  <Step lines="1">Joins the two parts into the text the route reads.</Step>
+</Walkthrough>
+
+**If you changed this.** It doesn't encode the values, which is fine for these: the side is a plain word and the signature letters and digits.
+
+**Related.** The route's check is [`cic_rev_survey_ok`](/codebase/careers-industry-core/inc/reviews/survey/#fn-cic_rev_survey_ok).
+</Function>

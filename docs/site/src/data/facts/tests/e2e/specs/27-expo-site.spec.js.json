@@ -1,0 +1,116 @@
+{
+ "axe": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the converted landing test, in light and dark, and the Expo pages' \"axe passes in light\" and \"axe passes in dark\"" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "AXE", "note": "axe-core's `axe.min.js`, read when the file loads" },
+   { "kind": "dom", "name": "main", "note": "what axe-core checks" }
+  ],
+  "writes": [
+   { "kind": "dom", "name": "window scroll position and a script tag", "note": "scrolls through the page and back to the top, then adds axe-core" }
+  ]
+ },
+ "signedIn": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "most tests, once per person they act as, and the groups' `test.beforeAll`" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login"],
+  "assumes": ["The caller closes the context it opens."]
+ },
+ "api": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the tests that register, sign up or read `expo/me`, and the second group's `test.beforeAll`" }
+  ],
+  "calls": ["tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "<method> /wp-json/ci/v1/<path>", "note": "from `page.request`, with `X-WP-Nonce`" }
+  ]
+ },
+ "shown": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "every test of the \"Show to\" part but the one that stops `site.js`" }
+  ],
+  "calls": ["tests/e2e/helpers.js#watchErrors"],
+  "reads": [
+   { "kind": "global", "name": "PAGE", "note": "`PAGE.link`" },
+   { "kind": "global", "name": "WHO" },
+   { "kind": "dom", "name": "[data-ci-show]", "note": "waits until each has `data-ci-show-on` or `data-ci-show-off`, then reads which \"Group for …\" texts are visible" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET <PAGE.link>", "note": "the tab opens the \"Show to\" test page" }
+  ]
+ },
+ "set": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the test \"an alum with employer status sees …\": `approved`, then `off`, and `off` again in `finally`" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/expo-alum-employer?login=alum2&to=employer2&status=<status>" }
+  ]
+ },
+ "sec": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "`open`, `around`, and the tests of the status, sign-up, attending students, menu and Representative features that open a page" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "[data-ci-sec=\"expo.<id>\"]", "note": "only a locator; read when a check uses it" }
+  ]
+ },
+ "open": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "most tests of the status, sign-up, attending students, menu and Representative features" }
+  ],
+  "calls": ["tests/e2e/helpers.js#watchErrors", "sec"],
+  "reads": [
+   { "kind": "global", "name": "pg", "note": "the group's test page, made in its `test.beforeAll`" },
+   { "kind": "dom", "name": "[data-ci-sec=\"expo.status\"] .expo-line", "note": "waits until it is visible" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET <pg.link><query>", "note": "the tab opens the test page" }
+  ]
+ },
+ "f": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the test \"converting the Expo page gives the landing order…\"" }
+  ]
+ },
+ "convert": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the converted landing test: `Convert`, then `Restore` in `finally`" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "admin", "note": "the group's staff tab" },
+   { "kind": "dom", "name": "tr", "note": "the row whose bold name is exactly \"Illinois Design Expo\"" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/themes.php?page=ci-convert", "note": "then the row's button sends its form; for `Restore` the confirm box is accepted" }
+  ]
+ },
+ "around": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the converted landing test, for `employer4` and `employer2`" }
+  ],
+  "calls": ["sec"],
+  "reads": [
+   { "kind": "dom", "name": ".wp-block-group.is-style-section", "note": "the one holding the attending students feature; only a locator" }
+  ]
+ },
+ "sec~2": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the test \"exist under the Expo, published, with their heading, features and \"Show to\" groups\"" }
+  ],
+  "reads": [
+   { "kind": "dom", "name": "[data-ci-sec=\"expo.<id>\"]", "note": "only a locator; read when a check uses it" }
+  ]
+ },
+ "my": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/27-expo-site.spec.js", "note": "the test \"a My Expo page made before them gains the Expo Survey and opt-out once…\"" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-json/ci-e2e/v1/expo-my-page", "note": "with no `q`" },
+   { "kind": "http", "name": "POST /wp-json/ci-e2e/v1/expo-my-page?<q>", "note": "`do=reset`, `do=remove&s=…`, `do=reset&keep=…` or `do=restore`" }
+  ]
+ }
+}

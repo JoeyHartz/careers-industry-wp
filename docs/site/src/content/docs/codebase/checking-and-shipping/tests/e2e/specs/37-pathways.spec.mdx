@@ -1,0 +1,195 @@
+---
+title: 37-pathways.spec.js
+description: The end-to-end tests of Pathways as records. A new site's 20 Pathways, the one-time move from the labels typed on Role Titles, the Role Title screen's Pathway fields, what a draft or unticked Pathway does to the Pathways page, the staff lists, the rule that a Pathway in use can't be deleted, and the notice about similar names.
+source: tests/e2e/specs/37-pathways.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Pathway](/domain-words/#pathway) groups the [Role Titles](/domain-words/#role-title) for one kind of design work, under Graphic Design, Industrial Design or both. Before, each Role Title carried a label staff typed for each major, and Role Titles with the same label were shown together. Now each Pathway is a record of its own. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that change.
+
+Its first comment says what it covers: a Pathway is its own record, the labels are turned into Pathways once on upgrade, a new site is seeded with Pathways, and the Pathways page shows what it showed before. The tests then check the staff side: the Role Title screen, the lists, Site Content, deleting, and the notice about names that look like typos.
+
+## Where it fits
+
+- The one-time move is [`cic_pathways_convert`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathways_convert), at the <Term k="action">action</Term> `init`. [`cic_pathway_plan`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_plan) works out the Pathways and their order, and [`cic_pathway_similar`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_similar) finds names that are nearly the same.
+- The Pathways page's groups come from [`cic_pathway_groups`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_groups), called by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), which the theme hands to the page as `CI.site.pathways`.
+- A Role Title's Pathway fields are made by [`cic_fields`](/codebase/careers-industry-core/inc/collections/#fn-cic_fields) in [`collections.php`](/codebase/careers-industry-core/inc/collections/). [`cic_pick_options`](/codebase/careers-industry-core/inc/collections/#fn-cic_pick_options) lists each major's Pathways, [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field) keeps only a real Pathway of the right major, and [`cic_role_sync_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_role_sync_majors) sets the Role Title's majors.
+- [`cic_pathway_in_use`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_in_use) stops a Pathway with Role Titles from being trashed or deleted, and [`cic_pathway_role_count`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_role_count) counts them for the list.
+- The helper <Term k="route">routes</Term> `pathways-old`, `pathways-convert` and `pathways-state` are on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathways).
+- It borrows [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce) from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 1, last.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [pathways.php page](/codebase/careers-industry-core/inc/pathways/) explains Pathways as records and the one-time move.
+
+## How the tests depend on each other
+
+This file is serial: `test.describe.configure({ mode: 'serial' })` makes its tests run in order, and a failure skips the rest. They need to. Each test sets the site up with `pathways-old` and `pathways-convert` and reads the state the last one left, and the later tests change Role Titles and Pathways the earlier ones made.
+
+`test.afterAll` runs once at the end, even after a failure. It sends `pathways-old` and then `pathways-convert`, so the site is left as a new one has it: every Role Title [Published](/domain-words/#published) and the 20 Pathways.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, and the three helpers.
+- It sets `R`, the start of every helper route's address, `/wp-json/ci-e2e/v1/`.
+- `SEED` reads the plugin's own starting data, `careers-industry-core/data/pathways.json`, with `require`: each major with its groups in order. The tests compare the Graphic Design groups with it.
+- `ID_ORDER` lists the Industrial Design groups as the Pathways page shows them on a new site. The comment explains why it is not the file's order: a Role Title in both majors takes its place from Graphic Design, which comes first in the file, so "Leadership & independent work" is second, not last.
+- Then the four helpers [`pageGroups`](#fn-pageGroups), [`state`](#fn-state), [`roleId`](#fn-roleId) and [`pathwayId`](#fn-pathwayId). Two tests declare more inside themselves: [`save`](#fn-save), [`set`](#fn-set) and [`names`](#fn-names).
+
+## The tests
+
+### Pathways as records, and the one-time move
+
+1. **A new site has the 20 Pathways and the Pathways page shows the shipped groups.** There are 20 Pathways, all Published. Only "Leadership & independent work" belongs to both majors. The page's Graphic Design groups are the seed file's, in order, and its Industrial Design groups are `ID_ORDER`. No Role Title still has an old label.
+2. **The upgrade turns labels into Pathways and the Pathways page is unchanged.** It reads the page's groups first. `pathways-old` puts the site back as it was before: it answers that no Pathway is left and that it reset 128 Role Titles, whose labels are back. Opening `/pathways/` is enough to run the move, as its comment says, because the move runs at `init` on any request. Then the version flag is `'1'`, there are 20 Pathways and no similar names, and the page's groups are exactly what they were. The Employers page, whose "Who you'll meet" reads the same data, draws with no script error.
+3. **Labels that differ in capitals or spacing become one Pathway; a typo is listed for staff.** "Brand strategist" gets `' brand  &  IDENTITY '`, and "Type designer" gets `'Type & letterng'`. After the move, "Brand strategist" is in "Brand & identity": capitals and spaces don't count ([`cic_pathway_key`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_key)). The typo becomes a 21st Pathway, and the move lists the pair `['Type & letterng', 'Type & lettering']` for staff. The comment says the mistyped one comes first because that group's first Role Title is "Type designer".
+4. **A Role Title in draft or in the trash is converted too.** "Book designer" is put in draft and "Magazine designer" in the Trash. After the move they keep those statuses, point at "Editorial & publishing", and have no old label.
+5. **A draft Role Title decides neither a Pathway's place nor its spelling.** "Brand designer", the first Graphic Design Role Title, is put in draft with the label `'TYPE &  LETTERING'`. The page's order is unchanged, there are still 20 Pathways, and "Brand designer" points at "Type & lettering", spelled as the Published Role Titles spell it. The move reads Published Role Titles first, as its comment says, because only they were on the page.
+6. **A Pathway only a draft Role Title uses comes after the ones on the page.** With "Brand designer" in draft and labeled "Not on the page yet", that Pathway comes last among the Graphic Design Pathways. The page doesn't show it, since its one Role Title is a draft.
+7. **A Pathway of the same name already in the trash is not used: no Role Title loses its Pathway.** Before the move, `pathways-old` makes a trashed "Type & lettering" and a draft "Brand & identity". The move makes new Published ones instead. "Type designer" points at "Type & lettering", every Role Title points at something, and the page's Graphic Design groups are all there. The names alone can't tell the trashed Pathway from the new one; the page check can, because a trashed or draft Pathway would leave its group off the page.
+8. **Running the conversion again, or twice at once, changes nothing.** After `pathways-old`, two moves are sent at the same moment, then a third. Both of the first answer 200, and the site has 20 Pathways with 20 different names and no labels left. The move's <Term k="lock">lock</Term> lets only one request do the work.
+9. **A Role Title in both majors has the Major of each Pathway it points at.** "UX designer" has both majors and points at "Digital, UI/UX & product" and "Digital & interaction". "Type designer" has Graphic Design only.
+
+### Role Titles pick their Pathway
+
+10. **The Role Title screen offers each major's Pathways and saving sets the Major.** Signed in as `admin`, "Type designer"'s edit screen has the fields "Pathway for Industrial Design" and "Pathway for Graphic Design". Graphic Design shows "Type & lettering" and Industrial Design "—". The Graphic Design list holds "Type & lettering" and "Leadership & independent work" but not the Industrial Design Pathway "Product design"; the Industrial Design list holds "Leadership & independent work" too. Choosing "Visualization" for Industrial Design and pressing Update gives "Type designer" both majors, and the Pathways page lists it under Visualization.
+11. **A Pathway that is not one, or is of the other major, is saved as none.** The comment explains the method: the fields aren't in the <Term k="rest-api">REST API</Term>, so a wrong value can only come from a changed edit form. So [`save`](#fn-save) adds a forged option to the form and saves "Book designer" with it. An Industrial Design Pathway's ID, the Role Title's own ID, and 999999 are each saved as none, and with Graphic Design gone, the Role Title has no major. Choosing "Editorial & publishing" puts it back.
+12. **A Pathway set to draft, or with its major unticked, leaves its Role Titles off the page without an error.** Through WordPress's REST API, [`set`](#fn-set) changes "Type & lettering". As a draft, its group is gone from the Pathways page; Published again, it is back. With no major, it is gone; with Graphic Design ticked again, it is back. The page draws its sections, and no script error was thrown on any of these visits.
+13. **The lists show Pathway names and counts.** On Role Titles, searched for "Brand designer", the GD Pathway column says "Brand & identity" and the ID Pathway column is empty. On Pathways, searched for "Brand", the Role Titles column says 7.
+
+### Site Content, deleting, and the notice about similar names
+
+14. **Site Content lists Pathways with Role Titles and Industries.** On the Site Content screen, the row linking to Pathways says "Pathways", 20 Published, and shows on "Pathways". The Role Titles row's link says "Role Titles". In the menu, "Pathways" comes right before "Role Titles", and on the Pathways list the open menu is "Site Content".
+15. **A Pathway with Role Titles cannot be trashed or deleted; an empty one can.** For "Brand & identity", a REST `DELETE` fails, with or without `?force=true`. Its row on the list has Edit but no Trash link. On its edit screen, Move to Trash shows "This Pathway still has 7 Role Titles. Move them to another Pathway first.", and it stays Published. A new Pathway with no Role Titles, "Empty one", has a Trash link and can be deleted for good, which leaves 20.
+16. **Staff are told about similar Pathway names until they dismiss it.** On a site whose names are fine, the Pathways list has no notice. After a move with "Type & letterng", the Site Content, Role Titles and Pathways screens each show the notice naming "“Type & letterng” and “Type & lettering”". Its Dismiss link leads back to the Pathways list, the notice is gone, and the saved list of pairs is empty.
+
+## Functions
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="pageGroups" hash="37c438d960">
+<Summary>Opens the Pathways page and reads the groups the page was given for each major, as `{ gd: [[name, [Role Titles]], …], id: […] }`.</Summary>
+
+**When it runs.** In most tests, to compare what the public page shows before and after a change.
+
+**What goes in / what comes out.** `page`, a tab. It hands back an <Term k="object">object</Term> keyed by major (`gd`, `id`), each a list of `[Pathway name, [Role Title names]]` pairs in the page's order.
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="pageGroups">
+  <Step lines="1">An <Term k="async-function">async function</Term> with one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Opens `/pathways/`.</Step>
+  <Step lines="3">Reads `window.CI.site.pathways` inside the tab: the data the theme gave the page, one entry per major.</Step>
+  <Step lines="4">Each entry is a list. Its sixth item (`m[5]`) is the major's key and its fourth (`m[3]`) the groups, so `Object.fromEntries` turns the entries into `{ gd: …, id: … }`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the data the page draws from, not the drawn page. A bug in the theme's drawing would pass here and show only in the page's own specs.
+
+**Related.** Called by [`names`](#fn-names). The data is built by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), and the groups by [`cic_pathway_groups`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_groups).
+</Function>
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="state" hash="05d964c3ac">
+<Summary>Reads the Pathways and Role Titles as the database holds them, from the test site's `pathways-state` route.</Summary>
+
+**When it runs.** In almost every test, and through [`roleId`](#fn-roleId) and [`pathwayId`](#fn-pathwayId).
+
+**What goes in / what comes out.** `request`. It hands back `v` (the move's version flag), `similar` (the pairs saved for staff), `pathways` (each with its ID, name, status, majors and order) and `roles` (keyed by title, each with its ID as `post`, status, majors, the name of its Pathway for each major or `null`, and its old labels).
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="state">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/pathways-state` and hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** It names a Role Title's Pathway by its name, not its ID, so two Pathways with the same name, one trashed, look the same here.
+
+**Related.** Called by [`roleId`](#fn-roleId), [`pathwayId`](#fn-pathwayId) and [`save`](#fn-save). The route is on [the partners and Pathways routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-partners-and-pathways/#pathways).
+</Function>
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="roleId" hash="cb94a1ee0f">
+<Summary>Finds a Role Title's ID by its title.</Summary>
+
+**When it runs.** In the tests that open a Role Title's edit screen.
+
+**What goes in / what comes out.** `request` and `title`. It hands back the ID.
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="roleId">
+  <Step lines="1">Reads [`state`](#fn-state) and takes `post` from the Role Title with that title.</Step>
+</Walkthrough>
+
+**If you changed this.** A title that doesn't exist stops the test with a script error, not a clear check.
+
+**Related.** Calls [`state`](#fn-state).
+</Function>
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="pathwayId" hash="67c101ab83">
+<Summary>Finds a Pathway's ID by its name.</Summary>
+
+**When it runs.** In the tests that change, delete or forge a Pathway.
+
+**What goes in / what comes out.** `request` and `name`. It hands back the ID of the first Pathway with that name, in the route's order.
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="pathwayId">
+  <Step lines="1">Reads [`state`](#fn-state) and finds the first Pathway whose name matches.</Step>
+</Walkthrough>
+
+**If you changed this.** The route lists draft and trashed Pathways too, so after a test that leaves one of the same name, this could find it. No test calls it at such a moment.
+
+**Related.** Calls [`state`](#fn-state).
+</Function>
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="save" hash="59b3f710fa">
+<Summary>Saves "Book designer" from its edit screen with a chosen Graphic Design Pathway, forging an option into the list when the value isn't one of them, and reads back where it points.</Summary>
+
+**When it runs.** Four times in "a Pathway that is not one, or is of the other major, is saved as none".
+
+**What goes in / what comes out.** `value`, the ID to send (or 0), and `label`, an option's text to choose when `value` is 0. It uses the test's tab, signed in as `admin`, and `rid`, "Book designer"'s ID. It hands back the Role Title's entry from [`state`](#fn-state).
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="save">
+  <Step lines="1">An async helper with two arguments.</Step>
+  <Step lines="2">Opens the Role Title's edit screen.</Step>
+  <Step lines="3-10">With a value, runs code inside the tab that makes a new `option` element with that value and the text "forged", adds it to the Graphic Design list, and chooses it. The browser then sends a value the plugin never offered, as a changed form would.</Step>
+  <Step lines="11-13">Without a value, chooses a real option by its text.</Step>
+  <Step lines="14-15">Presses Update and waits for WordPress's saved message.</Step>
+  <Step lines="16-17">Reads the Role Title back and hands it over.</Step>
+</Walkthrough>
+
+**If you changed this.** It always works on "Book designer", which the earlier tests leave in "Editorial & publishing" with Graphic Design only. So "no major" after a refused value means the Graphic Design field was cleared.
+
+**Related.** Calls [`state`](#fn-state). The value is cleaned by [`cic_clean_field`](/codebase/careers-industry-core/inc/collections/#fn-cic_clean_field), and the majors set by [`cic_role_sync_majors`](/codebase/careers-industry-core/inc/collections/#fn-cic_role_sync_majors).
+</Function>
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="set" hash="93ed64751c">
+<Summary>Changes a Pathway through WordPress's REST API, as the signed-in admin, and checks the change was accepted.</Summary>
+
+**When it runs.** Four times in "a Pathway set to draft, or with its major unticked…".
+
+**What goes in / what comes out.** `data`, the fields to change (`status`, or `ci_major`, a list of major IDs). It uses the test's tab, `pid` and `nonce`. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="set">
+  <Step lines="1">Posts `data` to `/wp-json/wp/v2/ci_pathway/<id>` with the header `X-WP-Nonce`, and checks the answer was a success.</Step>
+</Walkthrough>
+
+**If you changed this.** The majors are a <Term k="taxonomy">taxonomy</Term> shown in the REST API, so `ci_major` can be set this way. The Pathway fields of a Role Title can't, which is why [`save`](#fn-save) uses the edit form.
+
+**Related.** Used with [`names`](#fn-names).
+</Function>
+
+<Function file="tests/e2e/specs/37-pathways.spec.js" name="names" hash="1c18435ab6">
+<Summary>Lists the names of the Graphic Design groups on the Pathways page.</Summary>
+
+**When it runs.** After each change in "a Pathway set to draft, or with its major unticked…".
+
+**What goes in / what comes out.** Nothing goes in. It hands back the names, in the page's order.
+
+<Walkthrough file="tests/e2e/specs/37-pathways.spec.js" name="names">
+  <Step lines="1">Calls [`pageGroups`](#fn-pageGroups) with the test's tab and keeps the first item of each Graphic Design group, the Pathway's name.</Step>
+</Walkthrough>
+
+**If you changed this.** Each call opens the page again, so the test's `watchErrors` sees every visit.
+
+**Related.** Calls [`pageGroups`](#fn-pageGroups).
+</Function>

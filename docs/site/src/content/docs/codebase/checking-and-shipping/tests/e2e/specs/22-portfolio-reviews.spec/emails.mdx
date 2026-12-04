@@ -1,0 +1,172 @@
+---
+title: Emails
+description: The fifth part of 22-portfolio-reviews.spec.js. The tests that a booking emails both people with a calendar invite, that the day-before reminders and the Reviewer's schedule go out once even from two runs at once, that a student's cancellation tells the Reviewer, and that a new Event Zoom Link reaches everyone with a virtual session and no public page.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Emails
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fifth part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/), the "Emails" group. Its <Term k="end-to-end-test">end-to-end tests</Term> read the test site's mailbox to check the <Term k="email">emails</Term> portfolio reviews send: who gets each one, what it says, and that it goes out once. Several emails carry a <Term k="calendar-file">calendar invite</Term>, an `.ics` file a calendar app adds or removes, and the tests open those too.
+
+The group is serial. Its first test books `student2` with Rae at Portfolio Review Night and keeps the session in `sid`; the next two tests use that session, and the second of them cancels it.
+
+## Where it fits
+
+- The emails' wording is in [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/), with the words each one fills in on [What the emails say](/codebase/careers-industry-core/inc/reviews/notify/what-the-emails-say/). Who is told about a booking or a cancellation is decided in [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) by [`cic_rev_change_tell`](/codebase/careers-industry-core/inc/reviews/change/writing-and-telling/#fn-cic_rev_change_tell).
+- The invites are made by [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics).
+- The day-before reminders and the Reviewer's schedule are [`cic_rev_remind_run`](/codebase/careers-industry-core/inc/reviews/notify/the-day-before/#fn-cic_rev_remind_run). `cic_rev_remind` runs it, one run at a time, from the <Term k="cron">cron</Term> tasks `cic_rev_hourly` and `cic_acct_daily`.
+- A new Event Zoom Link goes through [`cic_rev_zoom_set`](/codebase/careers-industry-core/inc/reviews/notify/zoom-and-waitlist/#fn-cic_rev_zoom_set).
+- Emails that aren't sent at once wait in the plugin's queue until the cron task `cic_acct_mailq` sends them. The test site's cron is off, so tests run it with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).
+
+## Before reading this
+
+The [Portfolio reviews tour](/learn/05-features/03-reviews/), under "Every change is a Session Change" and "The day before and the day after", explains the emails in the product code. The [Booking](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/) part comes first: by now every earlier booking at Portfolio Review Night is cancelled.
+
+## What runs when this part loads
+
+`test.beforeEach` clears the rate limits. The group sets two fixed texts, `NOTE` (a note with a `;` in it) and `LINK` (`https://example.com/portfolio`), and declares four helpers: [`who~2`](#fn-who~2), [`asText`](#fn-asText), [`invite`](#fn-invite) and [`subjectCount`](#fn-subjectCount).
+
+## The tests
+
+### Booking emails both people, each with an invite
+
+1. In `student2`'s own window, it empties the mailbox and books Rae's first open time with `NOTE`, `LINK` and no PDF.
+2. Without running the queued-email task, it waits for the "booked" email to `student2`. So these emails must be sent at once, not queued. It must carry a `REQUEST` invite whose `UID` is `rev-<session ID>@…` and which names two attendees, mention Rae Viewer, and link to the Review Event's page.
+3. The "booked" email to Rae must carry an invite too, hold the note, name the student "Sam student2", and link to the student's portfolio address exactly.
+
+If the test fails, it closes the student's window; if it passes, the window stays open for the next tests.
+
+### The day before, reminders and the reviewer's schedule go out, once
+
+This test sits in a group of its own with retries turned off. Its comment says why: it checks that two cron runs at the same moment send one email, and a retry could hide a missing lock.
+
+1. [`chicagoAt`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-chicagoAt) gives tomorrow at 10:00 in Chicago. The test checks that 10:20 tomorrow is at most 36 hours away, the window `CIC_REV_REMIND_AHEAD` in `notify.php` looks ahead.
+2. With [`shift~3`](#fn-shift~3), Portfolio Review Night moves to 30 hours from now, so booking is still open (it closes 24 hours before). With [`move`](#fn-move), the session moves to tomorrow at 10:00. After the daily task, the hourly task and the queued-email task, no schedule may reach Rae and no reminder `student2`: reminders wait until booking closes.
+3. A late booking for `student3` at 10:20 is made through the helper route `rev-session`.
+4. The Review Event moves to 20 hours away, so booking has closed. Both sessions are moved again, which also marks them not yet reminded. Two hourly runs start at the same moment, then the daily task and the queued-email task run.
+5. Rae's "Your reviews tomorrow" must name both students and hold the note and the link. `student2`'s reminder must mention Rae, and `student3` must get one too. Each person must have exactly one.
+6. One more round of runs sends nothing new.
+
+The `finally` puts the Review Event back, cancels the late session from `student3`'s window, and runs the queued-email task so the cancellation email doesn't land in the next test.
+
+### A student who cancels tells the Reviewer, with a cancellation for the calendar
+
+The mailbox is emptied, and `student2` cancels the first test's session (200). After the queued-email task, Rae's email must name the student and carry a `CANCEL` invite with the same `UID`, so her calendar removes the event. No email with "staff alert" in its subject may go out: a student's own cancellation doesn't concern staff. The test closes the student's window.
+
+### A new Zoom link emails everyone with a virtual session, and stays out of public pages
+
+1. On the first virtual date, Rae offers one time and `student3` books it. The "booked" email must say the Zoom link is coming from staff and name a [Reviewer Room](/domain-words/#reviewer-room) with its number.
+2. The helper route `rev-zoom` sets the [Event Zoom Link](/domain-words/#event-zoom-link) to `https://illinois.zoom.us/j/999`, through `cic_rev_zoom_set`, the function staff's screen uses. After the queued-email task, both `student3` and Rae get a "Zoom link" email holding `j/999` and the room.
+3. Setting the same link again changes nothing, so `student3` still has exactly one such email.
+4. The public answer and the page's <Term k="html">HTML</Term> must not contain `j/999`: the link is only for the people in a session.
+5. The student cancels.
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="who~2" hash="ef8beb8746">
+<Summary>Opens a browser window of its own signed in as one person and reads their REST <Term k="nonce">nonce</Term>: the Emails group's copy of [`who`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-who).</Summary>
+
+**When it runs.** In the booking test (for `student2`), the reminders test (`student3`), and the Zoom link test (`reviewer` and `student3`).
+
+**What goes in / what comes out.** `browser`, `baseURL` and `name`. It hands back `{ ctx, page, h }`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="who~2">
+  <Step lines="1">A named <Term k="async-function">async function</Term> inside the Emails group.</Step>
+  <Step lines="2-3">A new window, with its own <Term k="cookie">cookies</Term>, and a tab in it.</Step>
+  <Step lines="4">Signs in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Reads the nonce with [`nonceOf`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-nonceOf) and hands all three back.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as `who`'s and [`who~3`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/#fn-who~3)'s, and so is its hash. A change to one doesn't reach the others.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`nonceOf`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-nonceOf).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asText" hash="0622595719">
+<Summary>Turns an email's HTML body into plain words, so a test can look for a name or a note in it.</Summary>
+
+**When it runs.** Whenever an Emails test checks what an email says.
+
+**What goes in / what comes out.** `m`, one email from the test mailbox. It hands back its `message` as text.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asText">
+  <Step lines="1">Three replacements, each with a <Term k="regular-expression">regular expression</Term>: every tag becomes a space; the <Term k="html-entity">HTML entities</Term> for an apostrophe (`&#39;`, `&#039;` and the curly `&#8217;`) become `'`; and `&amp;` becomes `&`.</Step>
+</Walkthrough>
+
+**If you changed this.** An email that wrote another character as an entity would no longer match the plain text the test looks for. The Staff and Session Survey groups have their own copies ([`asText~2`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/#fn-asText~2), [`asText~3`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/session-survey/#fn-asText~3)).
+
+**Related.** The emails are built from the wording in [`notify.php`](/codebase/careers-industry-core/inc/reviews/notify/).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="invite" hash="d1decf56ea">
+<Summary>Finds an email's calendar invite of one kind: a new or changed event (`REQUEST`) or a cancelled one (`CANCEL`).</Summary>
+
+**When it runs.** In the booking test and the student-cancels test.
+
+**What goes in / what comes out.** `m`, an email, and `method`, `REQUEST` or `CANCEL`. It hands back the first attachment whose name ends in `.ics` and whose text holds `METHOD:` and the method, or `undefined` when there is none.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="invite">
+  <Step lines="1">Looks through `m.attachments` (or an empty list when the email has none) for a matching attachment.</Step>
+</Walkthrough>
+
+**If you changed this.** A calendar app reads `METHOD` to decide whether to add or remove the event, so checking it is what proves a cancellation really cancels.
+
+**Related.** The invites are made by [`cic_rev_ics`](/codebase/careers-industry-core/inc/reviews/notify/where-and-invites/#fn-cic_rev_ics). The Staff group has its own copy, [`invite~2`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/#fn-invite~2).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="subjectCount" hash="5cee300e6c">
+<Summary>Counts the emails in the test mailbox to one address whose subject matches a pattern.</Summary>
+
+**When it runs.** In the reminders test, to check nothing goes out too early and exactly one goes out later, and in the Zoom link test.
+
+**What goes in / what comes out.** `request`, `re` (a regular expression for the subject) and `to` (an address). It hands back a <Term k="number">number</Term>.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="subjectCount">
+  <Step lines="1">Reads the whole mailbox with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail), keeps the emails whose subject matches and whose `to` holds the address, and counts them.</Step>
+</Walkthrough>
+
+**If you changed this.** It counts everything since the last [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail), so a test that forgets to empty the mailbox counts older emails too.
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="shift~3" hash="6d76104f40">
+<Summary>Moves Portfolio Review Night's start to a number of hours from now, or back to an exact time.</Summary>
+
+**When it runs.** Three times in the reminders test: 30 hours away, 20 hours away, and back in the `finally`.
+
+**What goes in / what comes out.** `hours` and `start`, as for [`shift`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/reviewers/#fn-shift). Nothing comes back.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="shift~3">
+  <Step lines="1">Posts `{ hours, start }` to `/wp-json/ci-e2e/v1/rev-shift/<id>` and expects success.</Step>
+</Walkthrough>
+
+**If you changed this.** `rev-shift` moves only the Review Event, not its sessions. That is why the test moves the sessions itself with [`move`](#fn-move).
+
+**Related.** See [`shift`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/reviewers/#fn-shift).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="move" hash="4776fa5d39">
+<Summary>Moves one Review Session to a new start time and marks it not yet reminded, through a test helper route.</Summary>
+
+**When it runs.** Three times in the reminders test.
+
+**What goes in / what comes out.** `id`, the session's ID, and `ts`, its new start as a <Term k="timestamp">timestamp</Term>. Nothing comes back; it fails the test if the route fails.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="move">
+  <Step lines="1">Posts `{ ts }` to `/wp-json/ci-e2e/v1/rev-session-move/<id>` and expects success.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the "not yet reminded" mark being reset, a session reminded in an earlier run would never be reminded again, and the counts would be off.
+
+**Related.** The route is on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/).
+</Function>

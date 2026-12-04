@@ -1,0 +1,237 @@
+---
+title: "Staff"
+description: "The sixth part of 22-portfolio-reviews.spec.js. The tests of the staff screens under Events › Portfolio reviews: the list, approving a Reviewer, a Reviewer's table, the Event Zoom Link, the grid's move, walk-in and check-in, cancelling a session, the settings, the CSV, reinstating, and cancelling a whole Review Event."
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Staff
+  order: 6
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the sixth part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/), the "Staff" group. Its <Term k="end-to-end-test">end-to-end tests</Term> sign in as the Administrator and use Events › Portfolio reviews in the <Term k="dashboard">dashboard</Term> the way staff do: they press its buttons and read its notices. After each action they check what the people involved see and which <Term k="email">emails</Term> went out.
+
+The group is serial. It keeps `ev` (Portfolio Review Night), `rae`, `sid` (the session the grid test moves) and `walkSid` (the walk-in) from test to test.
+
+## Where it fits
+
+- The screens are drawn by [`cic_rev_admin_page`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_page): the list by [`cic_rev_admin_list`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_list), and one Review Event's screen by [`cic_rev_admin_event`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_event), with its settings, Reviewers and grid.
+- Every button sends a <Term k="form">form</Term> that [`cic_rev_admin_actions`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_admin_actions) receives. It checks the person may manage the site and that the form's <Term k="nonce">nonce</Term> is right, then hands the work to one function per action on [the staff actions page](/codebase/careers-industry-core/inc/reviews/admin/actions/).
+- The settings are checked by [`cic_rev_settings_clean`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_settings_clean). The <Term k="csv">CSV</Term> is on [Run-of-show and CSV](/codebase/careers-industry-core/inc/reviews/admin/run-of-show/).
+- Cancelling a whole [Review Event](/domain-words/#review-event) is [`cic_rev_cancel_event`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_cancel_event), which asks [`change.php`](/codebase/careers-industry-core/inc/reviews/change/) to cancel every session and tell everyone.
+
+## Before reading this
+
+The [`admin.php` overview](/codebase/careers-industry-core/inc/reviews/admin/) walks one staff action from the button to the notice. The earlier parts of this spec set up what this group uses: Pat waiting since the [Reviewers](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/reviewers/) part, and Rae's times on both virtual dates.
+
+## What runs when this part loads
+
+`test.beforeEach` clears the rate limits. The group sets `ADMIN`, the list's address (`admin.php?page=cic-events&tab=reviews`), `LINK` and `LINKZ` (a portfolio link and a Zoom link), and declares its helpers: [`asText~2`](#fn-asText~2), [`invite~2`](#fn-invite~2), [`subjectCount~2`](#fn-subjectCount~2), [`who~3`](#fn-who~3), [`virtualEvent`](#fn-virtualEvent), [`screen`](#fn-screen) and [`cell`](#fn-cell).
+
+## The tests
+
+### The list shows each upcoming Review Event with its counts
+
+Signed in as `admin`, the list must show Portfolio Review Night as "In person" with a count of approved Reviewers and an Open link to its screen, and two rows for Virtual Portfolio Reviews. Signed out, the address must end on the sign-in page. An Editor, who may use the dashboard, must get 403 with no sign of the Review Event in the page: the screen needs the capability `manage_options`.
+
+### Staff approve a reviewer and the student can book them
+
+From the list, it opens Portfolio Review Night's screen. Pat's row says "Waiting". Pressing Approve must show the notice "Approved" and change the row to "Approved". [`cic_rev_do_status`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_status) does the work. In a student's window, Pat is now listed.
+
+### A Reviewer's mode, room and table are set on the screen
+
+On the screen, it types "Table 4" into Rae's table field and presses Save: "Saved", and the field keeps "Table 4". Then it posts a form with no nonce: 403, from the `check_admin_referer` in `cic_rev_admin_actions`. That form names Rae's sign-up as `rid`, a field the action never reads (it reads `id`), so even with a good nonce it would have changed nothing. The field still says "Table 4".
+
+The name promises the [Reviewer Mode](/domain-words/#reviewer-mode) and room too, but the test only sets the table.
+
+### Staff set the Zoom link and everyone virtual is told, with an updated invite
+
+1. On the first virtual date ([`virtualEvent`](#fn-virtualEvent)), Rae offers one time and `student3` books it.
+2. On that date's screen, emptying the Zoom field and saving shows "Saved" and tells no one.
+3. A link starting `http://` is refused with an error that mentions `https`.
+4. `LINKZ` is saved. After the queued-email task, `student3` and Rae each get a "Zoom link" email with `j/999` and "Reviewer Room 1", and a `REQUEST` <Term k="calendar-file">calendar invite</Term> with the session's `UID`, the link, and `SEQUENCE:1`. A calendar app keeps the invite with the highest `SEQUENCE`, so the update replaces the booking's (`SEQUENCE:0`).
+5. Both people's account pages show the link. The student's `/ci/v1/me` answer is marked `no-store`, so no <Term k="cache">cache</Term> keeps it. The public answer and the page's <Term k="html">HTML</Term> don't hold it.
+6. Staff cancel the session from the grid (accepting the confirm box): "cancelled". The student's email names Rae and carries a `CANCEL` invite with the same `UID` and `SEQUENCE:2`.
+
+### The grid moves a session and adds a walk-in
+
+1. `student` uploads a portfolio and books Rae's first open time; the session is kept in `sid`. The grid's cell for Rae at that time ([`cell`](#fn-cell)) shows "Ada Student".
+2. Staff pick "Rae Viewer · " and the second time in the cell's move list and press Move: "Moved". The student is now in the second time's cell, and the student's account shows the new time.
+3. After the queued-email task, the student has an email with a `REQUEST` invite for the same session. The one with `SEQUENCE:1` must say "Your review has moved" and name the old time.
+4. The third time's cell offers "Add walk-in". Staff open it, type the `student2` account's address and press Add: "Added", and the cell shows `student2`. That session's ID is kept in `walkSid`. `student2` gets the usual "booked" email.
+5. Adding `nobody@example.com` is refused with an error that mentions a student.
+6. The move list of the booked second time offers the first time (now free), but neither booked time.
+7. Check in marks the walk-in "Checked in", and Undo takes it away.
+
+The actions are [`cic_rev_do_move`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_move), [`cic_rev_do_walkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_walkin) and [`cic_rev_checkin`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_checkin).
+
+### Staff cancelling a session emails the student, with a cancellation for the calendar
+
+Staff cancel the walk-in from the grid: "cancelled". `student2`'s email names Rae, links to the page's `#book`, and carries a `CANCEL` invite with `walkSid`'s `UID` and `SEQUENCE:1`. Exactly one cancellation email reaches `student2`. The action is [`cic_rev_do_cancel`](/codebase/careers-industry-core/inc/reviews/admin/actions/#fn-cic_rev_do_cancel).
+
+### The Event settings are checked and saved
+
+1. Sessions per student set to 2 saves.
+2. A Slot length of 1 is refused, naming the Slot length.
+3. A Slot length of 30 is refused, naming the booked sessions: the times would no longer match. The student's moved session from the grid test is still booked. After a reload the length is still 20.
+4. Sessions per student goes back to 1.
+
+### The CSV is safe, and a withdrawn Reviewer can be reinstated
+
+1. A Reviewer signs up with the name `=HYPERLINK("x")`. In a spreadsheet, a cell that starts with `=` is a formula, which can be made to do harm. Staff approve them.
+2. The CSV download must hold `'=HYPERLINK` (a quote in front makes it plain text) and no cell that starts with `=HYPERLINK`. The same link with a bad nonce answers 403.
+3. The Reviewer withdraws with the token from their approval email. Signing up again with that address is refused with a message that says what to do without saying they withdrew.
+4. On the screen, the row says "Withdrew". Reinstate makes it "Approved". Decline then Reinstate makes it "Approved" again.
+
+### Staff cancel a Review Event: its sessions are cancelled and everyone is told
+
+1. On the first virtual date, `student3` books Rae's one time; a Reviewer "Pen Pending" signs up and waits; and `student2` joins the waitlist, since the date is full.
+2. Staff press "Cancel this Review Event" and accept the confirm box: "cancelled".
+3. `student3` and Rae each get one "was cancelled" email naming the Review Event. The student's carries a `CANCEL` invite for the session.
+4. Pen and `student2` each get one such email too, with no invite, because they have no session.
+5. The student has no booked session there any more. The date's page and its public answer both answer 404.
+6. On the list, the date is under past Review Events (`#rev-past`), marked "Cancelled".
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asText~2" hash="0622595719">
+<Summary>Turns an email's HTML body into plain words: the Staff group's copy of [`asText`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-asText).</Summary>
+
+**When it runs.** In the Zoom link, grid, cancel-session and cancel-Review-Event tests.
+
+**What goes in / what comes out.** `m`, one email. It hands back its `message` as text.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asText~2">
+  <Step lines="1">Tags become spaces, the apostrophe <Term k="html-entity">entities</Term> become `'`, and `&amp;` becomes `&`.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as `asText`'s, and so is its hash.
+
+**Related.** See [`asText`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-asText).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="invite~2" hash="d1decf56ea">
+<Summary>Finds an email's calendar invite of one kind, `REQUEST` or `CANCEL`: the Staff group's copy of [`invite`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-invite).</Summary>
+
+**When it runs.** In the Zoom link, grid, cancel-session and cancel-Review-Event tests.
+
+**What goes in / what comes out.** `m` and `method`. It hands back the matching `.ics` attachment, or `undefined`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="invite~2">
+  <Step lines="1">Looks through the email's attachments for an `.ics` file whose text holds `METHOD:` and the method.</Step>
+</Walkthrough>
+
+**If you changed this.** The cancel-Review-Event test expects `undefined` for the people with no session, so a looser match would break it.
+
+**Related.** See [`invite`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-invite).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="subjectCount~2" hash="5cee300e6c">
+<Summary>Counts the emails to one address whose subject matches a pattern: the Staff group's copy of [`subjectCount`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/#fn-subjectCount).</Summary>
+
+**When it runs.** In the Zoom link, cancel-session and cancel-Review-Event tests.
+
+**What goes in / what comes out.** `request`, `re` and `to`. It hands back a <Term k="number">number</Term>.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="subjectCount~2">
+  <Step lines="1">Reads the mailbox with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and counts the matching emails.</Step>
+</Walkthrough>
+
+**If you changed this.** It counts everything since the last [`clearMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-clearMail).
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="who~3" hash="ef8beb8746">
+<Summary>Opens a browser window of its own signed in as one person and reads their REST nonce: the Staff group's copy of [`who`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-who).</Summary>
+
+**When it runs.** In the list test (for `editor`), the approve test, the Zoom link test, the grid test and the cancel-Review-Event test.
+
+**What goes in / what comes out.** `browser`, `baseURL` and `name`. It hands back `{ ctx, page, h }`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="who~3">
+  <Step lines="1">A named <Term k="async-function">async function</Term> inside the Staff group.</Step>
+  <Step lines="2-3">A new window, with its own <Term k="cookie">cookies</Term>, and a tab in it.</Step>
+  <Step lines="4">Signs in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="5-6">Reads the nonce with [`nonceOf`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-nonceOf) and hands all three back.</Step>
+</Walkthrough>
+
+**If you changed this.** Its lines are the same as `who`'s and `who~2`'s, and so is its hash.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login) and [`nonceOf`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-nonceOf).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="virtualEvent" hash="bcf18f10c9">
+<Summary>Finds the first virtual date on the Reviews page and gathers its address, ID and page.</Summary>
+
+**When it runs.** In the Zoom link test and the cancel-Review-Event test.
+
+**What goes in / what comes out.** The `page`, which it moves to the Reviews page, and `request`. It hands back `{ slug, id, url }`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="virtualEvent">
+  <Step lines="1">A named async function.</Step>
+  <Step lines="2">Opens the Reviews page.</Step>
+  <Step lines="3">Keeps the first link [`subLinks`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-subLinks) finds whose address holds `virtual-portfolio-reviews`.</Step>
+  <Step lines="4">Cuts the address down to its last part.</Step>
+  <Step lines="5">Reads the public answer for that address, signed out, for the ID.</Step>
+  <Step lines="6-7">Hands back the three values.</Step>
+</Walkthrough>
+
+**If you changed this.** Unlike [`firstSlug`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-firstSlug), it doesn't check that a link was found. If none were, the next line would fail with an error about `undefined` instead of a clear message.
+
+**Related.** Calls [`subLinks`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/pages-and-lists/#fn-subLinks). The waitlist test and the Emails group's Zoom test find the same date with their own copy of these lines.
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="screen" hash="28a6d64dfd">
+<Summary>Builds the address of one Review Event's staff screen.</Summary>
+
+**When it runs.** Whenever a Staff test opens a Review Event's screen, and once as the address of the forged form.
+
+**What goes in / what comes out.** `e`, an object with the Review Event's `id`. It hands back `ADMIN` with `&ev=<id>` added.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="screen">
+  <Step lines="1">Adds the `ev` parameter, which the screen reads to know which Review Event to show.</Step>
+</Walkthrough>
+
+**If you changed this.** The plugin builds the same address with [`cic_rev_admin_url`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_admin_url). If that changed, this would need to change with it.
+
+**Related.** The screen reads `ev` through [`cic_rev_get_ev`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_get_ev).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="cell" hash="a4860faa30">
+<Summary>Finds the grid's cell for one Reviewer at one time.</Summary>
+
+**When it runs.** Throughout the grid test.
+
+**What goes in / what comes out.** The `page`, the Reviewer's name and the time's label (like "5:20 pm"). It hands back a locator for that cell.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="cell">
+  <Step lines="1">Takes the rows of `#rev-grid`'s body, keeps the one whose heading cell (`th`) holds the Reviewer's name, and in it the `td` whose `data-label` is the time.</Step>
+</Walkthrough>
+
+**If you changed this.** The grid writes each time's label into its cells' `data-label`. If the grid dropped it, or wrote the time another way, this would find nothing and the grid test would fail at its first look.
+
+**Related.** The grid is drawn by [`cic_rev_admin_grid`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_grid).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="row" hash="3f04b12744">
+<Summary>Finds the staff screen's row for the Reviewer named `=HYPERLINK("x")`.</Summary>
+
+**When it runs.** Eight times in "the CSV is safe, and a withdrawn Reviewer can be reinstated".
+
+**What goes in / what comes out.** Nothing. It hands back a locator for the row of `#rev-reviewers` that holds `HYPERLINK`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="row">
+  <Step lines="1">An arrow function that builds the locator for the `#rev-reviewers` row holding `HYPERLINK`.</Step>
+</Walkthrough>
+
+**If you changed this.** Playwright locators are looked up each time anyway, so a fixed one would work too. The function keeps each line short.
+
+**Related.** The rows are drawn by [`cic_rev_admin_reviewers`](/codebase/careers-industry-core/inc/reviews/admin/screens/#fn-cic_rev_admin_reviewers).
+</Function>

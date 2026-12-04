@@ -1,0 +1,225 @@
+---
+title: Answering the survey and the results
+description: The fifth part of 30-expo-after.spec.js. The Expo Survey's signed link and what it answers, bad links and the limit on tries, required questions, one answer only, a presenter's averages from three ratings, the 30-day close, and the results and CSV staff see.
+source: tests/e2e/specs/30-expo-after.spec.js
+sidebar:
+  label: Answering the survey
+  order: 5
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fifth part of [`30-expo-after.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/). The part before sent the [Expo Survey](/domain-words/#expo-survey). This part's <Term k="end-to-end-test">end-to-end tests</Term> answer it, straight through the plugin's <Term k="rest-api">REST API</Term>, the way the survey page does. Each person's link carries their survey row's ID and a <Term k="signature">signature</Term>, so it works without signing in, and only for that row. The tests then check what presenters and staff see. The file's comment names the rules, R6, R8 and R9.
+
+## Where it fits
+
+- The route is `GET` and `POST /wp-json/ci/v1/expo/survey?survey=<id>&sig=`, added in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads). Both ask [`cic_expo_survey_find`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_find) which row the link is for. Every bad link gets the same 403, and after 30 bad tries in an hour from one address, 429.
+- `GET` answers [`cic_expo_survey_view`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_view). `POST` saves with [`cic_expo_survey_save`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_survey_save), once, all or nothing. Both answers go through [`cic_expo_private_any`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_private_any), which marks them `no-store` so no <Term k="cache">cache</Term> keeps them.
+- A presenter's averages are `GET expo/survey/ratings`, from [`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings): an average only from three ratings.
+- Staff's results are counted by [`cic_expo_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_results), drawn by [`cic_expo_admin_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_admin_survey_results), and downloaded through [`cic_expo_survey_csv`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_survey_csv).
+
+## Before reading this
+
+Read [the part before](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/) first: this part goes on with its Expo, its three survey rows (the student, Al Umna and Ray Thirty), and its Program Items `TALK_ID`, `WORKSHOP_ID` and `ALUM_TALK`. Ray Thirty's row was marked answered there.
+
+## What this part declares
+
+- [`surveyData`](#fn-surveyData), [`rowOf`](#fn-rowOf), [`surveyUrl`](#fn-surveyUrl) and [`answersOf`](#fn-answersOf).
+- `RATERS`, two addresses at `example.com` for the extra people who rate the Talk.
+
+## The tests
+
+### The survey link: the student sees their questions and the Talk to rate, never cached
+
+A `GET` of the student's link must answer 200, with `no-store` in its `Cache-Control` <Term k="header">header</Term>. It names the Expo, is neither done nor closed, and asks the student's three questions: `useful`, `met` and `better`. The first must be exactly `{ id: 'useful', type: 'rating', label: 'How useful was the Expo for you?', options: [], required: true }`. The one item to rate must be "Type in motion", a Talk.
+
+### A changed id or signature gets the same 403; the 31st bad try in an hour gets 429
+
+1. It clears the rate limits. It makes four bad links: Al Umna's row with the student's signature, the student's row with the signature's first character changed, a row that doesn't exist, and no values at all.
+2. It sends 30 bad tries, alternating `GET` and `POST`. Each must answer 403, `no-store`, with the code `cic_expo_survey_bad`. A wrong ID and a wrong signature look the same from outside.
+3. The 31st must answer 429: [`cic_rate_ok`](/codebase/careers-industry-core/inc/helpers/#fn-cic_rate_ok) allows 30 failures an hour.
+4. The student's real link must still answer 200, and Al Umna's row must have no answers. It clears the rate limits again.
+
+### A required question left out gets 400 with the field, and stores nothing
+
+The student sends an answer to `met` and a rating, but not `useful`, which is required. The answer must be 400, its `data.fields` must name only `useful`, and nothing may be stored.
+
+### A full answer is stored with its wording, ratings only for the row's own items; a second answer gets 409
+
+1. The student sends four answers, one of them to `students`, a question for Exhibitors that isn't theirs, and ratings for all three Program Items. The answer must be 200, `no-store`, `done`, with no questions or items left.
+2. Exactly four answers are stored, in order: `useful` 4, `met` yes, `better` with its text, and a rating of 4 for `TALK_ID`. The answer to `students` and the ratings of the two items that aren't the student's are dropped. Each answer keeps the wording it was given under: the question's label, and the Talk's title for its rating. The row is marked answered.
+3. A second answer must be 409, `cic_expo_survey_done`, and change nothing. The link still opens, and says it is done.
+
+### alum2's link: alumni, exhibitor and presenter questions, each once, and no item to rate
+
+Al Umna's link must ask `useful`, `students`, `return`, `presenting` and `better`, each once, though `better` is meant for all three of Al Umna's groups. There is no item to rate.
+
+### faculty2 sees the Talk's average only from three ratings
+
+1. As Fay Culty, `GET expo/survey/ratings` must list "Type in motion" with one rating and no average: only the student has rated it.
+2. [`rate`](#fn-rate) adds a rater who rates the Talk 4. Two ratings: still no average.
+3. `rate` adds a second rater, but makes the first try fail. The helper route `expo-survey-fail?nth=2` makes the second insert into the answers table fail: the rating, after the answer to `useful`. The answer must be 500, `no-store`, `cic_expo_survey_failed`. No answer may be kept, not even the first, and the row must stay unanswered. Sending again works.
+4. Three ratings (4, 4 and 5): the average must be 4.3.
+5. The student, who presents nothing, gets an empty list, and a signed-out request gets 401.
+
+### 30 days after sending, the link takes no more answers (410)
+
+The helper route `expo-survey-age?days=31` moves the survey's sending time 31 days further back, past the 30 days it stays open. Al Umna's answer must be 410, `cic_expo_survey_closed`, and store nothing. The link must say it is closed, with no questions.
+
+### Staff see the counts, each question's summary, the item ratings and every answer; the CSV has a row per answer
+
+1. On the Expo screen, the survey status must say it was sent to 5 people, with 4 answered, and when the reminder went. The 5 are the three rows from the part before and the two raters; the 4 answered are the student, Ray Thirty and both raters.
+2. "How useful was the Expo for you?" must show "3 answers" and "Average 4". The Exhibitor question must show "Yes 1 · No 0", and the last question "1 answer". "Type in motion" must show 3 ratings and 4.3. The answers table must have 8 rows, one per stored answer, and show the student's text.
+3. The survey <Term k="csv">CSV</Term> must answer 200 as `text/csv`, start with the invisible mark that tells a spreadsheet the text is UTF-8, and have the header `Name,Email,Groups,Question,"Program Item",Answer,"Answered at"` and 8 more lines, 3 of them about "Type in motion". The first rater's line must carry their address.
+4. Signed out, the CSV address must not answer 200. As the student it must answer 403, without the rater's address in it.
+
+## Functions
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="surveyData" hash="9a8ecb3862">
+<Summary>Reads the current Expo's survey rows and every stored answer from the test site's `expo-surveys` route.</Summary>
+
+**When it runs.** Through [`answersOf`](#fn-answersOf), whenever a test checks what was stored.
+
+**What goes in / what comes out.** `request`. It hands back the route's whole answer: `rows`, and `answers`, each with its `survey_id`, `q_id`, `q_label`, `q_type`, `item_id` and `value`.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="surveyData">
+  <Step lines="1">Asks `GET /wp-json/ci-e2e/v1/expo-surveys?expo=` with `PK.id`, and hands back the answer read as <Term k="json">JSON</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** It asks the same route as [`surveyRows`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/#fn-surveyRows), which keeps only `rows`.
+
+**Related.** The route is on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="rowOf" hash="e835b1cc1b">
+<Summary>Finds one person's survey row by their address.</Summary>
+
+**When it runs.** In almost every test of this part and the next, to get a person's row ID and signature.
+
+**What goes in / what comes out.** `request` and `email`. It hands back that person's row, or `undefined`.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="rowOf">
+  <Step lines="1">Reads the rows with [`surveyRows`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/#fn-surveyRows) and keeps the first whose `email` is `email`.</Step>
+</Walkthrough>
+
+**If you changed this.** It reads the rows afresh each time, so it sees `answered` change after an answer.
+
+**Related.** Calls [`surveyRows`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/day-before-and-survey/#fn-surveyRows).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="surveyUrl" hash="35aa2233a6">
+<Summary>Builds the REST address a survey link opens: the row's ID and its signature as query values.</Summary>
+
+**When it runs.** In every test of this part that opens or answers a survey.
+
+**What goes in / what comes out.** `id`, a survey row's ID, and `sig`, a signature. It hands back `/wp-json/ci/v1/expo/survey?survey=<id>&sig=<sig>`.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="surveyUrl">
+  <Step lines="1">Joins `REST`, `expo/survey?` and the two values, written safely for an address by `URLSearchParams`.</Step>
+</Walkthrough>
+
+**If you changed this.** The bad-link test builds wrong links with it on purpose, by passing one row's ID with another's signature. The route reads the two values by these names, `survey` and `sig`, so a different name would make every link bad.
+
+**Related.** The email's own link is built by [`cic_expo_survey_link`](/codebase/careers-industry-core/inc/expo/survey/sending/#fn-cic_expo_survey_link) and opens the My Expo page, which then asks this address. The next part tests that.
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="answersOf" hash="9a0ea490b3">
+<Summary>Reads the answers stored for one survey row.</Summary>
+
+**When it runs.** In most tests of this part and in the next part's first test, to check what was stored, or that nothing was.
+
+**What goes in / what comes out.** `request` and `sid`, a survey row's ID. It hands back that row's answers, in the order they were stored.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="answersOf">
+  <Step lines="1">Reads everything with [`surveyData`](#fn-surveyData) and keeps the answers whose `survey_id` is `sid`.</Step>
+</Walkthrough>
+
+**If you changed this.** An empty list is how the tests prove a refused answer stored nothing, so it must read the table, not anything the route remembered.
+
+**Related.** Calls [`surveyData`](#fn-surveyData).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="rate" hash="cf1b2a3c2e">
+<Summary>Adds a survey row for a new person who went to the Talk, and answers it with a rating of the Talk, optionally failing the first try.</Summary>
+
+**When it runs.** Twice in the test "faculty2 sees the Talk's average only from three ratings".
+
+**What goes in / what comes out.** `email`, the new person's address; `useful`, their answer to "How useful…"; `stars`, their rating of the Talk; and `failFirst`, whether to make the first try fail. It hands back nothing.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="rate">
+  <Step lines="1">An <Term k="anonymous-function">anonymous function</Term> kept in `rate`, inside the test. `failFirst` is `false` unless given.</Step>
+  <Step lines="2">Asks the helper route `expo-surveys?make=` to add a survey row for `email`: a student named "Rater" and the part before the `@`, with `TALK_ID` as their one item to rate, sent when the survey went out. Nothing is emailed. It keeps the new row's ID.</Step>
+  <Step lines="3-4">Reads the row with [`rowOf`](#fn-rowOf), for its signature, and checks it is the row the route made.</Step>
+  <Step lines="5">Keeps [`send`](#fn-rate-send), which posts the answer.</Step>
+  <Step lines="6-7">Only when `failFirst` is set. The comment says what should happen.</Step>
+  <Step lines="8">Makes the second insert into the answers table fail.</Step>
+  <Step lines="9-13">Sends, and checks the answer is 500, `no-store` and `cic_expo_survey_failed`.</Step>
+  <Step lines="14-16">In `finally`, so it runs even when a check fails: turns the forced failure off.</Step>
+  <Step lines="17-18">No answer may be kept for the row, and it must still be unanswered.</Step>
+  <Step lines="19">The end of the `if`.</Step>
+  <Step lines="20-21">Sends again, and checks for 200.</Step>
+  <Step lines="22">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The forced failure lasts until it is cleared, as [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/#things-to-notice) warns. Without the `finally`, a failed check here would leave every later answer in the run failing too.
+
+**Related.** Calls [`rowOf`](#fn-rowOf), [`surveyUrl`](#fn-surveyUrl) (through `send`) and [`answersOf`](#fn-answersOf).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="rate.send" hash="5d48422b4d">
+<Summary>Posts one rater's answer: "How useful…" and a rating of the Talk.</Summary>
+
+**When it runs.** Inside [`rate`](#fn-rate), once, or twice when the first try is made to fail.
+
+**What goes in / what comes out.** Nothing goes in: it reads `rate`'s `id`, `row`, `useful` and `stars`. It hands back a <Term k="promise">promise</Term> of the route's answer.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="rate.send">
+  <Step lines="1">Posts `{ answers: { useful }, ratings: { [TALK_ID]: stars } }` to the row's [`surveyUrl`](#fn-surveyUrl).</Step>
+</Walkthrough>
+
+**If you changed this.** `useful` is the raters' only required question. Leaving it out would get 400 and never reach the forced failure.
+
+**Related.** Calls [`surveyUrl`](#fn-surveyUrl).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="ratings" hash="7c35b977e9">
+<Summary>Reads, as Fay Culty, how people rated what Fay Culty presents.</Summary>
+
+**When it runs.** Three times in the test "faculty2 sees the Talk's average…": before, between and after the two raters.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the `items` list: for each Program Item Fay Culty presents, its `id`, `title`, `format`, `count` and `average` (`null` under three ratings).
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="ratings">
+  <Step lines="1">An anonymous function kept in `ratings`, inside the test.</Step>
+  <Step lines="2">Asks `GET expo/survey/ratings` with [`api`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/#fn-api), from Fay Culty's tab.</Step>
+  <Step lines="3">Checks for 200, and shows the answer if not.</Step>
+  <Step lines="4">Hands back its `items`.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It uses the test's `f2`, Fay Culty's tab. Another person's tab would get their own items, usually none.
+
+**Related.** Calls [`api`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/cancelling/#fn-api). The route answers [`cic_expo_presenter_ratings`](/codebase/careers-industry-core/inc/expo/survey/answering/#fn-cic_expo_presenter_ratings).
+</Function>
+
+<Function file="tests/e2e/specs/30-expo-after.spec.js" name="q" hash="aa6729a6b8">
+<Summary>Finds one question's row in the results staff see.</Summary>
+
+**When it runs.** In the test "staff see the counts…", once for each question it checks.
+
+**What goes in / what comes out.** `label`, all or the start of a question's wording. It hands back a locator for the matching rows of the questions table.
+
+<Walkthrough file="tests/e2e/specs/30-expo-after.spec.js" name="q">
+  <Step lines="1">Looks for rows of `#expo-survey-questions` that contain `label`.</Step>
+</Walkthrough>
+
+**If you changed this.** It matches part of the wording, so "Did you talk with an Exhibitor" is enough. Two questions sharing those words would make it match both.
+
+**Related.** The table is drawn by [`cic_expo_admin_survey_results`](/codebase/careers-industry-core/inc/expo/survey/results/#fn-cic_expo_admin_survey_results). The next part has its own `q`, [`q~2`](/codebase/checking-and-shipping/tests/e2e/specs/30-expo-afterspec/survey-on-my-expo/#fn-q~2), for the survey form.
+</Function>

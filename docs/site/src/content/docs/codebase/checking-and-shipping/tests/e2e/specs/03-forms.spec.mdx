@@ -1,0 +1,62 @@
+---
+title: 03-forms.spec.js
+description: The public forms spec. An inquiry from the Contact page reaches Industry Relations, an advising request is held until the adviser confirms it from their email, and a made-up confirm link is refused.
+source: tests/e2e/specs/03-forms.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> fills in the site's two public <Term k="form">forms</Term> the way a visitor does, in a real <Term k="browser">browser</Term>, and follows each one to the <Term k="email">email</Term> it sends. Its three <Term k="end-to-end-test">end-to-end tests</Term> run through the theme's <Term k="javascript">JavaScript</Term>, the plugin's <Term k="rest-api">REST API</Term> routes and the signed links in the emails.
+
+All its code is inside the tests, which are <Term k="function">functions</Term> with no name, so the source index lists no functions here. This page walks through the tests.
+
+<Code file="tests/e2e/specs/03-forms.spec.js" />
+
+## Where it fits
+
+- It loads `clearMail`, `waitForMail`, `linkIn` and `watchErrors` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/). The test site catches every email instead of sending it, and those helpers read the catch.
+- The inquiry goes to the route `POST /ci/v1/inquiry` in [`contact.php`](/codebase/careers-industry-core/inc/contact/). The advising request goes to `POST /ci/v1/advising/request`, and the links in its emails are handled in [the advising routes and links](/codebase/careers-industry-core/inc/advising/routes-and-links/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) puts it in shard 1.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built. The [advising tour](/learn/05-features/05-advising/) follows an advising request from start to end.
+
+## The tests
+
+### An inquiry reaches Industry Relations
+
+1. It empties the test mailbox and starts watching for script errors.
+2. It opens `/contact/?interest=Recruiting`, so the form starts with Recruiting chosen.
+3. It types a name, an email and a message into `#in-name`, `#in-email` and `#in-msg`, and presses the form's Send button. `site.js` sends the form to `/ci/v1/inquiry`.
+4. The page must thank the sender by name: the heading in `#view .done` contains "Pat".
+5. An email whose subject is "Inquiry: Recruiting from Pat Partner" must arrive, holding the message. That subject comes from the inquiry email's wording, `Inquiry: {topic} from {name}`, and goes to the addresses [`cic_inquiry_recipients`](/codebase/careers-industry-core/inc/contact/#fn-cic_inquiry_recipients) lists.
+6. No script error happened.
+
+### An advising request is held, then confirmed from the adviser's email
+
+The request uses a new `@illinois.edu` address each run, made from the time, because one address may hold only one open request.
+
+1. It opens `/advising/` and waits for the first open time, a `.slot` button that isn't disabled. The times arrive after the page, from [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public).
+2. It clicks the time, which must then be pressed (`aria-pressed="true"`), fills in a name and the address, picks the first topic and presses `#confirm`. The page must show its done message.
+3. The adviser's email must arrive: one whose text mentions confirming and holds a link with `cic_adv=confirm`. [`cic_adv_mail_new`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_new) sends it, with links [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link) signs.
+4. Opening the link only asks "Confirm this request?". Its comment gives the reason: a mail scanner that opens every link must not confirm on its own. The test presses the button, and the heading must say "Confirmed". [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status) makes the change.
+5. An email to the student's address with "Confirmed" in its subject must arrive.
+6. It opens the same link again. The page must say "Already confirmed": the link can't confirm twice.
+
+The comment before the last step says "the time is no longer offered to the next student". The step doesn't check that: it opens the confirm link again, and never looks at the open times.
+
+### A forged advising link is refused
+
+It asks `/?cic_adv=confirm&r=1&s=forged` and expects `403`. The link handler answers "Link not valid" with `403` when the request doesn't exist, the action is unknown, or the signature doesn't match.
+
+On the test site, post 1 is not an advising request, so this link is refused because [`cic_adv_req`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_req) finds no request, before the signature is ever checked. The test proves that a link to no request is refused. It doesn't prove that a bad signature on a real request is.
+
+## If you changed this
+
+- **The forms' fields.** The test finds them by their ids (`#in-name`, `#bk-name`, `#confirm`). They are drawn by [`contact.js`](/codebase/careers-industry/assets/js/sections/contact/) (the inquiry form) and `advising.js` (the booking form, with `#bk-name` and `#confirm`). A change that renamed one would fail here first.
+- **The email wording.** The inquiry test looks for the words "Inquiry: Recruiting from Pat Partner" in the subject. If staff's edit of the inquiry email were left on the test site, this test would fail.
+- **The confirm step.** If confirming happened on opening the link, step 4 would fail: the page would never ask.

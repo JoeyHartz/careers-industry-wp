@@ -1,0 +1,69 @@
+---
+title: 35-review-events-on-events.spec.js
+description: The spec of Portfolio Reviews Events with booking. What its tests prove about the Review Event an Event owns, how it follows the Event, cancelling and deleting it, the Event's page and the lists, the staff screens, and one journey from start to end, with a map of the file's parts.
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: About 35-review-events-on-events.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+An [Event](/domain-words/#event) of the [Event Type](/domain-words/#event-type) Portfolio Reviews can have booking on. Then it owns a [Review Event](/domain-words/#review-event): [Reviewers](/domain-words/#reviewer) offer [Slots](/domain-words/#slot), and students book [Review Sessions](/domain-words/#review-session) on the Event's own page. This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that link between the two.
+
+They check when the Review Event is made and removed, how it follows a new title, place or date, what cancelling and deleting do to it, what a visitor, a student and a Reviewer see on the Event's page, and what staff see on their screens. The file's first comment says each test makes its own Events through the test site's helper <Term k="route">route</Term>, which uses the Details box's own save, and reads the Review Event back with the route `event-rev`.
+
+The [Portfolio reviews tour](/learn/05-features/03-reviews/) follows a Review Event through the product <Term k="code">code</Term>, and the [Events tour](/learn/05-features/01-events/) follows an Event. Read them first: these pages say which test proves each rule.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Each part is one `test.describe` group, with the helpers declared above it.
+
+| Page | What it covers |
+|---|---|
+| [Owning the Review Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/) | The file's first helpers. Publishing with booking makes the Review Event, a [Draft](/domain-words/#draft) has none, booking can be turned off only with nobody attached, and can't be turned on while people are signed up. |
+| [Following the Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/) | A new title, place or day reaches the Review Event with its Slots and bookings, and the right people get one updated invite. A [Past](/domain-words/#past) Event can't be given a new date, all day can't be switched with people attached, and a busy Review Event puts the save back. |
+| [Cancel, guards and delete](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/) | Cancelling tells everyone once, through the reviews code; a busy Review Event stops the cancel; a Cancelled, Draft or trashed Event's Review Event is closed to the public; the Event can't leave [Published](/domain-words/#published); deleting for good takes everything with it. |
+| [The Event's page and the lists](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/page-and-lists/) | The booking area on the Event's page, booking and cancelling there, a Reviewer's own link and a survey link, links sent before a move, the two lists, a [Cancelled](/domain-words/#cancelled) Event's page, two Review Events side by side, and the [Expo](/domain-words/#expo)'s own Review Event. |
+| [Staff screens](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/staff-screens/) | The staff list of Review Events, Add a Review Event, the Review Event screen that sends staff to the Event, the Booking cell on All events, and a Review Event left half moved. |
+| [End to end](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/end-to-end/) | One long test: staff add a Review Event, a Reviewer volunteers and is approved, a student books, the Event moves, and staff cancel it. |
+
+## Where it fits
+
+A typical test here makes an Event with booking, seeds people onto its Review Event, changes the Event, then reads the Review Event's row and the caught <Term k="email">emails</Term>. Choose Next to follow one: moving an Event to another day.
+
+<Flow title="One test, step by step">
+  <Stage label="Make" who="server">The test asks the helper route `event` for a Portfolio Reviews Event two weeks away, 10:00 to 14:00, with `booking: '1'`. It goes through `cic_event_apply`, the Details box's save, which makes the Review Event once the Event is Published.</Stage>
+  <Stage label="Seed" who="database">The helper route `event-rev-seed` writes a Reviewer, "Rory Reviewer", offering three Slots, and a booked Review Session for `student` at the second one. No email goes out.</Stage>
+  <Stage label="Move" who="plugin">The test saves the Event again with a new date. After the save, [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) marks the Review Event `moved` and asks the reviews code for a [Session Change](/domain-words/#session-change), which moves the Slots and the session and queues an updated invite.</Stage>
+  <Stage label="Send" who="server">The test site's <Term k="cron">cron</Term> is off, so the test runs the mail queue, `cic_acct_mailq`, itself.</Stage>
+  <Stage label="Check" who="browser">The route `event-rev` shows the same Review Event ID on the new day, with the session at the same time of day. The caught mail holds one invite to the student, saying it "moved with the event", and no "Changed:" email.</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `mail`, `clearMail`, `waitForMail`, `linkIn`, `runCron`, `ourPhpErrors`, `restNonce`, `day` and `uniq`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `event`, `event-rev`, `event-rev-seed`, `event-rev-hold`, `event-rev-stuck`, `event-signups`, `event-cancel`, `event-restore` and `nonce` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); `rev-counts`, `rev-wait`, `rev-answer` and `cron/<hook>` (on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)); `expo-seed` and `expo-review` (on [the Expo routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)); and `limits`, which clears the rate limits before every test (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/#clearing-rate-limits)).
+- The product code it reaches is mostly [`events/booking.php`](/codebase/careers-industry-core/inc/events/booking/) (the Review Event an Event owns), [`events/lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) (moving, cancelling, the guard on leaving Published, deleting for good) and [`events/admin.php`](/codebase/careers-industry-core/inc/events/admin/) (the Details box and All events). The reviews code it reaches is in `careers-industry-core/inc/reviews/`: [`change`](/codebase/careers-industry-core/inc/reviews/change/) for Session Changes, [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) for the public routes, and [`admin`](/codebase/careers-industry-core/inc/reviews/admin/) for the staff screens. In the <Term k="theme">theme</Term>, the booking area is drawn by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 4. Its comment says this spec must run on the same test site after spec 22, which expects its seeded Review Events to have no Reviewers, and that Playwright runs a shard's files in name order.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The [booking.php page](/codebase/careers-industry-core/inc/events/booking/) explains how an Event owns its Review Event. The spec before this one, [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/), tests the same rules for Events with sign-ups.
+
+## How the tests depend on each other
+
+They don't. The file is not serial: each test makes its own Events, with a title made unique by [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq), and finds them by that title. Every group's `test.beforeEach` sends `DELETE /wp-json/ci-e2e/v1/limits` first, so the rate limits of the public forms never refuse a test.
+
+Some things are shared all the same. The accounts `student` and `student2` are booked and put on waitlists across the file, so a test that reads emails keeps only those about its own Event ([`about`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/following-the-event/#fn-about)). The Expo test moves the one Expo and moves it back, in a `finally` block, so later specs find it where it was.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, and the ten helpers listed above.
+- It sets `E2E`, the start of every helper route's address, `/wp-json/ci-e2e/v1/`.
+- Above each group it declares the helpers and <Term k="constant">constants</Term> that group uses: the refusal sentences the tests expect, word for word, such as `B5`, `RF3`, `ALLDAY`, `GUARD` and `OWNS`. Each part's page lists its own.
+- Two names are used before the line that declares them. The first group calls [`rest`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/cancel-guards-and-delete/#fn-rest) and uses `ADMIN`, both declared further down. That works because a test's body runs only after the whole file has loaded.

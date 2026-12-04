@@ -1,0 +1,211 @@
+---
+title: Review Event pages and the lists
+description: The first part of 22-portfolio-reviews.spec.js. Its setup helpers, the tests that each Review Event has its own page and a public REST answer with no people in it, and the tests of how the Event lists link to a Review Event.
+source: tests/e2e/specs/22-portfolio-reviews.spec.js
+sidebar:
+  label: Pages and lists
+  order: 1
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the first part of [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/). It holds the <Term k="file">file</Term>'s setup and its first two groups of <Term k="end-to-end-test">end-to-end tests</Term>:
+
+- **Review Event pages.** Each [Review Event](/domain-words/#review-event) the test site made has its own page under the Reviews page, `/events/portfolio-reviews/<address>/`, and a public answer from the plugin's <Term k="rest-api">REST API</Term> that names no people.
+- **Event lists.** The lists of [Events](/domain-words/#event) never offer the ordinary sign-up for a Review Event: they link to its page instead, with a label that fits whoever is looking.
+
+## Where it fits
+
+- The address `/events/portfolio-reviews/<address>/` is turned into the Reviews page plus a `ci_rev` <Term k="query-variable">query variable</Term> by a <Term k="rewrite-rule">rewrite rule</Term> in [`reviews/events.php`](/codebase/careers-industry-core/inc/reviews/events/). [`cic_rev_requested`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_requested) finds the Review Event, and when it finds none the same file answers 404.
+- The public answer is `GET /ci/v1/reviews/<address>` in [`reviews/rest.php`](/codebase/careers-industry-core/inc/reviews/rest/), built by [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public).
+- The page itself is drawn in the <Term k="browser">browser</Term> by [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/). The Reviews page's list of dates is drawn by `revRows` in [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/), and each row's label comes from `revLabel` in `site.js`.
+- The events list, `GET /ci/v1/events`, is built from [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build) in `inc/events.php`. The ordinary sign-up's refusal is in [`accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/).
+
+## Before reading this
+
+The [overview of this file](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) explains how its tests depend on each other and what the test site starts with. The [Portfolio reviews tour](/learn/05-features/03-reviews/), under "What a Review Event is", explains where Review Events come from.
+
+## The tests: Review Event pages
+
+### The reviews page links each date to its own page
+
+It opens the Reviews page. The first link that [`subLinks`](#fn-subLinks) finds must be visible, and there must be at least three, for the in-person date and the two virtual ones. The list draws one link per Review Event row.
+
+### A Review Event page shows its details, with no script errors
+
+It starts [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors), finds the link to Portfolio Review Night on the Reviews page and opens it. The page must answer 200, with a heading holding "Portfolio Review Night", a `.rev-format` that says "In person" and a visible `.rev-open`. The <Term k="html">HTML</Term> the <Term k="server">server</Term> sent must not contain the text `ci-snapshot`, and no script error may have happened.
+
+The `ci-snapshot` check means to prove that a Review Event's page is never served with the Reviews page's stored snapshot. The theme does skip it there (`ci_snapshot_html` in `careers-industry/inc/snapshot.php` hands back nothing when `ci_rev` is set). But a page printed with a snapshot is marked `data-snapshot="1"`, and the text `ci-snapshot` appears nowhere in what the theme prints, so this check can't fail.
+
+### Each date of a series has its own page
+
+It collects the different links whose address holds `virtual-portfolio-reviews`. There must be exactly two. Each page must say "On Zoom" in its `.rev-format`: the test Review Events' place is a Zoom address, so [`cic_rev_format`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_format) calls them virtual.
+
+### An unknown Review Event is a 404
+
+`/events/portfolio-reviews/nothing-2000-01-01/` must answer 404. The rewrite rule still matches, but `cic_rev_requested` finds no Review Event with that address.
+
+### The public API hides people and links
+
+It first asks `GET /wp-json/ci/v1/reviews/nope-nothing` again and again until the answer is 404. Then it asks for Portfolio Review Night by the address [`firstSlug`](#fn-firstSlug) finds. The answer must be 200, with the title, the format `in-person` and an <Term k="array">array</Term> of `areas`, and with no `reviewers` and no `zoom`. The test's `request` is signed out, so the route sends only what `cic_rev_public` builds, which has neither.
+
+## The tests: Event lists
+
+The group starts with two helpers: [`asUser`](#fn-asUser) opens a window signed in as one person, and [`nightRow`](#fn-nightRow) finds Portfolio Review Night's row on the page.
+
+### The events API lists no Review Event of its own
+
+1. It makes an ordinary workshop Event, two days from now, through the helper route `POST /ci-e2e/v1/event`. Its title ends in the time, so each run's is new.
+2. It reads `GET /wp-json/ci/v1/events`. No entry may be titled Portfolio Review Night or Virtual Portfolio Reviews: Review Events that aren't an Event's are listed by the Reviews page, not here.
+3. Every entry that has a `rev` must have `rev` equal to its `url`: an Event's Review Event is listed as the Event, linking to the Event's own page.
+4. The new workshop must be in the list with `signup: true`.
+
+Step 3 checks less than it seems. `cic_events_for_site_build` sets both `rev` and `url` from the same `cic_event_url( $post )`, and on a fresh test site no listed Event has a Review Event when this test runs (a later test in this group makes the first), so the loop usually checks nothing.
+
+### The lists link a Review Event to its page (three tests)
+
+One loop makes three tests: signed out, the label must be "Details"; as `student`, "Book a review"; as `reviewer`, "Volunteer to review". Each opens the Reviews page in its own window and finds Portfolio Review Night's row. The row must have no `[data-action=ev-signup]` button, must not say "Sign up", and its link with that label must point to `/events/portfolio-reviews/portfolio-review-night-20…/`. The label is chosen by `revLabel` in `site.js` from the account's kind, when the account is approved.
+
+### The generic sign-up refuses a Review Event
+
+1. It makes a Portfolio Reviews Event ten days from now through `POST /ci-e2e/v1/event`, with both booking and sign-up ticked. The answer's `error` must be empty.
+2. `GET /ci-e2e/v1/event-rev` must show its Review Event: an ID equal to the Event's key, the `uid` `event-<ID>`, and the status `active`.
+3. Signed in as `student`, it reads the account's sign-ups with [`mine`](#fn-mine), then sends `POST /wp-json/ci/v1/signups` for that Event at its start time. The answer must be 409 with the message that sign-ups aren't open, and the sign-ups must be unchanged.
+
+The refusal comes from `cic_signup_open_copy` in `accounts/signups.php`. It refuses because the Event has no sign-up at all: [`cic_event_clean`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_clean) saves `signup` as 0 whenever booking is on.
+
+## Functions
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="subLinks" hash="a9cd0ac9fb">
+<Summary>Finds the links on the page, not in the menu, that go to one Review Event's own page.</Summary>
+
+**When it runs.** In most tests that start on the Reviews page: the first three tests above, [`firstSlug`](#fn-firstSlug), "copy to the other dates in the series", the waitlist test, the Zoom link email test, and [`virtualEvent`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/#fn-virtualEvent).
+
+**What goes in / what comes out.** The `page`. It hands back a Playwright locator: a description of which <Term k="element">elements</Term> to find, which Playwright looks up each time it is used.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="subLinks">
+  <Step lines="1">Links inside `#view`, the page's main area, whose address holds `/events/portfolio-reviews/` and `-20`. The menu links to the Reviews page too, but its address has no date, so `-20` (the start of a year like 2027) leaves it out.</Step>
+</Walkthrough>
+
+**If you changed this.** A wider <Term k="selector">selector</Term> would also pick up the Reviews page's own link and break every test that counts or picks links. A Review Event address without a date in it would no longer be found.
+
+**Related.** Used by [`firstSlug`](#fn-firstSlug) and [`virtualEvent`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/staff/#fn-virtualEvent). The links are drawn by `revRows` in [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="chicagoAt" hash="064a0bfd1b">
+<Summary>Works out the <Term k="timestamp">timestamp</Term> of a clock time in Chicago, a number of calendar days from today in Chicago.</Summary>
+
+**When it runs.** Once, in the reminders test of the [Emails](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/emails/) group, as `chicagoAt(1, 10, 0)`: tomorrow at 10:00 in Chicago.
+
+**What goes in / what comes out.** `days`, a number of calendar days after today; `hh` and `mm`, the hour and minute in Chicago. It hands back seconds since 1970, the way the plugin stores times.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="chicagoAt">
+  <Step lines="1">The name and its three <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2-3">[`chicagoAt.wall`](#fn-chicagoAt-wall), a small helper inside it: what a Chicago wall clock and calendar show at a given moment.</Step>
+  <Step lines="4">Today's date in Chicago, which can differ from the computer's own date near midnight.</Step>
+  <Step lines="5">A first guess: the wanted date and time read as if Chicago were on <Term k="time-zone">UTC</Term>. `Date.UTC` copes with a day past the end of the month by moving into the next one.</Step>
+  <Step lines="6">What a Chicago clock shows at that guess.</Step>
+  <Step lines="7">The difference between that clock and the guess is Chicago's offset from UTC (five or six hours, behind). Taking it away from the guess gives the moment when Chicago's clock shows the wanted time.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The reminders test needs its two Slots within 36 hours of now at any time of day, and checks that before it goes on. A wrong offset would put them outside that window, and the test would fail on that first check. The method reads the offset at the guess, so on a night when the clocks change the answer can be an hour off.
+
+**Related.** Calls [`chicagoAt.wall`](#fn-chicagoAt-wall).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="chicagoAt.wall" hash="f67fa5f9c2">
+<Summary>Says what a Chicago clock and calendar show at a moment: year, month, day, hour and minute.</Summary>
+
+**When it runs.** Twice in each call of [`chicagoAt`](#fn-chicagoAt).
+
+**What goes in / what comes out.** `ts`, a timestamp in seconds. It hands back an <Term k="object">object</Term> like `{ year: 2027, month: 2, day: 9, hour: 17, minute: 0 }`.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="chicagoAt.wall">
+  <Step lines="1">Asks JavaScript's own date tools (`Intl.DateTimeFormat`, here in the test runner, not the browser) to write the moment out in Chicago time, as numbers, on a 24-hour clock (`hourCycle: 'h23'`, so midnight is 0, not 24).</Step>
+  <Step lines="2">Splits the result into its parts, drops the separators, turns each part into a <Term k="number">number</Term> and builds the object from the pairs.</Step>
+</Walkthrough>
+
+**If you changed this.** Without `hourCycle: 'h23'`, `en-US` writes a 12-hour clock with AM and PM, so an afternoon time would read as a morning one and `chicagoAt` would be 12 hours out.
+
+**Related.** Called by [`chicagoAt`](#fn-chicagoAt).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="firstSlug" hash="ca4a5e8411">
+<Summary>Finds Portfolio Review Night's address on the Reviews page and hands back its last part, like `portfolio-review-night-2027-02-09`.</Summary>
+
+**When it runs.** In "the public API hides people and links", in the converted-page test, and in [`nightEvent`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/who-is-looking/#fn-nightEvent), which most tests call.
+
+**What goes in / what comes out.** The `page`, which it moves to the Reviews page. It hands back the address's last part, the Review Event's <Term k="slug">slug</Term>.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="firstSlug">
+  <Step lines="1">An <Term k="async-function">async function</Term>, so callers wait for it with `await`.</Step>
+  <Step lines="2">Opens the Reviews page.</Step>
+  <Step lines="3">Reads the address of every link [`subLinks`](#fn-subLinks) finds and keeps the first that holds `portfolio-review-night`.</Step>
+  <Step lines="4">There must be one, or the test stops here.</Step>
+  <Step lines="5">Cuts the trailing `/` and keeps the part after the last `/`.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every test that uses Portfolio Review Night starts here, so a change to the Reviews page's list, or to the seeded title, stops most of the file.
+
+**Related.** Calls [`subLinks`](#fn-subLinks). Called by [`nightEvent`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/who-is-looking/#fn-nightEvent).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asUser" hash="d3dba4694c">
+<Summary>Opens a new browser window of its own and, when given a name, signs in as that person.</Summary>
+
+**When it runs.** In the three "lists link a Review Event to its page" tests and in "the generic sign-up refuses a Review Event".
+
+**What goes in / what comes out.** `browser`, `baseURL` (the test site's address) and `name`, a test account's login or `null` for a signed-out visitor. It hands back `{ ctx, page }`: the window and its tab. The caller closes `ctx` when it is done.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="asUser">
+  <Step lines="1">The name and its three arguments.</Step>
+  <Step lines="2">A new browser context: a window with its own <Term k="cookie">cookies</Term>, so one person's sign-in doesn't leak into another's.</Step>
+  <Step lines="3">A tab in that window.</Step>
+  <Step lines="4">Signs in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login), unless `name` is empty.</Step>
+  <Step lines="5-6">Hands both back.</Step>
+</Walkthrough>
+
+**If you changed this.** Forgetting to close the context in the caller leaves a window open until the test run ends.
+
+**Related.** Calls [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login). The later groups have a similar helper, [`who`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/booking/#fn-who), which always signs in and also reads the REST <Term k="nonce">nonce</Term>.
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="nightRow" hash="fa145a21b9">
+<Summary>Finds Portfolio Review Night's row in the Reviews page's list.</Summary>
+
+**When it runs.** In each of the three "lists link a Review Event to its page" tests.
+
+**What goes in / what comes out.** The `page`. It hands back a locator for every `article.ev` inside `#view` that holds the words "Portfolio Review Night". The test takes the first.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="nightRow">
+  <Step lines="1">The rows are `article` elements with the <Term k="css-class">class</Term> `ev`, drawn by `revRows` in `event-pages.js`.</Step>
+</Walkthrough>
+
+**If you changed this.** If the list stopped drawing rows as `article.ev`, the three tests would fail at their first check, that the row is visible.
+
+**Related.** The rows come from `revRows` in [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/).
+</Function>
+
+<Function file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="mine" hash="9a2ba053bb">
+<Summary>Reads a student's Event sign-ups from their account, as text, so two readings can be compared.</Summary>
+
+**When it runs.** Twice in "the generic sign-up refuses a Review Event": before the sign-up attempt and after it.
+
+**What goes in / what comes out.** Nothing; it uses the student's tab and the nonce header `h` from the test around it. It hands back the `signups` part of `GET /wp-json/ci/v1/me` turned into <Term k="json">JSON</Term> text, or `{}` when there is none.
+
+<Walkthrough file="tests/e2e/specs/22-portfolio-reviews.spec.js" name="mine">
+  <Step lines="1">Asks for the signed-in account's own data with the nonce, takes `signups` and writes it out as text with `JSON.stringify`, so the test can compare the two readings with `toBe`.</Step>
+</Walkthrough>
+
+**If you changed this.** Comparing text means any change at all to the sign-ups fails the test, which is what it wants.
+
+**Related.** `GET /ci/v1/me` is answered in [`accounts/rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
+</Function>

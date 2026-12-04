@@ -1,0 +1,377 @@
+{
+ "newContext": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "through `signedIn`, and directly where a test needs a signed-out visitor"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "contexts",
+    "note": "each new browser context, closed by the file's `test.afterAll`"
+   }
+  ]
+ },
+ "signedIn": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "every test that acts as staff or a Member, and through `staffList` and `staffSet`"
+   }
+  ],
+  "calls": [
+   "newContext",
+   "tests/e2e/helpers.js#login"
+  ]
+ },
+ "api": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "the tests that call the plugin's `ci/v1` routes: `me`, `me/org`, `me/org/logo` (to remove a logo), `me/org/listing`, `me/admin`, `me/profile`, `me/public` and `expo/registration`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "<method> /wp-json/ci/v1/<path>",
+    "note": "with the `X-WP-Nonce` header, and `body` as the data when given"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the route's status and JSON body"
+   }
+  ]
+ },
+ "postLogo": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"a Member edits their organization's details and logo\", \"a removed Member gets 403\" and \"a .txt logo is refused\""
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#restNonce"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/me/org/logo",
+    "note": "a multipart upload in the field `logo`"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the route's status and JSON body"
+   }
+  ]
+ },
+ "openOrg": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "the Member tests that use the account page's Organization tab"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /account/",
+    "note": "a visit to `/account/#org`, then a reload"
+   }
+  ]
+ },
+ "staffList": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"ticking Listed on the edit screen while a request waits approves it\" and \"asking to be removed unlists at once\""
+   }
+  ],
+  "calls": [
+   "signedIn"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?post=<id>&action=edit"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/post.php",
+    "note": "the edit screen's form with `cic_org_listed` ticked"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[name=\"cic_org_listed\"], #publish, #save-post"
+   }
+  ]
+ },
+ "reset": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "nearly every test, at its start and some again in `finally`, and the file's second `test.afterAll` for all three organizations"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/org-reset?name=<name>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the reset organization's `id`"
+   }
+  ]
+ },
+ "activity": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"Ways engaged counts the last two academic years\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/org-activity?name=<name>&what=<what>&days_ago=<days>"
+   }
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"a javascript: website from staff is not saved\", three times"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?post=<id>&action=edit"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/post.php",
+    "note": "the edit screen's form with `cic_pub[site]` filled in"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[name=\"cic_pub[site]\"], #publish, #save-post"
+   }
+  ]
+ },
+ "meta": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"a removed Member gets 403\", before and after the refused saves"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/org-meta?name=Gamma Studio"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "Gamma Studio's saved fields"
+   }
+  ]
+ },
+ "staffSet": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "the public-page tests: once for each organization a test sets up"
+   }
+  ],
+  "calls": [
+   "signedIn"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post.php?post=<id>&action=edit"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/post.php",
+    "note": "the edit screen's form with the level, Listed, In the Strip and the ticks"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "[name=\"cic_org_level\"], [name=\"cic_org_listed\"], [name=\"cic_org_strip\"], [name=\"cic_org_ticks[]\"], #publish, #save-post"
+   }
+  ]
+ },
+ "cardNames": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"only Listed organizations show\", \"the strip lists In the Strip organizations\" and both draft tests"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".pt-card b",
+    "note": "each card's name"
+   }
+  ]
+ },
+ "legacySeed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "every test of the move to Partner Organizations"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/legacy-seed",
+    "note": "with the test's query parameters"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the IDs of the old entries it made"
+   }
+  ]
+ },
+ "orgIds": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"the move proposes matches\", \"moving twice does nothing the second time\" and \"the Move button needs the alumni box\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/org-find?name=<name>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "`ids`, every organization with that name"
+   }
+  ]
+ },
+ "latest": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"the move proposes matches\", \"moving twice does nothing the second time\" and \"the Move button needs the alumni box\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/latest/<type>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "`id`, the newest post of that type, or 0"
+   }
+  ]
+ },
+ "moveButton": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "the move tests, on the move screen"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "the button named exactly \"Move\""
+   }
+  ]
+ },
+ "post": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"moving twice does nothing the second time\", twice at once"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-admin/admin.php?page=cic-accounts&tab=orgs&move=1",
+    "note": "the move form's fields, without following the redirect"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "form",
+    "note": "the move form's fields, which the test read from `#cic-move-form` before"
+   }
+  ]
+ },
+ "meta~2": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/32-partner-orgs.spec.js",
+    "note": "\"legacy-clean puts back every organization a move touched\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci-e2e/v1/org-meta?name=<name>"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the organization's saved fields"
+   }
+  ]
+ }
+}

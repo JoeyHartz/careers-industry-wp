@@ -1,0 +1,342 @@
+---
+title: 24-expo-registrations.spec.js
+description: The end-to-end tests of Table Registrations. One registration per organization, a limited Sponsorship Package never oversold, only an organization's active Members see its registration, logos are checked, and staff confirm, decline, invoice and seat partners on the Expo's screens.
+source: tests/e2e/specs/24-expo-registrations.spec.js
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Function from '../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../components/Step.astro';
+
+## What this file is for
+
+A [Partner Organization](/domain-words/#partner-organization) takes part in the [Expo](/domain-words/#expo) by making a [Table Registration](/domain-words/#table-registration): it picks a [Sponsorship Package](/domain-words/#sponsorship-package) and names the [Representatives](/domain-words/#representative) who staff its table. Staff then confirm it, and a confirmed one makes the organization an [Exhibitor](/domain-words/#exhibitor). This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> of that, mostly through the plugin's <Term k="rest-api">REST API</Term> and the staff screens in the WordPress <Term k="dashboard">dashboard</Term>. The tests on the Expo page itself are in [`25-expo-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/25-expo-pagesspec/).
+
+## Where it fits
+
+- It borrows `login`, `waitForMail`, `clearMail`, `runCron` and `restNonce` from [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/).
+- The <Term k="route">routes</Term> it calls, `/wp-json/ci/v1/expo`, `expo/me`, `expo/registration`, `expo/registration/withdraw` and `expo/registration/logo`, are added in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads). Behind them, [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/) does the work: [`cic_expo_reg_create`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_create), [`cic_expo_reg_update`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_update) and [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act), each inside the Expo's <Term k="lock">lock</Term>, [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked). Who may register is [`cic_expo_can`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_can), and the fields are checked by [`cic_expo_reg_clean`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean). The public answer is built by [`cic_expo_front_build`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front_build). A logo is kept by [`cic_org_logo_store`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_store).
+- The <Term k="email">emails</Term> go out through [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail), to [Members](/domain-words/#member), and [`cic_expo_alert`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_alert), to staff. The receipt goes at once. Every other email to Members waits in the mail queue, a list the site sends every few minutes on a schedule (<Term k="cron">cron</Term>, under the name `cic_acct_mailq`). The tests run it at once with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).
+- The staff screens are the Expo's [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/): the <Term k="form">form</Term> handler [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), the screen [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo), and [`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv) and [`cic_expo_dash`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_dash).
+- The test site's routes do what a test can't wait for or click: `expo-seed` and `expo-hold` ([Expo routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/)), and `expo-act`, `expo-pkg-active`, `expo-alum-employer`, `expo-unlink`, `expo-relink`, `expo-unmarked-thumb`, `expo-thumb` and `expo-status` ([account and Program routes](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/)).
+
+## Before reading this
+
+The tour [The Illinois Design Expo](/learn/05-features/02-expo/) follows a Table Registration through the code. The [tests folder overview](/codebase/checking-and-shipping/tests/e2e/) explains how the suite runs, and the [`helpers.js` page](/codebase/checking-and-shipping/tests/e2e/helpers/) explains `page`, `request` and `await`.
+
+Four test partners appear throughout. `employer2` and `employer3` are both Members of Acme Labs. `employer4` is in Beta Co and `employer5` in Gamma Studio.
+
+## What runs when the file loads
+
+It loads <Term k="playwright">Playwright</Term>'s `test` and `expect` and the helpers, and asks for the file's tests to run in order (`mode: 'serial'`): later tests build on the registrations earlier ones make, and once one test fails, the rest are skipped. It keeps the Expo's ids in `PK` and every browser context it opens in `contexts` (a browser context is like a fresh private window, with its own sign-in), and `test.afterAll` closes those contexts after the last test.
+
+Before the first test, `test.beforeAll` clears the site's rate limits and the captured emails, and makes a fresh Expo with `POST /wp-json/ci-e2e/v1/expo-seed`: "Table" at $500 with no limit, and "Sponsor" at $2,500, one place, two tables. Its answer goes in `PK`: `PK.id`, `PK.table` and `PK.sponsor`.
+
+The tests are in four `test.describe` groups. The fourth has a `test.beforeAll` of its own.
+
+## The tests
+
+**Registering at the same time** (`storage`).
+
+1. **Two Members registering at once make one registration.** [`holdExpo`](#fn-holdExpo) holds the Expo's lock for 3 seconds. Meanwhile `employer2` and `employer3` both register Acme Labs, so both <Term k="request">requests</Term> wait for the lock and then go ahead together. One gets 201, the other 409 with the code `cic_expo_exists`. The new registration is pending, not invoiced (`pay: 'none'`), with the package "Table" at 500. The test remembers who won.
+2. **The one who registered gets a receipt, and staff are alerted.** The receipt, "Illinois Design Expo: we got your table registration", goes to whichever Member won. Staff get "Illinois Design Expo: Acme Labs registered for a table".
+3. **The last limited package goes to one organization.** With the lock held again, Beta Co and Gamma Studio both ask for "Sponsor", which has one place. One gets 201. The other gets 400, `cic_expo_invalid`, with an error on `package_id`, the field that picks the package.
+
+**The routes** (`REST`).
+
+4. **Anyone sees the Expo and its packages, and no people.** Signed out, `GET expo` answers the Expo, "Table" with no limit (`left: null`) and "Sponsor" with none left, and "Sponsor"'s two benefits. There are no Exhibitors yet, and nothing in the answer is a Representative or an Acme Labs address.
+5. **A student isn't a partner.** `GET expo/me` as `student` answers `can: 'not_partner'`, with no organization, no registration, and no table labels.
+6. **Every Member of the organization sees its registration, and can change it.** `employer2` and `employer3` both see the same pending registration, with `can: ''`, which means nothing stands in their way. `employer3` changes "looking for" and the disciplines. The unknown discipline `nope` is dropped, the package stays, and the Representative stays `employer2`. Switching to the sold-out "Sponsor" answers 400.
+7. **An alum whose employer status is revoked loses the registration, though still linked to the organization.** `set` makes `alum2` an employer in Acme Labs, and `alum2` sees the registration. Revoked, they get `not_partner` and nothing. A change answers 403 with `cic_expo_not_partner`, and withdrawing answers 403 too. The `finally` block removes the link, and `employer2` still sees the registration unchanged.
+8. **A Member removed from the organization loses the registration.** `expo-unlink` removes `employer3` from Acme Labs. Signed in again, they get `can: 'inactive'`, no organization and no registration, and changes and withdrawing answer 403.
+9. **A pending registration withdrawn by the partner frees its place.** The test finds which of `employer4` and `employer5` holds "Sponsor" and withdraws it. It becomes `withdrawn`, can't be edited, and "Sponsor" has one place again. Withdrawing twice answers 409.
+10. **A pending registration may change its package.** Acme Labs switches to "Sponsor" (none left now) and back to "Table" (one left again).
+11. **Staff can't reopen a registration whose package has sold out again.** The other organization registers for "Sponsor". Staff reopening the withdrawn one answers 409, `cic_expo_sold_out`, and "Sponsor" still has none left: one of one is taken, not two.
+12. **A withdrawn organization registers again: pending, with a fresh receipt.** The withdrawn organization registers for "Table". It gets its old registration back, by the same id, started over: pending, not invoiced, no table, no note, the new answers and only the new Representative. The receipt and the staff alert go out again. A second try answers 409. Then it withdraws again, so the staff screens below see what they expect.
+13. **After staff decline, the organization can't change its registration.** `expo-act` declines Acme Labs with the note "We are full this year.". After the mail queue runs, `employer2` gets "about your table registration" with the note. A change answers 409, `cic_expo_locked`, and the registration reads `declined`, with nothing it can do. Registering again answers 409, `cic_expo_exists`: only staff reopen a declined one.
+14. **Signed-out callers get nothing personal.** `GET expo/me` and `POST expo/registration` answer 401.
+
+**Logos** (`logo`). Each sends a small PNG image, kept in the file as `PNG_B64`, with [`postLogo`](#fn-postLogo).
+
+15. **A logo chosen from the Media Library is never deleted when replaced.** `expo-unmarked-thumb` gives Acme Labs a logo staff picked, without the plugin's own mark. After `employer2` uploads one, the staff pick still exists, and the organization's logo is the new one.
+16. **A Member uploads a real image; anything else is refused.** The PNG is accepted, and its address opens and matches the registration's `logo`. An <Term k="svg">SVG</Term> sent as a PNG answers 400 `cic_expo_logo_type`, 3 MB of zeros answers 400 `cic_expo_logo_size`, and no file at all answers 400 `cic_expo_logo_none`.
+17. **A student may not upload, and signed-out callers are refused.** 403 for the student, 401 signed out.
+
+**Staff screens** (`staff screens`). Its own `test.beforeAll` puts `employer3` back in Acme Labs, so both Members get the emails, and signs `admin` in once for the whole group. [`acme`](#fn-acme) finds Acme Labs' row, and [`submit`](#fn-submit) sends a form and waits for the page that comes back.
+
+18. **Staff create an Expo, copying last year's packages, move its date and add a package.** The list shows the test Expo first, as Current. "New Expo" has "Copy Sponsorship Packages from Illinois Design Expo (e2e)" ticked. Despite the test's name, that is the seeded Expo, 40 days ahead, not last year's. A new Expo 70 days out is created with its hours and venue, and the notice says 2 packages were copied. Table registration closes 21 days before, by default. Moving the day a week later moves that deadline with it. The "Sponsor" row reads "Sold 0 of 1", and a new free package "Community" reads "Sold 0 (no limit)".
+19. **An Expo dated in the past by mistake is refused, so it never becomes read-only.** Creating one dated two days ago shows "That date has already passed…" and creates nothing. Saving the test Expo with that date shows the same error, keeps its date, and the screen stays editable.
+20. **The dashboard counts the Table Registrations waiting for staff.** The Illinois Design Expo card on the dashboard at `admin.php?page=cic-collections` says "1 table registration to confirm".
+21. **Staff reopen and confirm Acme Labs: both Members are emailed, and it is listed as an Exhibitor.** The declined row shows its note. Reopen makes it "Waiting to confirm", and Confirm makes it "Confirmed", with its Representative. [`bothAcme`](#fn-bothAcme) waits for "your table is confirmed" to both Members.
+   - The public answer now lists Acme Labs as an Exhibitor, without its table, Representatives or addresses. `employer2` now sees `tables_visible: true`.
+   - Confirmed, the package is staff's to change: asking for another answers 400, "To change your package, contact us.". Other fields still change.
+   - Staff stop offering "Table" (`expo-pkg-active`). The public list drops it, and a change sending `package_id: 0`, as the page's form would with no package to send, still saves, keeping "Table" and saving a second Representative. The `finally` block offers "Table" again.
+22. **Staff mark Acme Labs invoiced, then paid, and give it table A4.** [`pay`](#fn-pay) sets each, and both Members get "your invoice is on its way" and then "thank you, we got your payment". The table label A4 is saved and never appears in the public answer.
+   - The <Term k="csv">CSV</Term> download's first line names the columns, and Acme Labs' row has A4, Confirmed, Paid and its Representative.
+   - Signed out, the CSV address doesn't answer 200. As `student`, it answers 403 without any of the data.
+23. **Staff decline a registration with a note, which goes in the email.** The one row "Waiting to confirm" has no payment choice, since it isn't confirmed, and reads "Not invoiced". It is declined with a note, and the email to its Members carries the note. The Declined filter lists only that row.
+24. **A confirmed Exhibitor's logo shows on the Expo page without any linking step.** The confirmed row has no "Partner logo" choice. A logo `employer2` uploads is the Exhibitor's `logo` in the public answer at once.
+25. **An Expo that is over keeps its details and packages, but payment and tables can still change.** The test reads two forms' <Term k="nonce">nonces</Term>, the security codes WordPress checks when a form is sent ([`nonce`](#fn-nonce)), and the declined row's id while the forms are still there. Then staff mark the Expo past.
+   - The screen says "This Expo is over; its details are kept for reports." It has no boxes to fill in its details or packages, no button to confirm, decline or reopen a registration, and still a payment choice and a table box for Acme Labs.
+   - Posting the old forms by hand ([`post`](#fn-post)) adds no package and leaves the declined row declined. Each answer's page holds the "is over" sentence. So does every screen of an Expo that is over, so that check would pass even if the form had been accepted: the reload is what shows nothing changed.
+   - The table label can still change, to B2. The Expo's day hasn't ended, so "This Expo isn't over yet" sets it back to published, and the screen is editable again. The `finally` block sets it back to published through `expo-status` in case the test stopped earlier.
+
+## Functions
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="newContext" hash="4e7f17317d">
+<Summary>Opens a new browser context, the browser's version of a fresh private window, and remembers it so it can be closed after the file's last test.</Summary>
+
+**When it runs.** From [`signedIn`](#fn-signedIn), each time a test needs a person signed in.
+
+**What goes in / what comes out.** A Playwright `browser`. It hands back the new context.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="newContext">
+  <Step lines="1">The name and its one <Term k="argument">argument</Term>.</Step>
+  <Step lines="2">Opens the context. Its <Term k="cookie">cookies</Term> are its own, so each person stays signed in separately.</Step>
+  <Step lines="3">Adds it to `contexts`.</Step>
+  <Step lines="4">Hands it back.</Step>
+  <Step lines="5">The end of the <Term k="function">function</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The <Term k="comment">comment</Term> above `contexts` gives the reason: a context left open lives as long as the worker. `test.afterAll` closes every one in the list, even after a failed test.
+
+**Related.** Used by [`signedIn`](#fn-signedIn).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="signedIn" hash="9a5322a6ee">
+<Summary>Opens a tab in a context of its own and signs a test person in there, and hands the tab back.</Summary>
+
+**When it runs.** In almost every test, once for each person the test acts as.
+
+**What goes in / what comes out.** A Playwright `browser` and `who`, a test login like `employer2`. It hands back the signed-in `page`.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="signedIn">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Opens a new tab in a new context from [`newContext`](#fn-newContext).</Step>
+  <Step lines="3">Signs it in with [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).</Step>
+  <Step lines="4">Hands back the tab.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Two people in the same context would share one sign-in, so the first test couldn't send two Members' registrations at once.
+
+**Related.** Calls [`newContext`](#fn-newContext) and [`login`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-login).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="api" hash="9f432980b4">
+<Summary>Sends one request to the plugin's REST API as the tab's signed-in person, and hands back its <Term k="status-code">status code</Term> and its body.</Summary>
+
+**When it runs.** In almost every test of the `storage`, `REST` and `logo` groups, and in the staff tests that check the partner's side.
+
+**What goes in / what comes out.** `page`, signed in, `method`, like `PATCH`, `path`, like `expo/registration`, and `body`, the fields. It hands back `{ status, body }`. `body` is `null` when the answer isn't <Term k="json">JSON</Term>.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="api">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Gets a REST nonce for this person with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3">Sends the request to `/wp-json/ci/v1/<path>` from the tab, with the nonce in the `X-WP-Nonce` <Term k="header">header</Term>.</Step>
+  <Step lines="4">Reads the status code, and the body as JSON. `.catch(() => null)` gives `null` instead of failing.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It asks for a fresh nonce each time. `restNonce` asks WordPress for it with the tab's cookies, so the nonce always belongs to the sign-in in that tab. A nonce made for one sign-in isn't accepted with another sign-in's cookies.
+
+**Related.** Calls [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce). The routes are in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="holdExpo" hash="3297888837">
+<Summary>Takes the test Expo's lock through the test site for a few seconds, waits until it is really held, and hands back the hold so the test can wait for it to end.</Summary>
+
+**When it runs.** In the first and third tests, right before two registrations are sent at once.
+
+**What goes in / what comes out.** A Playwright `request` and `secs`, how long to hold the lock. It hands back `{ done }`: `done` is the hold's own request, which settles with `{ held: true }` once the lock is let go.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="holdExpo">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Sends `POST /wp-json/ci-e2e/v1/expo-hold/<id>?secs=…` and doesn't wait for it: that route answers only when it lets the lock go.</Step>
+  <Step lines="3">`expect.poll` asks `GET /wp-json/ci-e2e/v1/expo-hold/<id>` again and again, for up to 5 seconds, until it says the lock is held.</Step>
+  <Step lines="4">Hands back the hold inside an <Term k="object">object</Term>. An <Term k="async-function">async function</Term> that handed back the <Term k="promise">promise</Term> itself would wait for it to settle first, as the comment above the function says.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The hold is what makes the two registrations overlap, however fast the computer is. Both requests wait inside [`cic_expo_locked`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked), which waits up to 10 seconds, and go ahead together when the hold ends. A hold much longer than 10 seconds would make them give up with 503 instead.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-expo/). Reads `PK.id`, set by the file's `test.beforeAll`.
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="form" hash="3e3d6b6917">
+<Summary>Builds the fields of a simple Table Registration: a package, "UX interns", and one Representative.</Summary>
+
+**When it runs.** In many tests of the `storage` and `REST` groups, whenever a registration is sent.
+
+**What goes in / what comes out.** `pkg`, a package's id, and `who`, the Representative's email. It hands back an object of fields: `package_id`, `looking` and `reps`, a list with one Representative named Emma Ployer.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="form">
+  <Step lines="1">Builds and hands back the object. The round brackets around it tell <Term k="javascript">JavaScript</Term> it is an object and not the body of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** `"UX interns"` is what the sixth test expects to read back before it changes it. A body missing `looking` would be refused by [`cic_expo_reg_clean`](/codebase/careers-industry-core/inc/expo/rules/which-expo-and-tables/#fn-cic_expo_reg_clean) with 400.
+
+**Related.** Its result is sent by [`api`](#fn-api).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="set" hash="01914efdaf">
+<Summary>Makes `alum2` an employer in Acme Labs, revokes that, or takes it away, and hands back whether `alum2` counts as an employer now.</Summary>
+
+**When it runs.** In the test "an alum whose employer status is revoked loses the registration…": `approved`, then `revoked`, then `off` in its `finally` block.
+
+**What goes in / what comes out.** `status`: `approved`, `revoked` or `off`. It hands back the route's `alum_employer`, true or false.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="set">
+  <Step lines="1">Sends `POST /wp-json/ci-e2e/v1/expo-alum-employer?login=alum2&to=employer2&status=…` and reads `alum_employer` from the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** `revoked` keeps the link to the organization, as a revoked alum's account does. That is what the test is about: the link alone must not show them the registration.
+
+**Related.** The route is in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-accounts-and-program/). The rule it tests is [`cic_expo_alum_employer`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_alum_employer).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="postLogo" hash="e20c49b7bb">
+<Summary>Uploads a file as the organization's logo, as the tab's signed-in person, and hands back the status code and the body.</Summary>
+
+**When it runs.** In the `logo` group, and in the staff test about an Exhibitor's logo.
+
+**What goes in / what comes out.** `page`, signed in, the file's `name`, its `type`, like `image/png`, and its `bytes`. It hands back `{ status, body }`. On success, `body.logo` is the logo's address.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="postLogo">
+  <Step lines="1">The name and its four arguments.</Step>
+  <Step lines="2">Gets a REST nonce with [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).</Step>
+  <Step lines="3-6">Sends `POST /wp-json/ci/v1/expo/registration/logo` as a file upload, the way a form with a file box sends it, with the file under the name `logo`.</Step>
+  <Step lines="7">Hands back the status code and the body, or `null` for a body that isn't JSON.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The name and type are sent as the test says, whatever the bytes are. That is how the test sends an SVG called `x.png`: the route must look at the file itself, not trust its name.
+
+**Related.** The route is in the Expo's [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/#what-runs-when-the-file-loads), and the checks are in [`cic_org_logo_store`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_logo_store).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="addDays" hash="d9b0df4f30">
+<Summary>Adds a number of days to a date written as year-month-day, and hands back the new date the same way.</Summary>
+
+**When it runs.** In the first two staff tests, to pick an Expo's day and work out the deadline the screen should show.
+
+**What goes in / what comes out.** `ymd`, like `2027-02-09`, and `n`, how many days to add (less than 0 goes back). It hands back a date like `2027-02-16`.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="addDays">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Makes a date at noon <Term k="time-zone">UTC</Term> on that day. Every step after this works in UTC too.</Step>
+  <Step lines="3">Adds the days.</Step>
+  <Step lines="4">Writes the date out and keeps its first 10 characters, the year, month and day.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The tests start from today's date in UTC. In the evening in Chicago that is already tomorrow, which is why the past-date test goes back two days, not one.
+
+**Related.** Used in the tests only.
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="submit" hash="b9d4f67616">
+<Summary>Clicks something that sends a form, and waits for the page the form sends the browser back to.</Summary>
+
+**When it runs.** In the staff tests, for every staff button.
+
+**What goes in / what comes out.** `page` and `locator`, the button or link to click. It hands back nothing once the new page has loaded.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="submit">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Starts waiting for the next page and clicks, at the same time. Waiting after the click could miss a page that loads very fast.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the wait, the next check would read the old page and find no notice.
+
+**Related.** Used by [`pay`](#fn-pay) and the staff tests.
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="bothAcme" hash="55e9d475f0">
+<Summary>Sends the queued emails, then waits for one email with this subject to each of Acme Labs' two Members.</Summary>
+
+**When it runs.** In the staff tests, after Confirm, invoiced and paid.
+
+**What goes in / what comes out.** A Playwright `request` and the email's `subject`. It hands back nothing, or fails if either email doesn't come.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="bothAcme">
+  <Step lines="1">The name and its two arguments.</Step>
+  <Step lines="2">Runs the mail queue's task, `cic_acct_mailq`, with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron). These emails wait there rather than going out during staff's click.</Step>
+  <Step lines="3-5">For `employer2` and `employer3`, waits with [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) for an email with that subject to their address.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** It is the check that every Member hears, not only the one who registered. [`cic_expo_mail`](/codebase/careers-industry-core/inc/expo/notify/expo-attendees/#fn-cic_expo_mail) sends only the receipt to one person.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) and [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="acme" hash="cc53477909">
+<Summary>Finds Acme Labs' row in the staff screen's table of Table Registrations.</Summary>
+
+**When it runs.** In most staff tests, many times.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a Playwright locator for the rows of `#expo-regs` that contain "Acme Labs".
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="acme">
+  <Step lines="1">Asks the staff tab, `admin`, for that row. A locator finds the row again each time it is used, so it still works after the page reloads.</Step>
+</Walkthrough>
+
+**If you changed this.** `admin` is set by the group's `test.beforeAll`. Called before that, it would fail.
+
+**Related.** Used by [`pay`](#fn-pay). The table is drawn by [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="pay" hash="23b56f874f">
+<Summary>Picks a payment state in Acme Labs' row and saves it.</Summary>
+
+**When it runs.** In the test "staff mark Acme Labs invoiced, then paid…": `invoiced`, then `paid`.
+
+**What goes in / what comes out.** `value`, the payment state. It hands back nothing once the screen has come back.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="pay">
+  <Step lines="1">The name and its one argument.</Step>
+  <Step lines="2">Picks `value` in the row's `pay` choice.</Step>
+  <Step lines="3">Clicks that form's button with [`submit`](#fn-submit).</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Each save emails both Members, through [`cic_expo_reg_set_pay`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_set_pay), which the test then waits for.
+
+**Related.** Calls [`acme`](#fn-acme) and [`submit`](#fn-submit). The form is handled by [`cic_expo_do_pay`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_pay).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="nonce" hash="750b31c590">
+<Summary>Reads the security nonce from a form on the staff screen.</Summary>
+
+**When it runs.** In the last test, twice, before the Expo is marked past.
+
+**What goes in / what comes out.** `sel`, a <Term k="selector">selector</Term> for the form. It hands back the value of the form's first `_wpnonce` box.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="nonce">
+  <Step lines="1">Finds the `_wpnonce` box inside the form and reads its `value` <Term k="attribute">attribute</Term>.</Step>
+</Walkthrough>
+
+**If you changed this.** The forms disappear once the Expo is over, so the nonces must be read before. A nonce stays good for at least 12 hours, so they still work after.
+
+**Related.** Its results are sent by [`post`](#fn-post).
+</Function>
+
+<Function file="tests/e2e/specs/24-expo-registrations.spec.js" name="post" hash="6bd559521e">
+<Summary>Posts one of the staff screen's forms by hand, as staff, to the test Expo's screen.</Summary>
+
+**When it runs.** In the last test, twice: to add a package, and to reopen the declined registration, after the Expo is marked past.
+
+**What goes in / what comes out.** `form`, the form's fields. It hands back a promise of the <Term k="response">response</Term>. The form handler answers with a <Term k="redirect">redirect</Term> back to the screen, and the request follows it, so the response is that screen.
+
+<Walkthrough file="tests/e2e/specs/24-expo-registrations.spec.js" name="post">
+  <Step lines="1">Sends `POST /wp-admin/admin.php?page=cic-events&tab=expo&expo=<id>` from the staff tab, with the Expo's id, an empty `view`, and the fields given.</Step>
+</Walkthrough>
+
+**If you changed this.** It is how the test tries what the screen no longer offers. [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions) handles it, and [`cic_expo_do_package`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_package) and [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) refuse it for an Expo that is over.
+
+**Related.** Uses the nonces from [`nonce`](#fn-nonce).
+</Function>

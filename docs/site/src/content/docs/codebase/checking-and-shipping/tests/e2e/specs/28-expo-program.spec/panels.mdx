@@ -1,0 +1,141 @@
+---
+title: Panels
+description: The fourth part of 28-expo-program.spec.js. Staff invite Panelists from the Panel pool; invitees answer by a signed link, on the real My Expo page, or from their account; only accepted Panelists are shown; one reminder after 5 days; no answer after the Expo.
+source: tests/e2e/specs/28-expo-program.spec.js
+sidebar:
+  label: Panels
+  order: 4
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the fourth part of [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/). Staff invite [Panelists](/domain-words/#panelist) to the Panel "Careers in design" (the constant `PANEL`), and the invitees answer. Each invitation <Term k="email">email</Term> carries two links, Accept and Decline, each with a <Term k="signature">signature</Term>: a code only the site can make, so the link works without signing in and can't be guessed or changed. These <Term k="end-to-end-test">end-to-end tests</Term> check who can be invited, what the links show and change, the answer from an account, the reminder, and the Panel the public sees.
+
+The part keeps the links of each invitation in the object `inv`, under `rhea`, `fay` and `al`, and faculty2's signed-in tab in `fay`.
+
+## Where it fits
+
+- Staff invite on the Panel's form: [`cic_expo_admin_panel_invite`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_panel_invite) lists the Panel pool, [`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool), grouped by [`cic_expo_pool_label`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_pool_label). The button goes to [`cic_expo_do_person_add`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_person_add), and "Make moderator" to [`cic_expo_do_person_moderator`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_person_moderator).
+- The invitation email is sent by [`cic_expo_invite_send`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_send), with links from [`cic_expo_invite_link`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_link). Its words are in [`cic_expo_panel_def`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_panel_def).
+- The route `/wp-json/ci/v1/expo/panel`, in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), checks a link with [`cic_expo_invite_check`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_check). GET shows it with [`cic_expo_invite_front`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_front); POST answers it with [`cic_expo_invite_answer`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_answer). A bad link gets [`cic_expo_invite_bad`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_bad).
+- `POST expo/panel/mine` answers from an account with [`cic_expo_invite_mine`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_mine) and [`cic_expo_invite_apply`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_apply).
+- The reminder is sent by the daily task [`cic_expo_daily`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_daily), through [`cic_expo_invite_remind`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_remind).
+- On the My Expo page, the invitation box is drawn by the Panel invitations part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/).
+
+## Before reading this
+
+The [Program Items part](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/program-items/) makes the Panel, with no one to invite yet. The [Program Pitches part](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/program-pitches/) registers Emma's table and signs the alum up, which is who the pool will hold.
+
+## The tests
+
+### Staff invite Panelists from the pool: Representatives of confirmed Exhibitors, alumni and faculty coming
+
+1. Emma's table gets a second [Representative](/domain-words/#representative), Rhea Rep, who has no account, and the helper route `expo-act` confirms it. `faculty2` signs up for the Expo.
+2. On the Panel's form, [`groups`](#fn-groups) reads the pool. It must be three groups: "Representatives of Exhibitors" with Emma Ployer and Rhea Rep (each shown as name, organization and address), "Alumni Expo Attendees" with Al Umna, and "Faculty Expo Attendees" with Fay Culty.
+3. The test adds an option "Stranger" to the list in the page, as a forged form would, and invites it. The notice says "Choose someone from the list.", nobody at that address is emailed, and the list has no Stranger after the page reloads. `cic_expo_do_person_add` builds the pool again and refuses anyone not in it.
+4. It invites Rhea Rep, Fay Culty and Al Umna in turn. Each notice says "Invited … to be a Panelist. They’re shown once they accept.", the person leaves the pool's list, and their row in the people table says "Invited".
+5. Staff make Al Umna the moderator: the notice says "Al Umna is the moderator." and the row says "Moderator". The public Panel still has no people: invited is not accepted.
+6. For each of the three, it waits for "Illinois Design Expo: will you be a Panelist on Careers in design?" and keeps the Accept address, and both links' values read with [`params`](#fn-params), in `inv`. Rhea's says "Hi Rhea". Her Accept link must end in `/illinois-design-expo/my-expo/?panel=<id>&do=accept&sig=<64 characters>`, the My Expo page, and her Decline link names the same `panel`.
+
+### An invitation link shows the invitation and changes nothing; a wrong link gets 403
+
+1. [`look`](#fn-look) at Rhea's Accept values answers 200 with `Cache-Control: no-store`. The answer's keys are exactly `do`, `expo`, `item`, `name` and `status`: the Panel, the Expo "Illinois Design Expo (e2e)" at the Krannert Center, "Rhea Rep", `invited`, and `accept`. Nothing in it holds an `@`.
+2. Two wrong links: the Decline values with `do` switched to `accept`, and the Accept values with the last character of the signature changed. Each gets 403 with `cic_expo_panel_bad`, to [`look`](#fn-look) and to [`answer`](#fn-answer). The signature covers the invitation, the answer and the time it was sent, so neither matches.
+3. The My Expo page the link opens must answer with `no-cache` or `no-store` in `Cache-Control`. An action on `template_redirect` in [`reps.php`](/codebase/careers-industry-core/inc/expo/reps/) turns caching off for an Expo page whose address holds `panel`, `sig` or `rep`.
+4. Staff's screen, reloaded, still says "Invited": looking changed nothing.
+
+### Accepting through the link shows the Panelist on the Program; a second answer gets 409
+
+1. In a new, signed-out window, the test opens Rhea's Accept address. It lands on `/events/illinois-design-expo/my-expo/`. The box `.expo-invite` says "Your invitation to be a Panelist" and names the Panel and Rhea. The address no longer holds `sig=`: the page took the link's values out of it.
+2. It presses "Accept the invitation", and the box says "You’ve accepted. Thank you for joining the Panel.". The `finally` block closes the window whatever happens.
+3. The public Panel now lists `{ name: 'Rhea Rep', org: 'Acme Labs', role: 'panelist' }`.
+4. Answering the same link again answers 409 with `cic_expo_answered` and `data.answer: 'accepted'`, from `cic_expo_invite_apply`.
+
+### A signed-in invitee declines from their account, and staff are alerted
+
+Emma sends `POST expo/panel/mine` with Fay's invitation ID: 404, it isn't hers. Fay sends it with `do: 'decline'`: 200, with her name, `declined` and `decline`. Staff, and not Fay, get "Illinois Design Expo: Fay Culty declined the Panel Careers in design". The public Panel still has only Rhea. Fay's emailed Decline link now answers 409, with the answer `declined` she gave.
+
+### An invitation not answered in 5 days is reminded once, with links that work
+
+1. The helper route `expo-invite-age` moves Al's invitation 6 days back. The test runs the daily task `cic_expo_daily` and the mail queue.
+2. Al must get "Illinois Design Expo: a reminder about the Panel Careers in design", saying "We haven’t heard back.". It is the only reminder: Rhea accepted and Fay declined, and [`cic_expo_invite_remind`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_remind) only picks invitations still `invited`, sent at least `CIC_EXPO_INVITE_REMIND_DAYS` (5) days ago and not reminded yet.
+3. Al's first Accept link now answers 403, and the reminder's Accept link answers 200 with the status `invited`. Its values go in `inv.alRem`.
+4. Running the daily task again sends no second reminder: `cic_expo_invite_remind` marks each one `reminded` before it sends.
+
+The 403 in step 3 comes from the helper route, not the reminder. The signature covers the time the invitation was sent, and `expo-invite-age` changed that time, which voids the first links by itself (the comment, "the aged invitation's old links are void", says as much). `cic_expo_invite_remind` leaves the time alone and signs the reminder's links with the same aged time, so on the real site the first email's links keep working after a reminder. On the real site, staff's "Send again", [`cic_expo_invite_resend`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_resend), is what voids them.
+
+### An answer after the Expo is over gets 409
+
+The helper route `expo-end` ends the Expo now. Al's answer through the reminder's link answers 409 with `cic_expo_over`, from `cic_expo_invite_apply`. The `finally` block puts the Expo's day back. Then the same answer goes through (200), and the public Panel lists Al Umna of "Alum" as `moderator`, then Rhea Rep as `panelist`: [`cic_expo_program_front`](/codebase/careers-industry-core/inc/expo/program/people/#fn-cic_expo_program_front) lists a moderator before Panelists.
+
+## Functions
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="params" hash="16f781c93f">
+<Summary>Turns a link's query, the part after `?`, into an <Term k="object">object</Term>.</Summary>
+
+**When it runs.** In the first test of this part, for each invitation's two links, and in the reminder test, for the reminder's Accept link.
+
+**What goes in / what comes out.** `url`, a full address. It hands back its query as an object, like `{ panel: '12', do: 'accept', sig: '…' }`.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="params">
+  <Step lines="1">Reads the address with `URL`, takes its `searchParams`, and builds an object from the name and value pairs.</Step>
+</Walkthrough>
+
+**If you changed this.** The values stay text. The route turns `panel` into a number itself.
+
+**Related.** Its results are sent by [`look`](#fn-look) and [`answer`](#fn-answer). The links come from [`linkIn`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-linkIn).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="look" hash="8550e23199">
+<Summary>Asks the invitation route what a link shows, signed out, with `GET`.</Summary>
+
+**When it runs.** In "an invitation link shows the invitation…" and the reminder test.
+
+**What goes in / what comes out.** `request`, signed out, and `q`, the link's values. It hands back Playwright's <Term k="response">response</Term>.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="look">
+  <Step lines="1">Sends `GET /wp-json/ci/v1/expo/panel` with the values written back into a query by `URLSearchParams`.</Step>
+</Walkthrough>
+
+**If you changed this.** The route's GET never changes anything, and the second test of this part checks that: staff's screen still says "Invited" afterwards. A change that let GET answer would fail it.
+
+**Related.** The route's GET runs [`cic_expo_invite_check`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_check) and [`cic_expo_invite_front`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_front).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="answer" hash="f4072338c6">
+<Summary>Answers an invitation through the route, signed out, with `POST`.</Summary>
+
+**When it runs.** In the tests of this part that send an answer: the wrong links, the second answer, Fay's old link, and the answers before and after the Expo ends.
+
+**What goes in / what comes out.** `request` and `q`, the link's values, sent as the <Term k="json">JSON</Term> body. It hands back Playwright's response.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="answer">
+  <Step lines="1">Sends `POST /wp-json/ci/v1/expo/panel` with `panel`, `do` and `sig` in the body. The answer comes from the `do` value.</Step>
+</Walkthrough>
+
+**If you changed this.** No <Term k="nonce">nonce</Term> is sent, and none is needed: the route lets anyone in and the signature is the key.
+
+**Related.** The route's POST runs [`cic_expo_invite_answer`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_invite_answer).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="groups" hash="9eb257a366">
+<Summary>Reads the Panel pool's list on the Panel's form as groups of names.</Summary>
+
+**When it runs.** Once, in "staff invite Panelists from the pool…".
+
+**What goes in / what comes out.** Nothing; it uses the staff tab `admin`. It hands back a list of `[label, [option text, …]]` pairs, one for each group of the list.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="groups">
+  <Step lines="1">Runs a small function in the page over every `optgroup` of `#expo-panel-pick`: each group's label and the text of each of its options.</Step>
+</Walkthrough>
+
+**If you changed this.** Comparing the whole list at once means a person in the wrong group, or one too many, fails the test.
+
+**Related.** The list is drawn by [`cic_expo_admin_panel_invite`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_panel_invite) from [`cic_expo_panel_pool`](/codebase/careers-industry-core/inc/expo/program/panels/#fn-cic_expo_panel_pool).
+</Function>

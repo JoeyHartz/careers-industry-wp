@@ -1,0 +1,274 @@
+{
+ "event": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "almost every test, once for each Event it makes or changes"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci-e2e/v1/event",
+    "note": "the Event's fields as JSON, with `id` to change one"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "{ id, key, url, slug, thumb, error }"
+   }
+  ]
+ },
+ "workshop": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "the tests that make an ordinary workshop"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#day"
+  ]
+ },
+ "pathOf": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "the tests that compare addresses"
+   }
+  ]
+ },
+ "head": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"a refused edit of a Published Event\", \"a retitled Event's old address redirects\" and \"a retyped Event's old address redirects\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <url>",
+    "note": "without following redirects"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the status and the `Location` header"
+   }
+  ]
+ },
+ "listed": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "the tests that check whether an Event is listed, or what its row says"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-json/ci/v1/events"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the list of upcoming Events"
+   }
+  ]
+ },
+ "as": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "the student and staff checks that need a window of their own, and through `signUp`"
+   }
+  ],
+  "calls": [
+   "tests/e2e/helpers.js#login"
+  ]
+ },
+ "newEventEditor": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"staff create and publish an Event in wp-admin\" and \"publishing an Event with no date keeps it a Draft\""
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /wp-admin/post-new.php?post_type=ci_event"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "window.wp.data",
+    "note": "the editor's current post ID"
+   },
+   {
+    "kind": "dom",
+    "name": "#cic-ev-date"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "other",
+    "name": "the block editor preference core/edit-post welcomeGuide",
+    "note": "set to false"
+   }
+  ]
+ },
+ "publish": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "the first two tests of \"Making Events\""
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".editor-header, .edit-post-header, .editor-post-publish-panel",
+    "note": "the two Publish buttons"
+   },
+   {
+    "kind": "dom",
+    "name": "window.wp.data",
+    "note": "whether the post or the boxes are saving"
+   }
+  ]
+ },
+ "save": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"a refused edit of a Published Event\", twice"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": ".editor-header, .edit-post-header",
+    "note": "the Update or Save button"
+   },
+   {
+    "kind": "dom",
+    "name": "window.wp.data",
+    "note": "whether the post or the boxes are saving"
+   }
+  ]
+ },
+ "nothing": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"a signed-in account that is not staff gets nothing of a Draft\", once for each address"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET <path>",
+    "note": "as the signed-in student, following redirects; must answer 401, 403 or 404"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "the final status and the answer's text"
+   }
+  ]
+ },
+ "signUp": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"sign-up from the list respects the Event's limit\", for `student` and `student2`"
+   }
+  ],
+  "calls": [
+   "as"
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET /events/workshops/"
+   },
+   {
+    "kind": "http",
+    "name": "POST /wp-json/ci/v1/signups",
+    "note": "sent by the theme's script when the button is pressed"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "#view article.ev [data-action=ev-signup]",
+    "note": "the Event's Sign up button and its words"
+   }
+  ]
+ },
+ "rows": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"All events: the filters, the Trash link, and Restore\", through `titles` and to check the Draft row"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "table.widefat tbody tr",
+    "note": "the rows whose text holds the test's word"
+   }
+  ]
+ },
+ "titles": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/33-site-events.spec.js",
+    "note": "\"All events: the filters, the Trash link, and Restore\", six times"
+   }
+  ],
+  "calls": [
+   "rows"
+  ],
+  "reads": [
+   {
+    "kind": "dom",
+    "name": "td:nth-child(2) strong",
+    "note": "each row's title"
+   },
+   {
+    "kind": "dom",
+    "name": ".tablenav-pages a",
+    "note": "the Next link"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET the next page of All events",
+    "note": "by clicking Next, then back to the first"
+   }
+  ]
+ }
+}

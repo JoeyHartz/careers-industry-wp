@@ -1,0 +1,140 @@
+---
+title: Program Pitches
+description: The third part of 28-expo-program.spec.js. Who may pitch, the checks on a pitch and its two emails, who sees a pitch, an alum signed up by pitching, staff asking for changes, approving and declining, a withdrawal, and the close date.
+source: tests/e2e/specs/28-expo-program.spec.js
+sidebar:
+  label: Program Pitches
+  order: 3
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the third part of [`28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/). A [Program Pitch](/domain-words/#program-pitch) is a partner's or an alum's request to give a Workshop or Talk at the [Expo](/domain-words/#expo). These <Term k="end-to-end-test">end-to-end tests</Term> send pitches through the plugin's <Term k="rest-api">REST API</Term>, as the Program page's pitch form does, and decide on them as staff on the Expo screen.
+
+Three people try to pitch. Emma Ployer (`employer2`) is a [Member](/domain-words/#member) of Acme Labs, a [Partner Organization](/domain-words/#partner-organization). Al Umna (`alum2`) is an alum. `student` is a student, who may not. Their signed-in tabs are kept in the part's `let` <Term k="variable">variables</Term> `emma` and `alum`, and the first pitch's ID in `pitchId`.
+
+## Where it fits
+
+- The routes `GET` and `POST expo/pitches`, `PATCH expo/pitches/<id>` and `POST expo/pitches/<id>/withdraw` are added in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/). Each finds a signed-in person's own pitch with [`cic_expo_rest_my_pitch`](/codebase/careers-industry-core/inc/expo/rest/#fn-cic_expo_rest_my_pitch).
+- [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/) does the work: [`cic_expo_pitch_can`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_can) says who may pitch now, [`cic_expo_pitch_create`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create), [`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update) and [`cic_expo_pitch_act`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_act) change pitches, and [`cic_expo_pitch_front`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_front) says what the owner sees.
+- The fields are checked by [`cic_expo_pitch_clean`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_clean), and which moves are allowed by [`cic_expo_pitch_next`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_next).
+- Staff see the pitches in [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches), and their buttons go to [`cic_expo_do_pitch`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_do_pitch).
+- The emails' words are in [`cic_expo_pitch_def`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_def). [`cic_expo_pitch_mail`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_mail) emails the pitcher, and [`cic_expo_pitch_alert`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_alert) alerts staff.
+
+## Before reading this
+
+The [first part](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/) explains [`api`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-api) and [`signedIn`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-signedIn). [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) explains the [Table Registration](/domain-words/#table-registration) that the first test here makes.
+
+## The tests
+
+### Who may pitch: a partner with a table and an alum, not a student
+
+1. Emma's `GET expo/me` must say `pitch: 'not_pitcher'`: Acme Labs has no Table Registration yet.
+2. She registers a table (answer 201). Now `pitch` is `''`, which means nothing stands in her way. A pending registration is enough: `cic_expo_pitch_can` refuses only a declined or withdrawn one.
+3. The alum's `pitch` is `''`; the student's is `not_pitcher`.
+4. The student's pitch answers 403 with the code `cic_expo_not_pitcher`. Signed out, `GET expo/pitches` answers 401. The student's own list is `{ pitches: [] }`.
+
+### A pitch is checked, then received: the pitcher gets a receipt and staff an alert
+
+1. Five bad pitches from Emma, each built with [`pitchBody`](#fn-pitchBody), must each answer 400 with `cic_expo_invalid`: a length of `'60abc'`, of 45.9, of 50, the format `panel`, and an empty title. None is saved.
+2. A good one, with the length sent as the text `'45'`, answers 201. Its ID goes in `pitchId`. It must read as a Talk of 45 minutes, `submitted`, with no note and the co-presenter Cora Presenter. Its keys must be exactly the eleven [`cic_expo_pitch_front`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_front) hands back, with nothing of staff's.
+3. Emma must get "Illinois Design Expo: we got your pitch", naming it, without the mail queue running. After [`flushQueue`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/schedule/#fn-flushQueue), someone other than Emma (staff) must get "Illinois Design Expo: a new pitch, Sketching in public".
+
+[`cic_expo_pitch_create`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_create) sends both: the receipt at once, and the staff alert through the queue.
+
+### Only the owner sees and changes a pitch
+
+Emma's list holds only her pitch. The alum's list is empty. `employer3`, another Member of Acme Labs, sees nothing, and changing or withdrawing Emma's pitch answers 404 for them: someone else's pitch is "no such pitch". Emma herself may not change it yet: `PATCH` answers 409 with `cic_expo_bad_move`, because a pitch can only be changed after staff ask for changes.
+
+### An alum who pitches is signed up to attend
+
+The alum is not attending. They pitch a Workshop, "Alum workshop", with no co-presenters (answer 201). Now `expo/me` says `attending: true` and `attend: ''`, and they get "Illinois Design Expo: you’re signed up". `cic_expo_pitch_create` signs an alum up with [`cic_expo_attend`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attend) before it saves the pitch.
+
+### Staff ask for changes, the pitcher resubmits, staff approve: a draft item with its presenters
+
+1. The pitches table on the Expo screen has two rows. Emma's, found with [`pitchRow`](#fn-pitchRow), says "Waiting for staff" and lists `Cora Presenter <cora@presenters-e2e.example>`.
+2. Staff write "Could it run 30 minutes?" and press "Ask for changes". The notice says "Asked for changes to Sketching in public", and the row says "Changes asked for". Emma's email "changes to your pitch" holds the note, read with [`mailBody`](#fn-mailBody). Her list shows the status `changes` with the note.
+3. Emma sends `PATCH` with a length of 30 (200). The pitch is `submitted` again, 30 minutes, with the note cleared, and staff are alerted again after the queue runs.
+4. Staff press "Approve". The notice says "Approved Sketching in public. It’s a draft Program Item now…", and the row says "Approved". Emma's email "your pitch is approved" holds no wp-admin link, and says "Your co-presenters, Cora Presenter, are down as presenters too." The draft isn't in the public Program.
+5. The row's "Open the Program Item" link opens a draft Talk with the pitch's description and audience. Its people are Emma Ployer, then Cora Presenter: [`cic_expo_pitch_make_item`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_make_item) adds the pitcher first, then each co-presenter.
+6. Emma's withdrawal now answers 409.
+
+The comment before the last step says an approved pitch "can’t be withdrawn or changed any more", but the test only tries a withdrawal. A change after approval is refused by the same rule in `cic_expo_pitch_update`, but no test here sends one.
+
+### A decline emails the note, and says so when there is none
+
+1. Staff decline "Alum workshop" with the note "We already have a Workshop on this.". The notice says "Declined Alum workshop.", the alum's email "about your pitch" holds the note, and their list shows `declined` with the note.
+2. The alum pitches "Second try", and staff decline it with no note. The email says "No reason was given.", the words `cic_expo_pitch_act` puts in when the note is empty.
+3. The declined row has no buttons, so staff can't approve it, and the alum's withdrawal answers 409.
+
+### An owner can withdraw a pitch that is waiting
+
+The alum pitches "Changed my mind" and withdraws it (200). It reads `declined`, with no note and `withdrawn: true`. Staff's row says "Withdrawn by the pitcher" and shows no "Note:". `cic_expo_pitch_act` stores a withdrawal as a decline whose note is `(withdrawn)`, and [`cic_expo_pitch_front`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_front) turns that into `withdrawn: true` and never shows the note.
+
+### After the Pitches close date, a pitch is closed; the date follows the form
+
+1. The Expo screen's "Pitches close" box must hold the date 30 days before the Expo: the default, [`cic_expo_pitch_close_default`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_close_default).
+2. Staff set it to yesterday and save; the notice says "Pitches now close…". Emma's `pitch` is now `closed`. Her new pitch answers 409, `cic_expo_closed`, "Program Pitches are closed.".
+3. The Expo's own answer, `GET expo`, carries `pitch_close` on yesterday's date, which the page's form reads.
+4. For the student it still says `not_pitcher`: `cic_expo_pitch_can` checks who someone is before it checks the date.
+5. A close date on the Expo's own day is refused: "Pitches must close before the Expo.", from [`cic_expo_details_in`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_details_in).
+6. An empty box saves the default again, and Emma's `pitch` is `''` once more.
+
+## Functions
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="pitchBody" hash="2b4fe2a460">
+<Summary>Builds the fields of a good pitch, a 45-minute Talk called "Sketching in public", with any fields the caller wants changed.</Summary>
+
+**When it runs.** In nearly every test of this part, for each pitch sent.
+
+**What goes in / what comes out.** `over`, an <Term k="object">object</Term> of fields to replace (empty when left out). It hands back the pitch's fields: format, title, description, audience, length, one co-presenter and needs.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="pitchBody">
+  <Step lines="1">The name, and its one argument with an empty object as its default.</Step>
+  <Step lines="2-8">The good pitch: a Talk, titled `PITCH`, 45 minutes, with Cora Presenter as co-presenter and a projector as its need. Her address is one of the test's own, on a domain that can't receive mail.</Step>
+  <Step lines="9">`...over` copies the caller's fields over the ones above, so `pitchBody({ title: '' })` is the same pitch with no title.</Step>
+  <Step lines="10">The end of the object and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Changing the default title would break every test that finds Emma's pitch by `PITCH`, on screen or in an email subject.
+
+**Related.** What it sends is checked by [`cic_expo_pitch_clean`](/codebase/careers-industry-core/inc/expo/rules/pitches-and-invitations/#fn-cic_expo_pitch_clean).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="pitchRow" hash="203be71dce">
+<Summary>Finds a pitch's row in staff's pitches table by its title.</Summary>
+
+**When it runs.** In the staff tests of this part: asking for changes, approving, declining and the withdrawal.
+
+**What goes in / what comes out.** `page` and `title`. It hands back a Playwright locator for the rows of `#expo-pitch-list` that hold the title.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="pitchRow">
+  <Step lines="1">Rows of the table's body, kept when their text holds `title`.</Step>
+</Walkthrough>
+
+**If you changed this.** `hasText` matches part of the text, so a title that is part of another, like "Second try" inside "Second try again", would find both rows.
+
+**Related.** The table is drawn by [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches).
+</Function>
+
+<Function file="tests/e2e/specs/28-expo-program.spec.js" name="mailBody" hash="6af17e7c32">
+<Summary>Waits for an email that matches and hands back its text.</Summary>
+
+**When it runs.** In the staff tests of this part, for the "changes", "approved" and "about your pitch" emails.
+
+**What goes in / what comes out.** `request`, and `match`, a <Term k="function">function</Term> that says whether an email is the one. It hands back the email's `message`.
+
+<Walkthrough file="tests/e2e/specs/28-expo-program.spec.js" name="mailBody">
+  <Step lines="1">Waits with [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail) and keeps the `message`.</Step>
+</Walkthrough>
+
+**If you changed this.** These three emails go straight out, not through the mail queue, so the tests wait for them without running it.
+
+**Related.** Calls [`waitForMail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-waitForMail). The emails are sent by [`cic_expo_pitch_mail`](/codebase/careers-industry-core/inc/expo/notify/panels-and-pitches/#fn-cic_expo_pitch_mail).
+</Function>

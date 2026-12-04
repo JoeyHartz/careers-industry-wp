@@ -1,0 +1,47 @@
+{
+ "admin": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/14-site-parts.spec.js", "note": "at the start of every test in the file" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login", "tests/e2e/helpers.js#restNonce"],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/" }
+  ]
+ },
+ "PART": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/14-site-parts.spec.js", "note": "every test that reads, saves or reverts a part" }
+  ],
+  "assumes": ["The theme's folder, and so its slug, is `careers-industry`."]
+ },
+ "revert": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/14-site-parts.spec.js", "note": "in the `finally` of the second, third and fifth tests" }
+  ],
+  "calls": ["PART"],
+  "writes": [
+   { "kind": "post", "name": "wp_template_part", "note": "the site's saved copy of the part, deleted" }
+  ],
+  "sends": [
+   { "kind": "http", "name": "DELETE /wp-json/wp/v2/template-parts/careers-industry//<slug>?force=true" }
+  ]
+ },
+ "fresh": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/14-site-parts.spec.js", "note": "the second to fifth tests, for a signed-out visitor's tab" }
+  ],
+  "reads": [
+   { "kind": "other", "name": "page.url()", "note": "cut before `/wp-admin` for the site's address" }
+  ],
+  "assumes": ["The signed-in page is on a `/wp-admin` address when it is called."]
+ },
+ "walk": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/14-site-parts.spec.js", "note": "inside `page.evaluate` in the first test, in the editor page" }
+  ],
+  "calls": ["walk"],
+  "writes": [
+   { "kind": "other", "name": "out.names, out.bad", "note": "every block's name, and a line for each invalid or unknown block" }
+  ]
+ }
+}

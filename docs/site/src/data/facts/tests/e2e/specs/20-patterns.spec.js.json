@@ -1,0 +1,35 @@
+{
+ "editor": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/20-patterns.spec.js", "note": "at the start of every test in the file" }
+  ],
+  "calls": ["tests/e2e/helpers.js#login"],
+  "sends": [
+   { "kind": "http", "name": "GET /wp-admin/post-new.php?post_type=page" }
+  ],
+  "reads": [
+   { "kind": "global", "name": "window.wp", "note": "waits for `wp.blocks`, the `ci/section` block type and `wp.data`'s block editor store" }
+  ]
+ },
+ "walk": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/20-patterns.spec.js", "note": "inside `page.evaluate` in the first test, in the editor page" }
+  ],
+  "calls": ["walk"],
+  "writes": [
+   { "kind": "other", "name": "bad", "note": "a line for each invalid or unknown block" }
+  ]
+ },
+ "f": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/20-patterns.spec.js", "note": "inside `page.evaluate` in the first test" }
+  ],
+  "calls": ["f"]
+ },
+ "get": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/20-patterns.spec.js", "note": "inside `page.evaluate` in the third test, three times" }
+  ],
+  "assumes": ["The pattern `careers-industry/section-<n>` exists; otherwise reading its content throws."]
+ }
+}

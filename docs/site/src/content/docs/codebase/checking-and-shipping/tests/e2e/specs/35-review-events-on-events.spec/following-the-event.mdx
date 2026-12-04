@@ -1,0 +1,145 @@
+---
+title: Following the Event
+description: The second part of 35-review-events-on-events.spec.js. Tests that a new title, place or day reaches an Event's Review Event with its Slots and bookings, who gets an updated invite, and the three saves that are refused or put back.
+source: tests/e2e/specs/35-review-events-on-events.spec.js
+sidebar:
+  label: Following the Event
+  order: 2
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Function from '../../../../../../../../components/Function.astro';
+import Summary from '../../../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../../../components/Step.astro';
+
+## What this part is for
+
+This is the second part of [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/), the group "The Review Event follows its Event". Its <Term k="end-to-end-test">end-to-end tests</Term> change an [Event](/domain-words/#event) that has a [Reviewer](/domain-words/#reviewer) and a booked [Review Session](/domain-words/#review-session), and check what its [Review Event](/domain-words/#review-event) does. A new title is copied quietly. A new place or a new day reaches the people booked as one updated invite each, and the Review Event keeps its ID. Three saves are stopped: a new date for a [Past](/domain-words/#past) Event, a switch between all day and set times, and any move while the Review Event is busy.
+
+## Where it fits
+
+- After every save, [`cic_event_rev_follow`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_follow) copies the Event's words to the row. For a new time or place it asks the reviews code for a [Session Change](/domain-words/#session-change), `event_moved` or `event_place_changed`, planned in [`cic_rev_change_plan`](/codebase/careers-industry-core/inc/reviews/change/the-plan/#fn-cic_rev_change_plan). That plan moves each [Slot](/domain-words/#slot) and booked session by the same place in the day, and queues the invites "Your review has moved with the event" or "Where your review happens has changed".
+- [`cic_event_redate_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_redate_refusal) refuses a new date for a Past Event with Reviewers or Review Sessions. [`cic_event_booking_refusal`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_booking_refusal) refuses the all-day switch with the sentence `CIC_EVENT_REV_ALLDAY`.
+- When the Review Event's <Term k="lock">lock</Term> stays held, `cic_event_rev_follow` hands back an error, and [`cic_event_put_time_back`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_put_time_back) puts the Event's time and place back. The sentences are `CIC_EVENT_REV_PLACE_BUSY` and `CIC_EVENT_REV_BOTH_BUSY` in [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/).
+- The Details box's notice comes from [`cic_event_change_notice_rev`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_change_notice_rev).
+
+## Before reading this
+
+[Owning the Review Event](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/) explains [`event`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-event), [`save`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-save) and [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev). The [Session Change page](/codebase/careers-industry-core/inc/reviews/change/) explains how a change to Review Sessions decides who is emailed.
+
+## What runs when the file loads
+
+Above this group the file declares three <Term k="constant">constants</Term>, the sentences staff read, copied word for word from the plugin: `ALLDAY` (`CIC_EVENT_REV_ALLDAY`), `PLACE_BUSY` and `BOTH_BUSY`. Then three helpers: [`chicago`](#fn-chicago), [`flushQueue`](#fn-flushQueue) and [`about`](#fn-about). One test declares a fourth inside itself, [`kept`](#fn-kept).
+
+Most tests seed the same scene with the helper <Term k="route">route</Term> `event-rev-seed`: a Reviewer, "Rory Reviewer", whose address starts `rory.`, offering the first three Slots (10:00, 10:20 and 10:40), and a booked Review Session for `student` at the second. The tests find the Reviewer's emails with the <Term k="regular-expression">regular expression</Term> `/rory\./`.
+
+## The tests
+
+### New words reach the row quietly; another day keeps its ID and moves the Slots and the booking with it
+
+1. It makes an Event with booking and seeds the scene. The three Slots read 10:00, 10:20 and 10:40 on Chicago's clock. It sends the queued emails and clears the mailbox.
+2. **A new title.** The row takes the new title and the Event's new address, with the place unchanged. Nobody is emailed: [`about`](#fn-about) finds nothing about the Event, and the Reviewer has nothing.
+3. **A new place**, "Room 300" (the comment calls it spec 41). The row's place changes and its start doesn't. The session is still `booked` at the second Slot, and its `seq` is 1: its calendar invite has changed once. The student and the Reviewer each get exactly one email whose subject starts "Portfolio review: ". It says "Where your review happens has changed" and "Room 300", and not the old place. Nobody gets the sign-ups' "Changed:" email.
+4. **Another day**, 15 days away. The row keeps its ID, is `active` with no mark left (`new_start` and `new_end` are `'0'`), and runs 10:00 to 14:00 on the new day. [`carried`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-carried) finds one row, one Reviewer and one session with that ID, so nothing was copied. The Reviewer's three Slots and the session (at 10:20, `seq` 2) are on the new day.
+5. The student gets one invite, "Portfolio review: you're booked with …", saying it "moved with the event". It is the only email to the student, and nobody gets "Changed:".
+6. **A new day and a new place in one save**: 16 days away, "Room 410". The student and the Reviewer each get one email, which says "moved with the event", "Where it happens has changed too" and "Room 410". Still no "Changed:", and no <Term k="php">PHP</Term> error from the theme or plugin.
+
+### A Past Event with Review Sessions cannot be given a date to come (I1)
+
+1. It seeds the scene, then moves the Event to two days ago, as if the review night had happened. The row and the session move with it (10:00 and 10:20, two days ago). The comment says nobody is told of a move into the past; the test clears the mailbox without checking that. The plan only emails about sessions still to come, so the comment holds.
+2. Staff give it a date 20 days away. The save is refused: "This Event has passed and has Reviewers or Review Sessions. Make a new Event for the new date." and "The Event is still Published with the details it had."
+3. The row, its sessions and its Reviewers are exactly as before. The Event's `slug` is unchanged and still holds the old date, because an Event's address carries its date.
+4. Nobody is emailed, and no PHP error.
+
+### The Details box says who will be sent updated invites
+
+After the seed, the counts say two people (the Reviewer and the booked session). Signed in as `admin`, the Event's edit screen shows, in the Details box's notice, "2 people are booked or reviewing and will be sent updated invites if the time or place changes."
+
+### With someone attached it can't switch between all day and set times; with nobody it takes the new times
+
+1. With the scene seeded, turning on all day is refused with `ALLDAY`. The row is still `allday: '0'` with its times, the sessions are unchanged, and the Reviewer's Slots are those the seed made. Nobody is emailed.
+2. A second Event with booking and nobody attached. All day goes through: the row keeps its ID, is all day, and starts at 00:00 on its day. Then set times of 13:00 to 15:00: the row follows, with the same ID. Each is a switch between all day and set times, which is allowed only with nobody attached, so `cic_event_rev_follow` writes the new times straight to the row, with no Session Change.
+
+### While its Review Event is busy, the save puts the time and place back, says so and emails nobody
+
+The test allows itself three minutes (`test.setTimeout(180000)`).
+
+1. It seeds the scene. Then it starts the helper route `event-rev-hold` for 40 seconds without waiting for its answer, and asks again and again until the lock is held. The comment explains why 40: a save waits 10 seconds for the lock, and this hold must outlast two saves.
+2. A new date and a new place in one save: the error is exactly `BOTH_BUSY`. [`kept`](#fn-kept) checks nothing moved.
+3. A new place alone: exactly `PLACE_BUSY`. `kept` again.
+4. The hold answers `{ held: true }`: it lasted through both saves. Nobody was emailed.
+5. Saved again once the lock is free, the Event moves to 16 days away at 10:00 and takes "Room 400". No PHP error.
+
+## Functions
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="chicago" hash="2098fb8259">
+<Summary>Turns a moment, in seconds, into the date and the time Chicago's clocks show, like `['2027-02-09', '10:20']`.</Summary>
+
+**When it runs.** Wherever a test compares a Slot, a session or the row's start with a date and a time of day, here and in later parts.
+
+**What goes in / what comes out.** `ts`, a <Term k="timestamp">timestamp</Term> in seconds, as the plugin stores them. It hands back an <Term k="array">array</Term> of two <Term k="string">strings</Term>: the date as year-month-day, and the time as hours and minutes on a 24-hour clock.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="chicago">
+  <Step lines="1">The helper is an <Term k="anonymous-function">anonymous function</Term> kept in a constant.</Step>
+  <Step lines="2">JavaScript counts time in milliseconds, so the seconds are multiplied by 1,000.</Step>
+  <Step lines="3">The date in the `America/Chicago` <Term k="time-zone">time zone</Term>, written the `en-CA` way (year-month-day), and the time written the `en-GB` way (`10:20`, two digits each).</Step>
+  <Step lines="4">The end of the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** Every time check in the file would compare a different form. The site keeps Chicago time, so the tests read the clock the people booked would read.
+
+**Related.** Its date form matches [`day`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-day), so a test can compare the two directly.
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="flushQueue" hash="2ae8a595f3">
+<Summary>Sends every email waiting in the plugin's mail queue now, so the test can read them.</Summary>
+
+**When it runs.** Before a test clears the mailbox, and before it reads what a change sent. Review Session emails go through the queue, as the comment says.
+
+**What goes in / what comes out.** `request`. It hands back what [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) hands back.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="flushQueue">
+  <Step lines="1">Asks `runCron` to run the background task `cic_acct_mailq`.</Step>
+</Walkthrough>
+
+**If you changed this.** Without it the queued emails would stay queued: the test site's scheduled tasks are off, so nothing else sends them.
+
+**Related.** Calls [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron). The task is on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/#running-a-background-task-now).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="about" hash="6b676a9235">
+<Summary>Picks, from the caught emails, those to `student` or that name a given title.</Summary>
+
+**When it runs.** To check that nobody was emailed about an Event (`toEqual([])`), and to find the cancel emails.
+
+**What goes in / what comes out.** `request` and `title`. It hands back the emails whose `to` holds `student@`, or whose subject or message holds the title.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="about">
+  <Step lines="1">Reads every caught email with [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail) and keeps the matching ones. `student@` doesn't match `student2@`, whose last character before `@` is `2`.</Step>
+</Walkthrough>
+
+**If you changed this.** It misses a Reviewer's email that doesn't name the title. That is why the tests also look for `rory.` separately.
+
+**Related.** Calls [`mail`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-mail).
+</Function>
+
+<Function file="tests/e2e/specs/35-review-events-on-events.spec.js" name="kept" hash="531854b1d1">
+<Summary>Checks that the Event and its Review Event still have their old time and place, and that the booking is where it was.</Summary>
+
+**When it runs.** Twice in the busy test, after each refused save.
+
+**What goes in / what comes out.** Nothing goes in. It uses the test's own `e`, `before` and `seed`, and fails the test if anything moved.
+
+<Walkthrough file="tests/e2e/specs/35-review-events-on-events.spec.js" name="kept">
+  <Step lines="1-2">An async helper with no arguments, and a comment saying what it checks.</Step>
+  <Step lines="3-4">Reads the Review Event. The row has its ID, `active`, its old start and end, no `moved` mark, the old place and the Event's address.</Step>
+  <Step lines="5">The seeded session is still at the second Slot, with `seq` 0: no invite was changed.</Step>
+  <Step lines="6-7">Reads the public list of Events, `GET /wp-json/ci/v1/events`, and checks the Event's entry has its old date and place. So the Event itself was put back, not only its Review Event.</Step>
+  <Step lines="8">The end of the helper.</Step>
+</Walkthrough>
+
+**If you changed this.** If the Event were missing from the list, `listed` would be `undefined`, and the test would stop with a script error rather than a clear check.
+
+**Related.** Calls [`rev`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/owning-the-review-event/#fn-rev). The route answers with [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists).
+</Function>

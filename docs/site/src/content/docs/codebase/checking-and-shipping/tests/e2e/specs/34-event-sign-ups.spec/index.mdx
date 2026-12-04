@@ -1,0 +1,68 @@
+---
+title: 34-event-sign-ups.spec.js
+description: The Event sign-ups spec. What its tests prove about cancelling and restoring an Event, keeping one with sign-ups Published, deleting it for good, signing up on its page, changing it, stale lists and the day-before reminder, and a map of the file's parts.
+source: tests/e2e/specs/34-event-sign-ups.spec.js
+sidebar:
+  label: About 34-event-sign-ups.spec.js
+  order: 0
+---
+
+import Term from '../../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> holds the <Term k="end-to-end-test">end-to-end tests</Term> for sign-ups to [Events](/domain-words/#event) that staff make on the site. They check what happens to the people signed up when staff change an Event, cancel it, restore it, try to take it out of [Published](/domain-words/#published), or delete it for good. They also check signing up from an Event's own page, and the <Term k="email">email</Term> each person gets the day before.
+
+Most tests make their own Events, write sign-up rows straight into the plugin's <Term k="table">table</Term>, then act the way staff or a student would: on the <Term k="dashboard">dashboard</Term>'s screens, in the <Term k="block-editor">block editor</Term>, on the public pages, or by sending the <Term k="request">requests</Term> those pages send. After each action they read the rows again, read the caught emails, and look at the lists.
+
+The [Events tour](/learn/05-features/01-events/) follows an Event through the product <Term k="code">code</Term>. Read it first: these pages say which test proves each rule.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Each part is one or two `test.describe` groups.
+
+| Page | What it covers |
+|---|---|
+| [Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) | The file's shared helpers, then cancelling an Event (who is emailed, and only once), restoring one nobody was told about, and the guards on the Cancel, Restore and Delete permanently forms. |
+| [Leaving Published, and deleting for good](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/leaving-published/) | Every way out of Published is refused while people are signed up; a Past or [Cancelled](/domain-words/#cancelled) Event's permanent delete asks first; Empty Trash and the bulk delete keep Events with records. |
+| [Sign up on the Event page](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/sign-up-on-the-page/) | A student signs up and cancels from the page; a signed-out visitor; the pages that show no button. |
+| [Changing an Event people signed up for](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/changing-an-event/) | A new day, title, place or limit; turning sign-up off; Draft, [Past](/domain-words/#past) and Cancelled Events; a Past Event given a new date; and a move that can't take its sign-ups with it. |
+| [Cancelling from the list, and stale lists](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancelling-from-the-list/) | Cancelling from All events, end to end; and a sign-up decided by the Event itself, not by a list kept from before. |
+| [The day before](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/the-day-before/) | Who gets the "Tomorrow" reminder, and that a second run sends nothing. |
+
+## Where it fits
+
+A typical test here sets up a moment, acts, then checks the rows, the emails and the lists. Choose Next to follow one: cancelling an Event with two people signed up.
+
+<Flow title="One test, step by step">
+  <Stage label="Make" who="server">The test asks the test site's helper <Term k="route">route</Term> `event` to make a Published Event five days away. It goes through `cic_event_apply`, the Details box's own save.</Stage>
+  <Stage label="Seed" who="database">The helper route `event-signups` writes three sign-up rows straight into the table: one `confirmed`, one `waitlist` from an account deleted since, and one already `cancelled`. No email goes out.</Stage>
+  <Stage label="Act" who="plugin">The route `event-cancel` runs [`cic_event_cancel`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_cancel), the same <Term k="function">function</Term> the confirmation screen's button runs. It closes the two live rows and queues an email for each person it can reach.</Stage>
+  <Stage label="Send" who="server">The test site's <Term k="cron">cron</Term> is off, so the test runs the queued-email task, `cic_acct_mailq`, with [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron).</Stage>
+  <Stage label="Check" who="browser">The test reads the rows (`closed`, `closed`, `cancelled`), the caught mail (one "Cancelled:" email, to the account that still exists) and the list's <Term k="rest-api">REST API</Term> answer (the Event is gone from it).</Stage>
+</Flow>
+
+What it borrows:
+
+- From [`helpers.js`](/codebase/checking-and-shipping/tests/e2e/helpers/): `login`, `mail`, `clearMail`, `runCron`, `ourPhpErrors`, `watchErrors`, `restNonce`, `day` and `uniq`.
+- From the test site's helper routes in [`ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/): `event`, `event-signups`, `event-cancel`, `event-restore`, `event-hold`, `events-cache`, `signup-reminders` and `nonce` (on [the Events routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-events/)); `user/<login>`, which looks up an account's ID, and the mailbox (on [the mail and privacy routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-mail-and-privacy/)); and `cron/<hook>`, which runs a background task (on [the reviews and cron routes page](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/routes-reviews-and-cron/)).
+- The product code it reaches is mostly in `careers-industry-core/inc/events/`: [`lifecycle.php`](/codebase/careers-industry-core/inc/events/lifecycle/) (cancel, restore, the guard on leaving Published, the permanent delete), [`admin.php`](/codebase/careers-industry-core/inc/events/admin/) (the Details box, All events and the three forms), [`rules.php`](/codebase/careers-industry-core/inc/events/rules/) and [`store.php`](/codebase/careers-industry-core/inc/events/store/). The sign-ups themselves are in [`accounts/signups.php`](/codebase/careers-industry-core/inc/accounts/signups/). In the <Term k="theme">theme</Term>, an Event's page is drawn by [`event-page.php`](/codebase/careers-industry/inc/event-page/), and its Sign up button by `evSignup` in [`site.js`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-evSignup).
+- [`shard.sh`](/codebase/checking-and-shipping/tests/e2e/shard/) runs it in shard 2.
+
+## Before reading this
+
+The [specs folder overview](/codebase/checking-and-shipping/tests/e2e/specs/) explains how a spec is built from `test`, `expect`, `page` and `request`. The [Events tour](/learn/05-features/01-events/) explains the feature, and the [events folder overview](/codebase/careers-industry-core/inc/events/overview/) shows where each rule lives.
+
+## How the tests depend on each other
+
+They don't, mostly. The file is not serial: each test makes its own Events, with a title made unique by [`uniq`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-uniq), and finds them by that title. A failed test doesn't skip the next.
+
+Two things are shared all the same. The test accounts `student`, `student2` and `student3` sign up for many Events across the file. And the Trash is shared: the Empty Trash test says "1 Event" or "N Events" were kept, because Events another test left in the Trash with records are kept too.
+
+## What runs when the file loads
+
+- It loads `test` and `expect` from <Term k="playwright">Playwright</Term>, and the nine helpers listed above.
+- It declares the file's own helpers, from [`event`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-event) to [`dayName`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/#fn-dayName), and `P7`, the sentence staff read when a Cancelled Event can't be restored. They are explained on the [Cancel and restore](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/cancel-and-restore/) page.
+- Each group then declares the helpers only its tests use. Several groups have their own `as` and `workshop`, so the source index tells them apart as `as~2` and `workshop~2` to `workshop~4`.
