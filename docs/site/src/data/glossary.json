@@ -89,6 +89,15 @@
       "pull-request"
     ]
   },
+  "class": {
+    "term": "class",
+    "short": "A named blueprint in a program that keeps related instructions and values together, so they can be used by one name.",
+    "long": "In [[php]], a class groups [[function|functions]] (called methods) and values under one name. A method marked `static` belongs to the class itself and is called by the class's name, like `CI_GitHub_Updater::release()`. A class can also be used to make [[object|objects]], each with its own values. In this repository, the updater in `careers-industry-core/inc/updater.php` is a class, `CI_GitHub_Updater`.",
+    "see": [
+      "function",
+      "object"
+    ]
+  },
   "code": {
     "term": "code",
     "short": "Instructions written for a computer, in a language it can follow.",
@@ -350,6 +359,15 @@
       "web-page"
     ]
   },
+  "ip-address": {
+    "term": "IP address",
+    "short": "The number that identifies a computer or network connection on the internet, so answers can find their way back to it.",
+    "long": "An IP address is the number the internet uses to deliver messages to a connection, like a street address for a computer. Every [[request]] a [[browser]] sends carries the address it came from, and the [[server]] answers to that address. Many people can share one address: everyone on a campus or office network, or everyone behind a server that passes requests on (a proxy), can look like a single visitor. That is why counting wrong passwords by IP address can lock out a whole building at once.",
+    "see": [
+      "request",
+      "server"
+    ]
+  },
   "javascript": {
     "term": "JavaScript",
     "short": "The language for code that runs inside the browser and makes web pages react to what you do.",
@@ -376,6 +394,14 @@
       "condition"
     ]
   },
+  "markdown": {
+    "term": "Markdown",
+    "short": "A way of writing plain text where a few marks, like # before a heading, say how the text should look.",
+    "long": "Markdown keeps a document readable as plain text: `#` starts a heading, `**` around words makes them bold, `-` starts a list item and `|` draws a [[table]]. Sites like GitHub show it as a formatted page. Files ending in `.md`, like `README.md`, are Markdown. This site's pages are written in [[mdx]], which is Markdown with [[component|components]] added.",
+    "see": [
+      "mdx"
+    ]
+  },
   "mdx": {
     "term": "MDX",
     "short": "A way of writing web pages as plain text that can also hold reusable pieces, like a box that shows real code.",
@@ -383,6 +409,15 @@
     "see": [
       "component",
       "frontmatter"
+    ]
+  },
+  "media-query": {
+    "term": "media query",
+    "short": "A styling rule that applies only while the screen or window is a certain size, such as 900 pixels wide or less.",
+    "long": "A media query is part of [[css|CSS]]. It starts with `@media` and a [[condition]], like `(max-width: 900px)`, followed by rules in braces. The browser uses those rules only while the condition is true, so one page can lay itself out differently on a phone and on a wide screen. When the window is resized and the condition changes, the browser applies or drops the rules straight away, without reloading the page.",
+    "see": [
+      "css",
+      "selector"
     ]
   },
   "nonce": {
@@ -617,6 +652,15 @@
       "command"
     ]
   },
+  "sitemap": {
+    "term": "sitemap",
+    "short": "A file a site publishes that lists the addresses of its pages, so search engines can find them all.",
+    "long": "[[wordpress|WordPress]] makes a sitemap at `/wp-sitemap.xml`: an index that points to smaller sitemaps, one per kind of content, each listing [[url|web addresses]] and when each page last changed. A [[plugin]] can add its own. `careers-industry-core/inc/pathway-pages.php` adds one, `wp-sitemap-pathways-1.xml`, that lists every Pathway and Industry page that is shown, and only those.",
+    "see": [
+      "url",
+      "plugin"
+    ]
+  },
   "slug": {
     "term": "slug",
     "short": "The last part of a web address, made from a title in lowercase letters, numbers and hyphens.",
@@ -641,6 +685,15 @@
     "long": "Each row of a table is one item, and each column is one fact about it. [[wordpress|WordPress]]'s [[database]] has a table for [[post|posts]], one for [[post-meta|post meta]], one for users and more. This plugin adds tables of its own, made with `CREATE TABLE` in `careers-industry-core/inc/reviews/schema.php`.",
     "see": [
       "database"
+    ]
+  },
+  "taxonomy": {
+    "term": "taxonomy",
+    "short": "A named list of labels that can be attached to items of content, so they can be grouped and filtered.",
+    "long": "WordPress uses taxonomies to sort [[post|posts]]: categories and tags are two it has built in, and a [[plugin]] can add its own. Each label in a taxonomy is called a term. This repository's `ci_major` taxonomy has one term for each major, Graphic Design (`gd`) and Industrial Design (`id`); a Pathway, Industry, Role Title or student portfolio is in a major when it has that term. On the edit screen it shows as the Major box, with a tick box for each.",
+    "see": [
+      "post",
+      "post-type"
     ]
   },
   "template": {
