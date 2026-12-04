@@ -50,7 +50,7 @@ This matters because an update to the plugin doesn't run its activation again. W
   <Step lines="3-10">Each name is the site's table prefix, `$wpdb->prefix`, joined to the table's own name. On most sites the prefix is `wp_`, so the Reviewers table is `wp_cic_rev_reviewers`. The prefix lets two sites share one database without their tables mixing.</Step>
 </Walkthrough>
 
-**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_rev_install_tables`](#fn-cic_rev_install_tables) would make a new, empty one at the next raise of `CIC_REV_DB`, and every Review Event, Reviewer and Review Session would seem to vanish, though the old table would still hold them. `dev/checks.php` checks that all five tables are named here with the `cic_rev_` prefix.
+**If you changed this.** Renaming a table here would point every function at a table that doesn't exist yet. [`cic_rev_install_tables`](#fn-cic_rev_install_tables) would make a new, empty one at the next raise of `CIC_REV_DB`, and every Review Event, Reviewer and Review Session would seem to vanish, though the old table would still hold them. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that all five tables are named here with the `cic_rev_` prefix.
 
 **Related.** Used by [`cic_rev_install_tables`](#fn-cic_rev_install_tables) and by nearly every reviews function, such as [`cic_rev_reviewer`](/codebase/careers-industry-core/inc/reviews/reviewers/signing-up/#fn-cic_rev_reviewer).
 </Function>

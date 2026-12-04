@@ -71,7 +71,7 @@ Read [The calendar and the open times](/codebase/careers-industry-core/inc/advis
   <Step lines="3-4">The weekday, month and day, then the start and end times with `:00` dropped, joined by an en dash, then the zone's name from [`cic_adv_tz_label`](#fn-cic_adv_tz_label) in brackets.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email and page that names an appointment's time would change. Emails already sent keep the old wording. `dev/checks.php` checks, by reading the code, that the zone's name comes from `cic_adv_tz_label` and is not always "Central".
+**If you changed this.** Every email and page that names an appointment's time would change. Emails already sent keep the old wording. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks, by reading the code, that the zone's name comes from `cic_adv_tz_label` and is not always "Central".
 
 **Related.** Uses [`cic_adv_tz`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_tz) and [`cic_adv_tz_label`](#fn-cic_adv_tz_label). Called by [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html), [`cic_adv_mail_vars`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_vars), the booking address, [`cic_me_advising`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_advising), [`cic_dash_advising`](/codebase/careers-industry-core/inc/accounts/dashboard/#fn-cic_dash_advising) and the routes in `manage.php`.
 </Function>

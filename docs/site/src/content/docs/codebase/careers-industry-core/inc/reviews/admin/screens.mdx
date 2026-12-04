@@ -132,7 +132,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/reviews/admin/), then
   <Step lines="18-21">A row: the day and time, the name and who they are, the question as it was worded, and the answer, which keeps its line breaks (`white-space:pre-wrap`).</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would read the answers differently. `dev/checks.php` checks that the Reviewers are read once and the students loaded before the loop. The end-to-end test `22-portfolio-reviews` checks the answers and No-shows show, and "an answer keeps its wording" checks the old wording stays.
+**If you changed this.** Staff would read the answers differently. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the Reviewers are read once and the students loaded before the loop. The end-to-end test `22-portfolio-reviews` checks the answers and No-shows show, and "an answer keeps its wording" checks the old wording stays.
 
 **Related.** Uses [`cic_rev_survey_rows`](#fn-cic_rev_survey_rows) and [`cic_rev_reviewers_of`](/codebase/careers-industry-core/inc/reviews/admin/helpers/#fn-cic_rev_reviewers_of). The questions are edited on [`cic_rev_survey_page`](/codebase/careers-industry-core/inc/reviews/admin/settings-pages/#fn-cic_rev_survey_page).
 </Function>

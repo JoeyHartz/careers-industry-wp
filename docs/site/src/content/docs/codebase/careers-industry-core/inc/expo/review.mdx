@@ -56,7 +56,7 @@ The file stops if `ABSPATH` isn't defined, which means <Term k="wordpress">WordP
 <Function file="careers-industry-core/inc/expo/review.php" name="cic_expo_review_uid" hash="406684928b">
 <Summary>Makes the `uid` of an Expo's Review Event: `expo-` and the Expo's number.</Summary>
 
-**When it runs.** Whenever the Review Event is looked up ([`cic_expo_review`](#fn-cic_expo_review)) or created ([`cic_expo_review_create`](#fn-cic_expo_review_create)). `dev/checks.php` and a test-only address in `tests/e2e/mu-plugins/ci-e2e.php` use it too.
+**When it runs.** Whenever the Review Event is looked up ([`cic_expo_review`](#fn-cic_expo_review)) or created ([`cic_expo_review_create`](#fn-cic_expo_review_create)). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) and a test-only address in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) use it too.
 
 **What goes in / what comes out.** The Expo's ID. It returns a <Term k="string">string</Term>, like `expo-7`.
 

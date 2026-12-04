@@ -16,10 +16,10 @@ It is data, not <Term k="code">code</Term>: nothing in it runs. It is written in
 ## Where it fits
 
 - **[`seed.php`](/codebase/careers-industry-core/inc/seed/)** reads it, through [`cic_seed_data`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_data), when the <Term k="plugin">plugin</Term> is turned on. Each part of the seed runs only once per site. [`cic_seed_majors`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_majors) gives each major its degree and summary. [`cic_seed_pathways`](/codebase/careers-industry-core/inc/seed/#fn-cic_seed_pathways) makes the Industries, the Pathways and the Role Titles, using [`cic_pathway_plan`](/codebase/careers-industry-core/inc/pathways/#fn-cic_pathway_plan) in `pathways.php` to work out the Pathways.
-- **`dev/checks.php`** reads it to <Term k="test">test</Term> `cic_pathway_plan` and `cic_pathway_groups` on real data: it must make 20 Pathways, one of them in both majors, keep each major's order, and give no nearly-the-same names.
+- **[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/)** reads it to <Term k="test">test</Term> `cic_pathway_plan` and `cic_pathway_groups` on real data: it must make 20 Pathways, one of them in both majors, keep each major's order, and give no nearly-the-same names.
 - **The end-to-end test `37-pathways.spec.js`** reads it to check that a new site's Pathways page shows the Graphic Design Pathways in this file's order.
 
-Nothing in the plugin or the theme reads it while the site is running. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, reads it through `cic_seed_data` to give the test site's Role Titles their old typed labels again, as the file has them, before a test of the change from labels.
+Nothing in the plugin or the theme reads it while the site is running. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), reads it through `cic_seed_data` to give the test site's Role Titles their old typed labels again, as the file has them, before a test of the change from labels.
 
 ## The shape of the file
 

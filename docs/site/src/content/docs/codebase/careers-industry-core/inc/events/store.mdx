@@ -54,7 +54,7 @@ Some of the file isn't inside a function. It runs once, when WordPress loads the
   <Step lines="47-67">The Add to calendar address is the Event's address with `?ics=1` added by WordPress's `add_query_arg`, but only for a Published Event with a date and no password. Then everything goes back in one array.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Event's page would change on its next visit: the plugin keeps no copy of this answer. The theme reads these names, so renaming one would leave a gap on the page. `dev/checks.php` checks parts of this function's code, such as that sign-up is never offered with a password.
+**If you changed this.** Every Event's page would change on its next visit: the plugin keeps no copy of this answer. The theme reads these names, so renaming one would leave a gap on the page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks parts of this function's code, such as that sign-up is never offered with a password.
 
 **Related.** Uses [`cic_event_facts`](#fn-cic_event_facts), [`cic_event_key`](#fn-cic_event_key), [`cic_event_when`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_when), [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state), [`cic_event_signup_open`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_open), [`cic_event_bases`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_bases), [`cic_event_url`](/codebase/careers-industry-core/inc/events/routes/#fn-cic_event_url), [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages), and `cic_event_rev`, `cic_event_rev_live` and `cic_event_series_members` from `booking.php` and `series.php`.
 </Function>

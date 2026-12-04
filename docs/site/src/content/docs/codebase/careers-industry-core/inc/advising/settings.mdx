@@ -50,7 +50,7 @@ Read [About advising.php](/codebase/careers-industry-core/inc/advising/) for the
   <Step lines="6-7">It hands back the settings.</Step>
 </Walkthrough>
 
-**If you changed this.** A different default would reach every site that never saved that setting, at once, because nothing keeps a copy. The address fallback matters most: without it, the adviser's emails would go nowhere on a new site. `dev/checks.php` replaces this function with a stand-in for its blocked-dates check, so it doesn't test it.
+**If you changed this.** A different default would reach every site that never saved that setting, at once, because nothing keeps a copy. The address fallback matters most: without it, the adviser's emails would go nowhere on a new site. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) replaces this function with a stand-in for its blocked-dates check, so it doesn't test it.
 
 **Related.** Called by almost every function in the file, and by `cic_notify_to` and the email settings in `careers-industry-core/inc/emails.php`.
 </Function>

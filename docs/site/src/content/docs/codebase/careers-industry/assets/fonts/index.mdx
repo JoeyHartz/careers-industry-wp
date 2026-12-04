@@ -47,7 +47,7 @@ The four font <Term k="file">files</Term> are not text, so this site can't show 
 
 ## Where the files come from
 
-The original fonts are bigger `.ttf` files, kept in `tools/fonts/src`, outside the theme, so the theme's release <Term k="zip">zip</Term> doesn't carry them. `tools/fonts/build.py`, a Python program, makes this folder's four `.woff2` files from them: it fixes the axes the site doesn't use, keeps the weights above, trims the letters, and compresses the result. Run it as `python3 tools/fonts/build.py` from the top of the <Term k="repository">repository</Term>, after installing its helper, `fonttools`. The developer notes (`docs/developing.md`, "Fonts") say the same.
+The original fonts are bigger `.ttf` files, kept in `tools/fonts/src`, outside the theme, so the theme's release <Term k="zip">zip</Term> doesn't carry them. [`tools/fonts/build.py`](/codebase/checking-and-shipping/tools/fonts/build/), a Python program, makes this folder's four `.woff2` files from them: it fixes the axes the site doesn't use, keeps the weights above, trims the letters, and compresses the result. Run it as `python3 tools/fonts/build.py` from the top of the <Term k="repository">repository</Term>, after installing its helper, `fonttools`. The developer notes (`docs/developing.md`, "Fonts") say the same.
 
 ## The licenses, in plain words
 

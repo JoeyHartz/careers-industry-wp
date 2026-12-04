@@ -67,7 +67,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/signups.php" name="cic_test_event_key" hash="fb24c899e5">
 <Summary>Gives the test Event's key, which stands in for an Event's key in sign-up rows.</Summary>
 
-**When it runs.** Wherever code needs to tell the test Event from a real one: the test Event's own list entry in this file, [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_enabled`](#fn-cic_signup_enabled), [`cic_signup_open_copy`](#fn-cic_signup_open_copy) and [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders). Also in `cic_dash_events` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), in [`cic_events_v2_clear`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_clear) in `store.php`, which keeps its rows, and in the test-only routes of `tests/e2e/mu-plugins/ci-e2e.php`.
+**When it runs.** Wherever code needs to tell the test Event from a real one: the test Event's own list entry in this file, [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_enabled`](#fn-cic_signup_enabled), [`cic_signup_open_copy`](#fn-cic_signup_open_copy) and [`cic_signup_queue_reminders`](#fn-cic_signup_queue_reminders). Also in `cic_dash_events` in [`dashboard.php`](/codebase/careers-industry-core/inc/accounts/dashboard/), in [`cic_events_v2_clear`](/codebase/careers-industry-core/inc/events/store/#fn-cic_events_v2_clear) in `store.php`, which keeps its rows, and in the test-only routes of [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back 32 letters and digits, the same on every site.
 
@@ -116,7 +116,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="8">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Students and partners could start seeing a pretend Event in the site's lists of Events, or staff could lose it. Because the list is changed for each person after it is read from its <Term k="cache">cache</Term>, the change shows on the next page. `dev/checks.php` checks that the function still leaves partners and alumni out.
+**If you changed this.** Students and partners could start seeing a pretend Event in the site's lists of Events, or staff could lose it. Because the list is changed for each person after it is read from its <Term k="cache">cache</Term>, the change shows on the next page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the function still leaves partners and alumni out.
 
 **Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_is_admin_user`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_is_admin_user) and [`cic_is_external`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_is_external). Called by this file's function on `cic_events_for_site`.
 </Function>

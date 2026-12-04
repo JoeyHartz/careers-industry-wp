@@ -60,7 +60,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 - At the action `wp_login_failed`, which WordPress runs after each failed sign-in, the count saved under that key goes up by 1, and is kept for 15 minutes from now. Each new failure starts the 15 minutes again, so the count lasts as long as the wrong tries keep coming less than 15 minutes apart.
 - At the filter `authenticate`, with priority 99, so after WordPress has checked the password: once the count reaches 10, any sign-in with a password, right or wrong, gets "Error: Too many wrong passwords from this connection. Wait 15 minutes and try again." A sign-in with an empty password is left to WordPress. WordPress counts this refusal as a failed sign-in too, so each try while locked out adds 1 and starts the 15 minutes again.
 
-The comment after them says a successful sign-in doesn't reset the count. Otherwise someone with an account could take turns guessing and signing in. `dev/checks.php` checks that the count is never cleared on success.
+The comment after them says a successful sign-in doesn't reset the count. Otherwise someone with an account could take turns guessing and signing in. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the count is never cleared on success.
 
 **The `.htaccess` rules.** The <Term k="constant">constant</Term> `CIC_HTACCESS_REV` is the version of the rules, now 1. Two anonymous functions use it:
 

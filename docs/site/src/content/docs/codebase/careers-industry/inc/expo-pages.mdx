@@ -128,7 +128,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The figures in the Recap would look different on a newly converted landing page. The comment names `fact()` in `tools/patterns.py`, which writes the same figure for the theme's patterns, so the two should stay alike.
+**If you changed this.** The figures in the Recap would look different on a newly converted landing page. The comment names `fact()` in [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/), which writes the same figure for the theme's patterns, so the two should stay alike.
 
 **Related.** Uses `ci_b_group` and `ci_b_p` in `inc/convert.php`. Called by [`ci_expo_recap`](#fn-ci_expo_recap).
 </Function>
@@ -258,7 +258,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="3-4">`ci_b_split` puts the eyebrow and heading beside a new copy of the feature.</Step>
 </Walkthrough>
 
-**If you changed this.** Both a new My Expo page and an older one gaining these features would change. The end-to-end site's helper in `tests/e2e/mu-plugins/ci-e2e.php` also calls it to find and remove the same markup, so the test `27-expo-site` follows your change.
+**If you changed this.** Both a new My Expo page and an older one gaining these features would change. The end-to-end site's helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) also calls it to find and remove the same markup, so the test `27-expo-site` follows your change.
 
 **Related.** Uses `ci_b_split` in `inc/convert.php` and `ci_b_feature` in `inc/convert-features.php`. Called by [`ci_page_blocks_for`](#fn-ci_page_blocks_for) and [`ci_expo_my_v2`](#fn-ci_expo_my_v2).
 </Function>
@@ -282,7 +282,7 @@ At its end, one <Term k="anonymous-function">anonymous function</Term> waits at 
   <Step lines="25">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The option is saved before the page, so a change here reaches only sites where it has not run yet. Deleting the option `ci_expo_my_v2` makes it run again, once. The end-to-end test `27-expo-site` takes the two features out of My Expo and checks that the front of the site never adds them. Then it opens the dashboard and checks they come back once, at the page's end, with one new revision, and that a feature an editor removes stays removed. `dev/checks.php` checks the function's first line and that the option is saved to load with every page.
+**If you changed this.** The option is saved before the page, so a change here reaches only sites where it has not run yet. Deleting the option `ci_expo_my_v2` makes it run again, once. The end-to-end test `27-expo-site` takes the two features out of My Expo and checks that the front of the site never adds them. Then it opens the dashboard and checks they come back once, at the page's end, with one new revision, and that a feature an editor removes stays removed. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the function's first line and that the option is saved to load with every page.
 
 **Related.** Uses `ci_flag` in `inc/setup.php` and [`ci_expo_my_v2_block`](#fn-ci_expo_my_v2_block). The Expo menu has migrations like this one in [`inc/menus.php`](/codebase/careers-industry/inc/menus/).
 </Function>

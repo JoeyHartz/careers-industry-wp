@@ -51,7 +51,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_tables" hash="afb6b28ab9">
 <Summary>Gives the full names of the five accounts tables, keyed by a short name: the log, consents, Event sign-ups, the mail queue and invitations.</Summary>
 
-**When it runs.** Whenever code reads or writes one of these tables. That is several accounts files (sign-ups, invitations, the account page's routes, the staff screens, the dashboard and the reports), the Event code in `inc/events/`, `inc/privacy.php`, and the test-only routes in `tests/e2e/mu-plugins/ci-e2e.php`.
+**When it runs.** Whenever code reads or writes one of these tables. That is several accounts files (sign-ups, invitations, the account page's routes, the staff screens, the dashboard and the reports), the Event code in `inc/events/`, `inc/privacy.php`, and the test-only routes in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/).
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of five table names.
 
@@ -84,7 +84,7 @@ Besides the functions, the file sets these up as it loads:
   <Step lines="91-92">It saves `CIC_ACCT_DB` as `cic_acct_db`, so this doesn't run again until the number goes up. The option is loaded on every page, because every page checks it.</Step>
 </Walkthrough>
 
-**If you changed this.** A new column needs `CIC_ACCT_DB` raised too, or sites that already have the table never get it. `dbDelta` is particular about how the SQL is written (two spaces after `PRIMARY KEY`, one column to a line), and quietly skips what it can't read. `dev/checks.php` checks that the mail queue has its `next_try` and `sys` columns and that `CIC_ACCT_DB` is 8.
+**If you changed this.** A new column needs `CIC_ACCT_DB` raised too, or sites that already have the table never get it. `dbDelta` is particular about how the SQL is written (two spaces after `PRIMARY KEY`, one column to a line), and quietly skips what it can't read. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the mail queue has its `next_try` and `sys` columns and that `CIC_ACCT_DB` is 8.
 
 **Related.** Uses [`cic_acct_tables`](#fn-cic_acct_tables). Called by `cic_activate` in `careers-industry-core.php` and this file's `plugins_loaded` function.
 </Function>

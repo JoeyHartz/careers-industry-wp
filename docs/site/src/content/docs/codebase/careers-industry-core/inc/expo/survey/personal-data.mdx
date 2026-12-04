@@ -58,7 +58,7 @@ Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) first.
   <Step lines="47-49">The count.</Step>
 </Walkthrough>
 
-**If you changed this.** A person's answers could stay after they asked to be erased, or an erase could run in the middle of a send. The wish not to get Return Invitations, `cic_expo_no_invites`, kept with the account, is not touched here. `privacy.php` lists it in `CIC_PRIV_KEEP_META`, so it outlives the erase. Neither `dev/checks.php` nor an end-to-end test erases an Expo Survey row, so check a change by hand. The Return Invitation rows have no email column, which is why they are found by account only.
+**If you changed this.** A person's answers could stay after they asked to be erased, or an erase could run in the middle of a send. The wish not to get Return Invitations, `cic_expo_no_invites`, kept with the account, is not touched here. `privacy.php` lists it in `CIC_PRIV_KEEP_META`, so it outlives the erase. Neither [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) nor an end-to-end test erases an Expo Survey row, so check a change by hand. The Return Invitation rows have no email column, which is why they are found by account only.
 
 **Related.** Uses `cic_expo_tables`, `cic_expo_person_email` in `rules.php` and `cic_expo_locked` in [`registrations.php`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_locked). Called by the eraser in `privacy.php` and by `cic_acct_delete_user_data` in `accounts/core.php`.
 </Function>

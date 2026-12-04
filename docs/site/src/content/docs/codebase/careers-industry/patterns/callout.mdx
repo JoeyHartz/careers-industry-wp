@@ -16,7 +16,7 @@ Its words are stand-ins ("Applications close Friday."). Staff add the pattern, t
 ## Where it fits
 
 - **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
-- **A script writes it.** `tools/patterns.py` builds this file from small helpers; there the pattern is called `CALLOUT`. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **A script writes it.** [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) builds this file from small helpers; there the pattern is called `CALLOUT`. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
 - **Its look comes from the theme's block styles.** `is-style-callout` and `is-style-eyebrow` are block styles listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). The callout style gives the box the site's tint color, rounded corners and some padding, and draws its button as an outline in the box's text color.
 
 ## Before reading this

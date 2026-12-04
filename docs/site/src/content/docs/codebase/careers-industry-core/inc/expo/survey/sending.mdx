@@ -46,7 +46,7 @@ Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) and [T
 <Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_milestone_claim" hash="f96fa739ff">
 <Summary>Claims one of an Expo's one-off milestones under its lock, so only one run does the work. The work and the claim are kept together, or neither is.</Summary>
 
-**When it runs.** In [`cic_expo_survey_send`](#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind), and in `cic_expo_day_before_send` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send). `dev/checks.php` reads its <Term k="code">code</Term>.
+**When it runs.** In [`cic_expo_survey_send`](#fn-cic_expo_survey_send) and [`cic_expo_survey_remind`](#fn-cic_expo_survey_remind), and in `cic_expo_day_before_send` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_day_before_send). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its <Term k="code">code</Term>.
 
 **What goes in / what comes out.** The Expo's ID; `$key`, the milestone's name in the settings; `$now`, the time to save; `$due`, a <Term k="function">function</Term> that says whether the milestone is due for the Expo as read under the lock; and `$inside`, an optional function that does the work. `$inside` hands back more settings to save with the claim, or a `WP_Error` to claim nothing. It returns the Expo as claimed, read again, or `null` when nothing was claimed.
 

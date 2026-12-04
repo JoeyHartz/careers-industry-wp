@@ -20,7 +20,7 @@ This file is the <Term k="server">server</Term>'s side of that. It reads the def
 
 ## Where it fits
 
-- The default layouts are [`assets/data/pg-layout-<type>.json`](/codebase/careers-industry/assets/data/), one per design type, written by `tools/guide-capture.js`. The other design types' example wording is [`assets/data/pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/).
+- The default layouts are [`assets/data/pg-layout-<type>.json`](/codebase/careers-industry/assets/data/), one per design type, written by [`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/). The other design types' example wording is [`assets/data/pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/).
 - The guide is drawn by [`assets/js/guides.js`](/codebase/careers-industry/assets/js/guides/), which reads `window.CI.pgLayout` and `window.CI.pgWords`. This file fills both, through the <Term k="filter">filter</Term> `ci_front_data` that [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php` runs.
 - In the <Term k="block-editor">block editor</Term>, `sections.php` asks [`ci_gl_front`](#fn-ci_gl_front) and [`ci_pg_words`](#fn-ci_pg_words) for the same facts ([In the block editor](/codebase/careers-industry/inc/sections/editor/)). The layout editor itself is [`assets/js/guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/), and [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/) puts what it makes into the page's <Term k="post-meta">post meta</Term>.
 - [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) in `sections.php` asks [`ci_pg_added_key`](#fn-ci_pg_added_key) whether a piece of wording belongs to a design type added in the layout editor. The guide's History builds each old copy's section list with [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build).
@@ -331,7 +331,7 @@ Four pieces of code wait at hooks. They are <Term k="anonymous-function">anonymo
   <Step lines="53-54">Turns the list round, newest first, and keeps the first 40.</Step>
 </Walkthrough>
 
-**If you changed this.** The History list in the layout editor would show other versions, and restoring one puts what this sends into the editor's draft. Because it asks for the oldest 200 revisions, a page with more than 200 would show versions from among its oldest, not its newest. `dev/checks.php` checks that the function builds each revision's sections from the revision's own content, with `ci_page_blocks_build`, because `ci_page_blocks` answers nothing for a revision.
+**If you changed this.** The History list in the layout editor would show other versions, and restoring one puts what this sends into the editor's draft. Because it asks for the oldest 200 revisions, a page with more than 200 would show versions from among its oldest, not its newest. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the function builds each revision's sections from the revision's own content, with `ci_page_blocks_build`, because `ci_page_blocks` answers nothing for a revision.
 
 **Related.** Uses [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) and [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build) in `sections.php`.
 </Function>

@@ -113,7 +113,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="11-12">It hands back the two dates, midnight at the start of `from`, and 23:59:59 at the end of `to` from `cic_day_end`. Nothing checks that `from` comes first: with a range the wrong way round, the parts of the reports that use the range find nothing.</Step>
 </Walkthrough>
 
-**If you changed this.** Every report's range would change, on screen and in the CSV, because both use this. `dev/checks.php` reads this function's code and checks that both dates go through `cic_day_end`, so an impossible date can't stop the page with an error.
+**If you changed this.** Every report's range would change, on screen and in the CSV, because both use this. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that both dates go through `cic_day_end`, so an impossible date can't stop the page with an error.
 
 **Related.** Uses [`cic_day_end`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_day_end). Called by [`cic_accounts_reports`](#fn-cic_accounts_reports) and the CSV code under "What runs when the file loads".
 </Function>

@@ -166,7 +166,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [T
   <Step lines="6-9">Each gets `expo_attend_moved` from [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail), queued.</Step>
 </Walkthrough>
 
-**If you changed this.** Sending at once instead of through the queue would make staff's Save wait for every email. `dev/checks.php` checks that `cache_users` comes before the loop.
+**If you changed this.** Sending at once instead of through the queue would make staff's Save wait for every email. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `cache_users` comes before the loop.
 
 **Related.** Uses [`cic_expo_attendee_ids`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_attendee_ids) and [`cic_expo_attend_mail`](#fn-cic_expo_attend_mail). Called by [`cic_expo_do_save`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_save).
 </Function>

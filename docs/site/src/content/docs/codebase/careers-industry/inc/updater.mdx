@@ -24,7 +24,7 @@ The theme carries its own copy so that it can still update when the plugin is of
 - **While the plugin is off**, this copy makes the class, and the theme's `functions.php` registers the theme on it. Only the theme updates this way then: nothing registers the plugin.
 - **In a request where WordPress loads the plugin's file after the theme's**, such as the request that turns the plugin on, the class is this copy's, and the plugin's main file registers the plugin on it.
 
-The two copies must stay the same. `dev/checks.php` compares them (the check `updater copies match`), and the Checks and Release workflows on GitHub compare them too, with `diff`. A change to one copy without the other fails all three.
+The two copies must stay the same. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) compares them (the check `updater copies match`), and the Checks and Release workflows on GitHub compare them too, with `diff`. A change to one copy without the other fails all three.
 
 ## Before reading this
 

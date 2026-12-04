@@ -53,7 +53,7 @@ Choose Next to follow one survey from the end of the Expo to the staff screen.
 
 The file works with its neighbors:
 
-- The rules it leans on are <Term k="pure-function">pure functions</Term> in `rules.php`, so `dev/checks.php` can <Term k="test">test</Term> them: `cic_expo_survey_clean` for the editor, `cic_expo_survey_due`, `cic_expo_survey_remind_due` and `cic_expo_survey_open` for the dates, `cic_expo_survey_groups` for who is in which group, and `cic_expo_rating_summary` for averages.
+- The rules it leans on are <Term k="pure-function">pure functions</Term> in `rules.php`, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can <Term k="test">test</Term> them: `cic_expo_survey_clean` for the editor, `cic_expo_survey_due`, `cic_expo_survey_remind_due` and `cic_expo_survey_open` for the dates, `cic_expo_survey_groups` for who is in which group, and `cic_expo_rating_summary` for averages.
 - `cic_expo_people` in [`day.php`](/codebase/careers-industry-core/inc/expo/day/#fn-cic_expo_people) lists everyone who took part. `day.php` also sends the day-before email.
 - [`cic_expo_admin_actions`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_admin_actions), in `admin.php`, receives the editor's two forms, and [`cic_expo_admin_expo`](/codebase/careers-industry-core/inc/expo/admin/screens/#fn-cic_expo_admin_expo) draws this file's section on the Expo's screen. When staff make a new Expo, [`cic_expo_do_new`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_new) gives it a copy of the global questions.
 - `notify.php` defines the two emails, `expo_survey` and `expo_survey_reminder`.

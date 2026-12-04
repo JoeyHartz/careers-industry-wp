@@ -34,7 +34,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 - It stops unless the signed-in person can `edit_posts`. A visitor who isn't signed in never makes the <Term k="theme">theme</Term> build patterns.
 - For each pattern from [`ci_section_patterns`](#fn-ci_section_patterns), it registers the pattern's group the first time it meets it, with `register_block_pattern_category`, and then the pattern, with `register_block_pattern`. Each pattern gets its title, its group, its blocks, words to search by, and a preview width of 1360 pixels.
 
-`dev/checks.php` reads this code as text to check that the patterns are built only after the `edit_posts` check. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/20-patterns.spec.js` asks the editor for the patterns and checks that there are at least 80, that every block in them is valid, that none holds a whole section rather than a feature, and that a page made from three of them works.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this code as text to check that the patterns are built only after the `edit_posts` check. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/20-patterns.spec.js` asks the editor for the patterns and checks that there are at least 80, that every block in them is valid, that none holds a whole section rather than a feature, and that a page made from three of them works.
 
 ## Functions
 

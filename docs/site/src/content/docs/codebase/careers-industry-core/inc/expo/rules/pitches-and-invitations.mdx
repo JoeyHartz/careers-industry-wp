@@ -55,7 +55,7 @@ A Program Pitch has one of four statuses: `submitted` (waiting for staff), `chan
   <Step lines="22-23">Anything else the owner tries, such as approving their own pitch, is `null`.</Step>
 </Walkthrough>
 
-**If you changed this.** Every pitch move would change at once: what pitchers may do on the site, what staff may do, and which buttons staff see, because all of them ask this table. `dev/checks.php` <Term k="test">tests</Term> that staff can approve, that an owner can't, and that an owner can send a pitch again after changes.
+**If you changed this.** Every pitch move would change at once: what pitchers may do on the site, what staff may do, and which buttons staff see, because all of them ask this table. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> that staff can approve, that an owner can't, and that an owner can send a pitch again after changes.
 
 **Related.** Called by [`cic_expo_pitch_update`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_update), [`cic_expo_pitch_act`](/codebase/careers-industry-core/inc/expo/pitches/#fn-cic_expo_pitch_act) and [`cic_expo_admin_pitches`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_pitches).
 </Function>

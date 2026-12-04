@@ -41,7 +41,7 @@ This is the only place that makes the Expo tables. Activating the plugin (`cic_a
 <Function file="careers-industry-core/inc/expo/schema.php" name="cic_expo_tables" hash="32893312bc">
 <Summary>Gives the full names of the fourteen Expo tables, each under a short label like `reps` or `items`.</Summary>
 
-**When it runs.** Whenever code reads or writes one of the tables, which is many times on most requests that touch the Expo. Almost every file in `inc/expo/` calls it, and so do `inc/accounts/core.php`, `inc/accounts/org-public.php` and `inc/privacy.php`. The end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too, and `dev/checks.php` runs it against a stand-in database.
+**When it runs.** Whenever code reads or writes one of the tables, which is many times on most requests that touch the Expo. Almost every file in `inc/expo/` calls it, and so do `inc/accounts/core.php`, `inc/accounts/org-public.php` and `inc/privacy.php`. The end-to-end test helpers in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) call it too, and [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it against a stand-in database.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of fourteen <Term k="string">strings</Term>, each a table's name, under the labels `expos`, `packages`, `regs`, `reps`, `attendees`, `spaces`, `entries`, `items`, `people`, `pitches`, `choices`, `surveys`, `answers` and `returns`.
 

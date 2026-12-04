@@ -71,7 +71,7 @@ The link in the "Lost your phone?" email has `cic_2fa_reset` (the account's ID) 
 1. **Opening the link** (any request that isn't a POST, checked by `cic_is_post` in `helpers.php`) only asks. It checks the link without using it up (`cic_link_use` with `false`), sends the browser to Sign in with `link-expired` if it's bad, and otherwise answers with a small page: "Reset two-step verification?", and a button. `wp_die` draws that page, with the <Term k="status-code">status code</Term> 200.
 2. **Pressing the button** sends a POST to the same address. Now the link is checked again and used up. The user meta `cic_2fa`, `cic_2fa_secret` and `cic_2fa_step` are deleted, so the next sign-in sets two-step verification up again. The owner gets `signin_2fa_was_reset`, with Industry Relations' address from `cic_adv_opts` in [`advising.php`](/codebase/careers-industry-core/inc/advising/) (or the site's admin email). The log gets "2fa_reset". The browser goes to Sign in with `m=2fa-reset` and the email.
 
-Both links' code calls `cic_no_store` first, which `dev/checks.php` checks.
+Both links' code calls `cic_no_store` first, which [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks.
 
 ## Functions
 

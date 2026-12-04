@@ -19,7 +19,7 @@ It has no <Term k="function">functions</Term>, so this page has no Functions sec
 
 - WordPress reads the comment for Appearance › Themes and for its checks before turning the theme on.
 - The theme's [`functions.php`](/codebase/careers-industry/functions/) reads `Version` from here (through WordPress's `wp_get_theme`) and hands it to the updater in `inc/updater.php`, which compares it with the newest release on GitHub.
-- Three workflows read or write it. The release workflow writes the new `Version` and `Tested up to` before it builds the theme's zip. The Checks workflow (`ci.yml`) fails unless `Requires at least` matches the plugin's main file and the updater's `MIN_WP`. The end-to-end workflow reads `Requires at least` to test on the oldest WordPress the theme supports.
+- Three workflows read or write it. The release workflow writes the new `Version` and `Tested up to` before it builds the theme's zip. The Checks workflow ([`ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)) fails unless `Requires at least` matches the plugin's main file and the updater's `MIN_WP`. The end-to-end workflow reads `Requires at least` to test on the oldest WordPress the theme supports.
 
 ## Before reading this
 
@@ -38,7 +38,7 @@ Each line is a name, a colon and a value. WordPress knows these names:
 | `Update URI` | Where updates come from: the project's GitHub repository, not wordpress.org. The theme's own updater, `inc/updater.php`, fetches them. |
 | `Description` | The paragraph shown on the theme's details screen. |
 | `Author` | Industry Relations & Careers, School of Art & Design. |
-| `Version` | The theme's version. In the <Term k="repository">repository</Term> it is a placeholder, `1.5.1`: the release workflow replaces it with the number in the `VERSION` file. |
+| `Version` | The theme's version. In the <Term k="repository">repository</Term> it is a placeholder, `1.5.1`: the release workflow replaces it with the number in the [`VERSION`](/codebase/checking-and-shipping/version/) file. |
 | `Requires at least` | The oldest WordPress the theme runs on, 6.6. WordPress won't turn the theme on in an older one. |
 | `Tested up to` | The newest WordPress the end-to-end tests passed on. The release workflow sets it. WordPress itself doesn't read this line for a theme: the updater takes the tested version from the release's notes on GitHub instead. |
 | `Requires PHP` | The oldest <Term k="php">PHP</Term> the theme needs, 8.0. |

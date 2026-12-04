@@ -59,7 +59,7 @@ The entries below are listed as separate functions, one for each line, so each c
   <Step lines="1036-1077">Hands back the object: the entries listed below, then `pgArt`, `pgFit` and `artKinds` as plain entries.</Step>
 </Walkthrough>
 
-**If you changed this.** Anything `site.js`, the section files or the block editor read from `G` must stay in the object, or they fail or draw nothing. `dev/checks.php` checks that the placeholder art (`pgArt0`) is defined here, not in `site.js`, and that `pgArt` is handed back. In the editor, `on` adds no listeners, so scrolling there doesn't move the steps.
+**If you changed this.** Anything `site.js`, the section files or the block editor read from `G` must stay in the object, or they fail or draw nothing. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the placeholder art (`pgArt0`) is defined here, not in `site.js`, and that `pgArt` is handed back. In the editor, `on` adds no listeners, so scrolling there doesn't move the steps.
 
 **Related.** Calls `TD`, `blockSteps`, `raw` and `on` from `site.js`, and, while it starts, [`pgSteps`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSteps). Its listeners call [`rgApply`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgApply), [`rgActive`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-rgActive), [`annHl`](/codebase/careers-industry/assets/js/guides/resume-steps/#fn-window-CI_GUIDES-annHl), [`pgApply`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgApply) and [`pgActive`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgActive).
 </Function>

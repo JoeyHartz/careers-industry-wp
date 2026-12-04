@@ -111,7 +111,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/invites.php" name="cic_invite_allows" hash="49d95434e7">
 <Summary>Checks a Join form against its invitation: the same kind of account, the invited email, and an email at the organization's domain. It hands back an empty string when all is well, or a sentence saying what is wrong.</Summary>
 
-**When it runs.** In the route `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/), after the form's own checks, when the form came with an invitation. Its sentence is shown under the email field. `dev/checks.php` tests it directly.
+**When it runs.** In the route `/auth/join` in [`external.php`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/), after the form's own checks, when the form came with an invitation. Its sentence is shown under the email field. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it directly.
 
 **What goes in / what comes out.** The invitation's row (`$inv`) and the form (`$d`), an array with at least `role` and `email`. It hands back a <Term k="string">string</Term>.
 

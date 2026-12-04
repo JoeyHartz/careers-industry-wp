@@ -56,7 +56,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_move_plan" hash="2b116d77eb">
 <Summary>Works out what moving one old entry onto an organization changes. It never takes anything away: it fills only empty details, raises the Partnership level only to a stronger one, and only ever adds [Listed](/domain-words/#listed), [In the Strip](/domain-words/#in-the-strip), the studio tick and a logo.</Summary>
 
-**When it runs.** For each entry, inside [`cic_org_move_apply`](#fn-cic_org_move_apply). `dev/checks.php` lifts it out of the file and <Term k="test">tests</Term> it.
+**When it runs.** For each entry, inside [`cic_org_move_apply`](#fn-cic_org_move_apply). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and <Term k="test">tests</Term> it.
 
 **What goes in / what comes out.** `$entry`, the old entry as [`cic_org_legacy_entries`](#fn-cic_org_legacy_entries) shapes it. `$org`, the organization's details now, with its Listed time and logo. `$now`, the move's <Term k="timestamp">timestamp</Term>. It hands back an <Term k="array">array</Term>: `fill` (the details to set), and the organization's `level`, `listed`, `strip`, `ticks` and `thumb` after the move. `thumb` is 0 when the logo stays as it is.
 
@@ -141,7 +141,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/accounts/org-move.php" name="cic_org_legacy_forget" hash="62aa340ffa">
 <Summary>Forgets the remembered answer of [`cic_org_legacy_left`](#fn-cic_org_legacy_left), so it is worked out again next time.</Summary>
 
-**When it runs.** At the end of a move ([`cic_org_move_run`](#fn-cic_org_move_run)). The end-to-end test plugin `tests/e2e/mu-plugins/ci-e2e.php` calls it after it puts old entries back for a test.
+**When it runs.** At the end of a move ([`cic_org_move_run`](#fn-cic_org_move_run)). The end-to-end test plugin [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it after it puts old entries back for a test.
 
 **What goes in / what comes out.** Nothing goes in, and it hands back nothing.
 

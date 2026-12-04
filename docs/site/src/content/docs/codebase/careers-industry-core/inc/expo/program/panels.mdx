@@ -99,7 +99,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) and 
 <Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_invite_data" hash="8126aef8e1">
 <Summary>The text an invitation link signs: `expo-panel`, the answer, the person's row and when they were invited.</Summary>
 
-**When it runs.** When a link is made, in [`cic_expo_invite_link`](#fn-cic_expo_invite_link), and when one is checked, in [`cic_expo_invite_check`](#fn-cic_expo_invite_check). The test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too, to make links.
+**When it runs.** When a link is made, in [`cic_expo_invite_link`](#fn-cic_expo_invite_link), and when one is checked, in [`cic_expo_invite_check`](#fn-cic_expo_invite_check). The test helpers in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) call it too, to make links.
 
 **What goes in / what comes out.** The row's ID, the answer (`accept` or `decline`) and the invited time as stored. It hands back one string, the parts joined by `|`.
 

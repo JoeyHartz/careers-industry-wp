@@ -89,7 +89,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="10-12">The end of the settings, the call and the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Both feeds would follow: a longer wait, for one, would make a slow feed hold up whatever is waiting for it, like the Dashboard's health table. `dev/checks.php` reads `advising.php` to check that the calendar is read through this function only in the background or on a staff screen.
+**If you changed this.** Both feeds would follow: a longer wait, for one, would make a slow feed hold up whatever is waiting for it, like the Dashboard's health table. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `advising.php` to check that the calendar is read through this function only in the background or on a staff screen.
 
 **Related.** Called by `cic_jobs_fetch` in [`jobs.php`](/codebase/careers-industry-core/inc/jobs/) and [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch).
 </Function>
@@ -288,7 +288,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="43-47">Without an invite: it sends the wrapped email, takes `$sender` off the hook, and hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email the site sends would change. A queued email is built when it is queued but sent through here later, so a change here reaches emails already in the queue too. Calendar invites depend on the `Ical` part; the end-to-end tests read invites by running the same `phpmailer_init` hooks (`tests/e2e/mu-plugins/ci-e2e.php`). Whether the email arrives at all depends on the server's mail setup, which the Dashboard's Email line reports.
+**If you changed this.** Every email the site sends would change. A queued email is built when it is queued but sent through here later, so a change here reaches emails already in the queue too. Calendar invites depend on the `Ical` part; the end-to-end tests read invites by running the same `phpmailer_init` hooks ([`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/)). Whether the email arrives at all depends on the server's mail setup, which the Dashboard's Email line reports.
 
 **Related.** Uses [`cic_mail_unsub_headers`](#fn-cic_mail_unsub_headers) and [`cic_mail_wrap`](#fn-cic_mail_wrap). Called by `cic_email` in `emails.php`, [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run), and the places named under "When it runs".
 </Function>

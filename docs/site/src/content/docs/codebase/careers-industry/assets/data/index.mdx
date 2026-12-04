@@ -47,8 +47,8 @@ Who else reads these files:
 
 - **The <Term k="block-editor">block editor</Term>.** When staff open the Portfolio page there, `sections.php` asks `ci_gl_front` for every type's layout at once: it lists every file named `pg-layout-*.json` in this folder and reads them all ([In the block editor](/codebase/careers-industry/inc/sections/editor/)). On every page it edits, it also passes on `ci_pg_words`. [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) hands the layouts to the layout editor, where [`defsF`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defsF) picks out the default pages for the type and format being edited.
 - **A page that shows the Portfolio guide section but isn't the Portfolio page.** It gets `pgWords`, but not `pgLayout`. So its examples are always drawn by the code alone.
-- **`tools/guide-capture.js`** writes the six layout files, and checks them. See "How the layout files are made", below.
-- **`tools/site-text.js`** reads `pg-examples.json` into the list of the site's wording, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/).
+- **[`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/)** writes the six layout files, and checks them. See "How the layout files are made", below.
+- **[`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/)** reads `pg-examples.json` into the list of the site's wording, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/).
 
 Staff can turn the layout files off. In the dashboard, under Careers & Industry › Settings › Guides, "Portfolio guide layouts" offers Layout data (the default) or Classic. With Classic, `ci_gl_front` reads no layout file and `guides.js` uses none, so every example is drawn by the code alone. Adding `?pglayout=classic` to the Portfolio page's address does the same for one visit: that is how `tools/guide-capture.js` sees the code's own drawing.
 
@@ -130,7 +130,7 @@ The format also has `lock`, `hide`, `del`, `c` and `near` for a frame, and more 
 Nobody writes these files by hand. The <Term k="command">command</Term> `node tools/guide-capture.js`, run with a copy of the site running on your own computer, opens the Portfolio page in a browser it controls. It shows each design type in each format, drawn by the code alone, measures where every block landed, and writes `pg-layout-<code>.json` for each type. Because the sizes follow the text, it must run with the same fonts as the live site.
 
 - `node tools/guide-capture.js --check` measures again and fails if any file would change. No workflow runs it, because it needs a running site.
-- `node tools/guide-capture.js --validate` needs no browser. It reads the list of design types from [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) and checks that each type has a file, that each format has pages, and that each page has an `id`, a height, and frames with a `src` and numbers for `x`, `y`, `w` and `h`. The Checks workflow (`.github/workflows/ci.yml`) runs it in its step "Portfolio guide layouts", and the release workflow before a release.
+- `node tools/guide-capture.js --validate` needs no browser. It reads the list of design types from [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) and checks that each type has a file, that each format has pages, and that each page has an `id`, a height, and frames with a `src` and numbers for `x`, `y`, `w` and `h`. The Checks workflow ([`.github/workflows/ci.yml`](/codebase/checking-and-shipping/github/workflows/ci/)) runs it in its step "Portfolio guide layouts", and the release workflow before a release.
 
 ## If you changed these
 

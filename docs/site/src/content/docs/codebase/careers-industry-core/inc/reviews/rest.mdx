@@ -131,7 +131,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="3-4">Three things must hold. There is a row. Its ID is the one asked for, because `cic_rev_event` also finds a row by its address, and an address isn't an ID. And [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) says it is open to the public.</Step>
 </Walkthrough>
 
-**If you changed this.** People could book, or change their times, on a Review Event whose Event staff have taken off the site, or be refused on one that is live. `dev/checks.php` checks that this file asks it at least four times, and that the booking address asks it before it books. The end-to-end test `33-site-events` checks that a Review Event of an Event that isn't live takes no booking.
+**If you changed this.** People could book, or change their times, on a Review Event whose Event staff have taken off the site, or be refused on one that is live. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that this file asks it at least four times, and that the booking address asks it before it books. The end-to-end test `33-site-events` checks that a Review Event of an Event that isn't live takes no booking.
 
 **Related.** Uses [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live). Called by four callbacks in this file.
 </Function>

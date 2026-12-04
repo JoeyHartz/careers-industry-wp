@@ -15,7 +15,7 @@ import Stage from '../../../../../../../components/Stage.astro';
 
 This <Term k="file">file</Term> holds the rules of the [Expo](/domain-words/#expo), written so they can be checked on their own. Nearly every <Term k="function">function</Term> in it is a <Term k="pure-function">pure function</Term>: it is handed every fact it needs, like the time now or an account's kind, and it hands back an answer. None of them reads the <Term k="database">database</Term>, looks at the clock or sends anything. The one exception to "pure" is `cic_expo_survey_clean`, which makes up a random ID for a question that needs one.
 
-That is why it exists. The other Expo files read the facts, ask this file what they mean, and then act. Because the rules take plain values, `dev/checks.php` can <Term k="test">test</Term> every one of them with made-up values, without a <Term k="wordpress">WordPress</Term> site.
+That is why it exists. The other Expo files read the facts, ask this file what they mean, and then act. Because the rules take plain values, [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can <Term k="test">test</Term> every one of them with made-up values, without a <Term k="wordpress">WordPress</Term> site.
 
 The rules cover:
 

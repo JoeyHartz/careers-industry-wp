@@ -36,7 +36,7 @@ Read [About site.js](/codebase/careers-industry/assets/js/site/) first, for the 
 <Function file="careers-industry/assets/js/site.js" name="ciRestUrl" hash="0db804efb5">
 <Summary>Joins a path, like `me` or `expo/rep?rep=1`, to the REST API's base address, whichever kind of address the site uses.</Summary>
 
-**When it runs.** Each time this file's [`api`](#fn-window-CI_SITE-api) sends a request, each time a section file calls `A.restUrl`, and each time `account.js` calls `window.ciRestUrl`. The checks in `dev/checks.php` run it with <Term k="javascript">JavaScript</Term>'s `node` on four cases.
+**When it runs.** Each time this file's [`api`](#fn-window-CI_SITE-api) sends a request, each time a section file calls `A.restUrl`, and each time `account.js` calls `window.ciRestUrl`. The checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) run it with <Term k="javascript">JavaScript</Term>'s `node` on four cases.
 
 **What goes in / what comes out.** The base, `CI.rest`, and the path. It hands back the whole address as a <Term k="string">string</Term>. WordPress can give the REST API one of two kinds of address. With "pretty" addresses it is `https://x.test/wp-json/ci/v1/`, and `me` makes `https://x.test/wp-json/ci/v1/me`. With plain addresses it is `https://x.test/?rest_route=/ci/v1/`, which already holds a `?`, so `expo/rep?rep=1&t=2` makes `https://x.test/?rest_route=/ci/v1/expo/rep&rep=1&t=2`. An address can have only one `?`, so the path's own becomes `&`.
 
@@ -87,7 +87,7 @@ Everything the function makes stays inside it. A <Term k="variable">variable</Te
   <Step lines="1721-1728">The end. A drawing function is added to `V` for `home` and each page with sections. In the editor, `editorApi()` is handed back here. On the site, the version goes to the console, [`mount`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-mount) draws the page, [`pageTicks`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-pageTicks) fills the ticks, and the spring fair's tab marker moves once the fonts are ready.</Step>
 </Walkthrough>
 
-**If you changed this.** Every page of the site runs it, and so does every section block in the editor. An error anywhere in its first part stops the whole page from drawing. Run the end-to-end <Term k="test">tests</Term> in `tests/e2e/` and the checks in `dev/checks.php`, which read and run parts of this file.
+**If you changed this.** Every page of the site runs it, and so does every section block in the editor. An error anywhere in its first part stops the whole page from drawing. Run the end-to-end <Term k="test">tests</Term> in [`tests/e2e/`](/codebase/checking-and-shipping/tests/e2e/) and the checks in `dev/checks.php`, which read and run parts of this file.
 
 **Related.** It calls almost every function on these pages. The ones it calls while starting are listed in its At a glance box.
 </Function>

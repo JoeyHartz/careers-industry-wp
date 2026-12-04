@@ -43,7 +43,7 @@ Then it registers two sections with `SECTION`. Each drawing function inside is a
 
 The Open roles page would show your change, for any wording staff haven't changed. Changing an `id` like `job-list`, `job-count`, `job-q`, `t-saved` or `saved-n` means changing `site.js` too, which finds each place by it. The defaults are also copied into [`careers-industry/inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/) by `node tools/site-text.js`, which reads the `T(…)` calls in this file. Run it again after changing a default: the CI and release workflows fail while the copy is out of date.
 
-The check `S22` in `dev/checks.php` reads this file, with three other section files, to make sure wording put inside an attribute is escaped.
+The check `S22` in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file, with three other section files, to make sure wording put inside an attribute is escaped.
 
 Staff can place the job board on a page built from <Term k="block">blocks</Term> as a feature (Job board, in `inc/convert-features.php`). It draws the same there: the section doesn't use `split`, so it has no heading to leave out.
 

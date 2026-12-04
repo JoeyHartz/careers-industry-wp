@@ -46,7 +46,7 @@ Because the plugin loads first, the theme can always ask whether the plugin is t
 - **The `require_once` lines**, one per file in `inc/`, in the order below. `require_once` runs a file, stops the whole site with an error if it is missing, and never runs the same file twice.
 - **The last line** signs the theme up for updates: `CI_GitHub_Updater::register` (in `inc/updater.php`, loaded on the line before) is told it is the `theme` whose files live in this folder, which file to download from each release (`careers-industry.zip`), its current version as `style.css` gives it, and its name.
 
-In the <Term k="repository">repository</Term>, `CI_THEME_VERSION` and the `Version` in [`style.css`](/codebase/careers-industry/style/) both say `1.5.1`. They are placeholders. The real version is in the `VERSION` file at the top of the repository, and the release workflow (`.github/workflows/release.yml`) writes it into both lines before it builds `careers-industry.zip`. The `sed` lines it uses search for `define( 'CI_THEME_VERSION', '…' )` written exactly as it is here, so that line's spacing matters.
+In the <Term k="repository">repository</Term>, `CI_THEME_VERSION` and the `Version` in [`style.css`](/codebase/careers-industry/style/) both say `1.5.1`. They are placeholders. The real version is in the [`VERSION`](/codebase/checking-and-shipping/version/) file at the top of the repository, and the release workflow ([`.github/workflows/release.yml`](/codebase/checking-and-shipping/github/workflows/release/)) writes it into both lines before it builds `careers-industry.zip`. The `sed` lines it uses search for `define( 'CI_THEME_VERSION', '…' )` written exactly as it is here, so that line's spacing matters.
 
 ## The files it loads, in order
 

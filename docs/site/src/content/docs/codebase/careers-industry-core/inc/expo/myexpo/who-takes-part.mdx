@@ -112,7 +112,7 @@ Read [About myexpo.php](/codebase/careers-industry-core/inc/expo/myexpo/) first,
 <Function file="careers-industry-core/inc/expo/myexpo.php" name="cic_expo_who" hash="c9ab4686c9">
 <Summary>Works out everything My Expo needs to know about one signed-in person at one Expo, and keeps the answer for the rest of the request.</Summary>
 
-**When it runs.** In `GET /ci/v1/expo/me` in `rest.php`, which tells the page whether the person takes part, presents or reviews. Through [`cic_expo_taking_part`](#fn-cic_expo_taking_part), before My Expo, its calendar file and the Program's times. Through [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my), which builds the day. `dev/checks.php` runs it with made-up answers.
+**When it runs.** In `GET /ci/v1/expo/me` in `rest.php`, which tells the page whether the person takes part, presents or reviews. Through [`cic_expo_taking_part`](#fn-cic_expo_taking_part), before My Expo, its calendar file and the Program's times. Through [`cic_expo_my`](/codebase/careers-industry-core/inc/expo/myexpo/my-expo/#fn-cic_expo_my), which builds the day. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it with made-up answers.
 
 **What goes in / what comes out.** The account's ID and the Expo's row. It hands back an array: `uid`; `attending` (an Expo Attendee now); `reg` (their organization's registration, when they are an Exhibitor member); `roles` (from [`cic_expo_roles`](#fn-cic_expo_roles)); and `viewer`, five yes-or-no answers: `staff`, `taking_part`, `exhibitor_member`, `presenter` and `reviewer`.
 

@@ -105,6 +105,6 @@ Try it. Change the words in `data-ci-show-label`, or `left` in the second rule, 
 
 ## If you changed this
 
-A change shows only to staff, in the block editor's canvas, and never on the site. Its address carries the theme's version and the file's last-changed time (see [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), so browsers fetch the new copy. On a site that has `editor-canvas.min.css` beside it, WordPress is given the shortened copy instead, so a change shows only once `tools/build-assets.sh` has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
+A change shows only to staff, in the block editor's canvas, and never on the site. Its address carries the theme's version and the file's last-changed time (see [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), so browsers fetch the new copy. On a site that has `editor-canvas.min.css` beside it, WordPress is given the shortened copy instead, so a change shows only once [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
 
 If an animation rule were taken out, the words it covers could stay invisible in the canvas. The end-to-end test `27-expo-site.spec.js` reads the "Show to" tag's `::before` text in the canvas and expects "Shown to: Students", so it fails if that rule stops showing the label.

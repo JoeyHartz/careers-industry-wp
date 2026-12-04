@@ -289,7 +289,7 @@ Read [About guide-editor.js](/codebase/careers-industry/assets/js/guide-editor/)
   <Step lines="1">Takes the element's text with each run of spaces and line breaks made one space. Then, for each character, it multiplies `h` by 33 and mixes in the character's code with `^` (exclusive or), keeping 32 bits (`>>> 0`). This is a well-known quick <Term k="hash">hash</Term> that starts from 5381. It hands back the result written in base 36.</Step>
 </Walkthrough>
 
-**If you changed this.** It must give exactly what `tools/guide-capture.js` wrote into the default layouts' `tx`, and what `pgTextSig` in `guides.js` works out on the site. If it differed, every default page would look changed, and the window would offer to move wording that was never edited.
+**If you changed this.** It must give exactly what [`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) wrote into the default layouts' `tx`, and what `pgTextSig` in `guides.js` works out on the site. If it differed, every default page would look changed, and the window would offer to move wording that was never edited.
 
 **Related.** Called by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
 </Function>

@@ -231,7 +231,7 @@ Read [The toolbox](/codebase/careers-industry/assets/js/site/toolbox/) first, fo
 <Function file="careers-industry/assets/js/site.js" name="window.CI_SITE.savedLoad" hash="7a5a57dc22">
 <Summary>Decides which saved roles to show, whether to send this browser's list to the account, and whose list this browser now holds. It is how saved roles stay private on a shared computer.</Summary>
 
-**When it runs.** Once, as the file starts. The checks in `dev/checks.php` run it on many cases, and on a run of sign-ins and sign-outs.
+**When it runs.** Once, as the file starts. The checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) run it on many cases, and on a run of sign-ins and sign-outs.
 
 **What goes in / what comes out.** Four things: the account's list (`null` when signed out), this browser's list, who this browser's list belongs to (`ci-saved-roles-who`), and the signed-in account's ID (`0` when none). The owner is one of: `''` (nobody), `anon` (saved signed out), `pend:<id>` (being brought into account `<id>`), or `acct` (an account's). It hands back `{ saved, sync, who }`: the list to use, whether to send it to the account, and the new owner. For example:
 

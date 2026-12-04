@@ -124,7 +124,7 @@ Leave an empty line after `<Summary>…</Summary>` and around each labeled parag
   <Step lines="3-4">If nothing is left (a title like `!!!`), it uses `event` instead. Then it adds a hyphen and the start date in Chicago, and hands back the result.</Step>
 </Walkthrough>
 
-**If you changed this.** Published events would get a new address too, not only new events: the next time one is saved, `cic_event_upkeep_slug` works out its address again with your changed function. The address it had is kept in the <Term k="post-meta">post meta</Term> `cic_ev_old_slugs`, so links people have saved still arrive at the event. The checks in `dev/checks.php` <Term k="test">test</Term> this function with a few titles: run them after any change.
+**If you changed this.** Published events would get a new address too, not only new events: the next time one is saved, `cic_event_upkeep_slug` works out its address again with your changed function. The address it had is kept in the <Term k="post-meta">post meta</Term> `cic_ev_old_slugs`, so links people have saved still arrive at the event. The checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">test</Term> this function with a few titles: run them after any change.
 
 **Related.** `cic_event_upkeep_slug` in `careers-industry-core/inc/events/store.php` is the only place the plugin uses it. The checks in `dev/checks.php` also call it.
 </Function>

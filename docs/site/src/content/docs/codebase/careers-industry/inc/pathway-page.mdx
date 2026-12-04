@@ -38,7 +38,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. The file 
 <Function file="careers-industry/inc/pathway-page.php" name="ci_pathway_page_html" hash="ba6a51294f">
 <Summary>Builds a Pathway's or an Industry's page as HTML from the plugin's view of it. It reads nothing from <Term k="wordpress">WordPress</Term>, so it can be tested with made-up facts.</Summary>
 
-**When it runs.** In [`ci_render_pathway_page`](#fn-ci_render_pathway_page), each time such a page is shown. `dev/checks.php` also runs it with made-up views.
+**When it runs.** In [`ci_render_pathway_page`](#fn-ci_render_pathway_page), each time such a page is shown. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) also runs it with made-up views.
 
 **What goes in / what comes out.** `$v`, the <Term k="array">array</Term> from [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view). Both kinds have `kind` (`pathways` or `industries`), `id`, `name`, `url` (which this function doesn't use), `home` (the Pathways page's address, or the home page's when there is no Pathways page), `photo`, `crumbs`, `preview` and `edit`. A Pathway adds `summary`, `work`, `skills`, `roles` and `industries`; an Industry adds `blurb`, `about`, `pathways` and `orgs`. It hands back the page's HTML as a <Term k="string">string</Term>.
 

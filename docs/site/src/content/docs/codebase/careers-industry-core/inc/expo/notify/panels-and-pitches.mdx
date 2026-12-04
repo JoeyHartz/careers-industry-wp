@@ -145,7 +145,7 @@ Read [About notify.php](/codebase/careers-industry-core/inc/expo/notify/) and [E
   <Step lines="11-12">`cic_email_queue` puts `expo_alert_pitch` in the queue for staff's Expo address.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would hear about pitches differently. `dev/checks.php` checks, by reading this function's code, that the alert goes through the queue and not at once.
+**If you changed this.** Staff would hear about pitches differently. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks, by reading this function's code, that the alert goes through the queue and not at once.
 
 **Related.** Uses `cic_expo_get`, [`cic_expo_org_name`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_org_name), [`cic_expo_pitch_vars`](#fn-cic_expo_pitch_vars), `cic_notify_to` and `cic_email_queue`. Called by `cic_expo_pitch_create` and `cic_expo_pitch_update` in [`pitches.php`](/codebase/careers-industry-core/inc/expo/pitches/).
 </Function>

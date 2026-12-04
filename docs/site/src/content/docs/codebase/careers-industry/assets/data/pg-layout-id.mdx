@@ -19,7 +19,7 @@ It is <Term k="json">JSON</Term>, written by a tool all on one line. Its shape i
 - **On the Portfolio page**, this is the one layout the page carries with it. [`ci_gl_front`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_front) reads it through [`ci_gl_default`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_default) on every visit and puts it in `CI.pgLayout` (unless staff have chosen Classic drawing, explained on [The data folder](/codebase/careers-industry/assets/data/)), so Product Design, the first type in the guide's default list, is drawn from its layout straight away. If a visitor's first example is another type, that type's file is fetched instead.
 - **A design type staff add in the layout editor** borrows another type's layouts: the one named in its row of the guide's list of design types. When that row names no valid code, it borrows this file. So this file can lay out examples that are not Product Design.
 - **In the <Term k="block-editor">block editor</Term>**, on the Portfolio page, `ci_gl_front` reads every layout file, this one included, and the layout editor starts from this file's pages when staff edit the Product Design example ([`defsF`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defsF)).
-- **`tools/guide-capture.js`** wrote this file, and its `--validate` check, run by the Checks and release workflows, makes sure it has the right shape.
+- **[`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/)** wrote this file, and its `--validate` check, run by the Checks and release workflows, makes sure it has the right shape.
 
 ## Before reading this
 

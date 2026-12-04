@@ -31,7 +31,7 @@ Read [the sign-up form](/codebase/careers-industry-core/inc/reviews/reviewers/si
 
 Right before [`cic_rev_next_room`](#fn-cic_rev_next_room), the file sets one <Term k="constant">constant</Term>, `CIC_REV_DUPE`: "That email address can't sign up again for this event. If you signed up before, use the link in your email, or ask Careers staff."
 
-The sign-up gives this same answer whatever happened to the earlier sign-up: pending, approved, declined or withdrawn. A different sentence for each would tell a stranger who typed someone's address whether that person had signed up, or had withdrawn. `dev/checks.php` checks that the sign-up never mentions a withdrawal.
+The sign-up gives this same answer whatever happened to the earlier sign-up: pending, approved, declined or withdrawn. A different sentence for each would tell a stranger who typed someone's address whether that person had signed up, or had withdrawn. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the sign-up never mentions a withdrawal.
 
 ## Functions
 

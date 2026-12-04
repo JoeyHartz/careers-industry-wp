@@ -110,7 +110,7 @@ A pending request can't hold a time forever. [`cic_adv_past_release`](/codebase/
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-`dev/checks.php` tests it: a request an hour old with five days to go is held, one 49 hours old is released, and one an hour before its time is released.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it: a request an hour old with five days to go is held, one 49 hours old is released, and one an hour before its time is released.
 
 The answer is used in two places. First, `cic_adv_holds` skips a pending request that is past its release, so it holds its time no longer. Whether another student can book that time depends on the other checks: released by the release hours, it is usually inside the lead time already, so it shows as soon, not open. Second, [`cic_adv_expire_pending`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_expire_pending) gives those requests the status `expired`, through `cic_adv_set_status`, which emails both people. The `cic_cron_advising` job runs it every 5 minutes, and opening either Advising screen in the dashboard runs it too, at most once a minute. Once a day it also deletes requests whose appointment was more than 365 days ago, the "Delete requests" setting, up to 200 at a time.
 

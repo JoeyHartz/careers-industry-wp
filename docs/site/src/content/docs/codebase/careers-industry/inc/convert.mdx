@@ -58,7 +58,7 @@ Everything else is a function, run when other code calls it.
   <Step lines="6">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every block the converter, the patterns and the Expo pages write would change. If the settings could no longer be read back from the comment (for example, without the `--` rule a value holding `--` could break the comment), the editor would lose those settings or the block. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/15-convert.spec.js` loads every converted page in the editor and checks that no block is invalid. `tools/patterns.py` has its own copy of this rule for the theme's pattern files.
+**If you changed this.** Every block the converter, the patterns and the Expo pages write would change. If the settings could no longer be read back from the comment (for example, without the `--` rule a value holding `--` could break the comment), the editor would lose those settings or the block. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/15-convert.spec.js` loads every converted page in the editor and checks that no block is invalid. [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) has its own copy of this rule for the theme's pattern files.
 
 **Related.** Called by the block writers named under "When it runs".
 </Function>

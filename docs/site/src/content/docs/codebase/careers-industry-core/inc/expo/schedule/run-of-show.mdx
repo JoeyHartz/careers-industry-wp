@@ -42,7 +42,7 @@ The person check comes before the nonce check. The end-to-end tests "the run of 
 <Function file="careers-industry-core/inc/expo/schedule.php" name="cic_expo_runofshow_grid" hash="7dd68c3ea0">
 <Summary>Lays out the run of show's grid: the 15-minute rows from the first entry to the last, the columns (each Space, with as many lanes as its overlapping entries need), and where each entry starts and how many rows it spans.</Summary>
 
-**When it runs.** In [`cic_expo_runofshow`](#fn-cic_expo_runofshow). `dev/checks.php` lifts it out of the file and tests it, because it is a <Term k="pure-function">pure function</Term>: it reads nothing and changes nothing.
+**When it runs.** In [`cic_expo_runofshow`](#fn-cic_expo_runofshow). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and tests it, because it is a <Term k="pure-function">pure function</Term>: it reads nothing and changes nothing.
 
 **What goes in / what comes out.** The entries (each with `id`, `start_ts`, `end_ts` and `space_id`) and the Spaces' IDs in their order. It hands back an <Term k="array">array</Term> with three parts:
 

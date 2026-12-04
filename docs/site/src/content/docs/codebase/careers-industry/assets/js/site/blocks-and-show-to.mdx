@@ -23,7 +23,7 @@ import Step from '../../../../../../../components/Step.astro';
 ## Where it fits
 
 - `inc/block-styles.php` adds the block styles and marks "Show to" groups ([block-styles.php](/codebase/careers-industry/inc/block-styles/)).
-- [`ciShowMatch`](#fn-window-CI_SITE-ciShowMatch) must give the same answers as the plugin's [`cic_expo_show_match`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_show_match). The checks in `dev/checks.php` run both on the same cases, this one with node.
+- [`ciShowMatch`](#fn-window-CI_SITE-ciShowMatch) must give the same answers as the plugin's [`cic_expo_show_match`](/codebase/careers-industry-core/inc/expo/rules/attending/#fn-cic_expo_show_match). The checks in [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) run both on the same cases, this one with node.
 - Exhibitor, [Expo Attendee](/domain-words/#expo-attendee) and presenter come from the plugin's `GET /ci/v1/expo/me`. When the Expo's sections are on the page, [expo-live.js](/codebase/careers-industry/assets/js/sections/expo-live/) shares its one request through `A.expoMe`.
 
 ## Before reading this

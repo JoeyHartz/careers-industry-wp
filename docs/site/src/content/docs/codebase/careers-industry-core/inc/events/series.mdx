@@ -49,7 +49,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
   <Step lines="5-6">Otherwise a new Series is named `s` and the original's ID. That name may already be taken: the original once started a Series, was unlinked from it, and the others still carry it. Then the new Series is named after the copy instead, which nothing can carry yet.</Step>
 </Walkthrough>
 
-**If you changed this.** Copies could join an old Series they don't belong to, and the lists would fold unrelated Events together. `dev/checks.php` checks `s412` for Event 412, a Series kept, and the taken case giving `s900`.
+**If you changed this.** Copies could join an old Series they don't belong to, and the lists would fold unrelated Events together. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks `s412` for Event 412, a Series kept, and the taken case giving `s900`.
 
 **Related.** Uses the answer of [`cic_event_series_taken`](#fn-cic_event_series_taken). Called by [`cic_event_duplicate`](#fn-cic_event_duplicate).
 </Function>
@@ -158,7 +158,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at <Term k="w
 <Function file="careers-industry-core/inc/events/series.php" name="cic_event_duplicate" hash="b41a79fc10">
 <Summary>Makes a Draft copy of an Event, with its title, free area, photo and facts but no date, its own sign-up key, and in the original's Series.</Summary>
 
-**When it runs.** When staff press Duplicate, in the Details box or on the All events list: the `admin_post_cic_event_duplicate` action above calls it. The end-to-end tests' `/event-duplicate` helper in `tests/e2e/mu-plugins/ci-e2e.php` calls it too.
+**When it runs.** When staff press Duplicate, in the Details box or on the All events list: the `admin_post_cic_event_duplicate` action above calls it. The end-to-end tests' `/event-duplicate` helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it too.
 
 **What goes in / what comes out.** The original's ID. It hands back the copy's ID, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message). It saves a new post with its facts, Series, key, filled-in form, photo and booking settings, may give the original a Series, adds a line to the plugin's Activity log (the record of changes staff read under Reports › Activity log) and throws away the saved lists.
 

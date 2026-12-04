@@ -56,7 +56,7 @@ Read [the plan](/codebase/careers-industry-core/inc/reviews/change/the-plan/) fi
   <Step lines="57-59">The code checker is turned back on, and the plan goes back.</Step>
 </Walkthrough>
 
-**If you changed this.** Without the transaction, a failure halfway would leave a mix: a Review Event marked cancelled while some of its sessions stay booked, or a booking saved with no emails pointing at it. Without the ID swap, both booking emails would point at session 0, which doesn't exist, and [`cic_rev_change_mail`](#fn-cic_rev_change_mail) would send neither. `dev/checks.php` checks that the writes start a transaction before the insert, that each update is checked, and that a failure rolls back and the end commits.
+**If you changed this.** Without the transaction, a failure halfway would leave a mix: a Review Event marked cancelled while some of its sessions stay booked, or a booking saved with no emails pointing at it. Without the ID swap, both booking emails would point at session 0, which doesn't exist, and [`cic_rev_change_mail`](#fn-cic_rev_change_mail) would send neither. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the writes start a transaction before the insert, that each update is checked, and that a failure rolls back and the end commits.
 
 **Related.** Uses [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_change`](/codebase/careers-industry-core/inc/reviews/change/lock-and-facts/#fn-cic_rev_change).
 </Function>

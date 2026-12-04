@@ -117,7 +117,7 @@ Only the usual first lines: the file stops if WordPress didn't load it. Everythi
   <Step lines="18-19">Hands back the posts.</Step>
 </Walkthrough>
 
-**If you changed this.** The order of Pathways, Role Titles, Industries and portfolios on the public pages would change, after the saved copy is rebuilt. `dev/checks.php` reads `site-data.php` to check that the lists of Partner Organizations come from [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), not from `cic_q` on the old post types `ci_employer` and `ci_community`.
+**If you changed this.** The order of Pathways, Role Titles, Industries and portfolios on the public pages would change, after the saved copy is rebuilt. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `site-data.php` to check that the lists of Partner Organizations come from [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), not from `cic_q` on the old post types `ci_employer` and `ci_community`.
 
 **Related.** Called by [`cic_site_data`](#fn-cic_site_data), [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) and `cic_pp_view` in `pathway-pages.php`.
 </Function>

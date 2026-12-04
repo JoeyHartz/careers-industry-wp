@@ -50,7 +50,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 <Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_id" hash="330db0c1b1">
 <Summary>Makes the ID of a new Review Event that isn't an Event's, from where it came from and the day it starts on.</Summary>
 
-**When it runs.** When the Expo's Review Event is made, in `inc/expo/review.php`. [`cic_rev_next_id`](#fn-cic_rev_next_id) asks it for the Expo's new ID after a move. The end-to-end test helper in `tests/e2e/mu-plugins/ci-e2e.php` makes test rows with it. An Event's Review Event never uses it: its ID is the Event's key, made by [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key).
+**When it runs.** When the Expo's Review Event is made, in `inc/expo/review.php`. [`cic_rev_next_id`](#fn-cic_rev_next_id) asks it for the Expo's new ID after a move. The end-to-end test helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) makes test rows with it. An Event's Review Event never uses it: its ID is the Event's key, made by [`cic_event_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_key).
 
 **What goes in / what comes out.** The row's `uid` (like `expo-3`), its start as a <Term k="timestamp">timestamp</Term>, and the <Term k="time-zone">time zone</Term> to read the date in. It hands back a <Term k="string">string</Term> of 32 letters and digits.
 
@@ -60,7 +60,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Review Events made after the change would get IDs in the new form. Old rows keep their IDs, so the next time the Expo's Review Event moved to another day, [`cic_rev_next_id`](#fn-cic_rev_next_id) would hand back an ID made the new way. The <Term k="rest-api">REST API</Term> addresses in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) accept as a Review Event's ID only 32 characters, each a digit or a letter from `a` to `f`, so a different shape would stop booking. `dev/checks.php` checks that `A@x` and ` a@X ` on the same day, at different times, get the same ID, and the next day a different one.
+**If you changed this.** Review Events made after the change would get IDs in the new form. Old rows keep their IDs, so the next time the Expo's Review Event moved to another day, [`cic_rev_next_id`](#fn-cic_rev_next_id) would hand back an ID made the new way. The <Term k="rest-api">REST API</Term> addresses in [`rest.php`](/codebase/careers-industry-core/inc/reviews/rest/) accept as a Review Event's ID only 32 characters, each a digit or a letter from `a` to `f`, so a different shape would stop booking. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `A@x` and ` a@X ` on the same day, at different times, get the same ID, and the next day a different one.
 
 **Related.** Called by [`cic_rev_next_id`](#fn-cic_rev_next_id) and `cic_expo_review_create` in `inc/expo/review.php`.
 </Function>

@@ -118,7 +118,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="71-72">Hand back the list. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Converted pages, and the patterns, would put different blocks around their live parts. The editor's side panel for each feature leaves out the wording these generators read (see [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing)), so a key added here disappears from that panel too. `dev/checks.php` checks, by reading this file as text, that every section with a live part is named here.
+**If you changed this.** Converted pages, and the patterns, would put different blocks around their live parts. The editor's side panel for each feature leaves out the wording these generators read (see [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing)), so a key added here disappears from that panel too. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks, by reading this file as text, that every section with a live part is named here.
 
 **Related.** Uses [`ci_conv_feature`](#fn-ci_conv_feature), [`ci_b_split_x`](#fn-ci_b_split_x), [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split), [`ci_b_group`](/codebase/careers-industry/inc/convert/#fn-ci_b_group), [`ci_b_p`](/codebase/careers-industry/inc/convert/#fn-ci_b_p), [`ci_b_pc`](/codebase/careers-industry/inc/convert/#fn-ci_b_pc) and [`ci_b_h`](/codebase/careers-industry/inc/convert/#fn-ci_b_h). Called by [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) and [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing).
 </Function>

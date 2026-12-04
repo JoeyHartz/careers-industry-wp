@@ -261,7 +261,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/expo/admin/) first. [
   <Step lines="15-16">`array_map` builds each row with its own Representatives (or none) and its package, and hands back the list.</Step>
 </Walkthrough>
 
-**If you changed this.** The list on the screen, the check-in screen and the CSV would change together. `dev/checks.php`'s `P11` check reads this function's code and expects the Representatives and packages to be passed in as they are now, so the page asks the database a fixed number of times however many registrations there are.
+**If you changed this.** The list on the screen, the check-in screen and the CSV would change together. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/)'s `P11` check reads this function's code and expects the Representatives and packages to be passed in as they are now, so the page asks the database a fixed number of times however many registrations there are.
 
 **Related.** Called by [`cic_expo_admin_regs`](/codebase/careers-industry-core/inc/expo/admin/program/#fn-cic_expo_admin_regs), [`cic_expo_admin_checkin`](/codebase/careers-industry-core/inc/expo/admin/check-in/#fn-cic_expo_admin_checkin) and [`cic_expo_csv`](/codebase/careers-industry-core/inc/expo/admin/csv-and-dashboard/#fn-cic_expo_csv).
 </Function>

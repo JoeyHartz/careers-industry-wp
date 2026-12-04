@@ -44,7 +44,7 @@ The markup after the comment is <Term k="html">HTML</Term> with an HTML comment 
 
 ## A script writes every file
 
-These files are not meant to be edited by hand. `tools/patterns.py` writes all of them from small helpers, one for each kind of block (`p` for a paragraph, `h` for a heading, `group`, `cols`, `btn`, and so on), so every pattern's markup is exactly what the block editor itself would save. Its top comment says: edit a pattern there, then run `python3 tools/patterns.py`.
+These files are not meant to be edited by hand. [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) writes all of them from small helpers, one for each kind of block (`p` for a paragraph, `h` for a heading, `group`, `cols`, `btn`, and so on), so every pattern's markup is exactly what the block editor itself would save. Its top comment says: edit a pattern there, then run `python3 tools/patterns.py`.
 
 The script builds the bigger patterns from the smaller ones. The Simple page and Landing page patterns are made of the Page heading, Section with pinned heading and other section patterns, and the Illinois Design Expo pattern holds the Recap. So the shared parts always match.
 

@@ -120,7 +120,7 @@ The end-to-end <Term k="test">test</Term> `30-expo-after`, "the report CSV: four
 <Function file="careers-industry-core/inc/expo/day.php" name="cic_expo_cancel_recipients" hash="253f78c523">
 <Summary>Picks, from the list of people taking part, who hears that the Expo is cancelled: everyone but staff, and not someone who is only a Reviewer.</Summary>
 
-**When it runs.** Inside [`cic_expo_cancel`](#fn-cic_expo_cancel), under the Expo's lock. `dev/checks.php` tests it too.
+**When it runs.** Inside [`cic_expo_cancel`](#fn-cic_expo_cancel), under the Expo's lock. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it too.
 
 **What goes in / what comes out.** The list from [`cic_expo_people`](#fn-cic_expo_people). It hands back the rows of people who are an Expo Attendee, a Member, a Representative or a presenter, and not staff, keyed as before. It is a <Term k="pure-function">pure function</Term>: it only looks at what it is given.
 

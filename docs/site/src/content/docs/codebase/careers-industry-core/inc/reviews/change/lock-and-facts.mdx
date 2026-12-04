@@ -52,7 +52,7 @@ Some <Term k="php">PHP</Term> you will meet here:
   <Step lines="19">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every change to a Review Event depends on this. If the lock were let go too early, or not taken, two students could book the same time, or a booking could land on a time a Reviewer was unticking. If it were never let go, other changes to that Review Event would have to wait for the request holding it to end, and many would give up as busy. `dev/checks.php` checks that the lock's name appears in only this one place in the whole <Term k="plugin">plugin</Term> and <Term k="theme">theme</Term>, and that `change.php` uses `finally`.
+**If you changed this.** Every change to a Review Event depends on this. If the lock were let go too early, or not taken, two students could book the same time, or a booking could land on a time a Reviewer was unticking. If it were never let go, other changes to that Review Event would have to wait for the request holding it to end, and many would give up as busy. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the lock's name appears in only this one place in the whole <Term k="plugin">plugin</Term> and <Term k="theme">theme</Term>, and that `change.php` uses `finally`.
 
 **Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`. Called by [`cic_rev_change`](#fn-cic_rev_change) and the functions named under "When it runs".
 </Function>

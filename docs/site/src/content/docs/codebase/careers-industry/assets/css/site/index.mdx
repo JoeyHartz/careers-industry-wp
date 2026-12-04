@@ -65,4 +65,4 @@ Follow one rule from the file to the screen. Choose Next to go through it.
 
 ## If you changed this
 
-A change shows the next time a page loads: the file's address changes with it, so browsers fetch the new copy. On a live site that runs the minified copy, `site.min.css` must be made again (`tools/build-assets.sh` does it, and the release workflow runs it), or the site keeps showing the old styles. The theme's end-to-end tests check what visitors can do, not how it looks, so a broken style may not fail any test. Look at the page in both light and dark mode, and at phone width, before you hand a change in.
+A change shows the next time a page loads: the file's address changes with it, so browsers fetch the new copy. On a live site that runs the minified copy, `site.min.css` must be made again ([`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) does it, and the release workflow runs it), or the site keeps showing the old styles. The theme's end-to-end tests check what visitors can do, not how it looks, so a broken style may not fail any test. Look at the page in both light and dark mode, and at phone width, before you hand a change in.

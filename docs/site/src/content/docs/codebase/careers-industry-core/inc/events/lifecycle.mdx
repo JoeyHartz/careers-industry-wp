@@ -55,7 +55,7 @@ The file holds some fixed sentences, each a constant (a named value that never c
   <Step lines="1-9">PHP's `match` picks the line whose number matches and hands back its value. -2, -3, -4 and -5 each have their own sentence. Anything else, -1 included, gets `CIC_EVENT_MOVE_BUSY`: "The time and place were not changed, because people were signing up for this Event at that moment…". `CIC_EVENT_REV_ALLDAY` lives in `booking.php`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would read a different sentence after a save that could not move its people. The save itself would do the same. `dev/checks.php` checks the sentence for -1, -2, -3, -4 and -5.
+**If you changed this.** Staff would read a different sentence after a save that could not move its people. The save itself would do the same. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the sentence for -1, -2, -3, -4 and -5.
 
 **Related.** Its numbers come from [`cic_event_after_save`](#fn-cic_event_after_save). Called by `cic_event_apply` in [`admin.php`](/codebase/careers-industry-core/inc/events/admin/#fn-cic_event_apply).
 </Function>
@@ -115,7 +115,7 @@ The file holds some fixed sentences, each a constant (a named value that never c
 <Function file="careers-industry-core/inc/events/lifecycle.php" name="cic_event_signup_copy" hash="e277152b01">
 <Summary>Makes the copy of an Event that each sign-up record keeps: its title, when it is, and its place, worded as a new sign-up words them.</Summary>
 
-**When it runs.** Twice in [`cic_event_after_save`](#fn-cic_event_after_save): once for the Event as it is now, to refresh the sign-ups, and once as it was, for the "was" part of the change email. `cic_signup_open_copy` in `careers-industry-core/inc/accounts/signups.php` uses it when someone signs up. The end-to-end test helper `/event-signups` in `tests/e2e/mu-plugins/ci-e2e.php` uses it to make sign-ups for the tests.
+**When it runs.** Twice in [`cic_event_after_save`](#fn-cic_event_after_save): once for the Event as it is now, to refresh the sign-ups, and once as it was, for the "was" part of the change email. `cic_signup_open_copy` in `careers-industry-core/inc/accounts/signups.php` uses it when someone signs up. The end-to-end test helper `/event-signups` in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) uses it to make sign-ups for the tests.
 
 **What goes in / what comes out.** The title, the Event's facts, the time now, and the time zone. It hands back an array with `title`, `when` (like `Tuesday, March 16 · 6–8 pm`) and `loc`.
 

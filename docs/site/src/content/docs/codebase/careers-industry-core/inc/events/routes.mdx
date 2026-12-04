@@ -63,7 +63,7 @@ Most of this file joins WordPress at its hooks. These run with no function of th
   <Step lines="18-20">It keeps the answer for the rest of the visit and hands it back.</Step>
 </Walkthrough>
 
-**If you changed this.** Events would move under other pages, and so would their addresses. A change to the pages also changes the rewrite rules, which the `init` code above rebuilds, and clears the saved lists of Events. `dev/checks.php` checks that the answer is kept for the visit and worked out again after a page changes.
+**If you changed this.** Events would move under other pages, and so would their addresses. A change to the pages also changes the rewrite rules, which the `init` code above rebuilds, and clears the saved lists of Events. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the answer is kept for the visit and worked out again after a page changes.
 
 **Related.** Uses [`cic_ev_pages`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_pages). Called by [`cic_event_url`](#fn-cic_event_url), [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) and the two `init` functions above.
 </Function>

@@ -76,7 +76,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/convert.php" name="cic_convert_to_alumni" hash="dfcd6cf5fb">
 <Summary>Changes one student's account into an Alumni account: the confirmed personal email becomes the sign-in, sharing with partners ends, and the email with a link to choose a password goes into the mail queue.</Summary>
 
-**When it runs.** For each ready senior in [`cic_convert_run`](#fn-cic_convert_run), in June or when staff press "Convert all". For one student when staff press "Convert now" on the Graduating tab ([`cic_convert_actions`](#fn-cic_convert_actions)). The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, also calls it to make an alum for a test.
+**When it runs.** For each ready senior in [`cic_convert_run`](#fn-cic_convert_run), in June or when staff press "Convert all". For one student when staff press "Convert now" on the Graduating tab ([`cic_convert_actions`](#fn-cic_convert_actions)). The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), also calls it to make an alum for a test.
 
 **What goes in / what comes out.** The account's ID, and `$by`, words for the activity log saying who started it ("June conversion" when left out). It hands back `true`, or a `WP_Error` (WordPress's way of saying "something went wrong", with a message) that says why it didn't convert.
 
@@ -200,7 +200,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/convert.php" name="cic_pemail_request" hash="b6cb3d1052">
 <Summary>Marks a newly saved personal email as not confirmed and emails it a link to confirm it, unless that address has had too many such emails today.</Summary>
 
-**When it runs.** When someone saves their profile with a new personal email: the route `/ci/v1/me/profile` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it after saving. `dev/checks.php` reads its code to check two things: the link keeps the address it was sent to, and a refused send removes the old link first.
+**When it runs.** When someone saves their profile with a new personal email: the route `/ci/v1/me/profile` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/) calls it after saving. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its code to check two things: the link keeps the address it was sent to, and a refused send removes the old link first.
 
 **What goes in / what comes out.** The account's ID and the new email. Nothing comes back.
 

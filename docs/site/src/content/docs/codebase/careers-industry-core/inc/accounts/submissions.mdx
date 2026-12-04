@@ -63,7 +63,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 <Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_sub_owner_ok" hash="ee703e4325">
 <Summary>Says whether a person may manage a job or proposal: their organization's while they are a Member, or their own when it belongs to no organization.</Summary>
 
-**When it runs.** In the two routes that change a submission from the account page, `/ci/v1/me/jobs/close` and `/ci/v1/me/proposals/withdraw`, before anything changes. A `dev/checks.php` check reads its <Term k="code">code</Term> to make sure the approved check comes first.
+**When it runs.** In the two routes that change a submission from the account page, `/ci/v1/me/jobs/close` and `/ci/v1/me/proposals/withdraw`, before anything changes. A [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) check reads its <Term k="code">code</Term> to make sure the approved check comes first.
 
 **What goes in / what comes out.** The post's ID and the account's ID. It hands back `true` or `false`.
 

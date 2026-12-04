@@ -30,7 +30,7 @@ A Partner Organization is a <Term k="post">post</Term> of the <Term k="post-type
 
 - **The strip.** Every organization staff marked [In the Strip](/domain-words/#in-the-strip) adds its name to the "Students and alumni have joined" strip, on the Home and Pathways pages. An organization can be in the strip without being Listed.
 - **Employers and Community.** Only Listed organizations go on these pages: community organizations on the Community page, the rest on Employers. An employer's card also shows its "Ways engaged" tags, such as Hiring or Field trip.
-- **The order.** [`cic_org_compare`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_compare) sorts by [Partnership level](/domain-words/#partnership-level), Program Partner first and no level last, then by name, ignoring capitals. `dev/checks.php` checks that `beta`, `Zed` (Program Partner), `Alpha` and `Mid` (Supporter) come out as Zed, Mid, Alpha, beta.
+- **The order.** [`cic_org_compare`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_compare) sorts by [Partnership level](/domain-words/#partnership-level), Program Partner first and no level last, then by name, ignoring capitals. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that `beta`, `Zed` (Program Partner), `Alpha` and `Mid` (Supporter) come out as Zed, Mid, Alpha, beta.
 
 These lists reach the <Term k="browser">browser</Term> through [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), which gathers everything the <Term k="theme">theme</Term>'s pages need. The Alumni page shows each [Public Alumni Profile](/domain-words/#public-alumni-profile), which comes from accounts instead.
 

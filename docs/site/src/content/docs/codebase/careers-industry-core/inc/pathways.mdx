@@ -55,7 +55,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 <Function file="careers-industry-core/inc/pathways.php" name="cic_pathway_key" hash="cef848e29b">
 <Summary>Turns a label into the form that decides whether two labels are the same Pathway: capitals and extra spaces don't count.</Summary>
 
-**When it runs.** While the change from labels is planned, in [`cic_pathway_plan`](#fn-cic_pathway_plan) and [`cic_pathways_convert`](#fn-cic_pathways_convert), and when [`cic_pathway_similar`](#fn-cic_pathway_similar) compares names. `dev/checks.php` <Term k="test">tests</Term> it.
+**When it runs.** While the change from labels is planned, in [`cic_pathway_plan`](#fn-cic_pathway_plan) and [`cic_pathways_convert`](#fn-cic_pathways_convert), and when [`cic_pathway_similar`](#fn-cic_pathway_similar) compares names. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it.
 
 **What goes in / what comes out.** A label, as a <Term k="string">string</Term>. It hands back the label in lowercase with its spaces tidied, or `''` for an empty one.
 

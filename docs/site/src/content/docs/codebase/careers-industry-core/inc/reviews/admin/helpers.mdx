@@ -17,7 +17,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 This is the first part of [`admin.php`](/codebase/careers-industry-core/inc/reviews/admin/), the <Term k="file">file</Term> behind the staff screens of portfolio reviews. It holds two kinds of <Term k="function">function</Term>:
 
-- **The settings check.** [`cic_rev_settings_clean`](#fn-cic_rev_settings_clean) decides whether what staff typed into a [Review Event](/domain-words/#review-event)'s settings <Term k="form">form</Term> makes sense. It is a <Term k="pure-function">pure function</Term>, so `dev/checks.php` can <Term k="test">test</Term> it without a site.
+- **The settings check.** [`cic_rev_settings_clean`](#fn-cic_rev_settings_clean) decides whether what staff typed into a [Review Event](/domain-words/#review-event)'s settings <Term k="form">form</Term> makes sense. It is a <Term k="pure-function">pure function</Term>, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can <Term k="test">test</Term> it without a site.
 - **Small helpers** the rest of the file leans on: the screen's address, readable labels, counts read from the <Term k="database">database</Term>, and the start of every staff form.
 
 ## Where it fits

@@ -51,7 +51,7 @@ A person's choice of a Program Item is one row with a status: `chosen` (a Talk, 
   <Step lines="2-3">They overlap when each one starts before the other ends. `<` rather than `<=` is what lets two stretches touch: a Talk ending at 11:00 and a Workshop starting at 11:00 don't overlap.</Step>
 </Walkthrough>
 
-**If you changed this.** Every overlap rule of the Expo would change at once: staff's clash warnings, the notes on My Expo, and whether someone may hold two Workshop Places back to back. An entry with no time yet has a start and end of 0, which never overlaps anything here. `dev/checks.php` <Term k="test">tests</Term> two touching stretches (no overlap) and one inside another (overlap).
+**If you changed this.** Every overlap rule of the Expo would change at once: staff's clash warnings, the notes on My Expo, and whether someone may hold two Workshop Places back to back. An entry with no time yet has a start and end of 0, which never overlaps anything here. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> two touching stretches (no overlap) and one inside another (overlap).
 
 **Related.** Called by [`cic_expo_clashes`](#fn-cic_expo_clashes), [`cic_expo_my_notes`](#fn-cic_expo_my_notes), and `cic_expo_place_clash` and `cic_expo_held_clash` in [`myexpo.php`](/codebase/careers-industry-core/inc/expo/myexpo/).
 </Function>

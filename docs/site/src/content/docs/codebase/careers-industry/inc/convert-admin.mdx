@@ -50,7 +50,7 @@ Then it joins six <Term k="anonymous-function">anonymous functions</Term> to Wor
 - **At `admin_post_ci_convert`**, the handler for the screen's buttons. It stops with "Not allowed." unless the person can `edit_pages`, and checks the form's nonce with `check_admin_referer`. It reads `do` from the form: `all` converts every page in [`ci_conv_candidates`](#fn-ci_conv_candidates)' to-do list, `restore_all` restores every converted page, and anything else works on the one page `id`. `restore` and `restore_all` run [`ci_conv_restore`](#fn-ci_conv_restore); everything else runs [`ci_conv_apply`](#fn-ci_conv_apply). It counts the pages that worked and gathers each error with the page's title. It stores those for the screen in a <Term k="transient">transient</Term>, `ci_conv_msg_` and the person's ID, for 60 seconds, then <Term k="redirect">redirects</Term> to the screen.
 - **At `admin_menu`**, it adds the screen under Appearance, as "Convert pages", for people who can `edit_pages`. Its address is `themes.php?page=ci-convert`, and [`ci_conv_screen`](#fn-ci_conv_screen) draws it.
 
-`dev/checks.php` checks the post type and the `before_delete_post` hook by reading this file as text. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/15-convert.spec.js` presses the screen's buttons: it converts one page and restores it, previews a draft, and converts and restores every page.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks the post type and the `before_delete_post` hook by reading this file as text. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/15-convert.spec.js` presses the screen's buttons: it converts one page and restores it, previews a draft, and converts and restores every page.
 
 ## Functions
 

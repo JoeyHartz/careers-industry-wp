@@ -30,7 +30,7 @@ It is <Term k="css">CSS</Term> only, two comments and two rules. It has no <Term
 
 <Code file="careers-industry/assets/css/fonts.css" />
 
-- **The first comment** names the font's license file, and says the `.woff2` files hold only Latin letters and are made by `tools/fonts/build.py`, about a quarter of the size of the original font files.
+- **The first comment** names the font's license file, and says the `.woff2` files hold only Latin letters and are made by [`tools/fonts/build.py`](/codebase/checking-and-shipping/tools/fonts/build/), about a quarter of the size of the original font files.
 - **The two `@font-face` rules** each describe one file. A rule starting with `@` isn't about <Term k="element">elements</Term> on the page: this one adds a font to the browser's list.
   - `font-family: "Fraunces"` is the name other rules ask for.
   - `src` is where the file is: `../fonts/` goes up out of `css/` and into `assets/fonts/`. `format("woff2")` tells the browser it is a compressed web font before it downloads it.

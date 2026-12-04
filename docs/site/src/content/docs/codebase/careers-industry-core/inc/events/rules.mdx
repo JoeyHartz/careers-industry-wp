@@ -56,7 +56,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
   <Step lines="59-73">The cleaned facts. PHP's `mb_substr` cuts the place to 200 characters and the description to 5,000. An unknown audience becomes `SP`, students and partners. Sign-up is off and the limit is 0 when booking is on, because students book [Review Sessions](/domain-words/#review-session) instead. The limit is kept between 0 and 10,000. A link that doesn't start with `http://` or `https://` is dropped, and an empty label becomes `More information`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the change the next time they save an Event: a new rule refuses saves it used to take, or the reverse. Events already saved keep the facts they had until someone saves them again, because only a save runs this function. A refused save keeps what staff typed on screen and, for an Event that was Published, keeps its old facts. `dev/checks.php` tries this function with good and bad dates, times and fields, so run `php dev/checks.php` after any change.
+**If you changed this.** Staff would see the change the next time they save an Event: a new rule refuses saves it used to take, or the reverse. Events already saved keep the facts they had until someone saves them again, because only a save runs this function. A refused save keeps what staff typed on screen and, for an Event that was Published, keeps its old facts. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tries this function with good and bad dates, times and fields, so run `php dev/checks.php` after any change.
 
 **Related.** `cic_event_apply` in `admin.php` is its only caller in the plugin. What it hands back is saved by [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts).
 </Function>
@@ -264,7 +264,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
 <Function file="careers-industry-core/inc/events/rules.php" name="cic_event_form_values" hash="f34af7c734">
 <Summary>Turns an Event's saved start and end back into what the Details box shows: a date, an end date, a from time and a to time.</Summary>
 
-**When it runs.** When staff open an Event and the Details box is drawn (`cic_event_details_box` in `admin.php`), and when staff duplicate an Event, so the copy keeps the original's times of day (`cic_event_duplicate_times` in `series.php`). The end-to-end tests also call it, in `tests/e2e/mu-plugins/ci-e2e.php`, to fill in an Event's form.
+**When it runs.** When staff open an Event and the Details box is drawn (`cic_event_details_box` in `admin.php`), and when staff duplicate an Event, so the copy keeps the original's times of day (`cic_event_duplicate_times` in `series.php`). The end-to-end tests also call it, in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), to fill in an Event's form.
 
 **What goes in / what comes out.** The Event's facts (only `start`, `end` and `allday` are read) and the time zone. It hands back an array of four strings: `date` and `end_date` like `2027-02-09`, and `from` and `to` like `16:00`. Each is empty where there is nothing to show.
 

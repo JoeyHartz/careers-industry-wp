@@ -70,7 +70,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 <Function file="careers-industry-core/inc/expo/returns.php" name="cic_expo_previous_of" hash="829aa30ff0">
 <Summary>From a list of Expos, picks the latest one that starts before the given Expo and is `published` or `past`. A draft or cancelled Expo is skipped.</Summary>
 
-**When it runs.** In [`cic_expo_previous`](#fn-cic_expo_previous). `dev/checks.php` lifts it out of the file and tests it, because it is a pure function.
+**When it runs.** In [`cic_expo_previous`](#fn-cic_expo_previous). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and tests it, because it is a pure function.
 
 **What goes in / what comes out.** A list of Expos (each needs `id`, `start_ts` and `status`) and the Expo to look before. It hands back one Expo from the list, or `null`.
 

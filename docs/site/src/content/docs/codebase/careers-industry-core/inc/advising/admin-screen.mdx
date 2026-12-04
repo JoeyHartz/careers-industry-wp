@@ -48,7 +48,7 @@ The settings form is sent to WordPress's `options.php`, which saves the option `
 
 Last, it deletes every saved <Term k="transient">transient</Term> whose name starts `cic_adv_`, straight from the `wp_options` <Term k="table">table</Term> with one <Term k="sql">SQL</Term> query. That throws away the short copy of the calendar, so a new address or new days are read afresh. On a site that keeps transients in a separate <Term k="cache">cache</Term> instead of that table, this deletes nothing.
 
-`dev/checks.php` checks, by reading the code, that a line with an impossible date is refused here. The end-to-end test "weekly advising hours are set with time pickers and saved in the same format" saves Saturday's hours and checks they come back as `10:00-11:30`.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks, by reading the code, that a line with an impossible date is refused here. The end-to-end test "weekly advising hours are set with time pickers and saved in the same format" saves Saturday's hours and checks they come back as `10:00-11:30`.
 
 ## The screen's buttons
 

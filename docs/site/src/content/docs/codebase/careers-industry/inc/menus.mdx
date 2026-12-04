@@ -219,7 +219,7 @@ After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MEN
 <Function file="careers-industry/inc/menus.php" name="ci_menu_add_page_item" hash="f18c736a18">
 <Summary>Adds a link to one of the theme's pages to a menu: a link to the page itself when it is <Term k="post-status">published</Term>, or a custom link to its address when it isn't.</Summary>
 
-**When it runs.** When the theme makes or updates its menus: [`ci_menus_seed`](#fn-ci_menus_seed), [`ci_expo_menu_seed`](#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](#fn-ci_expo_menu_v2). The end-to-end test site's helper `tests/e2e/mu-plugins/ci-e2e.php` calls it to put the Expo menu back after a test.
+**When it runs.** When the theme makes or updates its menus: [`ci_menus_seed`](#fn-ci_menus_seed), [`ci_expo_menu_seed`](#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](#fn-ci_expo_menu_v2). The end-to-end test site's helper [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it to put the Expo menu back after a test.
 
 **What goes in / what comes out.** The menu's id, the page's view, the link's label, and three optional settings: its Description, the item it sits under (`0` for none) and its CSS classes. It hands back the new item's id, or an error from WordPress.
 
@@ -277,7 +277,7 @@ After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MEN
   <Step lines="23-25">Puts the menu in the `ci-expo` location.</Step>
 </Walkthrough>
 
-**If you changed this.** Only a site where the flag isn't set yet would see the change. `dev/checks.php` checks that this flag is read with `ci_flag` and saved autoloaded.
+**If you changed this.** Only a site where the flag isn't set yet would see the change. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that this flag is read with `ci_flag` and saved autoloaded.
 
 **Related.** Uses [`ci_menu_add_page_item`](#fn-ci_menu_add_page_item) and `ci_flag` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_flag). Called by [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages).
 </Function>

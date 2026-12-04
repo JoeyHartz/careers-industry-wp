@@ -61,7 +61,7 @@ Read [About guides.js](/codebase/careers-industry/assets/js/guides/) first, for 
   <Step lines="203-204">The end of the `switch` and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every drawing in the example portfolios, the layout editor and the student portfolio grid could change. A new `case` shows up in the editor's picker by itself, through `artKinds`. The end-to-end <Term k="test">test</Term> `17-scripts` checks the list of kinds the picker offers against a fixed list, so adding or renaming a kind means updating that list. `dev/checks.php` checks that this function is in `guides.js` and not in `site.js`.
+**If you changed this.** Every drawing in the example portfolios, the layout editor and the student portfolio grid could change. A new `case` shows up in the editor's picker by itself, through `artKinds`. The end-to-end <Term k="test">test</Term> `17-scripts` checks the list of kinds the picker offers against a fixed list, so adding or renaming a kind means updating that list. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that this function is in `guides.js` and not in `site.js`.
 
 **Related.** Calls [`bg`](#fn-window-CI_GUIDES-pgArt0-bg), [`spat`](#fn-window-CI_GUIDES-pgArt0-spat) and [`kettleG`](#fn-window-CI_GUIDES-kettleG). Called by [`pgArt`](#fn-window-CI_GUIDES-pgArt).
 </Function>

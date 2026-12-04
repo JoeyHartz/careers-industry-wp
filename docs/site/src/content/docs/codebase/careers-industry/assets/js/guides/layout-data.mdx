@@ -21,7 +21,7 @@ This part takes `pgDoc`'s pages and places their blocks where the layout data sa
 
 The layout data has two layers:
 
-- **Defaults**, one file per design type: `careers-industry/assets/data/pg-layout-<type>.json`. `tools/guide-capture.js` measures them from `pgDoc`'s pages, so they draw the same pages.
+- **Defaults**, one file per design type: `careers-industry/assets/data/pg-layout-<type>.json`. [`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/) measures them from `pgDoc`'s pages, so they draw the same pages.
 - **Saved changes**, made in the layout editor and saved with the Portfolio page.
 
 `careers-industry/inc/guide-layout.php` puts both on the page as `CI.pgLayout`: whether layouts are on (`mode`), the defaults' address (`url`) and version (`v`), the defaults it already has (`ex`), and the saved changes (`saved`). `?pglayout=classic` in the address, or the classic setting, turns layouts off, and every page is drawn by the code alone.

@@ -178,7 +178,7 @@ Everything else is a function, run when other code calls it.
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reps_of" hash="2ba5f957f2">
 <Summary>Reads the Representatives of several Table Registrations in one query, and hands them back grouped by registration.</Summary>
 
-**When it runs.** From [`cic_expo_reps`](#fn-cic_expo_reps), and from [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of) in `admin.php`, which lists every registration on the Expo's screen. `dev/checks.php` runs it against a made-up database.
+**When it runs.** From [`cic_expo_reps`](#fn-cic_expo_reps), and from [`cic_expo_regs_of`](/codebase/careers-industry-core/inc/expo/admin/helpers/#fn-cic_expo_regs_of) in `admin.php`, which lists every registration on the Expo's screen. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) runs it against a made-up database.
 
 **What goes in / what comes out.** A list of registration IDs. It hands back an <Term k="array">array</Term> keyed by registration ID, each holding a list of Representatives with `id`, `name`, `email` and `user_id`. The private <Term k="token">token</Term> of each Representative's link is never read here.
 
@@ -397,7 +397,7 @@ Everything else is a function, run when other code calls it.
 <Function file="careers-industry-core/inc/expo/registrations.php" name="cic_expo_reg_act" hash="80f4ec6bea">
 <Summary>Moves a Table Registration to its next status: staff confirm, decline, approve or refuse a withdrawal, or reopen; the partner withdraws. Then it emails whoever the move concerns.</Summary>
 
-**When it runs.** When staff press a button beside a registration on the Expo's screen, through [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) in `admin.php`. When a Member presses Withdraw, which sends `POST /ci/v1/expo/registration/withdraw`. The end-to-end tests' own helper in `tests/e2e/mu-plugins/ci-e2e.php` calls it as staff.
+**When it runs.** When staff press a button beside a registration on the Expo's screen, through [`cic_expo_do_act`](/codebase/careers-industry-core/inc/expo/admin/actions/#fn-cic_expo_do_act) in `admin.php`. When a Member presses Withdraw, which sends `POST /ci/v1/expo/registration/withdraw`. The end-to-end tests' own helper in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) calls it as staff.
 
 **What goes in / what comes out.** The registration's ID, the action, whether staff are acting, and staff's note for a decline or a refused withdrawal. It hands back the registration, or a WordPress error.
 

@@ -25,7 +25,7 @@ It also keeps wording safe. Wording whose default has no <Term k="html">HTML</Te
 
 - As the <Term k="file">file</Term> starts, it gathers the page's wording into one <Term k="object">object</Term>, `TXO`: first each block's own edits (`CI.blocks[].t`), then `CI.text` (the edited messages, the page's share of wording edited on another page, and in the editor the block's wording). A later one wins.
 - `T`, `TR` and `TD` are handed to every section file through `SEC_API`, and to `guides.js`.
-- `tools/site-text.js` reads every `T(…)`, `TR(…)` and `TD(…)` call in this file, in the section files and in `guides.js`, and the `ci_t(…)` calls in three of the theme's PHP files, without running them, to build `careers-industry/inc/site-text.json`: the list of editable wording the editor's side panels show. That is why each default must be a plain value written in the call. [site-text.php](/codebase/careers-industry/inc/site-text-php/) reads that list on the server.
+- [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) reads every `T(…)`, `TR(…)` and `TD(…)` call in this file, in the section files and in `guides.js`, and the `ci_t(…)` calls in three of the theme's PHP files, without running them, to build `careers-industry/inc/site-text.json`: the list of editable wording the editor's side panels show. That is why each default must be a plain value written in the call. [site-text.php](/codebase/careers-industry/inc/site-text-php/) reads that list on the server.
 - In the editor, `CI.editor` and `CI.mark` are set. Then wording comes back wrapped in invisible markers, which `editor.js` finds to make each piece editable where it stands.
 
 ## Before reading this

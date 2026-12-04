@@ -35,7 +35,7 @@ It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Ter
 - **In the <Term k="block-editor">block editor</Term>'s page**, [`sections.php`](/codebase/careers-industry/inc/sections/editor/) loads it into the editor's writing area at the `enqueue_block_assets` hook, after `site.css`, so a guide looks there as it does on the site. [`editor-canvas.css`](/codebase/careers-industry/assets/css/editor-canvas/) comes after it and changes a few things for the editor.
 - **In the editor's preview windows**, `sections.php` also hands its address to the editor's script, in `window.CI_ED.css`. The resume guide window in [`editor.js`](/codebase/careers-industry/assets/js/editor/) and the portfolio layout editor in [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) each draw their preview in an <Term k="iframe">iframe</Term> and link this file (with [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and `site.css`) into it.
 
-[`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address each time. A release ships a shortened copy, `guide.min.css`, made by `tools/build-assets.sh`. The file's first comment starts with `/*!`, which tells that tool to keep it in the shortened copy.
+[`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address each time. A release ships a shortened copy, `guide.min.css`, made by [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/). The file's first comment starts with `/*!`, which tells that tool to keep it in the shortened copy.
 
 ## Before reading this
 

@@ -36,7 +36,7 @@ Read [signing up](/codebase/careers-industry-core/inc/reviews/reviewers/signing-
 <Function file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_other_dates_pick" hash="2c50b27b49">
 <Summary>From a list of Review Events, picks the other dates of one: those still to come that belong to the same Series (or, for a Review Event that isn't an Event's, have the same `uid`), earliest first.</Summary>
 
-**When it runs.** [`cic_rev_other_dates`](#fn-cic_rev_other_dates) reads the candidates and asks this function to choose. It is a <Term k="pure-function">pure function</Term>: it reads nothing but its <Term k="argument">arguments</Term>, so `dev/checks.php` can test it with made-up Review Events.
+**When it runs.** [`cic_rev_other_dates`](#fn-cic_rev_other_dates) reads the candidates and asks this function to choose. It is a <Term k="pure-function">pure function</Term>: it reads nothing but its <Term k="argument">arguments</Term>, so [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) can test it with made-up Review Events.
 
 **What goes in / what comes out.** `$self`, the Review Event whose other dates are wanted. `$rows`, the candidates. And `$now`, the time now as a <Term k="timestamp">timestamp</Term>. Each row has `id`, `uid`, `status` and `start_ts`. An Event's row also has `event`: its Event's Series, <Term k="post-status">post status</Term>, whether it is [Cancelled](/domain-words/#cancelled), and whether booking is on, from [`cic_rev_other_dates_event`](#fn-cic_rev_other_dates_event). It hands back the chosen rows' IDs, earliest first.
 

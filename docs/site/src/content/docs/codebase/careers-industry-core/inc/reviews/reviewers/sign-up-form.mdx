@@ -80,7 +80,7 @@ None of them saves anything. They hand back clean values and a list of problems,
 
 The comment above it gives the reason for the care: a name can end up in the <Term k="header">header</Term> lines of an <Term k="email">email</Term>. A line break in it could start a new header line, such as a hidden copy to someone else, so this function makes one impossible.
 
-**If you changed this.** Loosening it could let a line break from a public form reach an email header. `dev/checks.php` checks that the name `Jo\r\nBcc: x@y` comes out with no line break, that `<b>Jo</b>` comes out as `Jo`, and that an organization of 200 letters is cut to 120.
+**If you changed this.** Loosening it could let a line break from a public form reach an email header. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the name `Jo\r\nBcc: x@y` comes out with no line break, that `<b>Jo</b>` comes out as `Jo`, and that an organization of 200 letters is cut to 120.
 
 **Related.** Called by [`cic_rev_reviewer_clean`](#fn-cic_rev_reviewer_clean), and in `admin.php` by `cic_rev_do_areas` and `cic_rev_do_reviewer`, the save of a Reviewer's details by staff.
 </Function>

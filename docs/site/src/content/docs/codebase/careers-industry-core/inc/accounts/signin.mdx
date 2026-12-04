@@ -76,7 +76,7 @@ The file stops if WordPress didn't load it, as every file in the plugin does. Th
 <Function file="careers-industry-core/inc/accounts/signin.php" name="cic_account_url" hash="ecf249f669">
 <Summary>Gives the address of the account page, where signed-in people see and change everything that is theirs.</Summary>
 
-**When it runs.** Very often. In this file: as the default return address of a NetID sign-in, after signing in (`login_redirect`), when someone without staff rights opens the dashboard (`admin_init`), and in [`cic_acct_front`](#fn-cic_acct_front). In other files: links in emails, like "Your sign-ups" in [`cic_signup_mail_args`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_mail_args), and redirects back to the account page in `orgs.php`, `actas.php`, `convert.php` and `external.php`. `dev/checks.php` also loads it, to <Term k="test">test</Term> `cic_signup_mail_args`.
+**When it runs.** Very often. In this file: as the default return address of a NetID sign-in, after signing in (`login_redirect`), when someone without staff rights opens the dashboard (`admin_init`), and in [`cic_acct_front`](#fn-cic_acct_front). In other files: links in emails, like "Your sign-ups" in [`cic_signup_mail_args`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_mail_args), and redirects back to the account page in `orgs.php`, `actas.php`, `convert.php` and `external.php`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) also loads it, to <Term k="test">test</Term> `cic_signup_mail_args`.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the account page's web address.
 

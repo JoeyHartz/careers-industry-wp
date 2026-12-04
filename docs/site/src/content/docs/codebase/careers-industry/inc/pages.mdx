@@ -42,7 +42,7 @@ Apart from its functions, the file joins three things to WordPress's hooks:
 <Function file="careers-industry/inc/pages.php" name="ci_page_defs" hash="1517a04bc2">
 <Summary>The list of every page the site needs, by view: its title, a short summary, the last part of its address, the page it sits under, and whether it starts as ordinary blocks.</Summary>
 
-**When it runs.** Whenever the theme needs the list: [`ci_page_url`](#fn-ci_page_url) and [`ci_create_pages`](#fn-ci_create_pages) here, [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) for every page's address, `inc/sections.php` for the editor, and the others named above. `dev/checks.php` loads it to check the page paths and the Expo pages.
+**When it runs.** Whenever the theme needs the list: [`ci_page_url`](#fn-ci_page_url) and [`ci_create_pages`](#fn-ci_create_pages) here, [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) for every page's address, `inc/sections.php` for the editor, and the others named above. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) loads it to check the page paths and the Expo pages.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array keyed by view. Each entry is `[ title, summary, slug, parent view ]`, and the five Expo pages add `'blocks'` as a fifth value.
 

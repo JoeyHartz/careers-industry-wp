@@ -132,7 +132,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> at the start of th
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_fails_next" hash="d5350ef56b">
 <Summary>Works out an account's count of wrong tries after one more: a fifth in a row locks it for 15 minutes.</Summary>
 
-**When it runs.** Only inside [`cic_lock_hit`](#fn-cic_lock_hit). `dev/checks.php` <Term k="test">tests</Term> it.
+**When it runs.** Only inside [`cic_lock_hit`](#fn-cic_lock_hit). [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it.
 
 **What goes in / what comes out.** The stored count (an array of `n`, the tries; `until`, when a lock ends; and `at`, the last wrong try), and the time now. It hands back the new count, in the same shape. It changes nothing itself: it is a <Term k="pure-function">pure function</Term>.
 

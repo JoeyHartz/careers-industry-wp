@@ -85,7 +85,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 <Function file="careers-industry-core/inc/emails.php" name="cic_email_def" hash="ceb7ac68e5">
 <Summary>Registers one email: its id, where it is listed, who gets it, its default subject and wording, and its placeholders.</Summary>
 
-**When it runs.** When the feature files load. Each calls it once per email, outside any function, so every email is registered on every request, before anything could send one. `dev/checks.php` loads it too, to check the [Event](/domain-words/#event) emails defined in `accounts/signups.php`.
+**When it runs.** When the feature files load. Each calls it once per email, outside any function, so every email is registered on every request, before anything could send one. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) loads it too, to check the [Event](/domain-words/#event) emails defined in `accounts/signups.php`.
 
 **What goes in / what comes out.** `$id`, a short name like `event_changed`, and `$def`, an <Term k="array">array</Term> with any of these keys: `group` and `label` (where it is listed and what it is called), `to` (who receives it, as words for the screen), `subject` and `body` (the default wording), `vars` (each placeholder and what it means), `required` (placeholders the wording must keep, like a sign-in link) and `sample` (an example value for each placeholder). Nothing comes back.
 

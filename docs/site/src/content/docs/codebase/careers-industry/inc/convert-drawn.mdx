@@ -21,7 +21,7 @@ This <Term k="file">file</Term> holds those generators, and the helpers that wri
 - [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) in `convert-sections.php` adds this file's generators to the full list, last, so a generator here replaces one of the same name there. [`convert.php`](/codebase/careers-industry/inc/convert/) explains the generators, the reader `$w` and the number `$num`.
 - The generators write their blocks with the `ci_b_…` helpers in [`convert.php`](/codebase/careers-industry/inc/convert/) and the tiles from [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
 - [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) uses [`ci_b_img`](#fn-ci_b_img) and [`ci_b_gallery`](#fn-ci_b_gallery) for the Expo's pages.
-- `tools/patterns.py` writes the theme's pattern files with its own `gallery()` and `cover()`. The helpers here write the same blocks.
+- [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) writes the theme's pattern files with its own `gallery()` and `cover()`. The helpers here write the same blocks.
 
 ## Before reading this
 
@@ -161,7 +161,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't defined, which mea
   <Step lines="167-168">Hand back the list. Then the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The drawn sections on converted pages, and their patterns, would change. Two of them, `exhibitions.expect` and `reviews.expect`, replace generators of the same name in `convert-sections.php`. `dev/checks.php` checks, by reading this file as text, that every drawn section is named here. The end-to-end test `15-convert.spec.js` converts the pages with drawn sections and checks that they still look like the original.
+**If you changed this.** The drawn sections on converted pages, and their patterns, would change. Two of them, `exhibitions.expect` and `reviews.expect`, replace generators of the same name in `convert-sections.php`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks, by reading this file as text, that every drawn section is named here. The end-to-end test `15-convert.spec.js` converts the pages with drawn sections and checks that they still look like the original.
 
 **Related.** Uses [`ci_conv_ways`](#fn-ci_conv_ways), [`ci_conv_projects`](#fn-ci_conv_projects), [`ci_b_cover`](#fn-ci_b_cover), [`ci_b_img`](#fn-ci_b_img), [`ci_conv_rows`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_rows), [`ci_conv_btns`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_btns), [`ci_b_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_feature), [`ci_conv_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature), [`ci_b_split_x`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_split_x) and most of the `ci_b_…` helpers. Called by [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list).
 </Function>

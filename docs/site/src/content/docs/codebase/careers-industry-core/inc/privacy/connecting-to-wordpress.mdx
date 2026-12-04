@@ -48,7 +48,7 @@ Four <Term k="anonymous-function">anonymous functions</Term> in this part wait a
 - otherwise runs the group's eraser. `+ [ false, false, [], true ]` fills in any value the eraser left out, so an eraser that gives only three values counts as done;
 - answers WordPress with `items_removed`, `items_retained`, `messages` and `done`. When `done` is false, WordPress runs this eraser again.
 
-`dev/checks.php` reads this file's text and checks that both filters go through `cic_priv_groups` once, in exactly this way.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file's text and checks that both filters go through `cic_priv_groups` once, in exactly this way.
 
 **Deleting an account, at the action `delete_user`, with priority 5.** WordPress runs this action right before it deletes an account. The priority 5 makes this code run before the plugin's other code at the same action, which waits at the usual 10. It:
 

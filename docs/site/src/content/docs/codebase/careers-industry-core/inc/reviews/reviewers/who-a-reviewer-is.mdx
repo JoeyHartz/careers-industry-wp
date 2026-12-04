@@ -21,7 +21,7 @@ A [Reviewer](/domain-words/#reviewer) may sign up with an account or without one
 - **By email address.** A sign-up made without an account is found by its address. Once that person has an account with the same address, and has proved the address is theirs, the sign-up becomes theirs.
 - **By <Term k="token">token</Term>.** A sign-up made without an account gets a long secret code. The emails to that Reviewer carry it in their own link, and holding the link is how they prove who they are.
 
-This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) holds the <Term k="function">functions</Term> that check these, and the ones that say who is acting on a [Review Session](/domain-words/#review-session). The file marks four of them `PURE`: they are <Term k="pure-function">pure functions</Term>, which `dev/checks.php` tests on their own.
+This part of [`reviewers.php`](/codebase/careers-industry-core/inc/reviews/reviewers/) holds the <Term k="function">functions</Term> that check these, and the ones that say who is acting on a [Review Session](/domain-words/#review-session). The file marks four of them `PURE`: they are <Term k="pure-function">pure functions</Term>, which [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests on their own.
 
 ## Where it fits
 

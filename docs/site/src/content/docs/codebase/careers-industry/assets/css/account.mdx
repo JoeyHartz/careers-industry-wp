@@ -30,7 +30,7 @@ It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Ter
 
 - **On the site**, [`setup.php`](/codebase/careers-industry/inc/setup/) loads this file on every page, at WordPress's `wp_enqueue_scripts` <Term k="hook">hook</Term>. Every page needs it, because every page's header has the account button. It is loaded after [`wp.css`](/codebase/careers-industry/assets/css/wp/) (it names `ci-wp` as what it depends on), so where two rules are equally specific, this file's wins.
 - **In the Site Editor**, [`parts.php`](/codebase/careers-industry/inc/parts/) loads it too, so the header's button and the footer's legal links look as they do on the site.
-- [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address. A release ships a shortened copy, `account.min.css`, made by `tools/build-assets.sh`, and the site serves that copy whenever it exists.
+- [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address. A release ships a shortened copy, `account.min.css`, made by [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/), and the site serves that copy whenever it exists.
 
 The elements these rules style are made in three places:
 

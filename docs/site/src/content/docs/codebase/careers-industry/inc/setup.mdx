@@ -85,7 +85,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
   <Step lines="21-22">It hands back the rules.</Step>
 </Walkthrough>
 
-**If you changed this.** Every page's text font would change, or fall back to the browser's own font if the rule broke. The theme ships both `.woff2` files, so this rule is what every visitor gets. The weights must match what the files hold: `tools/fonts/build.py` builds them.
+**If you changed this.** Every page's text font would change, or fall back to the browser's own font if the rule broke. The theme ships both `.woff2` files, so this rule is what every visitor gets. The weights must match what the files hold: [`tools/fonts/build.py`](/codebase/checking-and-shipping/tools/fonts/build/) builds them.
 
 **Related.** Paired with [`ci_has_local_inter`](#fn-ci_has_local_inter). The same font comes from Google when the files are missing.
 </Function>
@@ -139,7 +139,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
   <Step lines="6-7">The address is the theme's address plus the path. The version is the theme's version, a dot, and the time the file was last changed (`filemtime`, or `0` if that can't be read).</Step>
 </Walkthrough>
 
-**If you changed this.** Every stylesheet and script on the site and in the editor would change address or version. The version matters: browsers keep a copy of each file, and a new version gives it a new address, so they fetch the changed file instead of using an old copy. The minified copies are made by `tools/build-assets.sh` for each release and are not kept in the <Term k="repository">repository</Term>, so a copy of the repository uses the original files.
+**If you changed this.** Every stylesheet and script on the site and in the editor would change address or version. The version matters: browsers keep a copy of each file, and a new version gives it a new address, so they fetch the changed file instead of using an old copy. The minified copies are made by [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) for each release and are not kept in the <Term k="repository">repository</Term>, so a copy of the repository uses the original files.
 
 **Related.** Called by [`ci_tokens_css`](#fn-ci_tokens_css) and the functions named under "When it runs".
 </Function>
@@ -147,7 +147,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Function file="careers-industry/inc/setup.php" name="ci_front_data" hash="7527615f21">
 <Summary>Gathers everything the site's script needs to draw a page: every page's address, the REST API's address, the Quick find list, and the live facts from the plugin that this page shows. The theme prints it as `window.CI`.</Summary>
 
-**When it runs.** In this file's `wp_enqueue_scripts` function, on every page. The answer is turned into <Term k="json">JSON</Term> and printed right before `site.js` as `window.CI = …;`. `dev/checks.php` reads its code to check that it hands over only the plugin facts this page's sections read, and the REST nonce only to someone signed in.
+**When it runs.** In this file's `wp_enqueue_scripts` function, on every page. The answer is turned into <Term k="json">JSON</Term> and printed right before `site.js` as `window.CI = …;`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads its code to check that it hands over only the plugin facts this page's sections read, and the REST nonce only to someone signed in.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array. Its main keys: `routes` (each view's address), `rest`, `home`, `nonce` when signed in, `palPages`, `rev` and `revEvent`, `expo`, `expoMenu`, `page`, `site`, `feedRaw`, `advisingBackup`, `acct` and `me`, and on pages that list Events, `events`, `calendar` and `revs`. Other files add more through the <Term k="filter">filter</Term> `ci_front_data`.
 

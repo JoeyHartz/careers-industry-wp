@@ -70,7 +70,7 @@ The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/08-security.spec.
   <Step lines="12-13">Otherwise it hands back the Administrator's ID.</Step>
 </Walkthrough>
 
-**If you changed this.** The banner, the refused addresses and the "done by … on behalf of …" in the log all follow this answer, so they would change together. Because the mark lives in the session record and not in a cookie of its own, the acting state ends exactly when the session ends: after 4 hours, at Switch back, or when the person's sessions are signed out. `dev/checks.php` reads this function's code and checks that it uses `wp_get_session_token()` and `$s['cic_actas']`, never `$_COOKIE`. The second test in `08-security.spec.js` deletes every cookie but the sign-in's and checks that the banner and the refusals stay.
+**If you changed this.** The banner, the refused addresses and the "done by … on behalf of …" in the log all follow this answer, so they would change together. Because the mark lives in the session record and not in a cookie of its own, the acting state ends exactly when the session ends: after 4 hours, at Switch back, or when the person's sessions are signed out. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that it uses `wp_get_session_token()` and `$s['cic_actas']`, never `$_COOKIE`. The second test in `08-security.spec.js` deletes every cookie but the sign-in's and checks that the banner and the refusals stay.
 
 **Related.** Called by [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_rev_student_sessions` and the code under "What runs when the file loads". [`cic_actas_start`](#fn-cic_actas_start) makes the mark it reads.
 </Function>

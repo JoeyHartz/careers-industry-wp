@@ -76,7 +76,7 @@ The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/09-editing.spec.j
 <Function file="careers-industry/inc/snippet.php" name="ci_snippet_from_excerpts" hash="709462e12a">
 <Summary>Runs once per site: each page that has an excerpt but no Search snippet gets its excerpt, as plain text, as its snippet.</Summary>
 
-**When it runs.** At the action `admin_init`, early on each dashboard page. After the first time it stops at once. The test site also runs it from its own address, `POST /ci-e2e/v1/snippet-migrate`, in `tests/e2e/mu-plugins/ci-e2e.php`, which first clears the done flag so the test can watch it work, unless the test asks it to run again with the flag kept.
+**When it runs.** At the action `admin_init`, early on each dashboard page. After the first time it stops at once. The test site also runs it from its own address, `POST /ci-e2e/v1/snippet-migrate`, in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), which first clears the done flag so the test can watch it work, unless the test asks it to run again with the flag kept.
 
 **What goes in / what comes out.** Nothing goes in and nothing comes back. It saves snippets and a flag.
 

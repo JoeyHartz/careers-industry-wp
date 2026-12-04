@@ -55,7 +55,7 @@ A request with none of these changes nothing and still answers 200. The end-to-e
 <Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_clean" hash="c30499a2cf">
 <Summary>Cleans what a request sent into lists fit to keep: only IDs from the two allowed lists, each once, in the allowed lists' order. Anything else gives empty lists.</Summary>
 
-**When it runs.** In the `me/career-interests` address when the whole list is sent, and in [`cic_career_interests`](#fn-cic_career_interests), which uses it to drop hidden ticks. `dev/checks.php` lifts it out of the file and checks it on its own.
+**When it runs.** In the `me/career-interests` address when the whole list is sent, and in [`cic_career_interests`](#fn-cic_career_interests), which uses it to drop hidden ticks. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) lifts it out of the file and checks it on its own.
 
 **What goes in / what comes out.** What was sent (anything at all), the allowed Pathway IDs and the allowed Industry IDs. It hands back an array with `pathways` and `industries`, each a list of whole numbers.
 
@@ -75,7 +75,7 @@ A request with none of these changes nothing and still answers 200. The end-to-e
 <Function file="careers-industry-core/inc/accounts/career-interests.php" name="cic_ci_options" hash="0ed15e036f">
 <Summary>Lists the published Pathways and Industries that can be ticked, in the Pathways page's order, each with its ID, name, majors and the address of its own page.</Summary>
 
-**When it runs.** Whenever something needs what can be ticked: `cic_site_data` in `site-data.php` (for the Pathways page's tick boxes), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) (for the account page), and in this file [`cic_career_interests`](#fn-cic_career_interests), [`cic_ci_names`](#fn-cic_ci_names), [`cic_ci_report`](#fn-cic_ci_report) and the `me/career-interests` address. The end-to-end tests' helper plugin, `tests/e2e/mu-plugins/ci-e2e.php`, uses it too.
+**When it runs.** Whenever something needs what can be ticked: `cic_site_data` in `site-data.php` (for the Pathways page's tick boxes), [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) (for the account page), and in this file [`cic_career_interests`](#fn-cic_career_interests), [`cic_ci_names`](#fn-cic_ci_names), [`cic_ci_report`](#fn-cic_ci_report) and the `me/career-interests` address. The end-to-end tests' helper plugin, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), uses it too.
 
 **What goes in / what comes out.** Nothing goes in. It hands back an array with `pathways` and `industries`, each a list of entries with `id`, `name`, `majors` and `url`. `url` is empty while the Pathway or Industry has no page of its own.
 

@@ -109,6 +109,6 @@ The comment: "Find wording (document panel)". **`.ci-find-list`** is the list of
 
 ## If you changed this
 
-A change shows only to staff, in the block editor's panels and windows, never on the site or in the canvas. Its address carries the theme's version and the file's last-changed time (see [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), so browsers fetch the new copy. On a site that has `editor-panel.min.css` beside it, the editor gets the shortened copy instead, so a change shows only once `tools/build-assets.sh` has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
+A change shows only to staff, in the block editor's panels and windows, never on the site or in the canvas. Its address carries the theme's version and the file's last-changed time (see [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset)), so browsers fetch the new copy. On a site that has `editor-panel.min.css` beside it, the editor gets the shortened copy instead, so a change shows only once [`tools/build-assets.sh`](/codebase/checking-and-shipping/tools/build-assets/) has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
 
 The `components-` rules depend on class names inside WordPress's own controls. A WordPress update that renames one leaves that rule styling nothing, without any error. No end-to-end test checks how these panels and windows look.

@@ -31,7 +31,7 @@ It keeps <Term k="wordpress">WordPress</Term> user accounts (people with one of 
 
 Because the rest of the plugin isn't loaded, this file can't use the plugin's other <Term k="function">functions</Term>, and WordPress doesn't know the plugin's post types or its majors <Term k="taxonomy">taxonomy</Term>. So it removes most things with its own <Term k="sql">SQL</Term>, written straight to the database. It never calls the plugin's other files.
 
-One other place calls it: a test-only <Term k="rest-api">REST</Term> route in `tests/e2e/mu-plugins/ci-e2e.php` asks it for a dry run, which lists what would be removed and removes nothing. `tests/e2e/specs/16-privacy.spec.js` checks that list.
+One other place calls it: a test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) asks it for a dry run, which lists what would be removed and removes nothing. `tests/e2e/specs/16-privacy.spec.js` checks that list.
 
 ## Before reading this
 
@@ -49,7 +49,7 @@ The file stops if `ABSPATH` isn't set, which means WordPress didn't load it. The
 - **`CIC_WIPE_PAGE_META`**: the notes the theme's snapshots and page conversions leave on the site's pages.
 - **`CIC_WIPE_OPTION_LIKE`**: patterns for the plugin's option names: its settings (`cic_…`), its <Term k="transient">transients</Term>, and the updater's stored release (`ci_gh_…`). In these patterns `%` means "anything", and `\_` means a real underscore.
 
-`dev/checks.php` keeps these lists honest: it checks that every table the plugin creates, every post type it registers and every role it makes is in its list here, and that the old post types and Events stay listed.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) keeps these lists honest: it checks that every table the plugin creates, every post type it registers and every role it makes is in its list here, and that the old post types and Events stay listed.
 
 ## Functions
 

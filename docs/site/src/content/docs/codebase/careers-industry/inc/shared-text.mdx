@@ -125,7 +125,7 @@ Three pieces of code wait at hooks. They are <Term k="anonymous-function">anonym
   <Step lines="8-12">The first time, it asks [`ci_shared_borrowed_check`](#fn-ci_shared_borrowed_check), then hands back the remembered answer.</Step>
 </Walkthrough>
 
-**If you changed this.** A page view asks this more than once, so the memo saves reading the page's blocks again. `dev/checks.php` reads this file's source to check that the check underneath uses the shared parse (`ci_parsed_blocks`).
+**If you changed this.** A page view asks this more than once, so the memo saves reading the page's blocks again. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file's source to check that the check underneath uses the shared parse (`ci_parsed_blocks`).
 
 **Related.** Uses [`ci_shared_borrowed_check`](#fn-ci_shared_borrowed_check). Called by [`ci_shared_text_for`](#fn-ci_shared_text_for) and this file's `ci_editor_data` code.
 </Function>

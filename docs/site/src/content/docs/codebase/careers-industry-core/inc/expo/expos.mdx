@@ -58,7 +58,7 @@ Then it hooks [`cic_expo_front_bust`](#fn-cic_expo_front_bust) to the changes ma
 - `set_user_role` and `deleted_user`: an account changed kind or was deleted.
 - `added_user_meta`, `updated_user_meta` and `deleted_user_meta`, through one small <Term k="anonymous-function">anonymous function</Term> each, which clears the data only when the field changed is `cic_org`, the organization a person belongs to.
 
-`dev/checks.php` checks that each of these hooks is there.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that each of these hooks is there.
 
 ## Functions
 

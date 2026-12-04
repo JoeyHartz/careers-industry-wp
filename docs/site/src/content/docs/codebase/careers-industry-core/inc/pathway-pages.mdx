@@ -78,7 +78,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 <Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_slug" hash="1949d5dda2">
 <Summary>Makes the last part of a page's address from what staff typed, or from the name when they typed nothing usable, and adds a number when it is taken.</Summary>
 
-**When it runs.** When [`cic_pp_settle`](#fn-cic_pp_settle) settles an address after a save. `dev/checks.php` <Term k="test">tests</Term> it.
+**When it runs.** When [`cic_pp_settle`](#fn-cic_pp_settle) settles an address after a save. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it.
 
 **What goes in / what comes out.** What was typed, the name to fall back on, the addresses other entries already have, and addresses that are never allowed (`industries` for a Pathway). It hands back the slug as a <Term k="string">string</Term>.
 

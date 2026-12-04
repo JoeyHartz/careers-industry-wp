@@ -72,7 +72,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) firs
 <Function file="careers-industry-core/inc/expo/program.php" name="cic_expo_item" hash="558ff61f28">
 <Summary>Reads one Program Item by its ID, or gives nothing when there is none.</Summary>
 
-**When it runs.** Very often: before almost any change to an item or its people in this file, in the choosing and Workshop Place code of `myexpo.php`, in `cic_expo_entry_save` in `schedule.php`, in the Expo Survey's results in `survey.php`, in the `POST /ci/v1/expo/choose` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), and on the staff screens in `admin.php`. The end-to-end test helpers in `tests/e2e/mu-plugins/ci-e2e.php` call it too.
+**When it runs.** Very often: before almost any change to an item or its people in this file, in the choosing and Workshop Place code of `myexpo.php`, in `cic_expo_entry_save` in `schedule.php`, in the Expo Survey's results in `survey.php`, in the `POST /ci/v1/expo/choose` route in [`rest.php`](/codebase/careers-industry-core/inc/expo/rest/), and on the staff screens in `admin.php`. The end-to-end test helpers in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) call it too.
 
 **What goes in / what comes out.** The item's ID. It hands back the item as an array, or `null`.
 
@@ -125,7 +125,7 @@ Read [About program.php](/codebase/careers-industry-core/inc/expo/program/) firs
   <Step lines="60-64">Two empty lists for the people whose places change. Then the work under the Expo's lock, through `cic_expo_locked`. The `&` in `&$promoted` lets the inner function fill the outer lists.</Step>
   <Step lines="65-71">Under the lock, it reads the item again: it may have been cancelled since the first look.</Step>
   <Step lines="72-82">It asks `cic_expo_item_change_refused` again, because someone may have added people meanwhile.</Step>
-  <Step lines="83-85">It saves the row. `false` means the database refused: "The Program Item couldn’t be saved." with 500, which means the server failed. `dev/checks.php` checks this test comes before any choice changes.</Step>
+  <Step lines="83-85">It saves the row. `false` means the database refused: "The Program Item couldn’t be saved." with 500, which means the server failed. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks this test comes before any choice changes.</Step>
   <Step lines="86-88">The Workshop was given places and is open now: every place and every waiting person becomes a plain `chosen`, so it stays on their My Expo.</Step>
   <Step lines="89-90">It had places and now has more: `cic_expo_promote_locked`, in `myexpo.php`, moves people up from the waitlist, first come first.</Step>
   <Step lines="91-93">It was open and now has places: `cic_expo_places_from_choices` turns the earliest choices into places and the rest into the waitlist. A smaller capacity changes no one: nobody loses a place they hold.</Step>

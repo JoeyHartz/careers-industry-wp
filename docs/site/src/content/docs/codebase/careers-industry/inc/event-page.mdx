@@ -56,7 +56,7 @@ The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this 
   <Step lines="66-67">It hands back the HTML.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Event's page would change. A value printed without escaping would let an Event's title or place add its own HTML to the page. `dev/checks.php` checks this function with made-up views: the audience line, the notices, the escaped sign-up key and Review Event ID, which place is printed when, Other dates and Add to calendar.
+**If you changed this.** Every Event's page would change. A value printed without escaping would let an Event's title or place add its own HTML to the page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks this function with made-up views: the audience line, the notices, the escaped sign-up key and Review Event ID, which place is printed when, Other dates and Add to calendar.
 
 **Related.** Called by [`ci_render_event`](#fn-ci_render_event). Its facts come from [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view).
 </Function>

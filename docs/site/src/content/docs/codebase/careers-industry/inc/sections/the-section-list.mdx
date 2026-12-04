@@ -23,7 +23,7 @@ This part of [`sections.php`](/codebase/careers-industry/inc/sections/) answers 
 - Which wording belongs to each section? [`ci_section_keys`](#fn-ci_section_keys).
 - Which <Term k="javascript">JavaScript</Term> files must this page load to draw its sections, and which parts of the site's data do they need? [`ci_section_files`](#fn-ci_section_files) and [`ci_site_keys`](#fn-ci_site_keys).
 
-Most answers start in one <Term k="file">file</Term>, `careers-industry/inc/site-text.json`. The tool `tools/site-text.js` builds it from the default wording written in the <Term k="theme">theme</Term>'s code, and nobody edits it by hand. It holds three lists: `sections` (each section's id and title, like `[ "home.hero", "Hero" ]`), `sectionKeys` (each section's wording keys) and `fields` (every piece of wording staff can change, with its default).
+Most answers start in one <Term k="file">file</Term>, `careers-industry/inc/site-text.json`. The tool [`tools/site-text.js`](/codebase/checking-and-shipping/tools/site-text/) builds it from the default wording written in the <Term k="theme">theme</Term>'s code, and nobody edits it by hand. It holds three lists: `sections` (each section's id and title, like `[ "home.hero", "Hero" ]`), `sectionKeys` (each section's wording keys) and `fields` (every piece of wording staff can change, with its default).
 
 ## Where it fits
 
@@ -42,7 +42,7 @@ The file starts with <Term k="constant">constants</Term>, lists that never chang
 - **`CI_STEP_DEFAULT`**: what a new step in the resume or portfolio guide holds: the name "New step", a heading, one paragraph of placeholder advice, and no sub-sections. [The section blocks](/codebase/careers-industry/inc/sections/blocks/) uses it.
 - **`CI_EVENT_VIEWS`**: the five Event pages, one for each [Event Type](/domain-words/#event-type), by view and name: `workshops` is "Workshops", `reviews` is "Portfolio reviews", and so on.
 - **`CI_FEATURE_ONLY`**: the [Expo](/domain-words/#expo)'s sections, like `expo.when` and `expo.survey`. They are only ever placed by staff, as features, and are never part of a page's default sections.
-- **`CI_SECTION_FILES`**: each file in `assets/js/sections/` and the views whose sections it draws. `event-pages` draws all five Event pages; `review-event` draws the Portfolio reviews page's booking; `expo` and `expo-live` both serve the Expo's page. `dev/checks.php` checks that every file named here exists and registers the sections of the views it is listed with, and `tools/site-text.js` reads the list too.
+- **`CI_SECTION_FILES`**: each file in `assets/js/sections/` and the views whose sections it draws. `event-pages` draws all five Event pages; `review-event` draws the Portfolio reviews page's booking; `expo` and `expo-live` both serve the Expo's page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that every file named here exists and registers the sections of the views it is listed with, and `tools/site-text.js` reads the list too.
 - **`CI_SECTION_SITE`**: the parts of the <Term k="plugin">plugin</Term>'s site data each section file reads, like `strip` (the names in the "Students and alumni have joined" strip) for the home page. A file that reads none is left out.
 
 ## Functions

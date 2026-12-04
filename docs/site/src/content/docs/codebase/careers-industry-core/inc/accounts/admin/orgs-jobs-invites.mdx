@@ -54,7 +54,7 @@ Read [About admin.php](/codebase/careers-industry-core/inc/accounts/admin/), the
   <Step lines="22-24">The table is closed.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see the organizations differently. `dev/checks.php` reads this function's code and checks that it reads Members with one query. The end-to-end <Term k="test">test</Term> `32-partner-orgs` finds an organization's row here and checks it says Listed and ✓.
+**If you changed this.** Staff would see the organizations differently. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this function's code and checks that it reads Members with one query. The end-to-end <Term k="test">test</Term> `32-partner-orgs` finds an organization's row here and checks it says Listed and ✓.
 
 **Related.** Calls `cic_org_move_page`, [`cic_orgs_all`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_orgs_all), [`cic_count_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_count_by_org), [`cic_members_by_org`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_members_by_org) and [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url).
 </Function>

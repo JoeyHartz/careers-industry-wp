@@ -16,7 +16,7 @@ Its words are stand-ins ("Three ways in", "Post a role"). Staff add the pattern,
 ## Where it fits
 
 - **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
-- **A script writes it.** `tools/patterns.py` builds this file; there the pattern is `CARDS`, and each card comes from its `card` helper. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **A script writes it.** [`tools/patterns.py`](/codebase/checking-and-shipping/tools/patterns/) builds this file; there the pattern is `CARDS`, and each card comes from its `card` helper. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
 - **A whole-page pattern reuses it.** The script puts the same `CARDS` into the [Landing page](/codebase/careers-industry/patterns/page-landing/) pattern, so a change to it changes both.
 - **Its look comes from the theme's block styles.** `is-style-section`, `is-style-card`, `is-style-eyebrow` and `is-style-muted` are block styles listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). The card style gives each card a background, a thin border, rounded corners and padding.
 

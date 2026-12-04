@@ -44,7 +44,7 @@ The theme loads this file only where ticks are shown: `careers-industry/inc/setu
 
 ## What runs when the file loads
 
-The whole file is wrapped in a function that runs as soon as it is read, so its names stay private. It sets `LIMITS` to 5 Pathways and 8 Industries, and `NOTE` to "The fewer you pick, the more useful this is to the people helping you." Its last line puts six pieces on `window.CI_INTERESTS`: `LIMITS`, `NOTE`, `over`, `toggle`, `sender` and `order`. Nothing else happens until another file calls them. Only `dev/checks.php` reads `LIMITS` from outside: the pages call `over` instead.
+The whole file is wrapped in a function that runs as soon as it is read, so its names stay private. It sets `LIMITS` to 5 Pathways and 8 Industries, and `NOTE` to "The fewer you pick, the more useful this is to the people helping you." Its last line puts six pieces on `window.CI_INTERESTS`: `LIMITS`, `NOTE`, `over`, `toggle`, `sender` and `order`. Nothing else happens until another file calls them. Only [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads `LIMITS` from outside: the pages call `over` instead.
 
 The limits are not limits: a student can tick as many as they like. Above them, the site shows `NOTE`.
 

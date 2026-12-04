@@ -34,7 +34,7 @@ No code in this <Term k="repository">repository</Term> loads this file. WordPres
 - [`inc/setup.php`](/codebase/careers-industry/inc/setup/) keeps WordPress's global styles on the site (its comment says since 1.22.0), and adds [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) after them, so the theme's own stylesheets win where both style the same thing.
 - [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) reads values WordPress makes from this file: `--wp--style--global--content-size`, `--wp--style--global--wide-size` and `--wp--style--root--padding-left`. It also styles the color classes, like `has-navy-background-color`.
 - The theme's header and footer, in [`careers-industry/parts/`](/codebase/careers-industry/parts/), are the template parts this file names.
-- The end-to-end test setup (`tests/e2e/docker-compose.yml`) turns on WordPress's theme development mode, so WordPress reads this file afresh rather than from its <Term k="cache">cache</Term> while tests run.
+- The end-to-end test setup ([`tests/e2e/docker-compose.yml`](/codebase/checking-and-shipping/tests/e2e/docker-compose/)) turns on WordPress's theme development mode, so WordPress reads this file afresh rather than from its <Term k="cache">cache</Term> while tests run.
 
 ## Before reading this
 

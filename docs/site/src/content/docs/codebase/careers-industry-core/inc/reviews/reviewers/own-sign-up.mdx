@@ -66,7 +66,7 @@ Read [who a Reviewer is](/codebase/careers-industry-core/inc/reviews/reviewers/w
 
 From now on the account is the way in. An old approval email's link still opens the page, but its token no longer counts.
 
-**If you changed this.** Dropping the proof of the address would let a stranger take over a sign-up. Keeping the token would leave two ways into one sign-up, the account and a link sitting in an inbox. `dev/checks.php` checks that the token is emptied in the <Term k="database">database</Term> and in the caller's copy.
+**If you changed this.** Dropping the proof of the address would let a stranger take over a sign-up. Keeping the token would leave two ways into one sign-up, the account and a link sitting in an inbox. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that the token is emptied in the <Term k="database">database</Term> and in the caller's copy.
 
 **Related.** Uses `cic_email_verified` and [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables). Called by [`cic_rev_mine`](#fn-cic_rev_mine), [`cic_rev_reviewer_can`](#fn-cic_rev_reviewer_can) and [`cic_rev_reviewing`](/codebase/careers-industry-core/inc/reviews/reviewers/what-people-see/#fn-cic_rev_reviewing). It is what makes [`cic_rev_token_live`](/codebase/careers-industry-core/inc/reviews/reviewers/who-a-reviewer-is/#fn-cic_rev_token_live) false.
 </Function>
@@ -140,7 +140,7 @@ From now on the account is the way in. An old approval email's link still opens 
   <Step lines="3-10">A sign-up with no token (one with an account) gets the page as it is: they sign in to manage it. Otherwise WordPress's `add_query_arg` adds `?r=` and the sign-up's ID, and `&t=` and the token. The page's <Term k="javascript">JavaScript</Term>, in [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/), reads them and sends them with each request.</Step>
 </Walkthrough>
 
-**If you changed this.** Every email with a Reviewer's link would carry the new form from the next one sent. Links already in inboxes keep the old form, so the page must still understand it. `dev/checks.php` checks that the booking email to a Reviewer who hasn't agreed to the terms carries this link. The end-to-end tests' helper, `tests/e2e/mu-plugins/ci-e2e.php`, makes a Reviewer's link with this function, as their emails carry it.
+**If you changed this.** Every email with a Reviewer's link would carry the new form from the next one sent. Links already in inboxes keep the old form, so the page must still understand it. `dev/checks.php` checks that the booking email to a Reviewer who hasn't agreed to the terms carries this link. The end-to-end tests' helper, [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/), makes a Reviewer's link with this function, as their emails carry it.
 
 **Related.** Uses `cic_rev_url` from `events.php`. Called by [`cic_rev_set_status`](/codebase/careers-industry-core/inc/reviews/reviewers/changes/#fn-cic_rev_set_status) and `notify.php`.
 </Function>

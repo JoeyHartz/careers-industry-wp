@@ -51,7 +51,7 @@ Read [Requests](/codebase/careers-industry-core/inc/advising/requests/) for what
   <Step lines="4-5">Backslash, semicolon and comma get a backslash in front, and each line break becomes the two characters `\` and `n`, which a calendar app shows as a new line.</Step>
 </Walkthrough>
 
-**If you changed this.** Every calendar file on the site depends on it. If a line break got through, someone could put a line like `ATTENDEE:` in their name and add a guest to the adviser's invite. `dev/checks.php` tests it: the text `a`, a carriage return, `ATTENDEE:x;y,z\w`, a line break, `q` and a control character comes out as `a\nATTENDEE:x\;y\,z\\w\nq`, with no real line break left.
+**If you changed this.** Every calendar file on the site depends on it. If a line break got through, someone could put a line like `ATTENDEE:` in their name and add a guest to the adviser's invite. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) tests it: the text `a`, a carriage return, `ATTENDEE:x;y,z\w`, a line break, `q` and a control character comes out as `a\nATTENDEE:x\;y\,z\\w\nq`, with no real line break left.
 
 **Related.** Called by [`cic_adv_ics`](#fn-cic_adv_ics) and the calendar files listed under "Where it fits".
 </Function>

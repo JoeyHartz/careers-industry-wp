@@ -42,7 +42,7 @@ Before the email-code functions, the file adds one email to the list staff can e
 <Function file="careers-industry-core/inc/accounts/external.php" name="cic_seal" hash="860303cdef">
 <Summary>Locks an authenticator app's key with <Term k="encryption">encryption</Term> before it is stored, or gives nothing when it can't.</Summary>
 
-**When it runs.** Whenever an app's key is made or stored: in the routes `/auth/setup` and `/auth/setup/confirm` on a first sign-in, and twice in `/me/2fa` when someone switches to an app from the account page. `dev/checks.php` <Term k="test">tests</Term> it.
+**When it runs.** Whenever an app's key is made or stored: in the routes `/auth/setup` and `/auth/setup/confirm` on a first sign-in, and twice in `/me/2fa` when someone switches to an app from the account page. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it.
 
 **What goes in / what comes out.** The key, as text. It hands back `g:` and the locked key written in base64 (a way to write any bytes as plain letters and digits), or `''` when the server can't encrypt.
 

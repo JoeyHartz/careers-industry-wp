@@ -19,7 +19,7 @@ It is <Term k="json">JSON</Term>, written by a tool all on one line. Its shape i
 - **On the Portfolio page**, the page doesn't carry this file. When a visitor picks Service Design, [`pgLayData`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayData) finds no layout for `svc` and asks [`pgLayLoad`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayLoad) to fetch this file. Until it arrives the example is drawn by the code alone, which looks the same.
 - **A design type staff add in the layout editor** whose row in the guide's list of design types names `svc` as the type it starts from borrows this file's layouts too.
 - **In the <Term k="block-editor">block editor</Term>**, on the Portfolio page, `ci_gl_front` reads every layout file, this one included, and the layout editor starts from this file's pages when staff edit the Service Design example ([`defsF`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defsF)).
-- **`tools/guide-capture.js`** wrote this file, and its `--validate` check, run by the Checks and release workflows, makes sure it has the right shape.
+- **[`tools/guide-capture.js`](/codebase/checking-and-shipping/tools/guide-capture/)** wrote this file, and its `--validate` check, run by the Checks and release workflows, makes sure it has the right shape.
 
 ## Before reading this
 

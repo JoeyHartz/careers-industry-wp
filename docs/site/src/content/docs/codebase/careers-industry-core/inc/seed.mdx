@@ -27,7 +27,7 @@ The <Term k="option">option</Term> `cic_seeded` remembers which parts have run. 
 
 - [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) in the main file calls [`cic_seed_all`](#fn-cic_seed_all), and nothing else does. So this file's work happens only when staff press Activate on the Plugins screen.
 - It asks other files to do the real writing: `cic_ensure_majors` and `cic_role_sync_majors` in `inc/collections.php`, `cic_pathway_plan` in `inc/pathways.php`, `cic_majors_of` and `cic_bust_site_data` in `inc/site-data.php`, and [`cic_org_create`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_org_create) in `inc/accounts/orgs.php`.
-- A test-only <Term k="rest-api">REST</Term> route in `tests/e2e/mu-plugins/ci-e2e.php` reads the shipped file through [`cic_seed_data`](#fn-cic_seed_data) to compare it with the Role Titles on the test site.
+- A test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) reads the shipped file through [`cic_seed_data`](#fn-cic_seed_data) to compare it with the Role Titles on the test site.
 
 ## Before reading this
 
@@ -76,7 +76,7 @@ Only the usual first lines: the file stops if `ABSPATH` isn't set, which means W
   <Step lines="3-4">If the file exists, PHP's `file_get_contents` reads it and `json_decode` turns the <Term k="json">JSON</Term> into an array (the `true` asks for arrays rather than <Term k="object">objects</Term>). If not, an empty array.</Step>
 </Walkthrough>
 
-**If you changed this.** Every caller would read the new list. A file that isn't valid JSON gives `null` rather than an array. The callers' loops then do nothing, with a warning from PHP, and the part still counts as done. `dev/checks.php` reads the same file itself to check the Pathways it makes (see [`cic_seed_pathways`](#fn-cic_seed_pathways)).
+**If you changed this.** Every caller would read the new list. A file that isn't valid JSON gives `null` rather than an array. The callers' loops then do nothing, with a warning from PHP, and the part still counts as done. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads the same file itself to check the Pathways it makes (see [`cic_seed_pathways`](#fn-cic_seed_pathways)).
 
 **Related.** Called by [`cic_seed_majors`](#fn-cic_seed_majors) and [`cic_seed_pathways`](#fn-cic_seed_pathways).
 </Function>
