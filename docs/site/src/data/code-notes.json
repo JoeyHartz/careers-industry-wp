@@ -34,7 +34,7 @@
   "unit": "careers-industry-core/inc/events/lifecycle.php#cic_event_after_save",
   "hash": "21e2b32b1b",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "On the quiet `set` path a busy Review Event returns `cic_rev_busy` with no `time` or `place` data, so nothing is put back and the second `cic_event_rev_follow` call may apply the new times, yet the function returns -2 and staff read \"The time was not changed\".",
   "detail": "In the `set` case, `cic_event_rev_follow` returns whatever `cic_rev_with_event` returns. When the lock is busy, that is a `cic_rev_busy` WP_Error whose data is only `{ status: 503 }`. In `cic_event_after_save`, `$time` and `$place` are then both false, so neither `cic_event_put_time_back` nor the place restore runs, and the Event keeps its new start, end, all day and place. The second `cic_event_rev_follow( $id, $old )` runs the `set` path again and its result is ignored. If the lock is free by then, the row takes the new times too. Either way the function returns -2, and staff read `CIC_EVENT_REV_BUSY` (\"The time was not changed…\") while the Event's time did change. The page entry describes the behaviour as it is.\n\nEvidence: careers-industry-core/inc/events/lifecycle.php:127-141; careers-industry-core/inc/events/booking.php:152-178; careers-industry-core/inc/reviews/change.php:50-52.",
   "found": "pilot (Events)"
@@ -42,9 +42,9 @@
  {
   "id": "event-cancel-review-cancelled-before-signups-close",
   "unit": "careers-industry-core/inc/events/lifecycle.php#cic_event_cancel",
-  "hash": "d56e2e8851",
+  "hash": "1b5607a443",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Review Event is cancelled and its people emailed (`cic_rev_change( 'event_cancelled' )`) before the sign-ups' UPDATE runs, so if that UPDATE fails the function says the Event was not cancelled while its Review Event stays cancelled and its people stay told.",
   "detail": "At line 275 the Review Event is cancelled through a Session Change, which sends the reviews code's emails. At line 284 the UPDATE that closes the sign-ups can return false. The function then returns the WP_Error \"The sign-ups could not be closed, so the Event was not cancelled\" without setting `cic_ev_cancelled` or `cic_ev_cancel_mailed`. The Event is left Published, with a Cancelled Review Event whose people were told it was cancelled, and `cic_ev_cancel_mailed` records none of it, so Restore's check does not see them.\n\nEvidence: careers-industry-core/inc/events/lifecycle.php:272-290.",
   "found": "pilot (Events)"
@@ -72,9 +72,9 @@
  {
   "id": "event-pages-rev-label-not-escaped",
   "unit": "careers-industry/assets/js/sections/event-pages.js#revRows",
-  "hash": "96db02d799",
+  "hash": "d9e44fe9d9",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "The button's `aria-label` takes `A.revLabel()` with its tags stripped but not escaped, so a label staff change to hold a `\"` ends the attribute early and the rest of the label becomes attributes of the link (for example `x\" onfocus=\"…`).",
   "detail": "`T` passes changed wording whose default has no markup through `plain`, which escapes only `<` and `>` (site.js:80, 87), and the server's `ci_text_plain` strips tags and decodes entities but keeps quotes (site-text.php:114-120). `evDetails` in site.js escapes the same label (`esc(... lab.replace(/<[^>]*>/g, ''))`, site.js:809), but `revRows` does not. Only people who can change the site's text can set it, so the risk is small. Wrapping the stripped label in `esc` would match `evDetails`.\n\nEvidence: careers-industry/assets/js/sections/event-pages.js:40; careers-industry/assets/js/site.js:80, 87, 801-804, 809; careers-industry/inc/site-text.php:114-120.",
   "found": "pilot (Events)"
@@ -92,9 +92,9 @@
  {
   "id": "events-subscribe-webcal-swap-case-sensitive",
   "unit": "careers-industry/assets/js/sections/events.js#evSubscribe",
-  "hash": "e417dbdfe2",
+  "hash": "5802c55c0f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The scheme check ignores case (`/^https?:\\/\\//i`) but the `webcal://` swap does not (`/^https?:\\/\\//`), so an address starting `HTTPS://` would get a Subscribe link that still points to `HTTPS://`.",
   "detail": "This does not happen today: the address comes from `cic_event_cal_url()` through `home_url()`, which gives a lowercase scheme. It only matters if the address ever comes from elsewhere. Adding `i` to the swap's pattern would fix it.\n\nEvidence: careers-industry/assets/js/sections/events.js:25-26; careers-industry-core/inc/events/calendar.php:131-133.",
   "found": "pilot (Events)"
@@ -112,9 +112,9 @@
  {
   "id": "rev-sync-modes-same-next-room",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_sync_modes",
-  "hash": "a71fba4076",
+  "hash": "0a69a26dcf",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When a format change moves several Reviewers who have no room to Zoom, they can all be given the same Reviewer Room number.",
   "detail": "`cic_rev_next_room` reads the database once for each Reviewer, but nothing is saved until `cic_rev_do_settings` runs the `reviewer_room_changed` Session Changes after the loop. So every Reviewer without a room gets the same 'next free' number. The Session Change does not work the room out again, because it only does that when `set['room']` is missing, and here it is always set.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:205-213, admin.php:266-274; careers-industry-core/inc/reviews/reviewers.php:157-166; careers-industry-core/inc/reviews/change.php:576-577.",
   "found": "batch 1 (Reviews)"
@@ -122,9 +122,9 @@
  {
   "id": "rev-settings-save-always-saved",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_settings",
-  "hash": "49c6e4d3ab",
+  "hash": "b35a5f9b3a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The settings save always answers \"Saved.\", even when the Event Zoom Link or a Reviewer's new mode or room was not saved.",
   "detail": "`cic_rev_zoom_set` returns nothing, and it does not pass on what `cic_rev_change( 'zoom_changed' )` returns. The `reviewer_room_changed` results in the loop are ignored too. If the event is busy, or a change is refused, the link or the mode is not saved, but staff are told it was.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:266-277; careers-industry-core/inc/reviews/notify.php:828-842.",
   "found": "batch 1 (Reviews)"
@@ -152,9 +152,9 @@
  {
   "id": "rev-admin-actions-any-failure-says-busy",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_actions",
-  "hash": "250005e4b5",
+  "hash": "3159175379",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When a Shift or a Cancel this Review Event fails for any reason, staff are told the Review Event is busy.",
   "detail": "`cic_rev_shift` and `cic_rev_cancel_event` return `false` for any `WP_Error` from the Session Change, including `cic_rev_none` and a rule refusal. Both cases show \"This Review Event is busy right now…\".\n\nEvidence: careers-industry-core/inc/reviews/admin.php:467-468, admin.php:476-477; careers-industry-core/inc/reviews/lifecycle.php:100-117.",
   "found": "batch 1 (Reviews)"
@@ -162,9 +162,9 @@
  {
   "id": "rev-reviewer-room-check-outside-lock",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_do_reviewer",
-  "hash": "41f01782ce",
+  "hash": "02d7948ebb",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The check that a Reviewer Room is not already taken runs outside the event's lock, and the Session Change does not check it again.",
   "detail": "The room, or `cic_rev_next_room` when none is given, is picked before `cic_rev_change` takes the lock. It is then passed in as `set['room']`, which the Session Change uses as it is. So two saves at the same moment can give two Reviewers one room.\n\nEvidence: careers-industry-core/inc/reviews/admin.php:294-305, admin.php:306-317; careers-industry-core/inc/reviews/change.php:576-577.",
   "found": "batch 1 (Reviews)"
@@ -202,9 +202,9 @@
  {
   "id": "rev-admin-alert-allday-new-time-as-clock",
   "unit": "careers-industry-core/inc/reviews/admin.php#cic_rev_admin_alert",
-  "hash": "833cfe480e",
+  "hash": "069121b35a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "For an all-day Review Event marked moved, the alert shows the new time as clock times, not \"All day\".",
   "detail": "The new time is built with `cic_rev_time` from an array that has only `start_ts` and `end_ts`. Without `allday`, `cic_rev_time` always formats times. The 'was' time beside it uses the full row and says \"All day\".\n\nEvidence: careers-industry-core/inc/reviews/admin.php:646-652; careers-industry-core/inc/reviews/events.php:252-253.",
   "found": "batch 1 (Reviews)"
@@ -212,9 +212,9 @@
  {
   "id": "rev-reviewer-sessions-portfolio-link-skips-route-checks",
   "unit": "careers-industry-core/inc/reviews/sessions.php#cic_rev_reviewer_sessions",
-  "hash": "84195e45d0",
+  "hash": "1a7a24d62a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A Reviewer with an account is shown a portfolio link without the checks the file route makes (sign-up `approved`, `cic_rev_account_ok`), so the link can be refused.",
   "detail": "Here the link only needs the session to share its PDF (`cic_rev_portfolio_open`) and the account's terms to be agreed. The `cic_file_can_view` filter uses `cic_rev_can_view_portfolio`, which also needs `r.status = 'approved'` and `cic_rev_account_ok( $viewer )`.\n\nEvidence: careers-industry-core/inc/reviews/sessions.php:580-583, sessions.php:430-438, sessions.php:447-454.",
   "found": "batch 1 (Reviews)"
@@ -352,9 +352,9 @@
  {
   "id": "rev-mine-shows-unverified-email-signups",
   "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_mine",
-  "hash": "c3d1508703",
+  "hash": "2e5b43d269",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_rev_mine` finds sign-ups by the account's email even when that email isn't verified, and returns the sign-up's card, email and status. This tells an unverified account whether that address signed up as a Reviewer.",
   "detail": "`cic_rev_signups_of` matches `user_id` OR `email`. `cic_rev_claim` refuses an unverified email (its comment says \"An unverified email gains nothing\"), but `cic_rev_mine` still returns `cic_rev_manage_view( $r, false )`: name, title, org, bio, areas, mode, room, email, status and public. It runs for any signed-in visitor of `GET /ci/v1/reviews/<slug>` (through `cic_rev_viewer_data`). `cic_email_verified` is false only for an external account (`cic_ext`) whose address hasn't been confirmed. Such an account, opened with someone else's address, learns whether that address signed up and with what profile. S17's single answer for every duplicate exists to stop exactly this.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:331-342, careers-industry-core/inc/reviews/reviewers.php:345-352, careers-industry-core/inc/reviews/reviewers.php:377-386, careers-industry-core/inc/reviews/reviewers.php:153, careers-industry-core/inc/accounts/manage.php:28-37.",
   "found": "batch 1 (Reviews)"
@@ -362,9 +362,9 @@
  {
   "id": "rev-reviewing-lists-unverified-email-signups",
   "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_reviewing",
-  "hash": "7398ee8e9c",
+  "hash": "982065647f",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_rev_reviewing` lists every sign-up made with the account's email, verified or not, with its Review Event, status and number of times. Only `sessions` are held back until the sign-up is claimed.",
   "detail": "This is the same issue as in `cic_rev_mine`. The Portfolio reviews tab (`cic_account_tabs`, `cic_me_data`) asks for it only for an account that passes `cic_rev_account_ok`. So an approved external account whose address is unconfirmed sees the Reviewer sign-ups made with that address.\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:784-820, careers-industry-core/inc/reviews/reviewers.php:101-110, careers-industry-core/inc/accounts/rest.php:77, careers-industry-core/inc/accounts/rest.php:159.",
   "found": "batch 1 (Reviews)"
@@ -372,9 +372,9 @@
  {
   "id": "rev-set-profile-removed-areas-block-save",
   "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
-  "hash": "d5d66fd8b6",
+  "hash": "5d9e725c9b",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_rev_set_profile` re-checks the whole profile against today's Expertise Areas. A Reviewer whose areas were all removed from the list can't save any change, not even a name fix, until they pick a current area.",
   "detail": "Fields not sent are filled from the saved row (`array_intersect_key( $in, $now ) + $now`). `cic_rev_reviewer_clean` keeps only areas that are in `cic_rev_areas()`, and having none left gives the error `Choose at least one area.`\n\nEvidence: careers-industry-core/inc/reviews/reviewers.php:583-596, careers-industry-core/inc/reviews/reviewers.php:39, careers-industry-core/inc/reviews/reviewers.php:57-59.",
   "found": "batch 1 (Reviews)"
@@ -382,9 +382,9 @@
  {
   "id": "rev-patch-reviewer-times-saved-before-profile-error",
   "unit": "careers-industry-core/inc/reviews/reviewers.php#cic_rev_set_profile",
-  "hash": "d5d66fd8b6",
+  "hash": "5d9e725c9b",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When one `PATCH /ci/v1/reviews/reviewer/<rid>` carries both `slots` and profile fields, the route saves the times first. A profile error then comes back after the times are already saved, and the answer doesn't say so.",
   "detail": "The problem is in the route callback in `rest.php`, which is not a function of its own, so the note is attached to the profile save. `cic_rev_set_profile` itself says \"Your details were saved, but…\" when only its mode change fails. The route has no such message for the times.\n\nEvidence: careers-industry-core/inc/reviews/rest.php:123-135, careers-industry-core/inc/reviews/reviewers.php:623-625.",
   "found": "batch 1 (Reviews)"
@@ -492,9 +492,9 @@
  {
   "id": "rev-zoom-set-drops-change-result",
   "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_zoom_set",
-  "hash": "4f615101af",
+  "hash": "c0958ad68a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_rev_zoom_set` drops what `cic_rev_change` returns, so when the Review Event is busy (or the change fails) the new Event Zoom Link is not saved and nobody is emailed, but `cic_rev_do_settings` still tells staff \"Saved.\"",
   "detail": "`cic_rev_change` returns a `WP_Error` (`cic_rev_busy` 503, `cic_rev_save` 500 and others) and changes nothing. `cic_rev_zoom_set` returns `void`. `cic_rev_do_settings` calls it after saving the other settings and always returns `[ true, 'Saved.' ]`. (A link that is not `https` is also dropped without a word inside `cic_rev_zoom_set`, but `cic_rev_do_settings` refuses such a link with an error before it gets there, so only the test route reaches that case.)\n\nEvidence: careers-industry-core/inc/reviews/notify.php:828-841; careers-industry-core/inc/reviews/admin.php:225-231,275-277; careers-industry-core/inc/reviews/change.php:39-51.",
   "found": "batch 1 (Reviews)"
@@ -502,9 +502,9 @@
  {
   "id": "rev-survey-short-answer-byte-cut",
   "unit": "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_value",
-  "hash": "be0a095ca9",
+  "hash": "57d1846bbf",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A `short` answer is cut with byte-based `substr( $v, 0, 300 )`, which can split a multibyte character; use `mb_substr` as the long-answer branch does.",
   "detail": "On the site's utf8mb4 tables, `$wpdb->insert` refuses a value with invalid UTF-8 (its charset check strips the broken bytes, sees the value changed and returns false). `cic_rev_survey_save` does not check its inserts, so that answer would be lost while the person is told their answers were sent. The Expo Survey uses the same function (`cic_expo_survey_save`), so its short answers are cut the same way.\n\nEvidence: careers-industry-core/inc/reviews/survey.php:318-320,390-401; careers-industry-core/inc/expo/survey.php:653.",
   "found": "batch 1 (Reviews)"
@@ -552,9 +552,9 @@
  {
   "id": "rev-ics-empty-reviewer-attendee",
   "unit": "careers-industry-core/inc/reviews/notify.php#cic_rev_ics",
-  "hash": "828e045385",
+  "hash": "37abae359e",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Reviewer's ATTENDEE line is always written, even when the Reviewer has no working email, which gives `...:mailto:` with no address in the invite.",
   "detail": "`cic_rev_mail_ctx` sets `rv.email` to `''` when neither the sign-up's email nor the account's is an email, and `cic_rev_ics` adds the Reviewer's ATTENDEE line without checking it. The student's invite still carries it. An empty address after `mailto:` is not a valid iCalendar address.\n\nEvidence: careers-industry-core/inc/reviews/notify.php:522,572-579,593.",
   "found": "batch 1 (Reviews)"
@@ -592,9 +592,9 @@
  {
   "id": "expo-item-cancel-twice-reports-success",
   "unit": "careers-industry-core/inc/expo/admin.php#cic_expo_do_item_cancel",
-  "hash": "5e46ecac4c",
+  "hash": "7ec65252a1",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Cancelling an item that is already cancelled reports success. `$it` is read before the cancel, and `cic_expo_item_cancel` returns early for a cancelled item. The status check after it passes, so staff see \"Cancelled …\" though nothing happened.",
   "detail": "The emailing clause is not added, because the status was already 'cancelled'.\n\nEvidence: careers-industry-core/inc/expo/admin.php:1263-1267: cic_expo_item_cancel(...); the re-read status === 'cancelled' returns [ true, 'Cancelled ' ... ]; the emailing text is added only when $it['status'] was published.",
   "found": "batch 2 (Expo)"
@@ -612,9 +612,9 @@
  {
   "id": "expo-panel-reminder-queue-failure-not-retried",
   "unit": "careers-industry-core/inc/expo/program.php#cic_expo_invite_send",
-  "hash": "3bb6ea810b",
+  "hash": "11a23bb234",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "If a Panel reminder can't be queued, it still counts as sent and is never retried. The comment says the queue \"says nothing back\", but `cic_email_queue` returns false when it fails.",
   "detail": "With `$reminder`, `cic_expo_invite_send` calls `cic_email_queue` and returns true without checking the result (comment: 'queued: it says nothing back'). `cic_expo_invite_remind` sets `reminded` back to 0 only when `invite_send` returns false. So if the insert into the mail queue fails, the row stays `reminded = 1` and that invitation never gets its reminder. The comment is also wrong.\n\nEvidence: careers-industry-core/inc/expo/program.php:1066-1068, 1127-1131; careers-industry-core/inc/emails.php:160-166 (cic_email_queue returns cic_mailq_add's result, false when the insert fails).",
   "found": "batch 2 (Expo)"
@@ -622,9 +622,9 @@
  {
   "id": "expo-entry-when-start-has-no-am-pm",
   "unit": "careers-industry-core/inc/expo/program.php#cic_expo_entry_when",
-  "hash": "d602675a41",
+  "hash": "a1a43f32c3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Only the end time gets am/pm. An entry from 11:00 am to 12:00 pm reads \"11:00 – 12:00 pm\" in the moved emails and the Workshop Place emails.",
   "detail": "When the start and the end fall on different sides of noon, the start reads as if it were in the same half of the day as the end. `cic_expo_place_mail` (myexpo.php) uses this too.\n\nEvidence: careers-industry-core/inc/expo/program.php:671 (wp_date 'g:i' for the start, 'g:i a' for the end); the expo_program_changed sample in careers-industry-core/inc/expo/notify.php:554 reads 'It was Thursday, April 22, 11:00 – 12:00 pm, Room 101.'",
   "found": "batch 2 (Expo)"
@@ -632,9 +632,9 @@
  {
   "id": "expo-item-cancel-status-update-unchecked",
   "unit": "careers-industry-core/inc/expo/program.php#cic_expo_item_cancel",
-  "hash": "2c990a5a7b",
+  "hash": "8b2995339a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The update that sets the status to cancelled isn't checked. If it fails, the entry and every choice are still deleted and the cancel emails still go, which leaves a published item with no entry.",
   "detail": "Under the lock, `$wpdb->update(... status => cancelled)` is followed by the two deletes and `return $to`, and the update's result is never read. The caller, `cic_expo_do_item_cancel`, reads the item again and tells staff the Expo is busy. By then the entry, Workshop Places and choices are gone, and people have been emailed that it is cancelled.\n\nEvidence: careers-industry-core/inc/expo/program.php:757-767, 771-773; careers-industry-core/inc/expo/admin.php:1263-1266.",
   "found": "batch 2 (Expo)"
@@ -642,9 +642,9 @@
  {
   "id": "expo-item-save-entry-put-unchecked",
   "unit": "careers-industry-core/inc/expo/program.php#cic_expo_item_save",
-  "hash": "22be62d8ad",
+  "hash": "7c653199f8",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Publishing an item doesn't check what `cic_expo_entry_put` returns. A published item can be left with no Schedule Entry and no error, until the next save tries again.",
   "detail": "Inside the lock, when the item is published and has no entry, `cic_expo_entry_put` is called and the function returns `$id` either way. A failed insert leaves the item published but missing from the Expo Schedule, and staff are told it was saved.\n\nEvidence: careers-industry-core/inc/expo/program.php:209-223; careers-industry-core/inc/expo/schedule.php:230 (cic_expo_entry_put returns 0 on failure).",
   "found": "batch 2 (Expo)"
@@ -652,9 +652,9 @@
  {
   "id": "expo-invite-apply-item-not-reread-under-lock",
   "unit": "careers-industry-core/inc/expo/program.php#cic_expo_invite_apply",
-  "hash": "2f7297bad2",
+  "hash": "2f5da1b52f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Under the lock it reads the Expo and the person again, but not the item. A Panel cancelled between the first check and the lock still takes an accept or a decline, and a decline still alerts staff.",
   "detail": "The 'cancelled' check on `$item` runs before `cic_expo_locked`. Inside the closure, only `cic_expo_get( $expo['id'] )['status']` is checked again. `cic_expo_item_cancel` runs under the same lock, so the gap is between that check and getting the lock.\n\nEvidence: careers-industry-core/inc/expo/program.php:960-968, 1008-1019.",
   "found": "batch 2 (Expo)"
@@ -662,9 +662,9 @@
  {
   "id": "expo-rep-link-plain-query-string",
   "unit": "careers-industry-core/inc/expo/reps.php#cic_expo_rep_link",
-  "hash": "37c78ca7e0",
+  "hash": "a169ab1613",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Representative link adds `?rep=...&t=...` as plain text. With plain permalinks, where the Expo page URL already has `?page_id=`, the link gets a second '?'.",
   "detail": "`cic_expo_invite_link` builds its link with `add_query_arg`, which picks ? or & as needed. `cic_expo_rep_link` joins the strings. This works with the live site's pretty permalinks. With plain permalinks, `rep` would be swallowed into `page_id` and the link would not work.\n\nEvidence: careers-industry-core/inc/expo/reps.php:39; compare careers-industry-core/inc/expo/program.php:859-866, which uses add_query_arg.",
   "found": "batch 2 (Expo)"
@@ -762,9 +762,9 @@
  {
   "id": "expo-page-fallback-not-published-checked",
   "unit": "careers-industry-core/inc/expo/notify.php#cic_expo_page",
-  "hash": "4c0061b8af",
+  "hash": "d63309d41c",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The fallback page lookup doesn't check that the page is published, so emails and links can point to a draft or private Expo page.",
   "detail": "WordPress's `get_page_by_path` matches on `post_name` and `post_type` only, so it returns a page of any status. A draft page at that path would be handed out as `{expo_url}`, a Representative's link and the Panel invitation links, and the callers' 'the Expo page isn't published' guards would pass. `cic_expo_my_page_url` falls back to `cic_expo_page_url`, so it inherits this.\n\nEvidence: careers-industry-core/inc/expo/notify.php:436-437 falls back to get_page_by_path('events/illinois-design-expo') with no post_status check. cic_expo_my_page_url (notify.php:457-458) does check it. Callers treat '' as 'not published' (admin.php:1311, 1324; program.php:1057, 1080).",
   "found": "batch 2 (Expo)"
@@ -782,9 +782,9 @@
  {
   "id": "expo-day-before-claimed-before-queue",
   "unit": "careers-industry-core/inc/expo/day.php#cic_expo_day_before_send",
-  "hash": "6d125c7de9",
+  "hash": "89de398c1c",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The milestone is claimed before any email is queued and the return value of `cic_email_queue` is ignored, so a failed queue insert, or a run that stops partway, leaves people without the email for good while the log counts them as sent.",
   "detail": "`settings.day_before_sent` is committed before the loop, so the hourly job never retries anyone. The day-before send doesn't use the `$inside` path the survey uses, so the Q5 promise in the claim's comment doesn't hold for this milestone.\n\nEvidence: careers-industry-core/inc/expo/day.php:500-505 claims day_before_sent through cic_expo_milestone_claim with no $inside; day.php:525-526 calls cic_email_queue and increments $n without checking it. reps.php:123 checks the same call for false. cic_expo_milestone_claim's doc comment (survey.php:262-266) says the claim and the emails it queues are one transaction 'so a milestone is never claimed with its emails unqueued (Q5)', and cic_expo_survey_send passes its emails as $inside (survey.php:446).",
   "found": "batch 2 (Expo)"
@@ -792,9 +792,9 @@
  {
   "id": "expo-rep-email-not-capped",
   "unit": "careers-industry-core/inc/expo/rules.php#cic_expo_reg_clean",
-  "hash": "f2c8bda80e",
+  "hash": "1dcc770f21",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A Representative's email is not capped at 190 characters, but the reps table's email column is varchar(190).",
   "detail": "An email over 190 characters that `is_email` accepts passes the form. WordPress's `$wpdb->insert` refuses a value longer than its column (its field-length check), and `cic_expo_reps_save` doesn't look at the result, so the registration saves while that Representative is silently left out: no row, no link, no email.\n\nEvidence: careers-industry-core/inc/expo/rules.php:196 checks only mb_strlen( $name ) > 190 || ! is_email( $email ); schema.php:98 reps email varchar(190); registrations.php cic_expo_reps_save inserts it with $wpdb->insert and never checks the result. The pitch co-presenter check at rules.php:710 does cap the email at 190, and dev/checks.php tests that ('pitch clean: a long co-presenter email is refused').",
   "found": "batch 2 (Expo)"
@@ -842,9 +842,9 @@
  {
   "id": "expo-pitch-update-write-unchecked",
   "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_update",
-  "hash": "c82e2e10fb",
+  "hash": "25f1d98779",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The `$wpdb->update` result is unchecked: a failed write returns the unchanged pitch as success, logs `expo_pitch_resubmit` and alerts staff.",
   "detail": "Evidence: careers-industry-core/inc/expo/pitches.php:271-286 $wpdb->update( ... ) with no check; pitches.php:287 returns cic_expo_pitch_get; pitches.php:290-293 log and cic_expo_pitch_alert on any non-error. dev/checks.php Q24 (e.g. line 2633) requires update checks for other writes such as cic_expo_save and cic_expo_package_save.",
   "found": "batch 2 (Expo)"
@@ -852,9 +852,9 @@
  {
   "id": "expo-pitch-act-status-update-unchecked",
   "unit": "careers-industry-core/inc/expo/pitches.php#cic_expo_pitch_act",
-  "hash": "6f36acc8fc",
+  "hash": "d5d3230ecf",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The status update is unchecked: on a failed write the log line and the pitcher's email (e.g. `expo_pitch_approved`) still go out, and an approval's draft item stays with the pitch's `item_id` unset.",
   "detail": "Evidence: careers-industry-core/inc/expo/pitches.php:388 $wpdb->update( cic_expo_tables()['pitches'], $set, ... ) unchecked; pitches.php:389 returns the pitch read again (old status); pitches.php:404-416 log and cic_expo_pitch_mail run for any non-null, non-error result; the discard at 392-403 runs only on error or null.",
   "found": "batch 2 (Expo)"
@@ -882,9 +882,9 @@
  {
   "id": "expo-unchoose-no-over-check",
   "unit": "careers-industry-core/inc/expo/myexpo.php#cic_expo_unchoose",
-  "hash": "2a2af843ca",
+  "hash": "c719f0f874",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Removing a Program Item from My Expo never checks the Expo's status or date. After the Expo is over or cancelled, a late DELETE to `ci/v1/expo/choose` still removes the choice, which changes the report's counts, and removing a Workshop Place still promotes the next in line and emails them `expo_place_promoted` (\"a place opened up\").",
   "detail": "`cic_expo_choose` refuses with `cic_expo_over` unless the Expo is published and not over, and so does `cic_expo_attend_cancel`, but `cic_expo_unchoose` has no matching guard. After the day, or once it is cancelled from published, the current Expo is still that one, and `cic_expo_cancel` doesn't cancel its Program Items. `cic_expo_promote_locked` checks only that the item is published and has a capacity, and `cic_expo_place_mail` doesn't check the Expo's state. Only expo-live.js stops it in the browser: `itemButton` returns '' and the My Expo remove link is hidden when `isPast(expo())`.\n\nEvidence: careers-industry-core/inc/expo/myexpo.php:443-485 (no status or end check before cic_expo_locked), 344-347 (cic_expo_choose's check), 261-293 (cic_expo_promote_locked checks only the item), 544-545 (cic_expo_release_stale guards against exactly this); rest.php:454-476 (DELETE /ci/v1/expo/choose uses cic_expo_current()); rules.php:21-50 (cic_expo_pick_current can return a past or cancelled Expo); day.php:148-178 (cancelling an Expo leaves its Program Items published); day.php cic_expo_report counts 'chosen' and 'place' choices per item.",
   "found": "batch 2 (Expo)"
@@ -892,9 +892,9 @@
  {
   "id": "expo-erase-releases-past-expos",
   "unit": "careers-industry-core/inc/expo/myexpo.php#cic_expo_release_try",
-  "hash": "de85bd96ee",
+  "hash": "fb4ee1d4c1",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Erasing a person (with `$force`) releases their choices at every Expo they have choices at, past and cancelled ones included, and promotes and emails the waitlist there with no check of the Expo's status.",
   "detail": "Evidence: careers-industry-core/inc/expo/program.php:450-466 (cic_expo_erase_person calls cic_expo_release_try( $expo_id, $uid, true ) for each Expo with choices); careers-industry-core/inc/expo/myexpo.php:500-534 (no status or date check; promotes via cic_expo_promote_locked and sends expo_place_promoted).",
   "found": "batch 2 (Expo)"
@@ -912,9 +912,9 @@
  {
   "id": "expo-reg-set-pay-update-unchecked",
   "unit": "careers-industry-core/inc/expo/registrations.php#cic_expo_reg_set_pay",
-  "hash": "43af4b876d",
+  "hash": "3fc74837d1",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The payment update's result is not checked: a failed write still logs, emails `expo_reg_invoiced` or `expo_reg_paid`, and returns true.",
   "detail": "Also, every failure returns false, and admin.php:543-545 then shows \"Someone else is changing this Expo right now\" even when the registration row is gone.\n\nEvidence: careers-industry-core/inc/expo/registrations.php:471-479 ($wpdb->update result ignored, then cic_log, cic_expo_mail and return true); dev/checks.php:2636 (the Q24 check covers cic_expo_reg_update and cic_expo_reg_act but not this function).",
   "found": "batch 2 (Expo)"
@@ -952,9 +952,9 @@
  {
   "id": "expo-promote-update-unchecked",
   "unit": "careers-industry-core/inc/expo/myexpo.php#cic_expo_promote_locked",
-  "hash": "be0331120a",
+  "hash": "c5aa231146",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The waitlist row's update to 'place' is not checked: a failed write still counts the place as taken and returns the person, who is then emailed `expo_place_promoted`.",
   "detail": "Evidence: careers-industry-core/inc/expo/myexpo.php:287-290 ($wpdb->update result ignored, then cic_expo_front_bust, $out[] = $who, ++$taken); cic_expo_places_from_choices does the same at myexpo.php:317-322.",
   "found": "batch 2 (Expo)"
@@ -972,9 +972,9 @@
  {
   "id": "expo-schedule-follow-counts-failed-moves",
   "unit": "careers-industry-core/inc/expo/schedule.php#cic_expo_schedule_follow",
-  "hash": "b2c80cb642",
+  "hash": "97ff9a118d",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Moving the Expo Schedule to a new date counts every entry as moved, even when its database update failed.",
   "detail": "When an update is refused, staff read that n entries moved, but that entry stays on the old date with its old `seq`. Saving the details again would move it, because entries on another date are moved again, but nothing tells staff to do that.\n\nEvidence: careers-industry-core/inc/expo/schedule.php:546-556: the result of $wpdb->update(...) is never checked, and ++$n always runs after it. admin.php:361 takes the count and admin.php:380 tells staff \"n Schedule Entries moved to the new date.\" dev/checks.php Q24 (2846, 2848) requires the update's result to be checked in cic_expo_space_save and cic_expo_entry_save, but has no such check for this function.",
   "found": "batch 2 (Expo)"
@@ -1042,9 +1042,9 @@
  {
   "id": "expo-live-loadme-drawall-loop",
   "unit": "careers-industry/assets/js/sections/expo-live.js#loadMe",
-  "hash": "1205102831",
+  "hash": "4c1bd96efc",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When `GET /expo/me` fails, `loadMe` and `drawAll` keep calling each other, and the tab can freeze.",
   "detail": "The guard at line 79 doesn't check `X.failed`. After a failed answer, the `.then` at line 82 calls `drawAll`. That calls the drawing function of every Program, My Expo, Program Pitch and Panel invitations box on the page: `progInner` (613), `myInner` (670, 681), `pitchInner` (770) and `panelInner` (859, 864). Each of them calls `loadMe` again. With `X.again` false, `A.expoMe` hands back the same rejected `ME_ONCE` promise (75), so the cycle repeats as microtasks and never yields to the browser. With `X.again` true (after any change), each pass sends a new request instead. It needs one of those four boxes on the page. `regInner`, `statusInner` and the other boxes don't call `loadMe` from inside `drawAll`.\n\nEvidence: careers-industry/assets/js/sections/expo-live.js:75, 78-83, 108-121, 613, 670, 681, 770, 859, 864.",
   "found": "batch 2 (Expo)"
@@ -1052,9 +1052,9 @@
  {
   "id": "expo-live-focus-back-wrong-button",
   "unit": "careers-industry/assets/js/sections/expo-live.js#focusBack",
-  "hash": "4c90087284",
+  "hash": "7e319a6148",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "After a redraw, focus can land on the wrong button. `focusOf` sees no difference between buttons told apart by `data-pkg`, `data-i`, `data-v`, `data-item` or `data-do`.",
   "detail": "For example, pressing the Talks filter chip moves focus back to All, the first `expo-pfilter` button, because none of the chips has a `data-id`. Pressing Decline on a signed-in invitee's invitation moves focus to Accept, which has the same `data-action` and `data-id`.\n\nEvidence: careers-industry/assets/js/sections/expo-live.js:93, 100 (focusOf records only data-action and data-id); buttons without data-id at 164, 233, 315-316, 588, 591, 621-622, 654, 735; Accept and Decline share data-action and data-id at 848-849.",
   "found": "batch 2 (Expo)"
@@ -1062,9 +1062,9 @@
  {
   "id": "expo-live-panel-link-error-loses-invite",
   "unit": "careers-industry/assets/js/sections/expo-live.js#panelLink",
-  "hash": "f127dabcb3",
+  "hash": "13bbc7e82c",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Answering a Panel invitation from its link can fail for a reason other than an answer already given. Then the invitation and its button disappear, and the link has already left the address.",
   "detail": "A network failure or a 429 shows only the message. Nothing clears `PN.err`. The address no longer holds `panel`, `do` and `sig`, so reloading shows nothing from the link. A signed-in invitee who takes part may still see the invitation among their open ones (`panelMine`). Anyone else has to open the email link again.\n\nEvidence: careers-industry/assets/js/sections/expo-live.js:1138 (the click handler sets PN.err), 822 (panelLink then shows only PN.err), 809 (loadPanel never reloads once PN.err is set), 813 (dropPanelFromUrl already ran).",
   "found": "batch 2 (Expo)"
@@ -1112,9 +1112,9 @@
  {
   "id": "expo-live-survey-error-focus-greeting",
   "unit": "careers-industry/assets/js/sections/expo-live.js#sendSurvey",
-  "hash": "46d5a832c3",
+  "hash": "ba66eac044",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When sending fails without a refused field (a network error or a 429), focus moves to the survey's greeting, not to the error message.",
   "detail": "The error has `role=\"alert\"`, so a screen reader still reads it out. Focus, though, lands on the greeting above the questions.\n\nEvidence: careers-industry/assets/js/sections/expo-live.js:997 (falls back to '.expo-sv-box [role=status], .expo-sv-box .expo-line'), 943 (the greeting is p.expo-line.expo-sv-hi, first in the box), 946 (the error is p.err after the questions).",
   "found": "batch 2 (Expo)"
@@ -1122,9 +1122,9 @@
  {
   "id": "rev-survey-busy-409-reads-as-answered",
   "unit": "careers-industry-core/inc/reviews/survey.php#cic_rev_survey_save",
-  "hash": "1e5626e8c7",
+  "hash": "077145347f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A busy survey lock answers 409, the same status as \"already answered\", and the survey page treats every 409 as answered: it can show \"You've already sent your answers\" when nothing was saved.",
   "detail": "`cic_rev_survey_save` returns `cic_rev_busy` with status 409 when `cic_lock( 'rev_survey_' . $sid . $who, 5 )` fails, and `cic_rev_survey_done` with status 409 when the side has answered. The survey `submit` listener in `review-event.js` checks only `er.data.data.status === 409`, then sets `SS.data.done = true` and empties the questions, so the person sees the \"already sent\" message and has no form left. This happens when the same side's answers are sent twice at once (two tabs, or a double send) and the send holding the lock then ends without saving, for example refused for a missing required answer: the second send was told \"already sent\" although nothing is saved.\n\nEvidence: careers-industry-core/inc/reviews/survey.php:363-369; careers-industry/assets/js/sections/review-event.js:445-449.",
   "found": "batch 2 (Expo)"
@@ -1132,9 +1132,9 @@
  {
   "id": "review-event-load-filter-race",
   "unit": "careers-industry/assets/js/sections/review-event.js#load",
-  "hash": "9b07f3e126",
+  "hash": "c00ce479aa",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A filter click starts a second `load` while one is still out, and whichever answer arrives last becomes `RS.data`, so a slow earlier answer can leave the Reviewers ranked for the previous filter.",
   "detail": "The `rev-filter` click sets `RS.loading = false` and calls `load()` again. `load` guards only against another Review Event's page (`st === RS`), not against an older request for the same one. Each request's `.then` writes `st.data = d`, and the first `Promise.all` to settle sets `loading = false` and draws while the other request is still out. Pressing two area chips quickly can leave the chips showing one filter and the cards ranked for another. A booking, a refused booking, a withdrawal and a waitlist change also reset `loading` before calling `load`.\n\nEvidence: careers-industry/assets/js/sections/review-event.js:269, 271-279, 307.",
   "found": "batch 2 (Expo)"
@@ -1142,9 +1142,9 @@
  {
   "id": "review-event-load-token-signed-in-race",
   "unit": "careers-industry/assets/js/sections/review-event.js#load",
-  "hash": "9b07f3e126",
+  "hash": "c00ce479aa",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When a signed-in person opens a Reviewer's emailed link, the two requests race: if `GET reviews/<slug>` answers after the token request, `st.data = d` replaces the link's sign-up with the signed-in account's own `mine` (often none).",
   "detail": "With both `A.ME` and `TOK`, `load` sends both requests. The token job does `st.data = st.data || {}; st.data.mine = d.mine;`, but the signed-in job does `st.data = d`, replacing the whole object, and `cic_rev_viewer_data` always puts the signed-in account's own `mine` (`cic_rev_mine`) in that answer. Which sign-up is shown depends on which answer lands last.\n\nEvidence: careers-industry/assets/js/sections/review-event.js:274-278; careers-industry-core/inc/reviews/reviewers.php:856-859.",
   "found": "batch 2 (Expo)"
@@ -1152,9 +1152,9 @@
  {
   "id": "review-event-load-aria-busy-false",
   "unit": "careers-industry/assets/js/sections/review-event.js#load",
-  "hash": "9b07f3e126",
+  "hash": "c00ce479aa",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The booking box is usually marked `aria-busy=\"false\"` while its answers load: most callers run `draw()` before `load()`, and `load` sets `RS.loading = true` without drawing again.",
   "detail": "`bookingParts` schedules `draw(); load();`, so on the first load `draw` sets `aria-busy` from `RS.loading`, still false, and `load` then sets `loading = true` without drawing. The same order follows a booking or refused booking (`draw(); load();`), a withdrawal, a waitlist change and a signed-in sign-up. Only the filter click calls `load(); draw();` in the order that marks the box busy.\n\nEvidence: careers-industry/assets/js/sections/review-event.js:264, 272, 279, 325, 330, 357, 361, 381, 483.",
   "found": "batch 2 (Expo)"
@@ -1234,7 +1234,7 @@
   "unit": "careers-industry-core/inc/accounts/external.php#cic_ext_create",
   "hash": "d3b6fe710c",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Join route's \"You already have an account\" email has no per-address cap from `cic_send_cap`, unlike the resend and forgot-password emails. So the Join form can send it to an existing account's address 8 times an hour from each connection.",
   "detail": "The only limits are `cic_bot_check( $q, 'join', 8 )`, per client address, and Turnstile once its secret key is set. `/auth/resend` and `/auth/forgot` both also call `cic_send_cap` (3 a day per address, 150 a day across the site) before they send to a typed address. This email is also sent at once, not queued.\n\nEvidence: careers-industry-core/inc/accounts/external.php:867, 931-941 (join sends signin_already_have with no send cap); external.php:980 and 1329 (resend and forgot use cic_send_cap); careers-industry-core/inc/helpers.php:118-130.",
   "found": "batch 3 (Accounts)"
@@ -1262,9 +1262,9 @@
  {
   "id": "reset-link-use-result-ignored",
   "unit": "careers-industry-core/inc/accounts/external.php#cic_link_use",
-  "hash": "148b3a561d",
+  "hash": "d3066213b5",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`/auth/reset` ignores the result of the `cic_link_use` call that uses the link up. Two requests sent at the same moment with one reset link can both pass the earlier check and both set a password, so the link isn't strictly once-only.",
   "detail": "The route first checks with `cic_link_use( …, false )`, then checks the password, then calls `cic_link_use( $uid, $purpose, $t )` and calls `wp_set_password` whatever that returned. No lock covers the two calls.\n\nEvidence: careers-industry-core/inc/accounts/external.php:1369 (check without using it up), 1376 (use it up, result ignored), 1377 (wp_set_password).",
   "found": "batch 3 (Accounts)"
@@ -1274,7 +1274,7 @@
   "unit": "careers-industry-core/inc/accounts/external.php#cic_lock_hit",
   "hash": "1fdc57397c",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "The current-password check on `/me/password` and on `/me/2fa` (step start) has no rate limit and doesn't count toward the lockout, so a signed-in session can try passwords without limit.",
   "detail": "Only `/auth/signin` and `/auth/verify` call `cic_lock_hit`. The two signed-in routes compare `current` with `wp_check_password` and answer 400 on a mismatch, with no count, no `cic_rate_ok` and no lock. Starting a switch to email codes also sends a code every time the password is right, with no per-account limit.\n\nEvidence: careers-industry-core/inc/accounts/external.php:1401-1403 (/me/password), 1446-1448 and 1459 (/me/2fa); cic_lock_hit is called only at 1030 and 1128.",
   "found": "batch 3 (Accounts)"
@@ -1312,9 +1312,9 @@
  {
   "id": "accounts-refusals-shown-as-success",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "c60f743872",
+  "hash": "4aa95da496",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Most refused decisions come back as plain text, so the admin_init code in admin-menu.php shows them in a green success notice. Only a refused decision on a request to be Listed comes back as a WP_Error and shows in red.",
   "detail": "Example: approving a partner with no organization chosen makes `cic_acct_decide` return `WP_Error( 'Choose the organization they belong to.' )`. `cic_accounts_actions` turns it into a string, and admin-menu.php flashes it as a success. The function's own docblock says it returns a WP_Error when a decision was refused, which is true only for `list_approve` and `list_decline`, so it is also a comment mismatch.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:144 (docblock: 'a WP_Error when a decision was refused'), :158, :273, :294, :303, :317 (the error is turned into its message string) vs :285 (the WP_Error is kept); careers-industry-core/inc/admin-menu.php:270-278 (is_wp_error -> cic_flash(false); any other non-empty value -> cic_flash(true)).",
   "found": "batch 3 (Accounts)"
@@ -1322,9 +1322,9 @@
  {
   "id": "account-activity-mixes-org-log-rows",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_one",
-  "hash": "1cbd9e3562",
+  "hash": "15dec52fe3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "An account's Activity section picks log rows by subject_id, but several actions log a Partner Organization's post ID as subject_id. So an account whose user ID equals an organization's post ID shows that organization's log lines, and cic_log_table labels them with that account.",
   "detail": "User IDs and post IDs are separate sequences, so small numbers collide routinely. On Reports › Activity log the same rows show the colliding account's name, or \"Deleted account\", in the Account column.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:825 (WHERE subject_id = %d), :842-844 (cic_log_table reads subject_id as a user); careers-industry-core/inc/accounts/org-public.php:582, :631, :670, :726; careers-industry-core/inc/accounts/orgs.php:354; careers-industry-core/inc/accounts/org-move.php:270 (cic_log with $oid or $id as subject_id).",
   "found": "batch 3 (Accounts)"
@@ -1362,9 +1362,9 @@
  {
   "id": "job-note-loses-line-breaks-on-decision",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-  "hash": "ba273dbb0f",
+  "hash": "d4050eb5a7",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A job's note loses its line breaks when staff decide it from the Review queue. The queue always sends the note's textarea as e_note, and cic_sub_decide saves every edited field with sanitize_text_field, which removes the line breaks that sanitize_textarea_field kept.",
   "detail": "`cic_job_fields` cleans the submitter's note with `sanitize_textarea_field` (keeps line breaks), and `cic_accounts_actions` cleans the `e_note` edit with `sanitize_textarea_field` too, but `cic_sub_decide` runs every edited field, the note included, through `sanitize_text_field` before saving. It happens on approve and decline alike, even when staff didn't touch the note, because the field is always in the form.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:510-511 (e_note textarea), :288-291 (sanitize_textarea_field, passed on as edits['note']); careers-industry-core/inc/accounts/submissions.php:624-628 (sanitize_text_field on every edit); careers-industry-core/inc/accounts/submissions.php:241 (the note was saved with sanitize_textarea_field at submission).",
   "found": "batch 3 (Accounts)"
@@ -1432,9 +1432,9 @@
  {
   "id": "declined-retention-checks-only-200",
   "unit": "careers-industry-core/inc/accounts/core.php#cic_acct_retention",
-  "hash": "7a6b37df64",
+  "hash": "0e1a485697",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The clean-up loads at most 200 declined accounts of any age a day, in WordPress's default order (by sign-in name), then deletes those over 90 days old. While 200 or more declined accounts sort ahead, older ones further down that order are kept well past 90 days, although the privacy notice says declined requests are kept 90 days.",
   "detail": "`get_users( [ 'role' => 'ci_pending', 'meta_key' => 'cic_status', 'meta_value' => 'declined', 'fields' => 'ID', 'number' => 200 ] )` has no `orderby` and no date condition, so the default `login` order applies, and the age check `$at && $at < time() - 90 * DAY_IN_SECONDS` runs afterwards in PHP. The same 200 accounts (some still recent) can fill each daily run while newly declined accounts with early-sorting logins keep joining them. Filtering on `cic_declined_at` in the query (a NUMERIC meta_compare) would avoid it. It only matters with more than 200 declined accounts waiting.\n\nEvidence: careers-industry-core/inc/accounts/core.php:536-544 (the query) and core.php:547-551 (only those whose cic_declined_at is over 90 days old are deleted). The 90 days are promised in careers-industry-core/inc/accounts/policies.php.",
   "found": "batch 3 (Accounts)"
@@ -1462,9 +1462,9 @@
  {
   "id": "senior-mailed-mark-set-when-not-queued",
   "unit": "careers-industry-core/inc/accounts/seniors.php#cic_seniors_daily",
-  "hash": "68ccf1ef7f",
+  "hash": "a5ea9d47b5",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The month's mark `cic_senior_mailed` is saved whether or not the email was queued. If the queue insert fails, that senior gets no automatic reminder that month.",
   "detail": "`cic_email_queue` returns `cic_mailq_add`'s result, which is false when `$wpdb->insert` fails. The email id is always defined, because seniors.php defines it, so a failed insert is the only way this happens.\n\nEvidence: careers-industry-core/inc/accounts/seniors.php:60-68 (the result of cic_email_queue( 'alumni_add_personal_email', … ) is ignored, and update_user_meta( $u->ID, 'cic_senior_mailed', $month ) runs next); emails.php:161-166; core.php:442; seniors.php:28.",
   "found": "batch 3 (Accounts)"
@@ -1532,9 +1532,9 @@
  {
   "id": "move-member-keeps-list-request",
   "unit": "careers-industry-core/inc/accounts/admin.php#cic_accounts_actions",
-  "hash": "c60f743872",
+  "hash": "4aa95da496",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When staff move a Member straight to a different organization, the Member's waiting request to list the old organization is kept, so approving it later emails someone who no longer belongs to it.",
   "detail": "Only the \"no organization\" branch and `cic_org_remove_member` drop the request (\"nobody to tell any more\"). `cic_org_link` only writes `cic_org` and the log. `cic_org_list_req_drop`'s docblock says a request for an organization they left is removed \"so nobody should be emailed about it on their behalf\", and `cic_org_list_decide` emails the request's `by`. Calling `cic_org_list_req_drop( (int) $uid, $was )` in the move branch too (when `$was`) would match the stated rule. The e2e test \"a Member who leaves takes their waiting request with them\" unlinks rather than moves, so it doesn't catch this.\n\nEvidence: careers-industry-core/inc/accounts/admin.php:230-238 (`if ( $org && $org !== $was … ) { cic_org_link( $uid, $org ); } elseif ( ! $org && $was ) { …; cic_org_list_req_drop( (int) $uid, $was ); … }`); orgs.php:126-129 (cic_org_link), orgs.php:138-139 (cic_org_remove_member drops it); org-public.php:461-464 (cic_org_list_req_drop docblock), org-public.php:671-684 (cic_org_list_decide emails `by`).",
   "found": "batch 3 (Accounts)"
@@ -1554,7 +1554,7 @@
   "unit": "careers-industry-core/inc/accounts/rest.php#cic_bad",
   "hash": "240c4cf273",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The `POST /ci/v1/me/profile` route saves some fields as soon as each passes its own check: the title, an alum's company, program and year, and a student's major and graduation year. Only after that does it return `cic_bad( 'Check the highlighted fields.' )` for a mistake in another field. So a 400 answer can follow a partial save.",
   "detail": "Example: a student sends a new major and a portfolio link without `https://`. The answer is 400 \"Use a full link starting with https://\", but `cic_major` has already changed. The note is attached to `cic_bad` because the route is an anonymous function, not a unit. `/me/onboard` checks every field before writing, so it doesn't have this problem.\n\nEvidence: careers-industry-core/inc/accounts/rest.php:457-472 (title, company, program and year written with update_user_meta), 515-536 (major, major_other and grad_year written), then 537-539 (`if ( $errs ) return cic_bad(...)`), while `cic_profile` is saved only at 540.",
   "found": "batch 3 (Accounts)"
@@ -1614,7 +1614,7 @@
   "unit": "careers-industry-core/inc/accounts/signups.php#cic_signup_add_locked",
   "hash": "675a586cd8",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Signing up again reuses the person's cancelled row with its old `id`, and the waitlist is ordered by `id`, so someone who cancelled and signs up again goes ahead of everyone who joined the waitlist after their first sign-up, while their email gives a place at the back.",
   "detail": "The unique key `one_per_user` forces reuse of the row, but the code resets `created` and keeps `id`. Example: A signs up (id 5) and cancels; B and C join the waitlist (ids 9, 10); A signs up again while full. A is told \"number 3\", but the account page says 1 and `cic_signup_promote` moves A up first. Ordering by `created` (or giving the row a new id) would match the email.\n\nEvidence: careers-industry-core/inc/accounts/signups.php:348-356 (update of the existing row by its id), 364 (position = waitlist count + 1), 451 (promote: ORDER BY id ASC), 232 (account page place: waitlisted rows with smaller id), 720 (staff list: ORDER BY status, id); core.php:74 (one_per_user).",
   "found": "batch 3 (Accounts)"
@@ -1682,9 +1682,9 @@
  {
   "id": "job-decline-ignores-status",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_sub_decide",
-  "hash": "ba273dbb0f",
+  "hash": "d4050eb5a7",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Any job that isn't pending can still be declined: a withdrawn, declined or closed job becomes `declined` and its sender is emailed \"We weren't able to post\" again, and declining a live job closes it with no email while staff's screen still says the person was emailed.",
   "detail": "The guard is `status !== 'pending' && ! ( $job && ! $approve )`, so every decline of a job passes it, and staff's edits are saved too. The new status is then `closed` for a stored-`live` job and `declined` for any other, and the email goes out unless the status is `closed`. The review queue lists only pending jobs (`cic_pending_subs`), and the jobs list offers only Close (`sub_close`, which doesn't call this), so this happens when staff press Decline on a queue page opened before the submitter withdrew the job or before another Administrator approved or declined it. `cic_accounts_actions` shows \"Done. The person who submitted it has been emailed.\" whenever this returns `true`.\n\nEvidence: careers-industry-core/inc/accounts/submissions.php:612, 630, 639-641, 652; careers-industry-core/inc/accounts/admin.php:294, 401, 956.",
   "found": "batch 3 (Accounts)"
@@ -1702,9 +1702,9 @@
  {
   "id": "former-member-sees-org-submissions",
   "unit": "careers-industry-core/inc/accounts/submissions.php#cic_subs_for",
-  "hash": "6a0ab46e09",
+  "hash": "367c973842",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A former Member's account page still lists the jobs and proposals they sent for their old organization, with Close or Withdraw buttons, but `cic_sub_owner_ok` refuses them and the routes answer \"That job wasn't found.\"",
   "detail": "`cic_subs_for` matches `cic_by` = the person whatever the record's `cic_org`, while `cic_sub_owner_ok` lets only current Members manage a record whose organization still exists. `cic_me_data` asks for the jobs whenever the person may still submit jobs or now belongs to an organization (another one included), and for proposals whenever they have `cic_propose`. `account.js` shows Close/Withdraw for any `live` or `pending` job and any `pending` proposal. The file's header says partners' submissions belong to their organization and stay when someone leaves.\n\nEvidence: careers-industry-core/inc/accounts/submissions.php:143-158, 63-66, 406-407, 501-502; careers-industry-core/inc/accounts/rest.php:174-175; careers-industry/assets/js/account.js:1230, 1257.",
   "found": "batch 3 (Accounts)"
@@ -1722,9 +1722,9 @@
  {
   "id": "private-dir-outside-web-uses-abspath",
   "unit": "careers-industry-core/inc/accounts/files.php#cic_private_dir_outside_web",
-  "hash": "f2293cb509",
+  "hash": "66143a35f4",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "\"Outside the web root\" is decided by comparing with WordPress's folder (`ABSPATH`), so on a site where WordPress is installed in a subfolder of the web root, the default `cic-private` beside WordPress is reported as outside the web root while it is still inside it.",
   "detail": "The Settings screen (`cic_accounts_settings`) prints \"Outside the web root: …\" when this returns true. The second candidate in `cic_private_dir` is `dirname( ABSPATH ) . '/cic-private'`, which is the web root itself when WordPress lives in, say, `public_html/wp/`. The `.htaccess` still protects it on Apache.\n\nEvidence: careers-industry-core/inc/accounts/files.php:51, 90; careers-industry-core/inc/accounts/admin.php:879.",
   "found": "batch 3 (Accounts)"
@@ -1752,9 +1752,9 @@
  {
   "id": "org-domains-trim-after-prefix",
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_clean_domains",
-  "hash": "b3ed40c009",
+  "hash": "444c28ce07",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A domain typed after a comma and a space, or in capitals, keeps its `https://`, `www.` or `@`, because the spaces are trimmed and the letters lowercased only after the start is looked for. So `acme.com, https://beta.com` drops beta.com, `acme.com, www.beta.com` saves `www.beta.com` (no address at beta.com matches it), and `HTTPS://beta.com` is dropped.",
   "detail": "Checked with PHP: ` https://beta.com` gives `https:` (dropped), ` @delta.com` stays `@delta.com` (dropped), ` www.gamma.com` gives `www.gamma.com` (kept), `HTTPS://Zeta.com` gives `https:` (dropped). The box's own placeholder is `example.com, example.org`, with a space after the comma. Trimming and lowercasing each item before the `preg_replace` would fix it. Domains decide sign-up matching (`cic_org_for_email`) and who may be invited, so a saved `www.` domain fails without a word.\n\nEvidence: careers-industry-core/inc/accounts/orgs.php:76 (the case-sensitive `preg_replace` with `^…` runs inside `trim` and `strtolower`); orgs.php:225 (the save splits the field at `,` only, so each item after the first starts with a space).",
   "found": "batch 3 (Accounts)"
@@ -1762,9 +1762,9 @@
  {
   "id": "org-listed-tick-ignores-decide-result",
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_org_save_public_fields",
-  "hash": "a130fab3cc",
+  "hash": "ef5a2028a3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When ticking Listed approves a waiting request, what `cic_org_list_decide` hands back is ignored. If it fails (its lock is busy, 503, or the request went in the meantime), the organization isn't Listed, the box comes back unticked, and staff aren't told why.",
   "detail": "Evidence: careers-industry-core/inc/accounts/orgs.php:334-335 calls `cic_org_list_decide( $id, true )` without looking at the result; careers-industry-core/inc/accounts/org-public.php:648-656 returns a `WP_Error` when `cic_lock( 'org_list_<id>', 5 )` fails ('Lots of requests right now…') or no request is left. The branch above (orgs.php:332-333) flashes a warning; this one doesn't.",
   "found": "batch 3 (Accounts)"
@@ -1784,7 +1784,7 @@
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_emp_req",
   "hash": "6f218f7a65",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The work-email confirmation link (`?cic_empmail=`, the `template_redirect` handler in orgs.php) confirms the request and uses up the one-time link as soon as it is opened. A company mail scanner that opens links confirms the request, and the alum then gets 'link expired' when they click.",
   "detail": "The handler is an anonymous function, so this note sits on `cic_emp_req`, which it reads. Work addresses are the ones most likely to sit behind a link-scanning mail filter.\n\nEvidence: careers-industry-core/inc/accounts/orgs.php:497-527 (acts on any GET; `cic_link_use` at 507 consumes the token); careers-industry-core/inc/accounts/convert.php:352-353 guards the personal-email link against exactly this ('opening the link only asks; confirming takes the button, so a mail scanner can't confirm on its own'); careers-industry-core/inc/helpers.php:270-272 (`cic_is_post`: 'the signed-link pages only act on a button press, never on opening the link').",
   "found": "batch 3 (Accounts)"
@@ -1812,9 +1812,9 @@
  {
   "id": "emp-decide-no-lock",
   "unit": "careers-industry-core/inc/accounts/orgs.php#cic_emp_decide",
-  "hash": "fe49651d2b",
+  "hash": "37405e6726",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`cic_emp_decide` reads and writes the request without a lock, so two Approve presses that arrive together (a double click) both see `pending`; with \"Create new\" they make two organizations, and either way the alum gets two emails.",
   "detail": "Evidence: careers-industry-core/inc/accounts/orgs.php:572-591: status read at 572, `cic_org_create` at 578, status written at 591, no `cic_lock`. Compare `cic_org_list_decide` (careers-industry-core/inc/accounts/org-public.php:648-650), which takes a lock for the same kind of decision.",
   "found": "batch 3 (Accounts)"
@@ -1842,9 +1842,9 @@
  {
   "id": "perm-overrides-list-capped-200",
   "unit": "careers-industry-core/inc/accounts/perms.php#cic_accounts_perms",
-  "hash": "b7ed3be271",
+  "hash": "57d5f1ef53",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "\"People with their own permissions\" can leave people out: it reads only 200 accounts that have the key cic_perm_over, and the key is saved even when a person has no overrides.",
   "detail": "Every account whose Permissions section was ever saved keeps the key, even with nothing set. Once more than 200 accounts have it, the query returns 200 of them (ordered by login) and the filter can drop the ones with real overrides from the list on Settings › Permissions. Deleting the key when `$o` is empty, or querying for a non-empty value, would avoid it.\n\nEvidence: careers-industry-core/inc/accounts/perms.php:197 `update_user_meta( $uid, 'cic_perm_over', $o )` runs on every per-person save, also when `$o` is empty; perms.php:234-241 `get_users( [ 'meta_key' => 'cic_perm_over', 'meta_compare' => 'EXISTS', 'number' => 200 ] )` then filters out empty ones.",
   "found": "batch 3 (Accounts)"
@@ -1944,7 +1944,7 @@
   "unit": "careers-industry-core/inc/accounts/alumni.php#cic_alumni_public",
   "hash": "e757bef605",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When a public alum saves a detail for the first time, the Alumni page doesn't refresh. The cache hook joins only `updated_user_meta`, and WordPress runs `added_user_meta` for a new value, so the card can lag by up to 12 hours.",
   "detail": "An alum who joined with email and password gets `cic_title`, `cic_alum_program` and `cic_alum_year` rows at sign-up. That account has no `cic_alum_company` row, and usually no `cic_profile` row, until the first save. A converted alum (convert.php) has no `cic_title` or `cic_alum_company` row either. Example: a public alum adds a company for the first time. `update_user_meta( $uid, 'cic_alum_company', … )` creates the row and fires `added_user_meta`, not `updated_user_meta`. The saved site data is kept, so the Alumni page shows the card without the company until the transient expires or something else clears it. Joining `added_user_meta` too, as the `cic_org` hook does, would fix it.\n\nEvidence: careers-industry-core/inc/accounts/alumni.php:198-207 (only `updated_user_meta`, for `cic_public`, `cic_profile`, `cic_title`, `cic_alum_company`, `cic_alum_program`, `cic_alum_year`); the `cic_org` hook at 209-220 joins both actions. careers-industry-core/inc/accounts/rest.php:458-479 (`/me/profile` saves them with `update_user_meta` and no `cic_bust_site_data`). careers-industry-core/inc/site-data.php:139-145 saves `cic_site_data` for 12 hours. external.php:405-416 (rows at sign-up).",
   "found": "batch 3 (Accounts)"
@@ -1982,9 +1982,9 @@
  {
   "id": "dash-queue-trim-splits-middle-dot",
   "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_queue",
-  "hash": "97d412a167",
+  "hash": "dcbd66c496",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`trim( … , ' ·' )` treats its character list as bytes, so it trims the middle dot's two UTF-8 bytes one by one. A company name that begins with a character whose first byte is 0xC2 (such as ©, ®, °, «, or a non-breaking space) loses that byte, and the detail becomes invalid UTF-8.",
   "detail": "PHP's `trim` reads its character list byte by byte, and `·` is 0xC2 0xB7. With an empty company it works as intended (\"alum\"). The case is rare, but the broken string can make `wp_json_encode` fail in the `me/admin` answer, or show as a replacement character on the WordPress Dashboard.\n\nEvidence: careers-industry-core/inc/accounts/dashboard.php:40 (`'detail' => trim( ( $r['company'] ?? '' ) . ' · alum', ' ·' )`).",
   "found": "batch 3 (Accounts)"
@@ -1992,9 +1992,9 @@
  {
   "id": "dash-events-limit-before-test-filter",
   "unit": "careers-industry-core/inc/accounts/dashboard.php#cic_dash_events",
-  "hash": "923711be4f",
+  "hash": "a49a88bfe3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The query keeps the first 12 rows before it filters out the test Event. When the test Event has sign-ups but is switched off, the dashboard shows 11 Events even when more are coming.",
   "detail": "Evidence: careers-industry-core/inc/accounts/dashboard.php:173 (`… ORDER BY event_ts ASC LIMIT 12`), 175-177 (the test Event is dropped afterwards). The WordPress Dashboard card's \"N upcoming events\" (careers-industry-core/inc/admin-menu.php:314, 321, `cic_dashboard_page`) counts the same list.",
   "found": "batch 3 (Accounts)"
@@ -2022,9 +2022,9 @@
  {
   "id": "invite-student-not-deduplicated",
   "unit": "careers-industry-core/inc/accounts/invites.php#cic_invite_send",
-  "hash": "f3bac9e751",
+  "hash": "7a69a434a2",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The same-day duplicate check only looks at invitations with status `sent`, but student invitations are saved with status `student`, so the same student (whose address has no account yet) can be invited and emailed any number of times a day, up to the sender's 25.",
   "detail": "Every other kind of invitation gets \"Someone already invited that person today.\"; a student invitation never does.\n\nEvidence: careers-industry-core/inc/accounts/invites.php:260 (`... WHERE email = %s AND status = 'sent' AND created > %s`) and invites.php:275 (`'status' => $role === 'student' ? 'student' : 'sent'`); invites.php:297-298 sends `invite_student` with `cic_email` at once.",
   "found": "batch 3 (Accounts)"
@@ -2032,9 +2032,9 @@
  {
   "id": "pemail-capped-send-silent",
   "unit": "careers-industry-core/inc/accounts/convert.php#cic_pemail_request",
-  "hash": "b6cb3d1052",
+  "hash": "44d546ae0f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When the daily send cap for the address is reached, no confirmation email is sent and the old link is deleted, but nothing tells the student: the profile save answers OK, the toast says \"We emailed a link to …\", and the hint says \"use the link we emailed to it\".",
   "detail": "A student who changes their address a fourth time in a day (or anyone once 300 were sent site-wide) is left with an unconfirmed address and no link, and is told one was emailed.\n\nEvidence: careers-industry-core/inc/accounts/convert.php:313-317 (sets cic_pemail_ok '', then on `! cic_send_cap( $email, 'pemail', 3, 300 )` deletes cic_link_pemail and returns); rest.php:541-545 returns `cic_ok( $uid )` regardless; careers-industry/assets/js/account.js:842-843 (hint 'Not confirmed yet: use the link we emailed to it' and toast ' We emailed a link to ' + address).",
   "found": "batch 3 (Accounts)"
@@ -2062,9 +2062,9 @@
  {
   "id": "invite-allows-double-escaped",
   "unit": "careers-industry-core/inc/accounts/invites.php#cic_invite_allows",
-  "hash": "49d95434e7",
+  "hash": "6845c68afb",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The messages pass the invited address and the organization's name through `esc_html`, but the Join page puts field errors in with `textContent`, so an `&` (or `<`, `'`) shows as an entity such as `&amp;`.",
   "detail": "Evidence: careers-industry-core/inc/accounts/invites.php:48 and :53 (`esc_html( $inv->email )`, `esc_html( $o['name'] )`); external.php:925-927 puts it in the `email` field; careers-industry/assets/js/account.js:55 (`showBad` sets `.textContent = fields[k]`).",
   "found": "batch 3 (Accounts)"
@@ -2124,7 +2124,7 @@
   "unit": "careers-industry-core/inc/advising.php#cic_adv_admin_page",
   "hash": "23e29acade",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The requests list shows an \"Optional note to them\" box beside Confirm + send invite. A note given when confirming is saved to `ci_reply` but never sent: the confirmed emails have no {reply} placeholder, and cic_adv_mail_confirmed passes none.",
   "detail": "Decline and Cancel do send the note (cic_adv_mail_declined and cic_adv_mail_cancelled use `cic_email_note( $r['reply'] )`).\n\nEvidence: advising.php:1780-1783 (one form with the reply box and the Confirm/Decline buttons); :1613 passes reply to cic_adv_set_status; :680-682 saves ci_reply; :989 the adv_confirmed_student body has no {reply}; :1062-1073 cic_adv_mail_confirmed's vars are mail_vars + join + cancel_url only.",
   "found": "batch 4 (rest of the plugin)"
@@ -2142,9 +2142,9 @@
  {
   "id": "adv-email-preview-time-in-utc",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_sample_details",
-  "hash": "c4855c2578",
+  "hash": "8eaa23a013",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The email previews' details table is built from `strtotime( 'next tuesday 9:00' )`, which WordPress reads in UTC. So the preview's When row shows about 3 or 4 am Central, while the sample {when} text says 9 am. cic_mtg_sample_details does the same.",
   "detail": "WordPress sets PHP's default time zone to UTC (wp-settings.php), and cic_adv_when formats in the advising zone (America/Chicago by default). This affects only the preview: real emails use the request's real start.\n\nEvidence: advising.php:876 and :1285 `strtotime( 'next tuesday 9:00', time() )`; :507-510 cic_adv_when uses cic_adv_tz(); the sample 'when' => 'Tuesday, December 1, 9 am–9:30 am (Central)' at :928 and elsewhere.",
   "found": "batch 4 (rest of the plugin)"
@@ -2192,9 +2192,9 @@
  {
   "id": "adv-link-pages-not-no-store",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_page",
-  "hash": "a1db4427b6",
+  "hash": "f03cad6bbe",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "The email-link pages show the person's name, email and notes, usually to someone who isn't signed in. But cic_adv_page sends only nocache_headers(), not cic_no_store(), whose own comment says older supported WordPress (6.6) sends no-store and private only to signed-in users.",
   "detail": "Evidence: advising.php:1512 nocache_headers(); :1468, :1474, :1481, :1487, :1504 pass cic_adv_details_html( $r ); helpers.php:56-67 cic_no_store and its docblock.",
   "found": "batch 4 (rest of the plugin)"
@@ -2222,9 +2222,9 @@
  {
   "id": "adv-confirm-after-release-double-books",
   "unit": "careers-industry-core/inc/advising.php#cic_adv_set_status_locked",
-  "hash": "c2780af8fd",
+  "hash": "4f230ebf4f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A pending request that is past its release, but that cic_adv_expire_pending has not yet marked expired, can still be confirmed, even though its time may already have been given to another student.",
   "detail": "`cic_adv_set_status_locked` allows `confirmed` from any `pending` request and never asks `cic_adv_past_release`. But `cic_adv_holds` stops counting a pending request as soon as it is past its release, so `cic_adv_slots` can offer that time as open again. That happens when the request was released by the expiry hours (48 to start with) and its start is still past the lead time. Another student can then book it. Only `cic_adv_expire_pending` changes the status to `expired`. It runs from the `cic_cron_advising` job every 5 minutes (WordPress cron, which runs only when someone visits) and when staff open an Advising screen (through `cic_adv_expire_pending_throttled`, at most once a minute). The Confirm link from the email (the `template_redirect` handler) doesn't run it first. Neither do the Confirm button on the Requests and open times tab (the `admin_init` handler for `cic_adv_act`) or the Confirm links on a staff member's Advising & inquiries account tab (built by `cic_dash_advising`, which lists every pending request still to come). An adviser who presses Confirm in that gap confirms an appointment whose time may already be held by someone else, giving two overlapping appointments. They can also confirm one that is inside the release hours before its start.\n\nEvidence: advising.php: in `cic_adv_set_status_locked`, `'confirmed' => [ 'pending' ]` with no release check. `cic_adv_holds` has `if ( 'pending' === $status && cic_adv_past_release( ... ) ) { continue; }`. Expiry runs only from the `cic_cron_advising` hook (careers-industry-core.php: `cic_adv_fetch( true ); cic_adv_expire_pending();`) and from `cic_adv_admin_page` (`cic_adv_expire_pending_throttled()`). The template_redirect handler checks only `$r['status'] !== 'pending'` and `$r['start'] < time()` before calling `cic_adv_set_status`. accounts/dashboard.php `cic_dash_advising` adds `cic_adv_link( $id, 'confirm' )` for every pending request whose start is still to come.",
   "found": "batch 4 (rest of the plugin)"
@@ -2242,9 +2242,9 @@
  {
   "id": "priv-expo-erasers-ignore-ownership-guard",
   "unit": "careers-industry-core/inc/privacy.php#cic_priv_groups",
-  "hash": "3b9627ec1d",
+  "hash": "bbf3469263",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When an account that never proved it owns its address is deleted, the delete_user closure passes an empty address to the erasers on purpose. But the Expo's Program and Expo Survey erasers look up the account's own email anyway, so data matched by that address (Program roles, co-presenter entries, Expo Survey rows) is erased even though it may belong to the real owner of the address.",
   "detail": "The closure works out `$owns` (`cic_email_verified` and a status that is not unverified or declined) and passes `$owns ? $u->user_email : ''`. Its comment says an unconfirmed sign-up with someone else's address must not take that person's records. The `cic-expo` eraser forwards the empty address to `cic_expo_erase_person` and `cic_expo_erase_after`, but both add `get_userdata( $uid )->user_email` to the addresses they match. The user still exists at delete_user priority 5. `cic_acct_delete_user_data` (delete_user, priority 10) then calls both again with `$u->user_email`, unconditionally. The end-to-end test checks only inquiries for this case.\n\nEvidence: careers-industry-core/inc/privacy.php:1162-1173 (`$owns`, `$groups[ $id ][2]( $owns ? $u->user_email : '', $u, true )`); privacy.php:1012-1013 and 1018-1020 (the cic-expo eraser forwards `$email`); expo/program.php:445 (`$uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : ''`); expo/survey.php:1010-1011 (the same for surveys); accounts/core.php:577-584 (passes `$u->user_email`); tests/e2e/specs/16-privacy.spec.js:53-62 checks inquiries only.",
   "found": "batch 4 (rest of the plugin)"
@@ -2312,9 +2312,9 @@
  {
   "id": "wipe-deletes-adopted-policy-pages",
   "unit": "careers-industry-core/inc/uninstall-wipe.php#cic_uninstall_wipe",
-  "hash": "ec968f8091",
+  "hash": "6270d90c9d",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The wipe permanently deletes every page in `cic_policy_pages`, which can include a Privacy Notice or Terms of Use page staff made themselves before activating the plugin, though the file header and README.md say the site's pages are not removed.",
   "detail": "On a site that already had `/privacy-notice/` or `/terms-of-use/`, the plugin adopts that page, and deleting the plugin with its data then force-deletes the site's own page (no Trash). The Settings › Personal data description does name \"the policy pages\".\n\nEvidence: careers-industry-core/inc/uninstall-wipe.php:7-8 (header: \"Not removed: … the site's pages\"), :102 (\"the policy pages it created\"), :104 and :115-117 (`wp_delete_post( $id, true )` for each ID in `cic_policy_pages`). careers-industry-core/inc/accounts/policies.php:46-49: `cic_policy_pages_install` records an existing page found by `get_page_by_path( 'privacy-notice' | 'terms-of-use' )` instead of creating one. README.md (Personal data and uninstalling): \"User accounts and the site's pages stay.\"",
   "found": "batch 4 (rest of the plugin)"
@@ -2502,9 +2502,9 @@
  {
   "id": "list-pager-previous-past-end",
   "unit": "careers-industry-core/inc/helpers.php#cic_list_pager",
-  "hash": "624ee88abb",
+  "hash": "7427369cdf",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "On a page number past the end, the pager says \"page 5 of 5\" but its Previous link goes to paged - 1, which is still past the end.",
   "detail": "With paged=9 of 5, the label reads page 5 of 5 and Previous leads to page 8, which shows an empty list with the same label. It takes four presses to reach real rows.\n\nEvidence: careers-industry-core/inc/helpers.php:328 shows min( $paged, $pages ); helpers.php:329-330 builds Previous from $paged - 1.",
   "found": "batch 4 (rest of the plugin)"
@@ -2572,9 +2572,9 @@
  {
   "id": "htaccess-apply-ignores-write-result",
   "unit": "careers-industry-core/inc/security.php#cic_htaccess_apply",
-  "hash": "a139c3e7b6",
+  "hash": "2fb3a22d49",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The result of `insert_with_markers` is ignored. A write that fails after the writable check is still recorded as `on` (or `off`) in `cic_htaccess`.",
   "detail": "Evidence: careers-industry-core/inc/security.php:191 and :202 call `insert_with_markers` without checking its return value. Then :214-222 records `state` `on`/`off` and returns true. The Setup check (`cic_htaccess_status_html`, :265) would then claim compression is on.",
   "found": "batch 4 (rest of the plugin)"
@@ -2602,9 +2602,9 @@
  {
   "id": "email-save-strips-percent-encoding",
   "unit": "careers-industry-core/inc/emails.php#cic_email_save",
-  "hash": "30ff52f6ad",
+  "hash": "66d78ac339",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Edited wording goes through `sanitize_text_field` and `sanitize_textarea_field`, which remove every `%` followed by two hex digits. A link typed with an encoded character (`%20`, `%40`, `%2F`) changes when it is saved.",
   "detail": "The preview and the test use the same cleaned text, so staff see the broken link only if they look closely. Both cleaners also strip anything that looks like a tag, which is intended.\n\nEvidence: careers-industry-core/inc/emails.php:246-247 (the admin_init handler) and :194-195 (`cic_email_save`). WordPress's `_sanitize_text_fields` strips `/%[a-f0-9]{2}/i` in a loop.",
   "found": "batch 4 (rest of the plugin)"
@@ -2612,9 +2612,9 @@
  {
   "id": "email-editor-placeholder-at-start-goes-to-end",
   "unit": "careers-industry-core/inc/emails.php#cic_email_edit_page",
-  "hash": "546491f67a",
+  "hash": "a3478bcc63",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Clicking a placeholder while the cursor is at the very start of the text box inserts the placeholder at the end instead.",
   "detail": "The fallback probably exists for a text box that was never clicked, where browsers also report 0. The script can't tell those two cases apart.\n\nEvidence: careers-industry-core/inc/emails.php:410: `s=ta.selectionStart||ta.value.length` treats a cursor position of 0 as no cursor (`ta.selectionEnd||s` does the same).",
   "found": "batch 4 (rest of the plugin)"
@@ -2622,9 +2622,9 @@
  {
   "id": "email-editor-unsaved-notice-without-draft",
   "unit": "careers-industry-core/inc/emails.php#cic_email_edit_page",
-  "hash": "546491f67a",
+  "hash": "a3478bcc63",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "'These changes aren’t saved yet' shows for `msg=draft` or `msg=sent` even when the draft transient has expired or belongs to another email. The form then shows the saved wording under that notice. A refused save whose draft expired shows this notice instead of its error.",
   "detail": "Evidence: careers-industry-core/inc/emails.php:363 uses the draft only when it exists and matches the id, but :375 decides on the notice from `$msg` and `$err` alone. The draft lives 10 minutes (:258, :269).",
   "found": "batch 4 (rest of the plugin)"
@@ -2642,9 +2642,9 @@
  {
   "id": "ics-yearly-leap-day-drifts",
   "unit": "careers-industry-core/inc/ics.php#cic_ics_rrule_starts",
-  "hash": "28bd1949fa",
+  "hash": "99e0f6bfcd",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A yearly repeat that starts on 29 February moves to 1 March in the next year and stays on 1 March from then on, even in leap years. cic_ics_rrule_unsupported does not report it.",
   "detail": "Each step adds a year to the time before it. PHP turns 2025-02-29 into 2025-03-01, and later steps start from that date, so the entry never returns to 29 February. For the adviser's calendar this blocks 1 March every year and leaves 29 February open in leap years. The effect is small: it needs a yearly entry, all-day or timed, that starts on a leap day.\n\nEvidence: careers-industry-core/inc/ics.php:464-470 (`$d = $d->modify( '+' . $int . ' year' )` is applied to the previous time each step). Reproduced by running the file with CIC_TESTING: DTSTART;VALUE=DATE:20240229 with RRULE:FREQ=YEARLY gives 2024-02-29, 2025-03-01, 2026-03-01, 2027-03-01, 2028-03-01, and cic_ics_unsupported gives []. The MONTHLY branch (ics.php:451-454) skips a day the month lacks, as RFC 5545 asks; YEARLY does not.",
   "found": "batch 4 (rest of the plugin)"
@@ -2652,9 +2652,9 @@
  {
   "id": "ics-yearly-list-passes-check",
   "unit": "careers-industry-core/inc/ics.php#cic_ics_rrule_unsupported",
-  "hash": "18e9172aa2",
+  "hash": "ae9ab09d10",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A yearly rule that lists several months or days, like `FREQ=YEARLY;BYMONTH=11,12`, passes the check when its first value is the start's month or day. The reader then places it only on the start's date, so the other months' busy times are offered to students as open.",
   "detail": "The YEARLY branch of cic_ics_rrule_starts (ics.php:464-470) follows only DTSTART's date, so a yearly BYMONTH or BYMONTHDAY is followed only when it holds that one value. A list should be reported, for example by checking that the value has no comma, or that every listed value equals the start's.\n\nEvidence: careers-industry-core/inc/ics.php:293 and :296 compare `(string) (int) $r['BYMONTH']` and `(string) (int) $r['BYMONTHDAY']` with the start's month and day; `(int) '11,12'` is 11. Reproduced with DTSTART 20261103T100000: `FREQ=YEARLY;BYMONTH=11,12` gives cic_ics_unsupported [] and cic_ics_rrule_starts only 11-03 each year.",
   "found": "batch 4 (rest of the plugin)"
@@ -2662,9 +2662,9 @@
  {
   "id": "ics-parse-splits-quoted-colon",
   "unit": "careers-industry-core/inc/ics.php#cic_ics_parse",
-  "hash": "bfe9a69c42",
+  "hash": "d465339240",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A line whose quoted parameter holds a colon, like `DTSTART;TZID=\"(UTC-06:00) Central Time (US & Canada)\":20261103T100000`, is split at the wrong colon. The entry loses its start and is dropped without any report, so its busy time is offered as open.",
   "detail": "It is not confirmed that the adviser's Outlook feed ever writes a TZID like this: Exchange usually writes `Central Standard Time`. But some calendar programs write display-style zone names with `(UTC-06:00)`. If one does, every timed entry is lost without a word and the calendar still counts as read. A parameter parser that respects double quotes would fix it; such a name would also need a cic_ics_tzmap entry.\n\nEvidence: careers-industry-core/inc/ics.php:122: the pattern `/^([A-Z0-9-]+)((?:;[^:]*)?):(.*)$/` ends the parameters at the first `:`. RFC 5545 allows `:` inside a quoted parameter value. Reproduced: a calendar with that DTSTART/DTEND entry plus one other gives cic_ics_parse 1 entry instead of 2, and ics.php:177-179 drops an entry with no start without reporting it.",
   "found": "batch 4 (rest of the plugin)"
@@ -2762,9 +2762,9 @@
  {
   "id": "pp-slug-can-end-in-hyphen",
   "unit": "careers-industry-core/inc/pathway-pages.php#cic_pp_slug",
-  "hash": "1949d5dda2",
+  "hash": "471a8dbca5",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The address is cut to 80 characters after its hyphens are trimmed, so a long name cut right after a hyphen gives a slug ending in `-` (and `--2` when it is taken).",
   "detail": "`$clean` does `substr( trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( $s ) ), '-' ), 0, 80 )`. Checked in PHP: 79 letters followed by ` bcd` gives 79 letters and a trailing `-`. The rewrite rules and the `request` filter accept it (`[a-z0-9-]+`), so the page works, but the address looks broken. Trimming after the cut (or trimming again) would fix it.\n\nEvidence: careers-industry-core/inc/pathway-pages.php:30",
   "found": "batch 4 (rest of the plugin)"
@@ -2982,9 +2982,9 @@
  {
   "id": "conv-section-numbers-ignore-existing",
   "unit": "careers-industry/inc/convert.php#ci_conv_page",
-  "hash": "ded0bc7d89",
+  "hash": "173383d17d",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Section numbers count only top-level `ci/section` blocks that are still whole sections, and a block's existing `num` is ignored, so converting again a page whose earlier numbered sections are already blocks can give a kept section a wrong, repeated number.",
   "detail": "`$sec_n` increases only for a top-level `ci/section` block without `c` whose `s` is in `CI_CONV_SN`; ordinary blocks, features and sections nested in groups are not counted, and the `num` a kept section already carries is overwritten. `ci_conv_can` offers a page built from blocks for conversion again when a whole section on it now has a generator (the 1.29.0 case the screen describes: pages converted before live parts became features). Example: if a credit page was converted when `credit.glance` became blocks with eyebrow `2.1` and `credit.apply` was kept with `num` `2.2`, converting again makes `credit.apply` the first counted section, so its generator gets `$num` `2.1`, the same as the glance above it. By contrast `ci_add_meeting_section` in sections.php also counts numbered sections inside other blocks (by searching their markup for `\"s\":\"…\"`). Using the block's own `num` when it has one would keep the numbers. The e2e test only converts fresh section pages, so it doesn't catch this.\n\nEvidence: careers-industry/inc/convert.php:215, 222-241, 256-258; careers-industry/inc/convert-admin.php:106-115; careers-industry/inc/sections.php:767-775.",
   "found": "batch 5 (theme PHP)"
@@ -3052,9 +3052,9 @@
  {
   "id": "guide-history-oldest-200-revisions",
   "unit": "careers-industry/inc/guide-layout.php#ci_gl_history",
-  "hash": "ed353b462c",
+  "hash": "fc5ba88622",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The guide's History reads the page's OLDEST 200 revisions, so on a page with more than 200 it never shows the newest versions.",
   "detail": "`wp_get_post_revisions` is asked for `order => ASC`, `posts_per_page => 200`; `get_posts` honors `posts_per_page`, so this returns the first 200 revisions by date. The list is then reversed and cut to 40, so the 40 newest of the oldest 200 are shown. WordPress keeps unlimited revisions unless `WP_POST_REVISIONS` is set. Asking for `DESC` with the limit, then reversing before the dedupe pass, would keep the newest.\n\nEvidence: careers-industry/inc/guide-layout.php:442-452 (order ASC, posts_per_page 200) and :488 (array_slice( array_reverse( $out ), 0, 40 )).",
   "found": "batch 5 (theme PHP)"
@@ -3082,9 +3082,9 @@
  {
   "id": "gl-master-name-substr-bytes",
   "unit": "careers-industry/inc/guide-layout.php#ci_gl_clean_master",
-  "hash": "9656ecaf76",
+  "hash": "fbd5835138",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A master's name is cut to 80 bytes with substr, which can split a multi-byte letter (é, ü…) and leave broken UTF-8 in the saved value.",
   "detail": "`mb_substr( …, 0, 80 )` would count letters instead of bytes.\n\nEvidence: careers-industry/inc/guide-layout.php:279 ($o['name'] = substr( sanitize_text_field( $m['name'] ), 0, 80 );).",
   "found": "batch 5 (theme PHP)"
@@ -3102,9 +3102,9 @@
  {
   "id": "header-groups-duplicate-keys",
   "unit": "careers-industry/inc/menus.php#ci_header_groups",
-  "hash": "a523a9e41f",
+  "hash": "dd73e38a9d",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Two top-level header menu items whose labels make the same slug get the same group key, so chrome.php prints two panels with the same id and the second button's aria-controls points at the first panel.",
   "detail": "The key is `sanitize_title( $t['label'] )` with no check for repeats; `ci_render_header` uses it in `id=\"ng-…\"` and `aria-controls`. The panels still open (site.js finds each through its `.ng` group, not by id), but the HTML is invalid and assistive technology follows the wrong panel.\n\nEvidence: careers-industry/inc/menus.php:115; careers-industry/inc/chrome.php:88-89; careers-industry/assets/js/site.js:1126.",
   "found": "batch 5 (theme PHP)"
@@ -3122,9 +3122,9 @@
  {
   "id": "text-save-drops-header-footer-keys",
   "unit": "careers-industry/inc/site-text.php#ci_text_save",
-  "hash": "9debd58980",
+  "hash": "17953d2b9a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.",
   "detail": "After a staff member saves a change on Site messages, a header or footer block placed straight in a pre-1.24 customized template (with no wording of its own) shows the theme's original wording instead of the wording saved on the old screen.\n\nEvidence: site-text.php:56 (`array_intersect_key( $o, ci_text_fields() )`), :168 (`$saved = ci_text_saved()`), :205-206 (`if ( $n ) update_option( CI_TEXT_OPT, $saved, true )`); site-text.json has no `Header & footer|` keys (tools/site-text.js:90 only finds literal `ci_t()` calls in chrome.php, pages.php and blocks.php; parts.php:85 builds the key at run time); parts.php:81-85 (`ci_part_text` falls back to `ci_t( 'Header & footer|…' )`), parts.php:161-163 (the moved wording \"also stays in the option … for header and footer blocks placed straight in a template customized before 1.24\"); sections.php:729-730 (the sections move deliberately keeps only the `Header & footer|` keys); tests/e2e/specs/14-site-parts.spec.js:107 expects those keys to be left in the option.",
   "found": "batch 5 (theme PHP)"
@@ -3132,9 +3132,9 @@
  {
   "id": "site-messages-enter-resets-field",
   "unit": "careers-industry/inc/site-text.php#ci_footer_page",
-  "hash": "0a029f3373",
+  "hash": "0fbed9762c",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Pressing Enter in any wording box on the Site messages screen submits the form with the first \"Back to the original\" button, so the first field with saved wording is reset to its default along with the save.",
   "detail": "Only happens when at least one field already has saved wording. Making Save the default (for example a hidden default submit button placed first in the form) avoids it; `type=\"button\"` alone would stop the reset button working at all.\n\nEvidence: site-text.php:298 prints `<button class=\"button-link\" name=\"ci_reset\" value=\"…\">` with no `type`, so it is a submit button that comes before `submit_button( 'Save' )` at :304; HTML's implicit submission clicks the form's first submit button, which sends its name and value; the admin_init code at :238 turns the field whose md5 equals `$_POST['ci_reset']` into `null`, and `ci_text_save` then removes that saved value. The search box (:270) is outside the form, so Enter there does nothing.",
   "found": "batch 5 (theme PHP)"
@@ -3152,9 +3152,9 @@
  {
   "id": "shared-borrowed-check-top-level-only",
   "unit": "careers-industry/inc/shared-text.php#ci_shared_borrowed_check",
-  "hash": "28ccd100cc",
+  "hash": "03bf4595b3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Only top-level `ci/section` blocks are checked, so a borrowing section placed inside a group or columns (which `sections.php` draws since 1.23.0) is not seen: the page doesn't get the owner's edits and the editor doesn't lock or label that wording.",
   "detail": "For example a `home.partners` or `community.example` section placed in a group on a page built from blocks shows its own (normally default) list instead of Partner with us's edited one. The owner side (`ci_shared_text`, `ci_shared_freeze`) uses `ci_page_blocks` and does see nested sections.\n\nEvidence: shared-text.php:102-106 loops over `ci_parsed_blocks( $post )` (sections.php:407-414: plain `parse_blocks`, top level) without looking at `innerBlocks`; sections.php:366-378 (`ci_section_blocks` recurses into inner blocks) and sections.php:417 (`ci_page_blocks_build` uses it), so such a section is drawn with its own wording; shared-text.php:129-140 adds only what `ci_shared_text_for` returns.",
   "found": "batch 5 (theme PHP)"
@@ -3162,9 +3162,9 @@
  {
   "id": "text-clean-default-0-warning",
   "unit": "careers-industry/inc/site-text.php#ci_text_clean",
-  "hash": "9c32e457b4",
+  "hash": "d6f5e557d3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When a list is cleaned against a default that is an object with names (not a list), `$default[0]` is read outside the `??`, so PHP 8 raises an \"Undefined array key 0\" warning for each item.",
   "detail": "Harmless to the result (the item is cleaned against `null`), but it logs warnings. `( $default[0] ?? null )` would avoid it.\n\nEvidence: site-text.php:150: `$default[ $k ] ?? ( $list && $default ? $default[0] : null )`; the 13 object defaults in site-text.json (the five `Event pages|…` ones, `Resume guide|Industrial Design example`, the portfolio guide examples) are cleaned by `ci_clean_t` (sections.php:290, and :278 for added design types) from block attributes, which an editor or a crafted save can send as a list.",
   "found": "batch 5 (theme PHP)"
@@ -3362,9 +3362,9 @@
  {
   "id": "site-quick-find-job-on-block-page-loses-query",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderPal.go~3",
-  "hash": "99a6ec44d6",
+  "hash": "9eaba8f178",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "On a job board page built from blocks, choosing a role in Quick find doesn't open its drawer. `current` is set only by render() (pages made only of sections), so this goes to `/jobs?q=title`. On that page mount()'s blocks path never reads `?q=`, so the search box stays empty.",
   "detail": "Evidence: site.js:1612 `go: function () { if (current === 'jobs') openDrawer(j.id); else location.href = routeUrl('jobs') + '?q=' + encodeURIComponent(j.title); }`. mount's ci-native branch (1382-1399) never sets `current` or `S.jq`; only the later path does: `if (QS.get('q') && r === 'jobs') S.jq = QS.get('q');`.",
   "found": "batch 6 (theme JavaScript)"
@@ -3382,9 +3382,9 @@
  {
   "id": "site-quick-find-searches-sample-events",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderPal",
-  "hash": "c7ac0e423e",
+  "hash": "b6663755f6",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Quick find's Events group searches the ten sample Events on pages whose facts carry no Events list. ci_front_data sends `events` only for the Event-showing views (home, events, workshops, speakers, exhibitions, reviews, field-trips, expo, alumni) and some section pages. On the jobs, credit or advising pages, EVENTS falls back to the hard-coded samples, so visitors can find Events that don't exist.",
   "detail": "Evidence: site.js:155 `var EVENTS = (CI.events ? CI.events.map(...) : [ ...ten sample rows... ])`; site.js:1613 `['Events', q ? EVENTS.filter(...)`; careers-industry/inc/setup.php:288 `if ( in_array( $view, [ 'home', 'events', 'workshops', 'speakers', 'exhibitions', 'reviews', 'field-trips', 'expo', 'alumni' ], true ) || ...) { $data['events'] = ...`",
   "found": "batch 6 (theme JavaScript)"
@@ -3392,9 +3392,9 @@
  {
   "id": "site-track-job-already-there-leaves-button-off",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.trackJob",
-  "hash": "871d3f57bd",
+  "hash": "0f7bc660a2",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "When the role is already in the tracker, trackJob shows a toast and returns, but never turns the Track application button back on. The button stays disabled until the page reloads.",
   "detail": "Evidence: site.js:269 `if (btn) btn.disabled = true;`; site.js:272 `if (apps.some(function (a) { return a.key === j.key; })) { toast(TR('Messages|Tracker › Already there', 'Already in your tracker.')); return; }`. Only the `.catch` (280) sets `btn.disabled = false`.",
   "found": "batch 6 (theme JavaScript)"
@@ -3402,9 +3402,9 @@
  {
   "id": "account-server-errors-hidden-on-setup-profile-delete",
   "unit": "careers-industry/assets/js/account.js#showBad",
-  "hash": "448749b485",
+  "hash": "d7298162f6",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Server errors on the setup, profile and delete forms never appear. cic_bad always sends a `fields` object, which is `{}` when there are no field errors, and these listeners show the message only when `fields` is missing.",
   "detail": "The button turns back on, but nothing says why the save failed. The rev-edit-f listener and siErr check `Object.keys(fields).length` instead, so they do show the message.\n\nEvidence: careers-industry/assets/js/account.js:820 and 844 (`showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(...)`), and 877 (ac-del: showBad only, no toast in any case). careers-industry-core/inc/accounts/rest.php:330-338 (cic_bad sends `'fields' => (object) $fields`), rest.php:369 (\"Your account is already set up.\"), rest.php:455 (\"Your account needs approval first.\"), and the /me/delete route's Administrator refusal and its 500 WP_Error.",
   "found": "batch 6 (theme JavaScript)"
@@ -3414,7 +3414,7 @@
   "unit": "careers-industry/assets/js/account.js#renderTab",
   "hash": "7030d1dee1",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The hashchange listener sets TAB from the address and draws it without checking the person's tabs, so typing a hash opens a tab they don't have. #proposals for someone without any proposal kind throws a TypeError in propsTab.",
   "detail": "The throw happens before `body.innerHTML` is set, so the page goes on showing the tab that was open before. Other tabs, such as #security, #jobs, or #students for an account the server leaves without it, draw for people the server's tab list doesn't give them. The server still refuses the actions. The Reviewer's \"Students\" link in reviewsTab.booked relies on this listener.\n\nEvidence: careers-industry/assets/js/account.js:209-213 (hashchange: `TAB = tabFromHash(); renderTab();`), compared with renderAccount at 130-132, which does check. propsTab at 1243 (`PROP_KIND = kinds[0][0]` when `kinds` is empty).",
   "found": "batch 6 (theme JavaScript)"
@@ -3424,7 +3424,7 @@
   "unit": "careers-industry/assets/js/account.js#renderInterestsAsk",
   "hash": "20fa313a6f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Every box in the one-time Career Interests question starts unticked, and Save sends whole lists that the server stores as a replacement. A pending student who ticked Pathways or Industries on the Pathways page after setting up, but before answering, loses those ticks.",
   "detail": "Evidence: careers-industry/assets/js/account.js:243-245 (ciBoxes never ticks, though D.careerInterests holds the list), 824-829 (ac-ci-ask sends `pathways`, `industries`, `asked: true`). careers-industry-core/inc/accounts/career-interests.php: cic_ci_can_edit lets an onboarded pending student change ticks, and the /me/career-interests whole-list branch writes `$new` over cic_career_interests (it keeps only ticks on Pathways or Industries that aren't published).",
   "found": "batch 6 (theme JavaScript)"
@@ -3462,9 +3462,9 @@
  {
   "id": "account-save-apps-not-undone-on-failure",
   "unit": "careers-industry/assets/js/account.js#saveApps",
-  "hash": "fa4a106713",
+  "hash": "87fbd71ec0",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "saveApps and saveSaved change D (and saveSaved also local storage) before the server answers, and never undo a failure. Their promise still resolves, so callers draw the tab as saved, and the save/unsave toast has already said \"Saved.\"",
   "detail": "Evidence: careers-industry/assets/js/account.js:668-676 (`D.apps = apps` / `D.saved = saved` first, then `.catch(function (e) { toast(...) })`), 686-698 (save, unsave, track and app-del draw the tab or say \"Saved.\" either way), 765 (the stage menu changes the objects in D.apps in place).",
   "found": "batch 6 (theme JavaScript)"
@@ -3524,7 +3524,7 @@
   "unit": "careers-industry/assets/js/qr.js#fn.write",
   "hash": "d2799b0d66",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Byte mode writes each character as the low 8 bits of its charCodeAt, so any character above U+00FF (like `€`, which becomes byte 0xAC, `¬` in Latin-1) is encoded wrong in the QR code.",
   "detail": "`write` calls `buffer.put(this.data.charCodeAt(i), 8)` and `put` keeps only the low `length` bits. `getLength` counts UTF-16 code units, not bytes. Characters U+0080 to U+00FF go out as single ISO-8859-1 bytes. That is the QR standard's default for byte mode, so it isn't wrong in itself, but readers that assume UTF-8 show those characters wrongly. Authenticator addresses are safe: `cic_totp_uri` in `careers-industry-core/inc/accounts/external.php` builds them with `rawurlencode` and a base32 secret. The portfolio guide's QR block takes a typed address. `guide-editor.js` only trims it and adds `https://`. `esc_url_raw` in `inc/guide-layout.php` keeps bytes `\\x80` to `\\xff`, so a multibyte character such as `€` survives and reaches `window.CIQR` through `pgQr`. A fix would UTF-8-encode the text, or run `encodeURI` on it, before `addData`.\n\nEvidence: careers-industry/assets/js/qr.js:17-21 (`buffer.put(this.data.charCodeAt(i), 8)`), qr.js:13-15 (`return this.data.length`), qr.js:41-45 (`put` writes only the low `length` bits); guide-editor.js:903 (trim, then add `https://`); guide-layout.php:148-153 (`esc_url_raw`); guides.js:617 (`window.CIQR(String(url), …)`); external.php:221-224 (`cic_totp_uri` with `rawurlencode`).",
   "found": "batch 6 (theme JavaScript)"
@@ -3564,7 +3564,7 @@
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.key",
   "hash": "5eb4d59ea4",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "On the canvas, Delete/Backspace, Ctrl+C and Ctrl+D act on the selection from when the key listener was last added, not the selection on screen. So after a plain click, Delete removes nothing.",
   "detail": "Open the window (sel = []), click a block without dragging, then press Delete. `remove` runs with the `sel` captured when the listener was added ([]). It removes nothing, clears the selection and still calls `setPage`, which adds an empty undo step. Ctrl+C copies nothing (or an older selection) and Ctrl+D duplicates nothing. The keys work only when something since the click bumped `ver` (a drag, an edit). The side-panel buttons work because they are rebuilt on every draw. Using `selRef.current` in `remove`, `copy` and `duplicate` (as `nudge` does) would fix it.\n\nEvidence: careers-industry/assets/js/guide-editor.js:513-516 (`key` checks `cur` = `selRef.current` but calls `copy()`, `duplicate()`, `remove()`); :360-375 (those read the render-scoped `sel`); :526 (the effect that adds `key` re-runs only on `[ready, ver, type, fmt, pid, zoom]`, not `sel`); :461-462, :493 (a click sets `sel` and, without a drag, only calls `drawOverlay`, so `ver` does not change).",
   "found": "batch 6 (theme JavaScript)"
@@ -3572,9 +3572,9 @@
  {
   "id": "guide-editor-start-edit-hides-block-without-caption",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.startEdit",
-  "hash": "f923cf1f54",
+  "hash": "93ef11edc3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Double-clicking a Drawing or Image block that has no caption marks the block as being edited and hides its box, although nothing becomes editable.",
   "detail": "For art and image blocks, `startEdit` is reached by a double-click (`dbl`), a second quick press (`down`) or Enter (`key`). The side-panel buttons are not affected, because **Edit the caption** shows only when a caption exists. With no caption, the editing state stays set with no `editEl`. The block's box disappears and its handles and tag are not drawn until a press elsewhere, or Escape, calls `stopEdit`, which then only bumps. Moving the figcaption check before `es[1](i)` would avoid it.\n\nEvidence: careers-industry/assets/js/guide-editor.js:302 (`es[1](i); editRef.current = i;` runs first), :304 (then `host = e.querySelector('figcaption'); if (!host) return;`), :264 (`drawOverlay` adds ` edit` to the box while `editRef.current === i`), :179 (`.ge-b.edit{display:none}`), :280 (no tag or handles while editing).",
   "found": "batch 6 (theme JavaScript)"
@@ -3582,9 +3582,9 @@
  {
   "id": "guide-editor-copy-no-redraw-for-paste",
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.copy",
-  "hash": "72e47f2de4",
+  "hash": "44c00b192f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Copying blocks doesn't redraw the window, so the Add menu's Paste item appears only after some later change.",
   "detail": "After Copy (button) or Ctrl+C, the Add menu shows no Paste item until something else redraws the window (a selection change, an edit). Ctrl+V works regardless.\n\nEvidence: careers-industry/assets/js/guide-editor.js:365 (`copy` only sets `CLIP.current`, a ref, with no state change or `bump`); :1109 (the Add menu's `controls`, including `Paste (n)`, are built from `CLIP.current` while the window draws).",
   "found": "batch 6 (theme JavaScript)"
@@ -3594,7 +3594,7 @@
   "unit": "careers-industry/assets/js/guide-editor.js#GuideLayoutEditor.pickType",
   "hash": "92d8386ee3",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Switching the example, the format, the page or the step, or clicking a small page or another block in the side panel, while a block's text is being edited drops the typed words without saving them.",
   "detail": "The typed text stays on screen until the next redraw, but the draft never receives it, so the next redraw shows the block's old words. No undo step is made, so the words can't be brought back.\n\nEvidence: careers-industry/assets/js/guide-editor.js:132 (`pickType`: `es[1](-1)`), :1104 (Format list), :1105 (Page list), :193 (a click on a small page), :627 (`goStep`), :940 and :932 (the block list's buttons, Done with this selection): each sets `editing` to -1 directly instead of calling `stopEdit` (:316-330), which is what reads the typed text into the block. The canvas's own `down` (:449) and Done (:1133) do call `stopEdit`.",
   "found": "batch 6 (theme JavaScript)"
@@ -3702,9 +3702,9 @@
  {
   "id": "guides-pg-journey-cuts-escaped-text",
   "unit": "careers-industry/assets/js/guides.js#window.CI_GUIDES.pgJourney",
-  "hash": "566c98719b",
+  "hash": "7e451a7651",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "pgJourney cuts escaped text to 40 characters, which can split an HTML entity.",
   "detail": "Evidence: careers-industry/assets/js/guides.js:612 `esc(plainName(items[k] || '')).slice(0, 40)`: a stage name whose 40th character falls inside `&amp;`, `&lt;` or `&quot;` leaves a broken entity, shown as literal text like `&am` in the journey map.",
   "found": "batch 6 (theme JavaScript)"
@@ -3772,9 +3772,9 @@
  {
   "id": "editor-step-edit-list-fields-go-stale",
   "unit": "careers-industry/assets/js/editor.js#StepEdit",
-  "hash": "08a157c745",
+  "hash": "39c1323a8f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "A portfolio step's side-panel fields are not rebuilt after a list button is pressed, so the list on screen goes stale and later buttons act on the wrong item.",
   "detail": "field-editor.js calls `set` then `redraw` after Move up, Move down, Remove and + Add (field-editor.js:82-84, 94). The clicked button keeps the focus, so the effect skips the rebuild; `v` has been reordered in place while the rows on screen and their listeners still hold their old indexes.\n\nEvidence: careers-industry/assets/js/editor.js:864-866 - the effect returns early when `box.contains(box.ownerDocument.activeElement)`; the redraw callback passed to CIFields.editor is `function () { p.setAttributes({ step: clone(v) }); }`, which does not empty the box. Compare FieldsCards.redraw at editor.js:187, which empties the box first (`box.innerHTML = ''`).",
   "found": "batch 6 (theme JavaScript)"
@@ -3782,9 +3782,9 @@
  {
   "id": "editor-fields-cards-shares-live-object",
   "unit": "careers-industry/assets/js/editor.js#FieldsCards",
-  "hash": "d80836e221",
+  "hash": "198a11d74c",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Wording panel stores the same object the fields keep changing in place, so for list and object wording the block attribute and earlier undo states share one live object.",
   "detail": "Undo of a list or object change made in the Wording panel may not revert it, since the earlier attribute value is the same object that was later changed in place. Text-only fields are not affected (strings are new values).\n\nEvidence: careers-industry/assets/js/editor.js:186 `var v = clone(has ? t[f.k] : f.d);` and :190 `function (nv) { props.set(f.k, nv); }`; SectionEdit.set at :232 does `nt[k] = v` without copying. field-editor.js changes `v` in place and hands back that same object. StepEdit, by contrast, stores `clone(nv)` (editor.js:866).",
   "found": "batch 6 (theme JavaScript)"
@@ -3904,7 +3904,7 @@
   "unit": "careers-industry/assets/js/sections/home.js#homeFinder",
   "hash": "62a6a4316b",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Staff can change the hero search box's placeholder wording (`Home|Hero › Finder placeholder`), but visitors never see it: site.js's `typewriter` writes its own examples over it as soon as the page is drawn.",
   "detail": "The key is listed in `careers-industry/inc/site-text.json` (line 974), so the block editor offers it for editing, but a change to it has no visible effect for visitors. The T wording shows only while `step()` holds back, for example when the tab is hidden. Either typewriter should start from, or include, the T wording, or the key should be dropped.\n\nEvidence: home.js:13 writes `placeholder=\"' + attr(T('Home|Hero › Finder placeholder', 'Try “credit”')) + '\"`. site.js:1202 (`setupWidgets`) runs `typewriter()` whenever `#home-chips` is on the page. typewriter's first `step()` runs at once and sets `input.placeholder = p.slice(0, ci) + …` from its own hard-coded `phrases` (site.js:978, 987). For reduced motion it sets `input.placeholder = 'Try “credit”, “portfolio” or “sponsor”'` (site.js:977). Neither reads the T value.",
   "found": "batch 6 (theme JavaScript)"
@@ -3912,9 +3912,9 @@
  {
   "id": "pathways-pick-line-escaped-twice",
   "unit": "careers-industry/assets/js/sections/pathways.js#pickLine",
-  "hash": "794a33d115",
+  "hash": "e8effd7374",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`pickLine` hands back `T` wording that is already HTML-ready (staff's `<` and `>` turned into `&lt;` and `&gt;`), but both callers treat it as plain text. A changed prompt containing `<` or `>` would show the entity text literally.",
   "detail": "Low stakes: only staff wording with angle brackets is affected, and the default has none. To fix it, don't escape the T branch a second time, or use a plain-text accessor.\n\nEvidence: pathways.js:52 returns `T('Pathways|Interests › Nothing ticked yet', …)`. site.js:87 `T` applies `plain()` (site.js:80: `v.replace(/</g, '&lt;').replace(/>/g, '&gt;')`) to staff's version, because the default has no tags. pathways.js:86 then writes `esc(pickLine())`, which escapes the `&` again and gives `&amp;lt;`. pathways.js:57 sets `el.textContent = pickLine()`.",
   "found": "batch 6 (theme JavaScript)"
@@ -3934,7 +3934,7 @@
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.PROJECTS",
   "hash": "7bb871dc56",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The Community page's `community.example` section throws when the shared example projects list (`A.PROJECTS`) is empty, because it reads `ex[2]` from `undefined`. The PHP converter for the same section guards against this; the JavaScript doesn't.",
   "detail": "`community.js` has no units in the source index (its sections are anonymous), so this note sits on `PROJECTS`, the list it reads. `var ex = A.PROJECTS.filter(...)[0] || A.PROJECTS[0];` is `undefined` when the list is empty, and `art(ex[2])` then throws a TypeError. Staff can empty the list: it is the shared wording 'Partner with us|Sponsored studios › Example projects' (inc/shared-text.php), the field editor's Remove button has no minimum, and `ci_text_clean` keeps an empty list, which `TD` then uses because it is still an array. `renderSection` has a `try`/`finally` but no `catch`, so on a page made only of sections `render()` stops and the page is not drawn. On a page built from blocks `mountSection` catches the error, logs it and leaves the section as it was. `convert-drawn.php` falls back to `[ '', '', 0 ]` for the same case. `partners.js` and `event-pages.js` map over the list, so an empty list does not break them.\n\nEvidence: careers-industry/assets/js/sections/community.js:26-27; careers-industry/assets/js/site.js:191,393,1148,1178-1185; careers-industry/assets/js/field-editor.js:85; careers-industry/inc/convert-drawn.php:196-205; careers-industry/inc/shared-text.php:15-18; careers-industry/inc/site-text.php:126-160",
   "found": "batch 6 (theme JavaScript)"
@@ -3942,9 +3942,9 @@
  {
   "id": "site-art-throws-on-bad-picture-style",
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.art",
-  "hash": "c7ca00838b",
+  "hash": "3a094840cc",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`art(i)` throws when `i` is not 0, 1 or 2: `sets[i]` is undefined, and then `sets[0]` is read from it. Its callers pass staff's 'Picture style (0, 1 or 2)' column, which the field editor lets staff set to any number, so one wrong value stops the section drawing.",
   "detail": "The example projects' third column is a number. The field editor draws a number field (`type=\"number\" step=\"any\"`) with no range, and `ci_text_clean` keeps any int or float, so 3, -1 or 1.5 can be saved. `community.js` (`art(ex[2])`), `partners.js` (`art(p[2])`) and `event-pages.js` (`art(p[2])`, the Exhibitions gallery) pass it straight in. On a page made only of sections the error stops `render()`, so the page is not drawn. On a page built from blocks `mountSection` catches and logs it. Clamping or defaulting the index in `art` would fix all three.\n\nEvidence: careers-industry/assets/js/site.js:358-365,191; careers-industry/assets/js/field-editor.js:64; careers-industry/inc/site-text.php:137; careers-industry/assets/js/sections/community.js:27; careers-industry/assets/js/sections/partners.js:36; careers-industry/assets/js/sections/event-pages.js:56",
   "found": "batch 6 (theme JavaScript)"
@@ -3964,7 +3964,7 @@
   "unit": "careers-industry/inc/pathway-page.php#ci_pathway_page_html",
   "hash": "ba6a51294f",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The staff preview notice (`.pp-preview`) and the photo (`.pp-photo`) on a Pathway's or Industry's own page ask for `border-radius: var(--radius)`, but no `--radius` token exists, so both get square corners.",
   "detail": "`site.css` has no units, so this note sits on the function that prints the elements. `tokens.css` defines only `--radius-none`, `--radius-sm`, `--radius-md`, `--radius-lg` and `--radius-pill`; no stylesheet, `theme.json` or script defines `--radius`. A `var()` that names an undefined property with no fallback is invalid at computed-value time, so `border-radius` falls back to its initial value, 0.\n\nEvidence: careers-industry/assets/css/site.css:241 and :246 (`border-radius: var(--radius)`); careers-industry/assets/css/tokens.css:45-49; `grep -rn -- '--radius:'` over the theme and plugin finds nothing; pathway-page.php:29 prints `<p class=\"wrap pp-preview\">`, :46 prints `<img class=\"pp-photo\">`.",
   "found": "batch 7 (theme styles, data, templates and patterns)"
@@ -3974,7 +3974,7 @@
   "unit": "careers-industry/assets/js/site.js#window.CI_SITE.renderSP",
   "hash": "a1429b4406",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The past student portfolio cards (`.sp-card`) name the animation `rgIn`, but `@keyframes rgIn` is defined nowhere, so the cards appear without their entrance animation.",
   "detail": "`site.css` has no units, so this note sits on the function that draws the cards. `guide.css` has `@keyframes rdIn`, a different name. The reduced-motion rule `.sp-card { animation: none; }` at site.css:223 therefore cancels nothing.\n\nEvidence: careers-industry/assets/css/site.css:212 `.sp-card { … animation: rgIn .5s var(--ease) both; }`; `grep -rn rgIn careers-industry careers-industry-core` finds only that line; renderSP (site.js:639, :648) prints `class=\"sp-card\"`.",
   "found": "batch 7 (theme styles, data, templates and patterns)"
@@ -3984,7 +3984,7 @@
   "unit": "careers-industry/inc/blocks.php#ci_render_view",
   "hash": "1abca1d1d2",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The title weight rules contradict their comment: every h1, h2 and h3 inside `main#view`, the large titles included (`.hero h1`, `.phead h1`, `.band h2`, `.start h2`, `.pw-h h2`, `.done h2`…), ends up weight 500, not light (300).",
   "detail": "`site.css` has no units, so this note sits on the function that prints `main#view`. Both rules use `!important`, so specificity decides. `#view :is(h1, h2, h3):not(.rd-page *)` is (1,1,1); `:is(.hero h1, .phead h1, …, .meter .pnum, .filters .big-count, …)` takes its most specific argument, (0,2,0). So the 500 rule wins for every heading drawn in `#view` (`ci_render_view`, `ci_render_page_area`, `event-page.php` and `pathway-page.php` all print `<main id=\"view\">`). Only the non-heading items in the second list (`.nu-d`, `.meter .pnum`, `.tile .num`, `.ev .day`, `.xh-t`, `.xn`, `.marquee span`…) get 300. The comment at site.css:746 says large titles are light.\n\nEvidence: careers-industry/assets/css/site.css:746-751; `<main id=\"view\"` in inc/blocks.php:119,121,146,188,191, inc/event-page.php:83,86,89, inc/pathway-page.php:77.",
   "found": "batch 7 (theme styles, data, templates and patterns)"
@@ -4104,7 +4104,7 @@
   "unit": "careers-industry/inc/setup.php#ci_local_inter_css",
   "hash": "290a85b26b",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The block editor's canvas never gets Inter Tight's `@font-face` rules, so its text is drawn in Helvetica Neue or Arial rather than the site's text font.",
   "detail": "With both InterTight .woff2 files committed, `--font-sans` (\"Inter Tight\", \"Helvetica Neue\", Arial, sans-serif) falls back in the canvas unless the editor's computer has Inter Tight installed. A likely fix: `wp_add_inline_style( 'ci-fonts', ci_local_inter_css() )` in the `enqueue_block_assets` callback when `ci_has_local_inter()`, as `setup.php` does for the site.\n\nEvidence: setup.php:78 adds ci_local_inter_css() to `ci-fonts` only inside the wp_enqueue_scripts callback, which runs on the site. The canvas gets its styles from add_editor_style (setup.php:14: tokens.css, fonts.css, editor.css) and from the enqueue_block_assets callback in inc/sections.php:565-578. That callback adds fonts.css and ci_tokens_css() but not ci_local_inter_css(), and it loads Google Fonts only when !ci_has_local_inter(). The only other use of ci_local_inter_css is sections.php:548 (CI_ED.fontCss), which editor.js:462 and guide-editor.js:170 write only into their separate preview documents. fonts.css has only Fraunces' rules. A grep for `font-face` in careers-industry/ finds only fonts.css and setup.php.",
   "found": "batch 7 (theme styles, data, templates and patterns)"
@@ -4154,7 +4154,7 @@
   "unit": "tools/patterns.py#btn",
   "hash": "5045316494",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "Four stand-in buttons in the theme's patterns link to addresses the theme never makes: `/partner-with-us/` (Navy band, and the Landing page), `/career-advising/` (Promo box; Heading, text and buttons) and `/expo/` twice (Photo hero).",
   "detail": "The links come from the module-level pattern definitions in `tools/patterns.py`, which pass them to `btn`. `ci_page_defs` in `careers-industry/inc/pages.php` gives the real pages the slugs `partners` (/partners/), `advising` (/advising/) and `illinois-design-expo` under `events` (/events/illinois-design-expo/). Nothing in the theme or plugin redirects the old addresses, and `site.js` rewrites only `#` links. The other real links in the same patterns, `/contact/` and `/jobs/`, do match pages, so these look like old addresses rather than deliberate `#` stand-ins. A page made from these patterns keeps a button that leads to a not-found page until staff change its link.\n\nEvidence: tools/patterns.py:113 (TEXTBTN /career-advising/), :127 (BAND /partner-with-us/), :143 (PROMO /career-advising/), :167 (HERO /expo/ x2); careers-industry/patterns/navy-band.php:21, page-landing.php:138, promo.php:26, text-with-buttons.php:20, photo-hero.php:21,23; careers-industry/inc/pages.php:19 ('advising'), :21 ('partners'), :35 ('expo' => slug 'illinois-design-expo', parent 'events'); careers-industry/assets/js/site.js rewriteLinks (only a[href^=\"#\"]).",
   "found": "batch 7 (theme styles, data, templates and patterns)"
@@ -4524,7 +4524,7 @@
   "unit": "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_list",
   "hash": "e3687d54af",
   "kind": "security",
-  "status": "open",
+  "status": "fixed",
   "summary": "Every /ci-e2e/v1 route's permission is __return_true. The only protection is the guard at the top of the file, and its third check reads the site's home option, not the host a request arrived on.",
   "detail": "A local or development site whose home is localhost but which can be reached from outside (a tunnel, a reverse proxy, or a port bound beyond 127.0.0.1) would open all 102 routes to anyone. They could read every email, including reset and confirmation links (GET /mail), and read the debug log. They could change any account's role and set or return a password (ci-person, expo-kind, pending-account), delete accounts by email (privacy/run) and clear rate limits (/limits). They could also save unfiltered HTML (/event), get signed links (event-rev-seed, expo-surveys, expo-invite) and wipe the Expo tables (expo-seed). Mitigations today: tests/e2e/docker-compose.yml binds the port to 127.0.0.1 only and defines CI_E2E and WP_ENVIRONMENT_TYPE local, and release.yml (its Build zips step) and docs/site/scripts/build-zips.sh zip only careers-industry/ and careers-industry-core/. Nothing checks that the file stays out of a release, and the guard checks neither REMOTE_ADDR nor the request's Host.\n\nEvidence: tests/e2e/mu-plugins/ci-e2e.php: the guard reads get_option('home') and wp_get_environment_type(); `$open = '__return_true'` at the start of the rest_api_init closure; /debug-log; /limits; /privacy/run (what=delete runs wp_delete_user on any email); /event calls kses_remove_filters(); event-rev-seed returns cic_rev_manage_link; expo-surveys returns cic_sign('expo-survey|…'); /ci-person (as=alumni calls wp_set_password and returns the password); /expo-kind; expo-invite returns cic_sign(cic_expo_invite_data(…)); /pending-account; /expo-seed deletes from every cic_expo_tables() table.",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
@@ -4534,7 +4534,7 @@
   "unit": "tests/e2e/mu-plugins/ci-e2e.php#ci_e2e_mail_clear",
   "hash": "48e4625a22",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The pre_wp_mail capture ignores the results of GET_LOCK and add_option, so a lock timeout can lose an email while wp_mail still reports success.",
   "detail": "If the 10-second wait times out, the request goes on without the lock, and two requests can read the same ci_e2e_mail_next. WordPress's add_option then either returns false, because the option already exists, or overwrites it through its ON DUPLICATE KEY UPDATE when both pass the existence check. Either way one email is never stored, and a test waiting for it times out rather than failing with a clear cause. The risk is low: the capture holds the lock only for a few quick queries, and playwright.config.js runs one worker. The note is anchored here because the pre_wp_mail closure has no named unit.\n\nEvidence: tests/e2e/mu-plugins/ci-e2e.php, the pre_wp_mail closure: `$wpdb->get_var( \"SELECT GET_LOCK( 'ci_e2e_mail', 10 )\" )`, result unused; `add_option( 'ci_e2e_m_' . $i, … )`, return unchecked; then RELEASE_LOCK and `return true`.",
   "found": "batch 8a (Checking & shipping: checks, tools, CI and test infrastructure)"
@@ -4724,7 +4724,7 @@
   "unit": "tests/e2e/specs/22-portfolio-reviews.spec.js#subLinks",
   "hash": "a9cd0ac9fb",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "\"A Review Event page shows its details\" checks that the page's HTML doesn't contain `ci-snapshot`, but nothing the theme prints on a front-end page contains that text, so the check can't fail.",
   "detail": "The check means to prove a Review Event's page is never served with the Reviews page's stored snapshot. Checking for `data-snapshot` (and for a filled `.ci-mount`) would test that.\n\nEvidence: tests/e2e/specs/22-portfolio-reviews.spec.js:47 `expect(await res.text()).not.toContain('ci-snapshot')`; careers-industry/inc/blocks.php:119 marks a printed snapshot `data-snapshot=\"1\"`; careers-industry/inc/sections.php:266-267 prints a section's snapshot inside `.ci-mount` with no marker; `grep -rn ci-snapshot careers-industry careers-industry-core` finds only the admin page slug `ci-snapshots` (snapshot.php, convert-admin.php), never printed on a signed-out front-end page. The real guard is `get_query_var( 'ci_rev' ) !== ''` in ci_snapshot_html and ci_snapshot_mount (careers-industry/inc/snapshot.php:192, 202).",
   "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
@@ -5024,7 +5024,7 @@
   "unit": "tests/e2e/specs/32-partner-orgs.spec.js#staffSet",
   "hash": "9c996a3a0a",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The test 'the Employers page never draws a javascript: link' cannot fail. The javascript: website never reaches the site data, so the theme's safeUrl guard in partnerCards is never exercised.",
   "detail": "Beta Co is reset (no website), set Listed with staffSet, and then staff save its website as javascript:alert(1). The save refuses that address, so Beta Co keeps no website and the site data never holds a javascript: address. partnerCards and safeUrl never see one, so the page has no 'javascript:' whatever the theme does. To test the theme's guard, the test would need to put a javascript: address into the site data directly, for example through a helper route that writes cic_org_site without the plugin's cleaning.\n\nEvidence: tests/e2e/specs/32-partner-orgs.spec.js:350-360; careers-industry-core/inc/accounts/org-public.php:33-48 (cic_org_clean_details leaves a javascript: website out of the clean values); careers-industry-core/inc/accounts/orgs.php:305-321 (cic_org_save_public_fields saves only the clean values and flashes 'Website not saved'); careers-industry/assets/js/site.js:28-32,349-351 (safeUrl, partnerCards)",
   "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
@@ -5094,7 +5094,7 @@
   "unit": "tests/e2e/specs/38-career-interests.spec.js#tick",
   "hash": "0bd3d671d7",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The test \"signed out, the page asks you to sign in; faculty, partners, alumni and staff see no ticks\" turns accounts live with `ci-live?on=1`. It turns them off again only in its last line, which is not in a `finally`, so a failure in between leaves accounts live on that site for every test that follows.",
   "detail": "The test itself has no name, so the note is filed under `tick`, the nearest named function: it sits in the \"Ticking on the Pathways page\" group that `tick` serves. Effects: (1) In a full local run (workers: 1, files in name order), spec 39 runs next, and its check at 39-pathway-pages.spec.js:351 that a signed-out visitor gets no `[data-ci-tick]` fails. (2) In CI (retries: 1), Playwright runs a serial file again from the start, and the beforeAll's `ci-reset` does not turn accounts back off, so the retry fails at :312 too. Moving the `?on=0` into a `finally`, as spec 39's snapshot and page-move tests do, or into the afterAll would keep the change inside this test.\n\nEvidence: tests/e2e/specs/38-career-interests.spec.js:313 posts `ci-live?on=1`; :326 posts `ci-live?on=0` as the test's last line; the afterAll at :32-36 does not reset it; tests/e2e/mu-plugins/ci-e2e.php:2786-2800 (`ci-live`) writes `cic_acct['live']`, and `ci-reset` (:2804-2830) does not touch it. The only other spec that posts `ci-live` is spec 39 (:352 and :355, inside one test). setup.sh and global-setup.js never set `live`. While accounts are live, a signed-out page gets the sign-in link inside `[data-ci-tick]` (careers-industry/assets/js/site.js:493-494).",
   "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
@@ -5104,7 +5104,7 @@
   "unit": "tests/e2e/specs/39-pathway-pages.spec.js#row",
   "hash": "f7fce10889",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "The test \"signed out, the page offers the sign-in only once accounts are live; nobody else sees a tick\" turns accounts live with `ci-live?on=1` and turns them off again with no `finally`. If the check in between fails, accounts stay live on that site.",
   "detail": "The test reads its address with `row`, the nearest named function. Only one check sits between the two posts, so the window is small. Spec 39 is the last file in a run, so the leftover reaches only a CI retry of this file (its check at :351 then fails as well) and any later run on the same site.\n\nEvidence: tests/e2e/specs/39-pathway-pages.spec.js:352 posts `ci-live?on=1`, :354 checks the sign-in link, :355 posts `ci-live?on=0`; the afterAll at :25-28 runs `pp-reset` and `ci-reset`, and neither touches `cic_acct` (tests/e2e/mu-plugins/ci-e2e.php:2804-2830, :3044-3090).",
   "found": "batch 8b (Checking & shipping: the end-to-end test specs)"
@@ -5172,9 +5172,9 @@
  {
   "id": "clearbad-leaves-review-pdf-error",
   "unit": "careers-industry/assets/js/account.js#clearBad",
-  "hash": "6c8fbe4083",
+  "hash": "06df939acf",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "`clearBad` clears the `.err` lines of `.field.bad` boxes and every `.ac-err` place, but not the Review Session edit form's `data-err=\"pdf\"` place, which has the classes `err rev-err`. A PDF message `showBad` wrote there stays when the next save fails for another reason.",
   "detail": "Evidence: careers-industry/assets/js/account.js:50 (`clearBad` selects only `.field.bad` and `.ac-err`); :541 (`<p class=\"err rev-err\" data-err=\"pdf\">` in `rev-edit-f`); :56 (`showBad` writes into any `[data-err]`); the `rev-edit-f` submit listener (:797-804) maps `fields.portfolio` to `pdf` and calls `clearBad(f)` before each try. The `input` listener (:788-795) clears only `.field.bad`. On success `renderTab` redraws the form, so only a second failure (another field's error, or a toast with no fields) shows the stale message.",
   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
@@ -5182,9 +5182,9 @@
  {
   "id": "showbad-focuses-wrong-input-for-form-level-errors",
   "unit": "careers-industry/assets/js/account.js#showBad",
-  "hash": "448749b485",
+  "hash": "d7298162f6",
   "kind": "bug",
-  "status": "open",
+  "status": "fixed",
   "summary": "For a message written to a `data-err` place, `showBad` focuses the first `input` inside that place's parent. For the Review Session edit form's `pdf` place, the parent is the form itself, so when the PDF error is the first one the focus goes to the portfolio link box, not the Use my portfolio PDF tick box.",
   "detail": "The same rule sends a `turnstile` error's focus to the form's first `input` (the email box on Sign In, Forgot password and Join), because the `data-err=\"turnstile\"` span that `tsBox` draws sits directly in the form and the widget has no `input` of its own. The `agree` places are wrapped in their own `<div>` with the tick box, so they get the right focus.\n\nEvidence: careers-industry/assets/js/account.js:56 (`first = first || $('input', e.parentNode)`); :537-541 (the `data-err=\"pdf\"` paragraph is a direct child of `form#rev-edit-f`, whose first `input` is the `url` field drawn by `field('url', …)`, before the `pdf` checkbox; `note` is a textarea); :900 (`tsBox` puts the turnstile span beside `.ax-ts`, inside the form); :307 and :1032 (agree span inside its own `<div>` with `#f-agree`); careers-industry-core/inc/accounts/external.php:73 (`fields: { turnstile: 'Complete the check.' }`).",
   "found": "batch 9 (Learn lessons: parts 1–4 and 6)"
