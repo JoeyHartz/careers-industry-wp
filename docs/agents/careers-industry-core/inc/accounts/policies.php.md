@@ -19,6 +19,7 @@ Gives the web address of the privacy notice or the terms of use.
   - `careers-industry-core/inc/accounts/admin.php#cic_accounts_settings`
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+  - `careers-industry/inc/chrome.php#ci_render_footer`
 - Reads:
   - option `cic_policy_pages`: the page ID under `privacy` or `terms`
   - post `page`: that page's status, and its permalink when it is `publish`

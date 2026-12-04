@@ -31,6 +31,8 @@ Gathers everything an Event's own page shows: its title, state, date, place, des
 - Called by:
   - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
   - `careers-industry/inc/event-page.php#ci_render_event`
+  - `careers-industry/inc/sections.php#ci_section_files`
+  - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - post `ci_event`: the Event's title, status and password, and the other Published members of its Series (at most 12 listed)
   - post-meta `_thumbnail_id`: its photo, at size `large`
@@ -52,6 +54,7 @@ Says whether an Event's page should show WordPress's password form instead of th
 - Called by:
   - `careers-industry-core/inc/reviews/events.php#cic_rev_front`
   - `careers-industry/inc/event-page.php#ci_render_event`
+  - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - cookie `wp-postpass_`: WordPress's password cookie, through `post_password_required`
 - Assumes:

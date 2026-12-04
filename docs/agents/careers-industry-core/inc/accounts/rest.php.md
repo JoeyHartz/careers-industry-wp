@@ -27,6 +27,7 @@ Works out which tabs of the account page a person sees, in order, each with the 
   - `careers-industry-core/inc/accounts/external.php#cic_is_external`
 - Called by:
   - `careers-industry-core/inc/accounts/rest.php#cic_me_data`
+  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - other `the WordPress account`: through `get_userdata`: its roles, through `cic_user_kind`
   - other `capability `cic_directory``: through `user_can`, for the Students tab

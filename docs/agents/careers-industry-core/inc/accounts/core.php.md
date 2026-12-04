@@ -212,6 +212,7 @@ Says whether this visitor should see sign-in and account features: yes when the 
   - `careers-industry-core/inc/accounts/core.php#cic_acct_opts`
 - Called by:
   - `careers-industry-core/inc/accounts/signin.php#cic_acct_front`
+  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - option `cic_acct`: the `live` setting, through `cic_acct_opts`
   - other `whether anyone is signed in`: `is_user_logged_in`
@@ -277,6 +278,7 @@ Says what kind of account this is, as one word the whole site uses: `admin`, `st
   - `careers-industry-core/inc/expo/returns.php#cic_expo_return_list`
   - `careers-industry-core/inc/reviews/reviewers.php#cic_rev_account_ok`
   - `careers-industry-core/inc/reviews/sessions.php#cic_rev_is_student`
+  - `careers-industry/inc/chrome.php#ci_account_button`
 - Reads:
   - user-meta `wp_capabilities`: the account's roles, through `$u->roles`
 - Assumes:

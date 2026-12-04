@@ -483,7 +483,8 @@ The public data for the Expo pages, from the cache when it is there, otherwise b
   - `careers-industry-core/inc/expo/expos.php#cic_expo_front_build`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_pick_current`
   - `careers-industry-core/inc/expo/rules.php#cic_expo_front_ttl`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - transient `cic_expo_front`: `['front' => …]`, so a stored `null` is a hit
   - table `wp_cic_expo_expos`: every row, through `cic_expo_all`, when the cache is empty

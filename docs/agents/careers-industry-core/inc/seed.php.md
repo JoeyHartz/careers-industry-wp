@@ -157,6 +157,6 @@ Adds a few sample Student Portfolios as Drafts, clearly titled to be replaced.
 
 Known quirks:
 
-- **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Student Portfolios" (one), but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
+- **comment-mismatch, open** (`readme-says-one-sample-portfolio`, found batch 4 (rest of the plugin)): careers-industry-core/README.md says "A sample draft is added for Student Portfolios" (one), and careers-industry/README.md says activation adds "a sample Student Portfolios draft", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.
 
-  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Student Portfolios. … replace its details". careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).
+  Evidence: careers-industry-core/README.md, Collections › Starter content: "A sample draft is added for Student Portfolios. … replace its details"; careers-industry/README.md:14 ("plus a sample Student Portfolios draft"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).

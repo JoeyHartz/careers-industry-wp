@@ -42,7 +42,8 @@ Draws an Event's whole page inside the same `<main>` the other pages use: the fa
   - `careers-industry-core/inc/events/store.php#cic_event_password_shown`
   - `careers-industry/inc/blocks.php#ci_phead`
   - `careers-industry/inc/setup.php#ci_plain`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/blocks.php#ci_render_page_area`
 - Reads:
   - post `ci_event`: the Event's title (only when the Core plugin is off or the password form shows) and `post_content`
 - Sends:

@@ -151,6 +151,7 @@ Hands out the list of upcoming Events, one entry per Event, from the saved copy 
   - `careers-industry-core/inc/accounts/manage.php#cic_me_open_events`
   - `careers-industry-core/inc/accounts/signups.php#cic_signup_event`
   - `careers-industry-core/inc/events.php#cic_events_for_lists`
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - transient `cic_ev_site`: the cached list; not read when `$staff` is true
 - Writes:
@@ -205,7 +206,8 @@ Makes the list the site's pages show: the upcoming Events with the Expo added an
   - `careers-industry-core/inc/expo/notify.php#cic_expo_page_url`
   - `careers-industry-core/inc/events/rules.php#cic_event_rows_with_expo`
   - `careers-industry-core/inc/events/rules.php#cic_event_rows_folded`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Assumes:
   - The Expo functions may be missing: it checks `function_exists` for `cic_expo_current` and `cic_expo_page_url` and then lists no Expo.
 

@@ -109,7 +109,8 @@ Hands the theme everything it shows from the plugin's collections and settings, 
   - `careers-industry-core/inc/contact.php#cic_interests`
   - `careers-industry-core/inc/contact.php#cic_interest_map`
   - `careers-industry-core/inc/contact.php#cic_site_opts`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - transient `cic_site_data`
   - other `ci_major terms and their description`: one per key of `CIC_MAJORS`

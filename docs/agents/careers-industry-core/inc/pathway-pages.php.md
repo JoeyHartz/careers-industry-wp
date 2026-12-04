@@ -188,7 +188,11 @@ Works out which Pathway or Industry this request's address is for, and whether t
 - Calls:
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_resolve`
   - `careers-industry-core/inc/pathway-pages.php#cic_pp_has_page`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/blocks.php#ci_render_page_area`
+  - `careers-industry/inc/pages.php#ci_current_view`
+  - `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
+  - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - request `ci_pw`: the query variable: a Pathway's address
   - request `ci_ind`: the query variable: an Industry's address, or `-` for `/industries/` alone
@@ -265,7 +269,9 @@ Gathers everything a Pathway's or Industry's page shows, for the theme to draw.
   - `careers-industry-core/inc/accounts/orgs.php#cic_orgs_all`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_details`
   - `careers-industry-core/inc/accounts/org-public.php#cic_org_page_url`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/pathway-page.php#ci_render_pathway_page`
+  - `careers-industry/inc/setup.php#ci_meta_description`
 - Reads:
   - post `ci_pathway, ci_industry`: the entry itself, and the published ones of the other type for its links
   - post `ci_role`: every published Role Title, through `cic_q`

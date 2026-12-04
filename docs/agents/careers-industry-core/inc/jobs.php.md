@@ -40,6 +40,7 @@ Turns whatever link staff typed into the address of the raw JSON file to fetch.
   - `careers-industry-core/inc/jobs.php#cic_jobs_fetch`
   - `careers-industry-core/inc/jobs.php#cic_jobs_key`
   - `careers-industry-core/inc/jobs.php#cic_jobs_settings_page`
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - option `cic_jobs`: through `cic_jobs_opts`, only when no settings are passed
 - Assumes:

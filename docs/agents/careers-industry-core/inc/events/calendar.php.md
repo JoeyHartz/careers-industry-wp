@@ -146,6 +146,7 @@ Gives the Site calendar's address: the home address and `/site-calendar.ics`, or
 
 - Called by:
   - `careers-industry-core/inc/admin-help.php#cic_help_tabs`
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - option `permalink_structure`
 

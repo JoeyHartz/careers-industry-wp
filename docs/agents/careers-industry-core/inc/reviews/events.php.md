@@ -342,7 +342,8 @@ The dates the Reviews page lists: one entry for each upcoming Review Event that 
   - `careers-industry-core/inc/reviews/events.php#cic_rev_url`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_time`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_format`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - table `wp_cic_rev_events`: through `cic_rev_upcoming_rows`
 - Assumes:
@@ -363,7 +364,8 @@ The details of the one Review Event this page shows, for the theme: the Expo's o
   - `careers-industry-core/inc/reviews/rest.php#cic_rev_public`
   - `careers-industry-core/inc/events.php#cic_ev_tz`
   - `careers-industry-core/inc/reviews/events.php#cic_rev_time`
-- Called by: none recorded (only callers that have facts are listed; grep for the name)
+- Called by:
+  - `careers-industry/inc/setup.php#ci_front_data`
 - Reads:
   - post `ci_event`: the Event page being shown, when it is not a Review Event address
   - global `static $on_event`: the Review Event found for each Event page in this request

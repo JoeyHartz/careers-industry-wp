@@ -294,6 +294,12 @@ Draws Site Content › Overview: links to the Pages, Menus and header and footer
 - Assumes:
   - The Header & footer box shows only when the theme defines `ci_footer_page`.
 
+Known quirks:
+
+- **text-mismatch, open** (`site-content-card-says-header-footer`, found batch 5 (theme PHP)): Site Content's card that links to the theme's `ci-footer` screen is titled "Header & footer" and says "Header buttons, the footer, the page-not-found page and the site’s messages", but that screen is "Site messages" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.
+
+  Evidence: careers-industry-core/inc/admin-menu.php:434-436; careers-industry/inc/site-text.php:217-219 (menu title "Site messages"), :263 (`<h1>Site messages</h1>`), :269 ("The header and footer are edited in the Site Editor"), :254-257 (`CI_SITEWIDE_TEXT` holds only `Not found` and `Messages`).
+
 ## `cic_dashboard_health`
 
 - Id: `careers-industry-core/inc/admin-menu.php#cic_dashboard_health`
