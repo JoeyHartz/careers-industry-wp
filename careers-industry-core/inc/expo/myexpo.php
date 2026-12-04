@@ -284,7 +284,9 @@ function cic_expo_promote_locked( int $item_id ): array {
 		if ( cic_expo_held_clash( $held[ $who ] ?? [], $item_id, $entry ) ) {
 			continue; // two Workshop Places never overlap: they keep their turn for when that changes
 		}
-		$wpdb->update( cic_expo_tables()['choices'], [ 'status' => 'place' ], [ 'id' => $next ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		if ( false === $wpdb->update( cic_expo_tables()['choices'], [ 'status' => 'place' ], [ 'id' => $next ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			break; // not promoted, nor emailed: they keep their turn, and the next promotion tries again
+		}
 		cic_expo_front_bust(); // places left
 		$out[] = $who;
 		++$taken;
@@ -314,7 +316,9 @@ function cic_expo_places_from_choices( int $item_id ): array {
 	foreach ( $rows as $r ) {
 		$who    = (int) $r['user_id'];
 		$status = $free > 0 && ! cic_expo_held_clash( $held[ $who ] ?? [], $item_id, $entry ) ? 'place' : 'waitlist';
-		$wpdb->update( $t, [ 'status' => $status ], [ 'id' => (int) $r['id'] ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+		if ( false === $wpdb->update( $t, [ 'status' => $status ], [ 'id' => (int) $r['id'] ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+			continue; // still a plain choice, and not emailed
+		}
 		cic_expo_front_bust(); // places left
 		if ( 'place' === $status ) {
 			--$free;

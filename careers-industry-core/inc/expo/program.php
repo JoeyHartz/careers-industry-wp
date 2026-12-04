@@ -207,7 +207,7 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 				return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but its Schedule Entry kept its old title. Please save it again.', [ 'status' => 500 ] );
 			}
 			if ( ! $entry && 'published' === $row['status'] ) { // staff then set its time and Space in the Expo Schedule
-				cic_expo_entry_put(
+				$put = cic_expo_entry_put(
 					$expo_id,
 					[
 						'kind'     => 'item',
@@ -219,6 +219,9 @@ function cic_expo_item_save( int $expo_id, array $in, int $id = 0 ) {
 						'fixed'    => 0,
 					]
 				);
+				if ( ! $put ) { // saving it again tries again: a published item with no entry gets one
+					return new WP_Error( 'cic_expo_db', 'The Program Item was saved, but it couldn’t be added to the Expo Schedule. Please save it again.', [ 'status' => 500 ] );
+				}
 			}
 			return $id;
 		}
@@ -753,15 +756,14 @@ function cic_expo_item_cancel( int $id ): void {
 			if ( ! $cur || 'cancelled' === $cur['status'] ) {
 				return null;
 			}
-			$to = 'published' === $cur['status'] ? cic_expo_item_recipients( $id ) : [];
-			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
-				$t['items'],
-				[
-					'status'  => 'cancelled',
-					'updated' => current_time( 'mysql', true ),
-				],
-				[ 'id' => $id ]
-			);
+			$to  = 'published' === $cur['status'] ? cic_expo_item_recipients( $id ) : [];
+			$set = [
+				'status'  => 'cancelled',
+				'updated' => current_time( 'mysql', true ),
+			];
+			if ( false === $wpdb->update( $t['items'], $set, [ 'id' => $id ] ) ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
+				return null; // not cancelled: its entry and choices stay, and nobody is emailed
+			}
 			$wpdb->delete( $t['entries'], [ 'item_id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table
 			$wpdb->delete( $t['choices'], [ 'item_id' => $id ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- own table; no one is left to promote
 			return $to;

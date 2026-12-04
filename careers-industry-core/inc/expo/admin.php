@@ -540,8 +540,12 @@ function cic_expo_do_pay( int $rid, string $pay ): array {
 	if ( $reg['pay'] === $pay ) {
 		return [ true, 'Nothing changed.' ];
 	}
-	if ( ! cic_expo_reg_set_pay( $rid, $pay ) ) {
-		return [ false, 'Someone else is changing this Expo right now. Please try again in a moment.' ];
+	$set = cic_expo_reg_set_pay( $rid, $pay );
+	if ( is_wp_error( $set ) ) {
+		return [ false, $set->get_error_message() ];
+	}
+	if ( ! $set ) {
+		return [ false, 'Nothing was done.' ];
 	}
 	$org = cic_expo_org_name( $reg['org_id'] );
 	return [ true, 'none' === $pay ? 'Marked ' . $org . ' as not invoiced.' : 'Marked ' . $org . ' as ' . $pay . '. Its members were emailed.' ];
@@ -1255,6 +1259,9 @@ function cic_expo_do_item_cancel( int $expo_id, int $item_id ): array {
 	$it = cic_expo_item_of( $expo_id, $item_id );
 	if ( ! $it ) {
 		return [ false, 'That Program Item wasn’t found.' ];
+	}
+	if ( 'cancelled' === $it['status'] ) {
+		return [ false, $it['title'] . ' is already cancelled.' ];
 	}
 	$closed = cic_expo_closed_why( $expo_id );
 	if ( '' !== $closed ) {
