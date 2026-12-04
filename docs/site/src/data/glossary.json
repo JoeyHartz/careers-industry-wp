@@ -1109,5 +1109,96 @@
       "cookie",
       "user-meta"
     ]
+  },
+  "block-pattern": {
+    "term": "block pattern",
+    "short": "A ready-made group of pieces of content that staff can drop into a page in the editor, then change like anything else.",
+    "long": "A pattern is a saved arrangement of [[block|blocks]], like a heading, a paragraph and a button, that the [[block-editor|block editor]] offers in its inserter. Inserting one copies its blocks into the page, so later changes to the pattern don't reach pages that used it. A synced pattern is different: it is saved once and shown wherever it is placed, so changing it changes every page. `careers-industry/inc/section-patterns.php` registers one pattern per section of the site, grouped by page.",
+    "see": [
+      "block",
+      "block-editor"
+    ]
+  },
+  "excerpt": {
+    "term": "excerpt",
+    "short": "A short summary kept with each piece of content, which lists and previews can show instead of the whole text.",
+    "long": "[[wordpress|WordPress]] keeps an excerpt with every [[post]] and page, in the same row as its title and content. A theme may show it under a title, in a list of news, or in a page's head for search engines. On this site staff never type a page's excerpt: the [[block-editor|block editor]]'s Excerpt panel is hidden on pages, and `careers-industry/inc/sections.php` sets it each time a page is saved, to the page's Search snippet or else to the intro of its first section.",
+    "see": [
+      "post",
+      "meta-description"
+    ]
+  },
+  "html-entity": {
+    "term": "HTML entity",
+    "short": "A short code that stands for one character in a web page, written between & and ;, like &amp; for the & sign.",
+    "long": "[[html]] can't always hold a character as it is: `<` would start a tag, for example. So it can write a character as an entity instead: `&` followed by a name or a number and `;`. `&amp;` is `&`, `&lt;` is `<`, `&gt;` is `>` and `&nbsp;` is a space that never breaks a line. The [[browser]] shows the character, not the code. This repository decodes entities before it looks for tags when it cleans plain wording (`ci_text_plain` in `careers-industry/inc/site-text.php`), so a tag can't hide inside one.",
+    "see": [
+      "html",
+      "escape"
+    ]
+  },
+  "iframe": {
+    "term": "iframe",
+    "short": "A box on a web page that shows another whole web page inside it, like a small window.",
+    "long": "An iframe (short for inline frame) is the HTML tag `<iframe>`: it loads a second page from its own address and shows it inside the first. The two pages run separately, and can send each other short messages with `postMessage`. On this site, Appearance › Page snapshots and the block editor open a page in a hidden iframe so the page can take its own snapshot.",
+    "see": [
+      "html",
+      "browser"
+    ]
+  },
+  "local-storage": {
+    "term": "local storage",
+    "short": "A small store of notes a website keeps on your own device, which the site can read again the next time you visit.",
+    "long": "Local storage belongs to one site in one [[browser]]: each site sees only its own notes, and they stay until the site or the visitor removes them. Unlike a [[cookie]], it is never sent to the [[server]]; only the page's [[javascript|JavaScript]] reads it, with `localStorage.getItem`. This theme keeps the visitor's choice of light or dark mode there, under `ci-theme`, and `careers-industry/inc/setup.php` reads it before the page is drawn.",
+    "see": [
+      "cookie",
+      "browser"
+    ]
+  },
+  "meta-description": {
+    "term": "meta description",
+    "short": "A hidden summary of a page, one or two lines long, that search engines and link previews can show under its title.",
+    "long": "It is written in the page's [[html|HTML]] head as `<meta name=\"description\" content=\"…\">`, so visitors never see it on the page itself. Search engines show about 160 characters of it. In this theme, `ci_meta_description` in `careers-industry/inc/setup.php` works it out and the theme prints it (unless a search engine plugin is active): for a page, it is the page's Search snippet (the [[post-meta|post meta]] `_ci_snippet`), never its intro or [[excerpt]].",
+    "see": [
+      "html",
+      "excerpt"
+    ]
+  },
+  "minify": {
+    "term": "minify",
+    "short": "To make a program's text smaller by removing the spaces, line breaks and notes the computer doesn't need, so it downloads faster.",
+    "long": "A minified [[file]] does exactly what the original does, but it is hard for people to read, so developers keep working on the original and make the small copy for release. In this repository `tools/build-assets.sh` minifies the theme's [[css|CSS]] and [[javascript|JavaScript]] into `name.min.css` and `name.min.js` next to each original, and `ci_asset` in `careers-industry/inc/setup.php` uses the `.min` copy when it is there.",
+    "see": [
+      "css",
+      "javascript",
+      "build"
+    ]
+  },
+  "recursion": {
+    "term": "recursion",
+    "short": "When a piece of a program asks itself the same question about a smaller part of the problem, until a part is small enough to answer directly.",
+    "long": "A [[function]] that calls itself is recursive. It suits things that hold smaller things of the same kind, like a list of lists: the function handles one level and calls itself for each item inside. Every recursive function needs a point where it stops calling itself, or it would never end. `ci_text_clean` in `careers-industry/inc/site-text.php` cleans a list by calling itself for each item, and stops after 12 levels.",
+    "see": [
+      "function",
+      "loop"
+    ]
+  },
+  "revision": {
+    "term": "revision",
+    "short": "A saved earlier copy of a page, kept so you can see or bring back what it said before.",
+    "long": "Each time a page is saved, [[wordpress|WordPress]] can keep the version it replaced as a revision: a [[post]] of its own, of the type `revision`, that belongs to the page. Staff can compare revisions and restore one. A piece of [[post-meta|post meta]] is copied into each revision only when it is registered with `revisions_enabled`. In this repository the Portfolio page's guide layouts (`_ci_guide_layout`) are, and the layout editor's History reads them back from the page's revisions.",
+    "see": [
+      "post",
+      "post-meta"
+    ]
+  },
+  "svg": {
+    "term": "SVG",
+    "short": "A way of writing a picture as text, describing its shapes, lines and colors, so it stays sharp at any size.",
+    "long": "SVG (Scalable Vector Graphics) pictures are written in tags much like [[html|HTML]], such as `<circle>` and `<path>`, and the [[browser]] draws them. Because they are text, [[css|CSS]] can color them, and one drawing can be reused with `<use>`. The theme's logo, the icons in its header and the default Event pictures are SVG.",
+    "see": [
+      "html",
+      "css"
+    ]
   }
 }
