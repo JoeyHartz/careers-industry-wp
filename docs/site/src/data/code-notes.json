@@ -2365,8 +2365,8 @@
   "hash": "f01ce7f647",
   "kind": "comment-mismatch",
   "status": "open",
-  "summary": "careers-industry-core/README.md says \"A sample draft is added for Student Portfolios\" (one), but `cic_seed_samples` adds a Draft for each of the eight entries in its list.",
-  "detail": "Evidence: careers-industry-core/README.md, Collections › Starter content: \"A sample draft is added for Student Portfolios. … replace its details\". careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).",
+  "summary": "careers-industry-core/README.md says \"A sample draft is added for Student Portfolios\" (one), and careers-industry/README.md says activation adds \"a sample Student Portfolios draft\", but `cic_seed_samples` adds a Draft for each of the eight entries in its list.",
+  "detail": "Evidence: careers-industry-core/README.md, Collections › Starter content: \"A sample draft is added for Student Portfolios. … replace its details\"; careers-industry/README.md:14 (\"plus a sample Student Portfolios draft\"). careers-industry-core/inc/seed.php:139-148 (eight entries) and :149-164 (one `cic_seed_post` per entry, status `draft`).",
   "found": "batch 4 (rest of the plugin)"
  },
  {
@@ -2808,5 +2808,465 @@
   "summary": "A Role Title's Major box is still shown and can be ticked, though its major is meant to follow its Pathways: on the edit screen the ticks are silently replaced on Update, and from Quick Edit (or Bulk Edit) they stick, so the major can disagree with the Pathway fields until the next full save.",
   "detail": "`ci_major` is registered with `show_ui` and `hierarchical` on `ci_role` (collections.php:181-197), so the Major box and Quick Edit's Majors list appear; nothing removes them for Role Titles. The `save_post` code calls `cic_role_sync_majors` only when the Details box's nonce `cic_fields_nonce` is present (lines 384, 401-403), which Quick Edit and Bulk Edit don't send. The Role Title screen's help says \"Major is set automatically from the two Pathway fields\" (line 109). Should the Major box be hidden for Role Titles, or the sync run on every Role Title save?\n\nEvidence: careers-industry-core/inc/collections.php:106-110, 181-197, 384, 401-403",
   "found": "batch 4 (rest of the plugin)"
+ },
+ {
+  "id": "excerpt-comment-says-search-results",
+  "unit": "careers-industry/inc/sections.php#ci_page_intro",
+  "hash": "013003fc34",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment above the excerpt-sync code says a page's excerpt is \"used for search results, link previews and snapshots\", but since 1.46.0 a page's meta description reads only `_ci_snippet`, never the excerpt.",
+  "detail": "The code at `wp_after_insert_post` (sections.php:882-899) still sets the excerpt to the snippet or intro, which is fine; only the comment's reason is stale. The same stale reason appears in two other places: the docblock above `ci_meta_description` (setup.php:321-323, \"the page's lede (its excerpt)\") and tests/e2e/specs/12-blocks.spec.js:101 (\"the excerpt is still the page's search snippet in <head>\").\n\nEvidence: careers-industry/inc/sections.php:835-840 (comment) vs careers-industry/inc/setup.php:326-334 (`ci_meta_description`: \"a page's Search snippet ... never its intro or excerpt (1.46.0)\"); careers-industry/inc/snippet.php:3-5. The excerpt is still read by snapshot.php:59/64 (signature) and setup.php:272 (`CI.page.lede`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "migrate-sections-drops-sitewide-messages",
+  "unit": "careers-industry/inc/sections.php#ci_migrate_sections",
+  "hash": "d355cd1913",
+  "kind": "question",
+  "status": "open",
+  "summary": "The one-time migration rewrites the `ci_site_text` option to keep only `Header & footer|` keys, a group site-text.json no longer has, so if it runs it also deletes saved sitewide wording (`Messages|`, `Not found|`), and it filters the option even when no page needed switching.",
+  "detail": "On a site that already ran it, nothing happens. On a fresh install `ci_pages` is set at `after_switch_theme` (pages.php:167) and the migration runs on the next request, before anyone could save messages, so in practice the loss needs the `ci_sections_v` flag to be deleted or `ci_pages` to appear after messages were saved. The `ci_front_data` closure's comment (sections.php:462) also still calls the messages screen \"Site Content › Header & footer\"; it is registered as \"Site messages\" (site-text.php:216-218). Should the filter keep `Messages|` and `Not found|` keys too, or be removed?\n\nEvidence: careers-industry/inc/sections.php:728-730 (`array_filter( $saved, fn( $k ) => strpos( $k, 'Header & footer|' ) === 0 ...)`), :732-742 (runs once when `ci_sections_v` is not '1' and `ci_pages` is set); careers-industry/inc/site-text.php:254-257 (`CI_SITEWIDE_TEXT`: 'Not found', 'Messages') and :222-248 (the Site messages screen saves them into `CI_TEXT_OPT` via `ci_text_save`); site-text.json's field groups include 'Messages' and 'Not found' but no 'Header & footer' (moved to parts, careers-industry/inc/parts.php:140-149).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "snippet-required-rest-only",
+  "unit": "careers-industry/inc/snippet.php#ci_snippet",
+  "hash": "6ca11cfcfb",
+  "kind": "question",
+  "status": "open",
+  "summary": "The rule that a page can't be published without a Search snippet is enforced only on REST saves (`rest_pre_insert_page`); Quick Edit, Bulk Edit and any `wp_insert_post`/`wp_update_post` call can still publish a page with no snippet, although the file's comment says a page can't be published without one.",
+  "detail": "Status `private` is also not checked (`in_array( $status, [ 'publish', 'future' ] )`). Is the gap intended (staff are expected to use the editor), or should a non-REST publish be checked too?\n\nEvidence: careers-industry/inc/snippet.php:3-5 (\"so a page can't be published without one\"), :18-42 (only `add_filter( 'rest_pre_insert_page', … )`); no `wp_insert_post_data`, `transition_post_status` or Quick Edit hook for pages in careers-industry/ or careers-industry-core/ (grep). The Pages list's Missing column (snippet.php:62-84) does show such pages afterwards.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "section-mount-numbering-query-loop",
+  "unit": "careers-industry/inc/sections.php#ci_section_mount",
+  "hash": "1e2ee0ec81",
+  "kind": "question",
+  "status": "open",
+  "summary": "A section placed directly inside a Query Loop's post template (or any block that draws its inner blocks for other posts) is listed in `CI.blocks` but takes no number when drawn, so every later section's `data-ci-n` points one entry too early: it falls back to its original wording, or takes the earlier entry's wording when the ids happen to match.",
+  "detail": "The comment at :259-260 has in mind a query loop that shows other pages' content (whose sections are not in this page's content), which is handled; the case here is a section block placed in the loop's template itself. A loop that includes the current page would instead number the same section several times, and a loop with no results leaves the listed entry unmatched too. Edge case; worth deciding whether `ci_section_blocks` should skip `core/query` or the mount should count every own-content section.\n\nEvidence: careers-industry/inc/sections.php:367-377 (`ci_section_blocks` recurses into every block's `innerBlocks`, so a section inside `core/query` is listed by `ci_page_blocks_build`, :415-456); :259-265 (`ci_section_mount` numbers only when `get_the_ID() === get_queried_object_id()`, so inside a loop over other pages it prints `data-ci-n=\"-1\"` without `++$n`, and over posts it prints nothing because `get_post_type()` is not 'page'); careers-industry/assets/js/site.js:1170-1171 (`BLOCKS[n]` with a mismatched id falls back to `{ s }`, the default wording).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "section-patterns-rest-request-at-init",
+  "unit": "careers-industry/inc/section-patterns.php#ci_section_patterns",
+  "hash": "57875de520",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "The `init` code that registers the patterns tests `defined( 'REST_REQUEST' ) && REST_REQUEST`, which is never true at `init`: WordPress defines `REST_REQUEST` in `rest_api_loaded()` at `parse_request`, after `init`.",
+  "detail": "Harmless; the condition could be dropped or the comment could say the URI and JSON checks are the real REST test. The page describes it that way.\n\nEvidence: careers-industry/inc/section-patterns.php:85 (inside `add_action( 'init', …, 30 )`, :82-110). The other two tests on the same line (`wp_is_json_request()` and `/wp-json/` in `REQUEST_URI`) are what let REST requests through.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "page-blocks-build-step-is-array",
+  "unit": "careers-industry/inc/sections.php#ci_page_blocks_build",
+  "hash": "917b9a7705",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`if ( is_array( $c ) )` around each guide step is always true: `ci_clean_step` always returns an array.",
+  "detail": "Minor. The page mentions it in the walkthrough.\n\nEvidence: careers-industry/inc/sections.php:444-448 (`$c = ci_clean_step( $st ); if ( is_array( $c ) ) { … $steps[] = $c; }`); :298-311 (`ci_clean_step` starts `$c = []` and returns `$c`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "theme-readme-page-count-and-settings",
+  "unit": "careers-industry/inc/pages.php#ci_create_pages",
+  "hash": "f0f982de67",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "careers-industry/README.md says \"Activation creates all 19 pages\", that it \"sets permalinks to Post name and the time zone to Chicago\", and that \"Every page starts out made of Careers & Industry section blocks\"; `ci_page_defs` lists 27 views, `ci_create_pages` sets the permalink structure and time zone only when none is set, and the five Expo pages start as ordinary blocks.",
+  "detail": "Evidence: careers-industry/README.md:17 and :29; careers-industry/inc/pages.php:14-43 (27 entries, the five expo-* ending in 'blocks'), :132 (`'blocks' === ( $d[4] ?? '' ) ? ci_page_blocks_for( $view )`), :148-150 (`if ( ! get_option( 'permalink_structure' ) )`), :157-159 (`if ( get_option( 'timezone_string' ) === '' )`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "theme-readme-excerpt-for-search",
+  "unit": "careers-industry/inc/setup.php#ci_meta_description",
+  "hash": "4ca6cf3d70",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "careers-industry/README.md says a page's excerpt is used \"for search results and link previews\" unless a Search snippet is set, but `ci_meta_description` never uses a page's excerpt (since 1.46.0): a page without a Search snippet gets the site's tagline.",
+  "detail": "Evidence: careers-industry/README.md:31; careers-industry/inc/setup.php:327-341 (snippet, Pathway/Industry, Event description, `is_singular( 'post' ) && has_excerpt()` only for news posts, else `get_bloginfo( 'description' )`); inc/snippet.php:2-5; tests/e2e/specs/09-editing.spec.js:98-105.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "meta-description-comment-stale",
+  "unit": "careers-industry/inc/setup.php#ci_meta_description",
+  "hash": "4ca6cf3d70",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment above `ci_meta_description` says the description is \"the page's lede (its excerpt), or the site's tagline on the home page\"; the code uses the page's Search snippet (never a page's excerpt), a Pathway's or Industry's summary, an Event's description, a news post's excerpt, then the tagline on any page.",
+  "detail": "Evidence: careers-industry/inc/setup.php:321-324 (comment) against 326-341 (the inner comment on 326 already says \"never its intro or excerpt (1.46.0)\").",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "create-pages-resets-front-page",
+  "unit": "careers-industry/inc/pages.php#ci_create_pages",
+  "hash": "f0f982de67",
+  "kind": "question",
+  "status": "open",
+  "summary": "Every run of `ci_create_pages` sets `show_on_front` and `page_on_front` back to the Home page, and the `init` function runs it after any theme update that adds a view, so a front page staff chose in Settings › Reading is reset by such an update. Is that intended?",
+  "detail": "Evidence: careers-industry/inc/pages.php:144-147 (unconditional `update_option( 'show_on_front', 'page' ); update_option( 'page_on_front', $ids['home'] );`, unlike the permalink, name, tagline and time zone settings after it); pages.php:169-182 (init, priority 30: runs `ci_create_pages()` when `ci_pages_v` differs from CI_THEME_VERSION and a view is missing from `ci_pages`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "event-meta-description-no-ellipsis",
+  "unit": "careers-industry/inc/setup.php#ci_meta_description",
+  "hash": "4ca6cf3d70",
+  "kind": "question",
+  "status": "open",
+  "summary": "An Event's description is cut to 155 characters with `mb_substr` before the 160-character check, so a long Event description is cut mid-word with no `…`, while every other description over 160 is cut to 157 and gets `…`.",
+  "detail": "Evidence: careers-industry/inc/setup.php:336 (`mb_substr( trim( preg_replace( '/\\s+/', ' ', ... ['desc'] ) ), 0, 155 )`) and :346 (`mb_strlen( $d ) > 160 ? rtrim( mb_substr( $d, 0, 157 ) ) . '…' : $d`), which can never apply to it.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "inter-font-comment-says-see-readme",
+  "unit": "careers-industry/inc/setup.php#ci_local_inter_css",
+  "hash": "290a85b26b",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment above `ci_local_inter_css` says Inter Tight is \"self-hosted if you add the files to assets/fonts/ (see README), otherwise Google Fonts\", but the theme ships the files in assets/fonts/ and the theme README says nothing about fonts (docs/developing.md covers them).",
+  "detail": "Evidence: careers-industry/inc/setup.php:20; careers-industry/assets/fonts/InterTight-Variable.woff2 and InterTight-Italic-Variable.woff2 are tracked; careers-industry/README.md has no mention of fonts; docs/developing.md:215-222 (\"Both fonts are self-hosted ... Nothing loads from Google Fonts\").",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "ci-plain-docblock-misplaced",
+  "unit": "careers-industry/inc/setup.php#ci_plain",
+  "hash": "5b285d94f6",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "`ci_plain`'s doc comment (\"Plain text from a WordPress title/excerpt…\") sits above `ci_needs_guides`, stacked on that function's own doc comment, and `ci_plain` itself has none.",
+  "detail": "Evidence: careers-industry/inc/setup.php:370-372 (two `/** … */` comments before `function ci_needs_guides()`), :400 (`function ci_plain( $s )` with no comment).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "chrome-comment-claims-overlays",
+  "unit": "careers-industry/inc/chrome.php#ci_render_header",
+  "hash": "4983a69929",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "chrome.php's top comment says it holds the \"Site header, footer and overlays (job drawer, Quick find, toast)\", but the overlays are printed by an anonymous function at `wp_footer` in inc/parts.php; this file has no overlay code.",
+  "detail": "Evidence: careers-industry/inc/chrome.php:2-3; careers-industry/inc/parts.php:215-227 (the `wp_footer` function that echoes `#drawer`, `#pal` and `#toast`, reading `$GLOBALS['ci_header_attrs']` set by `ci_render_header`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "lockup-comment-20kb",
+  "unit": "careers-industry/inc/chrome.php#ci_lockup",
+  "hash": "f40957b8dc",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment above `ci_lockup` says writing the shapes once keeps each page \"about 20 KB lighter\"; the shapes it saves repeating are about 17 KB.",
+  "detail": "Minor.\n\nEvidence: careers-industry/inc/chrome.php:58-59; `assets/lockup-inner.svg` is 16,740 bytes (16,835 after the color attributes are added), and a page draws two lockups (header and footer, the only `ci_lockup(` calls), so one copy is saved.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "account-button-dead-fallback",
+  "unit": "careers-industry/inc/chrome.php#ci_account_button",
+  "hash": "0ce5f01fb4",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "The `?: [ '?' ]` fallback for a person with no display name never applies: `preg_split( '/\\s+/', '' )` returns `[ '' ]`, which is truthy, so such a person gets empty initials and an empty first name (unless `first_name` is set) rather than `?`.",
+  "detail": "Evidence: careers-industry/inc/chrome.php:117 (`$parts = preg_split( '/\\s+/', trim( (string) $u->display_name ) ) ?: [ '?' ];`), :118-119 (initials and first name built from `$parts[0]`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-expect-null-branch-overridden",
+  "unit": "careers-industry/inc/convert-sections.php#ci_conv_generators_list",
+  "hash": "7ade36c069",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "The `….expect` generator's `null` branch for Exhibitions and Portfolio reviews never runs: `convert-drawn.php` defines `exhibitions.expect` and `reviews.expect` too, and `array_merge` lets those replace these.",
+  "detail": "`ci_conv_generators_list` builds `$g[ $view . '.expect' ]` for all five Event Type pages, returning `null` (\"kept as a section\") for `exhibitions` and `reviews`. Its last line is `array_merge( $g, ci_conv_feature_generators(), ci_conv_drawn_generators() )`, and `ci_conv_drawn_generators` has its own `exhibitions.expect` and `reviews.expect` (1.30.0). With string keys the later array wins, so the two closures that return `null` are replaced, and the comment \"a projects gallery or the one-on-one box: kept as a section\" no longer describes what happens. The `if` can go.\n\nEvidence: careers-industry/inc/convert-sections.php:96-101, 305; careers-industry/inc/convert-drawn.php:209-240.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-section-numbers-ignore-existing",
+  "unit": "careers-industry/inc/convert.php#ci_conv_page",
+  "hash": "ded0bc7d89",
+  "kind": "bug",
+  "status": "open",
+  "summary": "Section numbers count only top-level `ci/section` blocks that are still whole sections, and a block's existing `num` is ignored, so converting again a page whose earlier numbered sections are already blocks can give a kept section a wrong, repeated number.",
+  "detail": "`$sec_n` increases only for a top-level `ci/section` block without `c` whose `s` is in `CI_CONV_SN`; ordinary blocks, features and sections nested in groups are not counted, and the `num` a kept section already carries is overwritten. `ci_conv_can` offers a page built from blocks for conversion again when a whole section on it now has a generator (the 1.29.0 case the screen describes: pages converted before live parts became features). Example: if a credit page was converted when `credit.glance` became blocks with eyebrow `2.1` and `credit.apply` was kept with `num` `2.2`, converting again makes `credit.apply` the first counted section, so its generator gets `$num` `2.1`, the same as the glance above it. By contrast `ci_add_meeting_section` in sections.php also counts numbered sections inside other blocks (by searching their markup for `\"s\":\"…\"`). Using the block's own `num` when it has one would keep the numbers. The e2e test only converts fresh section pages, so it doesn't catch this.\n\nEvidence: careers-industry/inc/convert.php:215, 222-241, 256-258; careers-industry/inc/convert-admin.php:106-115; careers-industry/inc/sections.php:767-775.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-restore-no-permission-message",
+  "unit": "careers-industry/inc/convert-admin.php#ci_conv_restore",
+  "hash": "0edf4aaa33",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "When the person can't edit the page, Restore answers \"There’s no version to put back.\", the same words as when nothing was kept, so staff are told the wrong reason.",
+  "detail": "The capability check is the first thing `ci_conv_restore` does, and its message is the one used for the no-revision case further down. `ci_conv_apply` answers \"You can’t edit this page.\" for the same check. The screen shows the message as an error notice after the page's title.\n\nEvidence: careers-industry/inc/convert-admin.php:235-237, 251-252; compare 198-200; 287, 322-324.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-apply-freezes-before-save",
+  "unit": "careers-industry/inc/convert-admin.php#ci_conv_apply",
+  "hash": "a13cd03ed5",
+  "kind": "question",
+  "status": "open",
+  "summary": "`ci_shared_freeze` writes `ci_shared_frozen` before the revision check and the save, so a page that then isn't converted still leaves its shared wording frozen; and a failed `ci_conv_before_put` still reports the page converted.",
+  "detail": "If no revision can be kept (revisions turned off) or `wp_update_post` fails, `ci_conv_apply` returns an error, but the option already holds the frozen copy of the page's shared wording. While the owner section is still on its page `ci_shared_text` ignores the frozen copy, so nothing shows at once; but if staff later edit that wording and then remove the owner section by hand (not through Convert), the stale frozen wording shows on the pages that borrow it, until Restore of that page or a later successful Convert rewrites it. Moving the freeze after the successful save would avoid that. Also, the result of `ci_conv_before_put` is not checked, so a failed keep still reports the page converted (Restore then falls back to the revision).\n\nEvidence: careers-industry/inc/convert-admin.php:201-204, 206-229, 231; careers-industry/inc/shared-text.php:34-61, 69-84.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-block-attrs-escape-only-dashes",
+  "unit": "careers-industry/inc/convert.php#ci_b_attrs",
+  "hash": "45d9b18b0f",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The section comment says the markup is \"exactly as the block editor saves it\", but `ci_b_attrs` escapes only `--`; WordPress's serializer also writes `<`, `>`, `&` and `\\\"` as unicode escapes.",
+  "detail": "WordPress's `serialize_block_attributes` (and the editor's JavaScript serializer) replace `--`, `<`, `>`, `&` and `\\\"` with `\\u002d\\u002d`, `\\u003c`, `\\u003e`, `\\u0026` and `\\u0022`. `ci_b_attrs` (and `attrs()` in tools/patterns.py) replace only `--`. Every attribute value the converter writes today is a fixed class name, layout, boolean or the placeholder's address, so the output matches in practice; a future attribute holding wording or an address with `&` would not. The editor validates a block by its HTML, not its comment, so this would not make a block invalid, but the stored markup would differ from what the editor writes on its next save.\n\nEvidence: careers-industry/inc/convert.php:17, 18-23; tools/patterns.py:17; careers-industry/inc/convert-drawn.php:38-41.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-nested-sections-left-whole",
+  "unit": "careers-industry/inc/convert.php#ci_conv_page",
+  "hash": "ded0bc7d89",
+  "kind": "question",
+  "status": "open",
+  "summary": "Only top-level blocks are converted: a section block inside a group or columns is copied whole, and is listed in neither `converted` nor `kept`, so the screen's \"Stays a section\" column doesn't mention it.",
+  "detail": "`ci_conv_page` loops over `parse_blocks()` at the top level and serializes any non-section block, children included. `ci_conv_wording` meanwhile reads the wording of nested sections too (through `ci_section_blocks`). A page built from blocks whose only remaining whole sections are nested is not offered for conversion (`ci_conv_can` needs a non-empty `converted`). Is leaving nested sections whole intended?\n\nEvidence: careers-industry/inc/convert.php:151, 222-229; careers-industry/inc/convert-admin.php:114, 329-333.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-screen-runs-every-conversion",
+  "unit": "careers-industry/inc/convert-admin.php#ci_conv_screen",
+  "hash": "a6f71041b4",
+  "kind": "performance",
+  "status": "open",
+  "summary": "Opening Convert pages runs the whole conversion at least once for every candidate page, and twice for pages built from blocks, and every button press runs `ci_conv_candidates` over every page even for a single page.",
+  "detail": "`ci_conv_candidates` calls `ci_conv_can` for every published, private or draft page, which runs `ci_conv_page` for each page built from blocks that holds a section block; the screen then runs `ci_conv_page` again for each to-do row. The `admin_post_ci_convert` handler calls `ci_conv_candidates` before checking `do`, so converting or restoring one page also checks every page. On a site with many pages this is slow, though the screen is rarely used.\n\nEvidence: careers-industry/inc/convert-admin.php:110-115, 117-131, 278, 304, 330-331.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "conv-comment-live-sections-kept",
+  "unit": "careers-industry/inc/convert.php#ci_conv_page",
+  "hash": "ded0bc7d89",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The file's top comment says a section with live data \"stays a Careers & Industry section block … keeps its wording in its side panel, and keeps its number\", but since 1.29.0 such a section becomes blocks around a feature whose `num` is removed.",
+  "detail": "The live sections now have generators in convert-features.php: their eyebrow (with the number) and heading become ordinary blocks, and `ci_conv_feature` unsets `num` and `h`; the feature's side panel leaves out the framing wording (`ci_conv_feature_framing`). Only a section without any generator, or with `h` set, is still kept with `num`. The comment also says the previous version stays \"in its revisions\"; convert-admin.php keeps it in a `ci_conv_before` post too.\n\nEvidence: careers-industry/inc/convert.php:5-11, 250-261; careers-industry/inc/convert-features.php:16-26, 117-120; careers-industry/inc/convert-admin.php:7-9, 231.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "guide-history-oldest-200-revisions",
+  "unit": "careers-industry/inc/guide-layout.php#ci_gl_history",
+  "hash": "ed353b462c",
+  "kind": "bug",
+  "status": "open",
+  "summary": "The guide's History reads the page's OLDEST 200 revisions, so on a page with more than 200 it never shows the newest versions.",
+  "detail": "`wp_get_post_revisions` is asked for `order => ASC`, `posts_per_page => 200`; `get_posts` honors `posts_per_page`, so this returns the first 200 revisions by date. The list is then reversed and cut to 40, so the 40 newest of the oldest 200 are shown. WordPress keeps unlimited revisions unless `WP_POST_REVISIONS` is set. Asking for `DESC` with the limit, then reversing before the dedupe pass, would keep the newest.\n\nEvidence: careers-industry/inc/guide-layout.php:442-452 (order ASC, posts_per_page 200) and :488 (array_slice( array_reverse( $out ), 0, 40 )).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "guide-layout-md-names-site-js",
+  "unit": "careers-industry/inc/guide-layout.php#ci_gl_front",
+  "hash": "d0d230ff8c",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "guide-layout.md says the drawing code (pgDocL, pgMaster, pgShows) and Product Design's example are in assets/js/site.js and names the font InterTight-Variable.ttf; they are in assets/js/guides.js and the theme ships InterTight-Variable.woff2.",
+  "detail": "The placeholder art and guide drawing moved to `guides.js` in 1.28.0 (its own comment says so); `site.js` reaches them as `G.pgDocL` / `G.pgMaster`. Product Design's example is `PGP` in `guides.js`. `setup.php`'s `ci_has_local_inter` accepts either `.woff2` or `.ttf`, and only `.woff2` is in `assets/fonts/`.\n\nEvidence: careers-industry/inc/guide-layout.md:5, :98, :104, :121, :144; careers-industry/assets/js/guides.js:514 (var PGP), :793 (function pgDocL), :856 (function pgMaster), :918 (function pgShows); careers-industry/assets/fonts/InterTight-Variable.woff2.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "gl-saved-clean-docblock-stacked",
+  "unit": "careers-industry/inc/guide-layout.php#ci_gl_saved_clean_cached",
+  "hash": "c87351f8e5",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "Two doc comments are stacked above ci_gl_saved_clean_cached; the first (\"What site.js gets: the mode, where the files are…\") describes ci_gl_front further down.",
+  "detail": "Evidence: careers-industry/inc/guide-layout.php:366-368.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "gl-master-name-substr-bytes",
+  "unit": "careers-industry/inc/guide-layout.php#ci_gl_clean_master",
+  "hash": "9656ecaf76",
+  "kind": "bug",
+  "status": "open",
+  "summary": "A master's name is cut to 80 bytes with substr, which can split a multi-byte letter (é, ü…) and leave broken UTF-8 in the saved value.",
+  "detail": "`mb_substr( …, 0, 80 )` would count letters instead of bytes.\n\nEvidence: careers-industry/inc/guide-layout.php:279 ($o['name'] = substr( sanitize_text_field( $m['name'] ), 0, 80 );).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "portfolio-guide-layout-only-on-portfolio",
+  "unit": "careers-industry/inc/guide-layout.php#ci_gl_front",
+  "hash": "d0d230ff8c",
+  "kind": "question",
+  "status": "open",
+  "summary": "A Portfolio guide section on any page but the Portfolio page gets pgWords but never pgLayout, so its examples are always drawn by code, ignoring the layout data and staff's saved changes. Intended?",
+  "detail": "Evidence: careers-industry/inc/guide-layout.php:421-428 (pgLayout only when view is portfolio; pgWords also when content holds portfolio.guide); careers-industry/assets/js/guides.js:711-712 (PGL_ON false without CI.pgLayout).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "header-groups-duplicate-keys",
+  "unit": "careers-industry/inc/menus.php#ci_header_groups",
+  "hash": "a523a9e41f",
+  "kind": "bug",
+  "status": "open",
+  "summary": "Two top-level header menu items whose labels make the same slug get the same group key, so chrome.php prints two panels with the same id and the second button's aria-controls points at the first panel.",
+  "detail": "The key is `sanitize_title( $t['label'] )` with no check for repeats; `ci_render_header` uses it in `id=\"ng-…\"` and `aria-controls`. The panels still open (site.js finds each through its `.ng` group, not by id), but the HTML is invalid and assistive technology follows the wrong panel.\n\nEvidence: careers-industry/inc/menus.php:115; careers-industry/inc/chrome.php:88-89; careers-industry/assets/js/site.js:1126.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "menus-seed-existing-menu-unassigned",
+  "unit": "careers-industry/inc/menus.php#ci_menus_seed",
+  "hash": "a5e598e122",
+  "kind": "question",
+  "status": "open",
+  "summary": "If a menu named Main navigation, Footer columns or Footer: Elsewhere already exists but isn't in its location, ci_menus_seed makes nothing and leaves the location empty, though the file's header says the menus are created and assigned.",
+  "detail": "`$mk` returns 0 when `wp_get_nav_menu_object( $name )` finds a menu, so that branch is skipped and the location is not set; the flag `ci_menus_seeded` is already set, so it never tries again. The header then shows the built-in links from `ci_nav`.\n\nEvidence: careers-industry/inc/menus.php:187-193, :194, :220, :242, :272; header comment :13-14.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "text-save-drops-header-footer-keys",
+  "unit": "careers-industry/inc/site-text.php#ci_text_save",
+  "hash": "9debd58980",
+  "kind": "bug",
+  "status": "open",
+  "summary": "Any save on the Site messages screen that changes a field rewrites `ci_site_text` from `ci_text_saved()`, which keeps only keys in the field list, so it deletes the old `Header & footer|…` wording that `parts.php` deliberately leaves in the option for header and footer blocks placed straight in templates customized before 1.24.",
+  "detail": "After a staff member saves a change on Site messages, a header or footer block placed straight in a pre-1.24 customized template (with no wording of its own) shows the theme's original wording instead of the wording saved on the old screen.\n\nEvidence: site-text.php:56 (`array_intersect_key( $o, ci_text_fields() )`), :168 (`$saved = ci_text_saved()`), :205-206 (`if ( $n ) update_option( CI_TEXT_OPT, $saved, true )`); site-text.json has no `Header & footer|` keys (tools/site-text.js:90 only finds literal `ci_t()` calls in chrome.php, pages.php and blocks.php; parts.php:85 builds the key at run time); parts.php:81-85 (`ci_part_text` falls back to `ci_t( 'Header & footer|…' )`), parts.php:161-163 (the moved wording \"also stays in the option … for header and footer blocks placed straight in a template customized before 1.24\"); sections.php:729-730 (the sections move deliberately keeps only the `Header & footer|` keys); tests/e2e/specs/14-site-parts.spec.js:107 expects those keys to be left in the option.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "site-messages-enter-resets-field",
+  "unit": "careers-industry/inc/site-text.php#ci_footer_page",
+  "hash": "0a029f3373",
+  "kind": "bug",
+  "status": "open",
+  "summary": "Pressing Enter in any wording box on the Site messages screen submits the form with the first \"Back to the original\" button, so the first field with saved wording is reset to its default along with the save.",
+  "detail": "Only happens when at least one field already has saved wording. Making Save the default (for example a hidden default submit button placed first in the form) avoids it; `type=\"button\"` alone would stop the reset button working at all.\n\nEvidence: site-text.php:298 prints `<button class=\"button-link\" name=\"ci_reset\" value=\"…\">` with no `type`, so it is a submit button that comes before `submit_button( 'Save' )` at :304; HTML's implicit submission clicks the form's first submit button, which sends its name and value; the admin_init code at :238 turns the field whose md5 equals `$_POST['ci_reset']` into `null`, and `ci_text_save` then removes that saved value. The search box (:270) is outside the form, so Enter there does nothing.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "site-text-history-never-read",
+  "unit": "careers-industry/inc/site-text.php#ci_text_save",
+  "hash": "9debd58980",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "Each save keeps the last five earlier values of a field, with the time and the editor's display name, in the option `ci_site_text_hist`, but nothing in the theme, the plugin or the tests ever reads it, and nothing removes it (the plugin's privacy eraser and uninstall wipe cover only its own `cic_` data).",
+  "detail": "Either show the history somewhere (as the guide layouts' history route does) or stop writing it.\n\nEvidence: site-text.php:15 (`CI_TEXT_HIST`), :169, :193-202, :207; `grep -rn 'ci_site_text_hist\\|CI_TEXT_HIST'` over careers-industry, careers-industry-core, dev, tests, tools and .github finds only these lines; careers-industry-core/inc/uninstall-wipe.php:26 (`CIC_WIPE_OPTION_LIKE` is `cic\\_%` and transients only).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "shared-borrowed-check-top-level-only",
+  "unit": "careers-industry/inc/shared-text.php#ci_shared_borrowed_check",
+  "hash": "28ccd100cc",
+  "kind": "bug",
+  "status": "open",
+  "summary": "Only top-level `ci/section` blocks are checked, so a borrowing section placed inside a group or columns (which `sections.php` draws since 1.23.0) is not seen: the page doesn't get the owner's edits and the editor doesn't lock or label that wording.",
+  "detail": "For example a `home.partners` or `community.example` section placed in a group on a page built from blocks shows its own (normally default) list instead of Partner with us's edited one. The owner side (`ci_shared_text`, `ci_shared_freeze`) uses `ci_page_blocks` and does see nested sections.\n\nEvidence: shared-text.php:102-106 loops over `ci_parsed_blocks( $post )` (sections.php:407-414: plain `parse_blocks`, top level) without looking at `innerBlocks`; sections.php:366-378 (`ci_section_blocks` recurses into inner blocks) and sections.php:417 (`ci_page_blocks_build` uses it), so such a section is drawn with its own wording; shared-text.php:129-140 adds only what `ci_shared_text_for` returns.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "text-clean-default-0-warning",
+  "unit": "careers-industry/inc/site-text.php#ci_text_clean",
+  "hash": "9c32e457b4",
+  "kind": "bug",
+  "status": "open",
+  "summary": "When a list is cleaned against a default that is an object with names (not a list), `$default[0]` is read outside the `??`, so PHP 8 raises an \"Undefined array key 0\" warning for each item.",
+  "detail": "Harmless to the result (the item is cleaned against `null`), but it logs warnings. `( $default[0] ?? null )` would avoid it.\n\nEvidence: site-text.php:150: `$default[ $k ] ?? ( $list && $default ? $default[0] : null )`; the 13 object defaults in site-text.json (the five `Event pages|…` ones, `Resume guide|Industrial Design example`, the portfolio guide examples) are cleaned by `ci_clean_t` (sections.php:290, and :278 for added design types) from block attributes, which an editor or a crafted save can send as a list.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "text-is-html-entity-only-defaults",
+  "unit": "careers-industry/inc/site-text.php#ci_text_is_html",
+  "hash": "989dda108e",
+  "kind": "question",
+  "status": "open",
+  "summary": "A default that has an HTML entity but no tag (like `Industry Relations &amp; Careers · …`) counts as HTML here, so the server keeps tags saved into it, while `site.js` looks only for tags and escapes them, so those tags show on the site as literal text.",
+  "detail": "Safe (the browser escapes), but the two sides disagree about these fields; the editor may offer bold and italic where the site then shows the tags.\n\nEvidence: site-text.php:41 (`/<[a-z\\/]|&[a-z#][a-z0-9]*;/i`); careers-industry/assets/js/site.js:79-80 (`hasTag` tests `/<[a-z!\\/]/i` only, and `T()`/`TD()` escape `<` and `>` when it is false). Affected fields: `Home|Hero › Eyebrow`, `Fairs & events|The spring fair › Name`, `Portfolio|Get feedback › Promo text`, `Resume|Get feedback › Promo text` and `Portfolio guide|Example pages › Website menu`.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "site-content-card-says-header-footer",
+  "unit": "careers-industry-core/inc/admin-menu.php#cic_content_page",
+  "hash": "66c0fe1dec",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "Site Content's card that links to the theme's `ci-footer` screen is titled \"Header & footer\" and says \"Header buttons, the footer, the page-not-found page and the site’s messages\", but that screen is \"Site messages\" and edits only the page-not-found page and the messages; the header and footer are edited in the Site Editor.",
+  "detail": "Evidence: careers-industry-core/inc/admin-menu.php:434-436; careers-industry/inc/site-text.php:217-219 (menu title \"Site messages\"), :263 (`<h1>Site messages</h1>`), :269 (\"The header and footer are edited in the Site Editor\"), :254-257 (`CI_SITEWIDE_TEXT` holds only `Not found` and `Messages`).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "site-text-json-size-150kb",
+  "unit": "careers-industry/inc/site-text.php#ci_t",
+  "hash": "13eb171f4c",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The comment says the field list is 150 KB; `site-text.json` is now about 200 KB (sections.php's own comment at :62 says 200 KB).",
+  "detail": "Evidence: site-text.php:61 (\"the 150 KB field list\"); sections.php:62 (\"the 200 KB site-text.json\"); careers-industry/inc/site-text.json is 199,728 bytes. sections.php:463 repeats \"150 KB\".",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "site-messages-comment-says-footer",
+  "unit": "careers-industry/inc/site-text.php#ci_footer_page",
+  "hash": "0a029f3373",
+  "kind": "comment-mismatch",
+  "status": "open",
+  "summary": "The `admin_menu` code's comment says \"the footer sits in Site Content next to Menus\", but the screen it adds is Site messages, which edits the page-not-found page and the messages; the footer is a template part edited in the Site Editor. sections.php:462's comment likewise calls the screen \"Site Content › Header & footer\".",
+  "detail": "The function name `ci_footer_page`, the slug `ci-footer` and the nonce `ci_footer_save` are left from the old Header & footer screen; renaming the slug would break bookmarks and the plugin's links, so only the comments need updating.\n\nEvidence: site-text.php:215 (comment), :217-219 (menu title \"Site messages\"), :253 and :269 (the header and footer are template parts, edited in the Site Editor); sections.php:462.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "quick-find-wording-ignores-part",
+  "unit": "careers-industry/inc/parts.php#ci_part_text",
+  "hash": "50df7f1385",
+  "kind": "question",
+  "status": "open",
+  "summary": "The Quick find box's wording ignores the header block it belongs to when a setting is empty. It is printed at wp_footer, where ci_in_part is always 0, so an empty setting falls back to the wording saved on the old Header & footer screen. The same empty setting inside the header part means the original wording.",
+  "detail": "`ci_part_text` falls back to `ci_t( 'Header & footer|…' )` only when `$GLOBALS['ci_in_part']` is empty (parts.php:83-86). That fallback is meant for a header placed straight in a template customized before 1.24. The `wp_footer` function (parts.php:216-226) calls it for `palPh`, `palMove`, `palOpen` and `palClose`. By then every template part has been drawn and `ci_in_part` is back to 0 (parts.php:229-244). `ci_parts_migrate` leaves the old wording in `ci_site_text` (parts.php:166-170). So the box shows the old saved wording in three cases: the header part was already customized when the migration ran (`ci_parts_save` leaves it alone, parts.php:193-195), staff later clear a Quick find setting to get the original, or the header block is removed from its part. The Site Editor's panel doesn't show that wording, and the old screen no longer offers it. Should the overlay pass whether the header was drawn inside a part?\n\nEvidence: careers-industry/inc/parts.php:83-86, 166-170, 193-195, 216-226, 229-244; careers-industry/inc/chrome.php:77.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "old-footer-block-band-wording",
+  "unit": "careers-industry/inc/parts.php#ci_part_footer_markup",
+  "hash": "b926b6bae7",
+  "kind": "question",
+  "status": "open",
+  "summary": "A footer block placed straight in a template customized before 1.24 draws its school band with the original wording, but its footer wording falls back to what was saved on the old Header & footer screen. Band wording saved there is never used in that case.",
+  "detail": "Outside a part, the `ci/footer` render callback calls `ci_part_footer_markup( [], [], true )` with an empty `$school` (blocks.php:64), so every band field gets `CI_SCHOOL_TEXT`'s original (parts.php:107-109). The footer's own wording in the same case comes from `ci_part_text`, which does read the old saved wording (parts.php:83-86). The test 'a page template customized before the parts still shows the whole footer' only checks that `section.school` appears (tests/e2e/specs/14-site-parts.spec.js:123-141). The test before it saves the band heading 'Moved <i>heading</i>', and that heading is not shown there. Is this intended, or should the band read `School band › …` through `ci_t` too?\n\nEvidence: careers-industry/inc/blocks.php:64; careers-industry/inc/parts.php:83-86, 105-109; tests/e2e/specs/14-site-parts.spec.js:95-141.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "snapshots-skip-counted-up-to-date",
+  "unit": "careers-industry/inc/snapshot.php#ci_snapshots_page",
+  "hash": "8401ca8a42",
+  "kind": "question",
+  "status": "open",
+  "summary": "When a page in the hidden frame answers `skip` (nothing to store), the screen counts it as rebuilt and sets its row to \"Up to date\", though no snapshot was stored and the page's state is unchanged.",
+  "detail": "`finish(e.data.ciSnapshot === 'ok' || e.data.ciSnapshot === 'skip')` (snapshot.php:414), and `finish` writes \"Up to date\" for any good result (snapshot.php:411). site.js sends `skip` in two cases: a page built from blocks that has no numbered section places (`.ci-mount[data-ci-n]`), and a page whose view it doesn't draw (site.js:1392-1396, 1402-1406). After a reload the row shows its real state again (\"None yet\"), and the dashboard notice keeps counting it.\n\nEvidence: careers-industry/inc/snapshot.php:405-414; careers-industry/assets/js/site.js:1392-1396, 1402-1406.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "snapshot-stores-unnumbered-sections",
+  "unit": "careers-industry/inc/snapshot.php#ci_snapshot_mount",
+  "hash": "f0352f7121",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "Sections that take no number (inside a synced pattern, or shown from another page) are still captured: site.js posts them under the key -1, the route stores them, and nothing ever prints them.",
+  "detail": "`ci_section_mount` prints `data-ci-n=\"-1\"` for such sections (sections.php:260-263). site.js collects every `.ci-mount[data-ci-n]` into `mounts` by that attribute, so all of them land on key `-1`, each one overwriting the last (site.js:1393-1394). The REST route keeps any numeric key, `-1` included (snapshot.php:270-273), and counts it toward the 2 MB limit (snapshot.php:279). `ci_snapshot_mount` is only ever asked for numbers from 0 up (sections.php:265-266). Nothing breaks, but the space is wasted.\n\nEvidence: careers-industry/inc/sections.php:260-266; careers-industry/assets/js/site.js:1393-1394; careers-industry/inc/snapshot.php:270-273, 279.",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "pathway-page-preview-bar-names-only-the-switch",
+  "unit": "careers-industry/inc/pathway-page.php#ci_pathway_page_html",
+  "hash": "ba6a51294f",
+  "kind": "text-mismatch",
+  "status": "open",
+  "summary": "The staff preview bar always says \"Turn on “Show its page” to show it to everyone.\", but a Pathway or Industry that is Scheduled, a Draft, Pending or Private with \"Show its page\" already on also gets the preview, and turning the switch on would not show it.",
+  "detail": "`preview` is `! cic_pp_has_page( $id )`, and `cic_pp_has_page` needs `post_status === 'publish'` as well as `ci_page` on and an address (`ci_slug_set`). `cic_pp_requested` resolves addresses of entries in `publish`, `future`, `draft`, `pending` and `private`, and `cic_pp_settle` (run at `save_post` for every status but trash and auto-draft) gives an entry an address once \"Show its page\" is on or an address is typed. So an editor who opens such an entry's page sees the bar telling them to turn on a switch that is already on; what is missing is publishing. Suggest wording that covers both (for example naming publishing too), or passing the reason in the view.\n\nEvidence: careers-industry/inc/pathway-page.php:28-31; careers-industry-core/inc/pathway-pages.php:48-51 (cic_pp_has_page requires 'publish'), :285 (statuses resolved), :302-305 (found/preview), :426 ('preview' => ! cic_pp_has_page( $id )); :93-98 and :113-118 (cic_pp_settle sets ci_slug_set whenever ci_page is on or a slug is typed, whatever the status).",
+  "found": "batch 5 (theme PHP)"
+ },
+ {
+  "id": "theme-updater-release-force-unused",
+  "unit": "careers-industry/inc/updater.php#CI_GitHub_Updater::release",
+  "hash": "c58190a8aa",
+  "kind": "dead-code",
+  "status": "open",
+  "summary": "`release( $force )` has a `$force` argument that skips the cached copy, but no caller passes it; Check again works by deleting the transient instead. This is the theme's copy of the plugin's note `updater-release-force-unused`, so it shows on the theme's page.",
+  "detail": "Same code as careers-industry-core/inc/updater.php (byte-identical; dev/checks.php 'updater copies match').\n\nEvidence: careers-industry/inc/updater.php:56-57; calls are self::release() at :108, :230, :252, :273 and CI_GitHub_Updater::status() at careers-industry-core/inc/admin-menu.php:479; grep finds no release( true.",
+  "found": "batch 5 (theme PHP)"
  }
 ]
