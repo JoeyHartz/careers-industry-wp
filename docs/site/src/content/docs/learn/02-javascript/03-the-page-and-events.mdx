@@ -168,10 +168,10 @@ That is safe for HTML the code wrote itself. Text from elsewhere, like a name so
 
 Missing text (`null` or `undefined`) becomes empty. Then each `&`, `<`, `>`, `"` and `'` becomes its entity, so `<i>` comes out as `&lt;i&gt;`, as you saw in step 2. In step 3 the browser made a real `<i>` element. Here it was only italics, but a tag can as easily run JavaScript.
 
-So: escape exactly once, and only for `innerHTML`. Three cases from this repository show how this goes wrong. The third has since been fixed:
+So: escape exactly once, and only for `innerHTML`. Three cases from this repository showed how this goes wrong. All three have since been fixed:
 
-- **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) escapes most of its text, but not the label in its link's `aria-label` attribute, so a `"` that staff put in that label would end the attribute early.
-- **Escaped twice.** [`pickLine`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine) hands back staff's wording already escaped, and its callers treat it as plain text, so a `<` in it would show as `&lt;`.
+- **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) escaped most of its text, but not the label in its link's `aria-label` attribute, so a `"` that staff put in that label would have ended the attribute early. Now it escapes the label too.
+- **Escaped twice.** [`pickLine`](/codebase/careers-industry/assets/js/sections/pathways/#fn-pickLine) handed back staff's wording already escaped, and its callers treated it as plain text, so a `<` in it showed as `&lt;`. Now its callers put it in as HTML, so it is escaped exactly once.
 - **Escaped, then put in as text.** [`cic_invite_allows`](/codebase/careers-industry-core/inc/accounts/invites/#fn-cic_invite_allows), in the <Term k="plugin">plugin</Term>, used to escape its messages, but `showBad` puts them in with `textContent`, so an `&` in an organization's name showed as `&amp;`. Now it hands back plain text, and `textContent` keeps it safe.
 
 ## Check your understanding
