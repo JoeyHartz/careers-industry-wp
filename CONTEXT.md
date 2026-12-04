@@ -222,6 +222,58 @@ _Avoid_: Published, Draft (those are for Events), live
 The Pathways and Industries a student has ticked as work they want to go into. Only the student changes them. Staff see every student's; faculty, partners and alumni see them only when the student has chosen to share them. When a student becomes an alumnus/alumna they are kept as they were, for staff only.
 _Avoid_: interests (on its own; that is the topic a visitor picks on the contact form), preferences, goals
 
+## Advising and inquiries
+
+**Adviser**:
+The Careers staff member students book one-on-ones with. Their own calendar decides which times are open.
+_Avoid_: advisor, counselor, coach
+
+**Advising Request**:
+A student's request for a one-on-one with the Adviser at one Open Time. It holds that time while it is Pending, until the Adviser confirms or declines it, the student cancels it, or it Expires.
+_Avoid_: booking, appointment (until confirmed), session
+
+**Meeting**:
+The same kind of request, made by a partner or alumnus/alumna from Start an Inquiry rather than by a student. It uses the Adviser's same hours but has its own topics and emails.
+_Avoid_: advising (for partners and alumni), consultation
+
+**Advising Appointment**:
+An Advising Request or Meeting the Adviser has confirmed.
+_Avoid_: Review Session, booking
+
+**Open Time**:
+A 30-minute time in the Adviser's weekly hours, within the next two weeks, that is not blocked, too soon, held by another request, busy on the Adviser's calendar or on a full day. Only Open Times are shown or can be requested.
+_Avoid_: slot (that is a Review Event's), Availability (that is a Reviewer's), free time
+
+**Expired**:
+A Pending Advising Request or Meeting nobody answered in time. Its time is released and the student is told to pick another.
+_Avoid_: timed out, lapsed, declined
+
+**Inquiry**:
+A message a visitor sends staff from Start an Inquiry, with the topic they picked. It is not a Meeting, though the same page offers both.
+_Avoid_: contact, lead, ticket
+
+## Personal data
+
+**Personal Data**:
+What the site keeps about one person, found by their email address whether or not they have an account.
+_Avoid_: user data, PII, records
+
+**Export**:
+A copy of a person's Personal Data that staff make when the person asks for one. Secrets, such as private links, and uploaded files themselves are left out.
+_Avoid_: download, data dump, backup
+
+**Erasure**:
+Removing a person's Personal Data when they ask, while keeping their account (name, email address and role) and records that belong to an organization. Their bookings still to come are cancelled first.
+_Avoid_: deletion, wipe, purge
+
+**Account Deletion**:
+Removing an account itself, by the person or by staff, together with its Personal Data.
+_Avoid_: Erasure, deactivation, closing
+
+**Retention**:
+How long the site keeps a kind of record before deleting it on its own, with no one asking, such as unconfirmed sign-ups, old Advising Requests and old Inquiries.
+_Avoid_: expiry (that is Expired), archiving, clean-up (on its own)
+
 ## Distinctions
 
 - A **Pathway** is not an **Expertise Area**. Pathways describe where graduates work and are what students tick as Career Interests; Expertise Areas are the list Reviewers and students match on at a Review Event.
@@ -236,4 +288,10 @@ _Avoid_: interests (on its own; that is the topic a visitor picks on the contact
 
 - A **Session Survey** follows one Review Session. An **Expo Survey** follows a whole Expo; a student who had a Review Session at the Expo gets both.
 
-- A **Review Session** is not an **advising appointment**. Advising is a one-on-one with Careers staff, booked from the adviser's own hours. Review Sessions happen only within a Review Event.
+- A **Review Session** is not an **Advising Appointment**. Advising is a one-on-one with the Adviser, booked from the Adviser's own hours. Review Sessions happen only within a Review Event.
+
+- An **Open Time** is the Adviser's; a **Slot** is a Review Event's; **Availability** is a Reviewer's.
+
+- **Erasure** keeps the account; **Account Deletion** removes it. Both remove the person's Personal Data.
+
+- **Expired** is an Advising Request nobody answered; **Past** is an Event whose end has gone by.
