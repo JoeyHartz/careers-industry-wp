@@ -169,8 +169,8 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle). Called by the functions named under "When it runs".
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_subs_for" hash="6a0ab46e09">
-<Summary>Lists the jobs, or the proposals, that a person sent or that belong to their organization, newest first.</Summary>
+<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_subs_for" hash="367c973842">
+<Summary>Lists the jobs, or the proposals, that a person sent or that belong to their organization, newest first. One they sent for an organization they have since left is not listed.</Summary>
 
 **When it runs.** When the account page's data is built, by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) in `rest.php`. Jobs are listed for someone who may submit jobs or belongs to an organization, and proposals for someone with the <Term k="capability">capability</Term> `cic_propose`.
 
@@ -182,10 +182,11 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="3-9">The <Term k="query">query</Term> for `get_posts`: posts of this type in any <Term k="post-status">status</Term>, at most 200, only their IDs, newest first.</Step>
   <Step lines="10-20">With an organization: posts whose `cic_by` is this person, **or** whose `cic_org` is their organization.</Step>
   <Step lines="21-26">Without one: only posts whose `cic_by` is this person.</Step>
-  <Step lines="27-28">WordPress's `get_posts` runs the query, and PHP's `array_map` turns each ID into the full array, with the function that fits the type.</Step>
+  <Step lines="27-34">WordPress's `get_posts` runs the query, and PHP's `array_filter` keeps only the IDs this person may still see. A record with no `cic_org`, or whose organization has been deleted, stays: it belongs to its sender. A record sent for an organization stays only when that is the person's organization now. This is the rule [`cic_sub_owner_ok`](#fn-cic_sub_owner_ok) uses, as the comment says.</Step>
+  <Step lines="35-36">`array_values` numbers the kept IDs again, and PHP's `array_map` turns each one into the full array, with the function that fits the type.</Step>
 </Walkthrough>
 
-**If you changed this.** People would see other jobs and proposals on their account page. The list matches `cic_by` whatever the organization, so someone who left an organization still sees the jobs they sent for it, though [`cic_sub_owner_ok`](#fn-cic_sub_owner_ok) no longer lets them close one.
+**If you changed this.** People would see other jobs and proposals on their account page. A record listed here gets Close or Withdraw buttons on the account page, and those go to routes that ask [`cic_sub_owner_ok`](#fn-cic_sub_owner_ok). If the two rules drifted apart, a former Member would see buttons that answer "That job wasn't found." `dev/checks.php` reads the filter.
 
 **Related.** Uses [`cic_user_org`](/codebase/careers-industry-core/inc/accounts/orgs/#fn-cic_user_org), [`cic_job_data`](#fn-cic_job_data) and [`cic_prop_data`](#fn-cic_prop_data). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data).
 </Function>
@@ -260,31 +261,31 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses `cic_email` and `cic_notify_to` in `careers-industry-core/inc/emails.php`. Called by two routes in this file.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_sub_decide" hash="ba273dbb0f">
+<Function file="careers-industry-core/inc/accounts/submissions.php" name="cic_sub_decide" hash="d4050eb5a7">
 <Summary>Staff's decision on a job or proposal: approve it (a job goes live, a proposal is accepted) or decline it, save an optional note, and email the person who sent it.</Summary>
 
 **When it runs.** When an Administrator presses Approve and post, Accept or Decline in the review queue. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) in `admin.php` reads the form, cleans the edits, and calls this.
 
-**What goes in / what comes out.** The post's ID, `true` to approve or `false` to decline, a note for the sender, and for a job, edits staff made to its wording (`title`, `company`, `location`, `term`, `pay`, `note`). It hands back `true`, or a `WP_Error` when the post isn't found or was already decided.
+**What goes in / what comes out.** The post's ID, `true` to approve or `false` to decline, a note for the sender, and for a job, edits staff made to its wording (`title`, `company`, `location`, `term`, `pay`, `note`). It hands back `true`, or a `WP_Error` when the post isn't found or isn't pending.
 
 <Walkthrough file="careers-industry-core/inc/accounts/submissions.php" name="cic_sub_decide">
   <Step lines="1">The function's name and its four arguments. The last two are optional.</Step>
   <Step lines="2-5">Anything that isn't a job or a proposal: "Not found."</Step>
   <Step lines="6">`$job` is true for a job.</Step>
-  <Step lines="7-9">Only a `pending` one can be decided: otherwise "This has already been reviewed." There is one exception: a job can always be declined, whatever its status.</Step>
-  <Step lines="10-24">For a job, staff's edits are saved first. A new title changes the post with `wp_update_post`, and an empty one is ignored. Each other field that was sent is saved as post meta, cleaned with `sanitize_text_field`.</Step>
-  <Step lines="25">The new status. Approving makes a job `live` and a proposal `accepted`. Declining makes a live job `closed`, and anything else `declined`.</Step>
-  <Step lines="26-28">It saves the status, staff's note as `cic_reply`, and the time of the decision as `cic_decided`.</Step>
-  <Step lines="29-31">A job going live also gets `cic_live_at`, which the job board shows as the day it was found.</Step>
-  <Step lines="32">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `job_decided` or `proposal_decided` about the sender, like "Live: Industrial Design Intern. Note: …".</Step>
-  <Step lines="33-36">It reads the sender's account. If the account is gone, or a live job was closed, no email goes out.</Step>
-  <Step lines="37-41">The placeholders every one of these emails uses: the title, staff's note (as a highlighted block from `cic_email_note`), and the account page's address from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url).</Step>
-  <Step lines="42-47">For a job, two more: `until` (", until its apply-by date" when it has one) and the job board's address, from the theme's `ci_page_url` when the theme is active. Then it sends "Your job is live" or "About the job you submitted".</Step>
-  <Step lines="48-51">For a proposal, the kind in lower case, then "Accepted: …" or "About your …".</Step>
-  <Step lines="52-53">It hands back `true`.</Step>
+  <Step lines="7-10">Only a `pending` one can be decided: otherwise "This has already been reviewed." The comment says why: a queue page opened earlier can still send a decision after the sender withdrew it or another Administrator decided it. A live job is closed with the jobs list's Close button instead.</Step>
+  <Step lines="11-25">For a job, staff's edits are saved first. A new title changes the post with `wp_update_post`, and an empty one is ignored. Each other field that was sent is saved as post meta. The note is cleaned with `sanitize_textarea_field`, which keeps its line breaks; the rest with `sanitize_text_field`.</Step>
+  <Step lines="26">The new status. Approving makes a job `live` and a proposal `accepted`. Declining makes it `declined`.</Step>
+  <Step lines="27-29">It saves the status, staff's note as `cic_reply`, and the time of the decision as `cic_decided`.</Step>
+  <Step lines="30-32">A job going live also gets `cic_live_at`, which the job board shows as the day it was found.</Step>
+  <Step lines="33">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `job_decided` or `proposal_decided` about the sender, like "Live: Industrial Design Intern. Note: …".</Step>
+  <Step lines="34-37">It reads the sender's account. If the account is gone, no email goes out.</Step>
+  <Step lines="38-42">The placeholders every one of these emails uses: the title, staff's note (as a highlighted block from `cic_email_note`), and the account page's address from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url).</Step>
+  <Step lines="43-48">For a job, two more: `until` (", until its apply-by date" when it has one) and the job board's address, from the theme's `ci_page_url` when the theme is active. Then it sends "Your job is live" or "About the job you submitted".</Step>
+  <Step lines="49-52">For a proposal, the kind in lower case, then "Accepted: …" or "About your …".</Step>
+  <Step lines="53-54">It hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff's decisions would set other statuses or send other emails. Every post meta change throws away the job board's saved list, so an approved job shows on the board at once. Whenever this hands back `true`, staff's screen says "Approved. The person who submitted it has been emailed." or "Done. The person who submitted it has been emailed.", even when no email went out (a live job closed, or a sender whose account is gone). The note edit is cleaned as one line here, though staff edit it in a box that allows several.
+**If you changed this.** Staff's decisions would set other statuses or send other emails. Every post meta change throws away the job board's saved list, so an approved job shows on the board at once. Whenever this hands back `true`, staff's screen says "Approved. The person who submitted it has been emailed." or "Done. The person who submitted it has been emailed.", even when no email went out (a sender whose account is gone). `dev/checks.php` reads its code for the pending-only rule and for the note keeping its line breaks.
 
 **Related.** Uses [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), [`cic_ptitle`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_ptitle), [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url), `cic_email` and `cic_email_note` in `emails.php`, and `ci_page_url` in the theme's [`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>

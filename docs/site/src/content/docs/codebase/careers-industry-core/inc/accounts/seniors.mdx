@@ -54,7 +54,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_profile`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_profile) and [`cic_pemail_confirmed`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_pemail_confirmed). Called by [`cic_seniors_daily`](#fn-cic_seniors_daily).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_daily" hash="68ccf1ef7f">
+<Function file="careers-industry-core/inc/accounts/seniors.php" name="cic_seniors_daily" hash="a5ea9d47b5">
 <Summary>Each day in March, April and May, queues the "Add a personal email" email for every senior still missing one who hasn't had it this month.</Summary>
 
 **When it runs.** Every morning, from the daily task on the <Term k="cron">cron</Term> event `cic_acct_daily`, which [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) schedules for 7:00 Chicago time. It runs every day, but does nothing outside those three months.
@@ -67,11 +67,11 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="9">`$month` is this year and month as text, like `2027-03`.</Step>
   <Step lines="10-13">For each senior from [`cic_seniors_missing_email`](#fn-cic_seniors_missing_email): if their user meta `cic_senior_mailed` already holds this month, they had it this month, so it skips them. `continue` jumps to the next person.</Step>
   <Step lines="14">The first name: the account's `first_name`, or the first word of the name shown on the site, or "there".</Step>
-  <Step lines="15-22">`cic_email_queue` in `inc/emails.php` puts the email in the mail queue, addressed to their university email, with a link to the Profile tab of their account ([`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) in `signin.php` and `#profile`).</Step>
-  <Step lines="23-25">It saves this month in `cic_senior_mailed`, so the next days of the month skip them.</Step>
+  <Step lines="15-22">`cic_email_queue` in `inc/emails.php` puts the email in the mail queue and hands back whether it could (`$queued`). The email is addressed to their university email, with a link to the Profile tab of their account ([`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url) in `signin.php` and `#profile`).</Step>
+  <Step lines="23-27">Only when it was queued does it save this month in `cic_senior_mailed`, so the next days of the month skip them. When it wasn't, tomorrow's run tries again.</Step>
 </Walkthrough>
 
-**If you changed this.** Seniors would be emailed at other times or more often. Because the mark is the month, each senior gets at most three of these a year, on the first morning of each month they are missing an email (or the first morning after they appear). The mark is saved even when the queue couldn't take the email, so that month's email is lost. Staff's reminder button in Accounts › Graduating doesn't read or set the mark, so a senior can get both in one month. The emails wait in the queue and go out in batches, every 5 minutes.
+**If you changed this.** Seniors would be emailed at other times or more often. Because the mark is the month, each senior gets at most three of these a year, on the first morning of each month they are missing an email (or the first morning after they appear). The mark is saved only when the queue took the email, so a failed write is tried again the next morning rather than lost for the month. Staff's reminder button in Accounts › Graduating doesn't read or set the mark, so a senior can get both in one month. The emails wait in the queue and go out in batches, every 5 minutes.
 
 **Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_seniors_missing_email`](#fn-cic_seniors_missing_email), `cic_email_queue` in `inc/emails.php` and [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url). Runs from the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
 </Function>

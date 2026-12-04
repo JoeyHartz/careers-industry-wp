@@ -100,10 +100,10 @@ Sometimes text may hold a little HTML: staff can put `<b>` or `<br>` in two line
 
 Escape at the moment of printing, for that place, and exactly once. Then the protection doesn't depend on how the value was saved. The repository's <Term k="end-to-end-test">end-to-end tests</Term> check this in [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/). One test saves an Event whose title holds a `<script>`, as an Administrator may: the title is kept as typed. It then opens the home page, the Events pages and the Event's own page, and checks that the script never ran on any of them. Last, it checks that the Events page shows the title as text.
 
-Three Known quirks, from the repository's code notes, show a step gone wrong:
+Three cases from the repository's code notes show a step gone wrong. The second has since been fixed:
 
 - **Not escaped.** [`revRows`](/codebase/careers-industry/assets/js/sections/event-pages/#fn-revRows) strips tags from a label but doesn't escape it, so a `"` in it would end the link's `aria-label` early: this lesson's attack, in JavaScript.
-- **The wrong cleaner.** [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) cleans a job's note with `sanitize_text_field` when staff decide it, so the note loses its line breaks. `sanitize_textarea_field` would keep them.
+- **The wrong cleaner.** [`cic_sub_decide`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_sub_decide) used to clean a job's note with `sanitize_text_field` when staff decided it, so the note lost its line breaks. Now it uses `sanitize_textarea_field`, which keeps them.
 - **Cleaned too hard.** [`cic_email_save`](/codebase/careers-industry-core/inc/emails/#fn-cic_email_save) cleans edited email wording, which removes `%` codes, so a link written with `%20` in it changes when it is saved.
 
 ## Check your understanding

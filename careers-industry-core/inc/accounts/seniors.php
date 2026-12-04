@@ -56,8 +56,8 @@ function cic_seniors_daily() {
 		if ( get_user_meta( $u->ID, 'cic_senior_mailed', true ) === $month ) {
 			continue;
 		}
-		$first = $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' );
-		cic_email_queue(
+		$first  = $u->first_name ?: ( explode( ' ', (string) $u->display_name )[0] ?: 'there' );
+		$queued = cic_email_queue(
 			'alumni_add_personal_email',
 			$u->user_email,
 			[
@@ -65,6 +65,8 @@ function cic_seniors_daily() {
 				'profile_url' => cic_account_url() . '#profile',
 			]
 		);
-		update_user_meta( $u->ID, 'cic_senior_mailed', $month );
+		if ( $queued ) { // not queued: tomorrow's run tries again
+			update_user_meta( $u->ID, 'cic_senior_mailed', $month );
+		}
 	}
 }

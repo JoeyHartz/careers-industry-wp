@@ -194,7 +194,11 @@ function cic_perms_actions() {
 				$bits[] = $d[0] . ': ' . ( $now === 'allow' ? 'allowed' : ( $now === 'deny' ? 'not allowed' : 'group default' ) );
 			}
 		}
-		update_user_meta( $uid, 'cic_perm_over', $o );
+		if ( $o ) {
+			update_user_meta( $uid, 'cic_perm_over', $o );
+		} else {
+			delete_user_meta( $uid, 'cic_perm_over' ); // no overrides keeps no key, so the list of people with their own reads only real ones
+		}
 		if ( $bits ) {
 			cic_log( 'permissions_user', $uid, implode( '; ', $bits ) );
 		}
@@ -233,9 +237,14 @@ function cic_accounts_perms() {
 		. '<li>Every new account, job and proposal needs your approval.</li></ul>';
 	$over = get_users(
 		[
-			'meta_key'     => 'cic_perm_over',
-			'meta_compare' => 'EXISTS',
-			'number'       => 200,
+			'meta_query' => [ // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				[
+					'key'     => 'cic_perm_over',
+					'value'   => [ '', 'a:0:{}' ], // an empty list, as a save with no overrides left it before
+					'compare' => 'NOT IN',
+				],
+			],
+			'number'     => 200,
 		]
 	);
 	$over = array_filter( $over, fn( $u ) => (bool) cic_perm_overrides( $u->ID ) );

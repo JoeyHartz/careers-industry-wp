@@ -298,7 +298,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by [`cic_me_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_me_front), `cic_me_open_events` in [`manage.php`](/codebase/careers-industry-core/inc/accounts/manage/) and the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_list" hash="8a645c8878">
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_list" hash="527a8f98a9">
 <Summary>Lists a person's live sign-ups for their account page, soonest first, with their place on any waitlist.</Summary>
 
 **When it runs.** When the account page asks for its data: `cic_me_data` in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/). And in the answer of the sign-up route, after a sign-up or a cancel.
@@ -309,12 +309,12 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="1">The function's name and the person's ID.</Step>
   <Step lines="2-4">Reads every confirmed and waitlisted row of the person, earliest start first. Unlike [`cic_signup_map`](#fn-cic_signup_map), old ones are kept.</Step>
   <Step lines="5">The list starts empty.</Step>
-  <Step lines="6-10">For a waitlisted row, its place in line: 1 plus the number of waitlisted rows of the same Event and start with a smaller ID, that is, made earlier.</Step>
-  <Step lines="11-21">The entry. `past` is true once the start is more than six hours ago. `checkedIn` is true when the row has a check-in time.</Step>
-  <Step lines="22-24">The list is handed back.</Step>
+  <Step lines="6-11">For a waitlisted row, its place in line: 1 plus the number of waitlisted rows of the same Event and start that joined earlier. Earlier means an earlier `created` time, or the same second and a smaller ID. The comment says why it isn't the ID alone: signing up again reuses the person's old row, ID and all, with a new `created`.</Step>
+  <Step lines="12-22">The entry. `past` is true once the start is more than six hours ago. `checkedIn` is true when the row has a check-in time.</Step>
+  <Step lines="23-25">The list is handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** The Events part of every person's account page would follow. The place in line counts by row ID, the same order [`cic_signup_promote`](#fn-cic_signup_promote) moves people up in, so the two always agree. The number in the "On the waitlist" email is worked out another way, in [`cic_signup_add_locked`](#fn-cic_signup_add_locked), so for someone who signs up again the two can differ.
+**If you changed this.** The Events part of every person's account page would follow. The place in line counts by `created`, then ID, the same order [`cic_signup_promote`](#fn-cic_signup_promote) moves people up in and [`cic_signup_people`](#fn-cic_signup_people) lists them in, so they always agree. It also agrees with the number in the "On the waitlist" email from [`cic_signup_add_locked`](#fn-cic_signup_add_locked), the number already waiting plus one, because a new or renewed sign-up has the latest `created`. `dev/checks.php` reads all three queries.
 
 **Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables). Called by `cic_me_data` and the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
 </Function>
@@ -395,7 +395,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="14-20">If the person already has a live row here, nothing changes: it hands back their status, with position 0 and no email.</Step>
   <Step lines="21-23">The limit ([`cic_signup_cap`](#fn-cic_signup_cap)) and the counts ([`cic_signup_counts`](#fn-cic_signup_counts)). With a limit and at least that many confirmed, the new sign-up is `waitlist`. Otherwise `confirmed`.</Step>
   <Step lines="24-35">The row to save: the key, the start, the copy cut to fit the columns, the person, the status, `reminded` at 0 and the time.</Step>
-  <Step lines="36-47">If the person had a row here before (one they cancelled), that row is reused: updated with the new status, a new `created` time and no check-in. Otherwise a new row is inserted. The table's one-row rule leaves no other choice. The reused row keeps its old ID, though, and the waitlist is ordered by ID, so someone who signs up again goes ahead of people who joined the waitlist after their first sign-up.</Step>
+  <Step lines="36-47">If the person had a row here before (one they cancelled), that row is reused: updated with the new status, a new `created` time and no check-in. Otherwise a new row is inserted. The table's one-row rule leaves no other choice. The reused row keeps its old ID, which is why the waitlist is ordered by `created`, then ID: someone who signs up again joins at the back, as their email says.</Step>
   <Step lines="48-50">If the database refused the write, the person is told to try again, with 500, "server error".</Step>
   <Step lines="51">The activity log gets `signup`, with the Event's title and time, and ", waitlist" when it is one ([`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log)).</Step>
   <Step lines="52-58">On the waitlist, the place in line is the number already waiting plus one. It hands back the status, the place and the email to send: "confirmed" or "waitlist", with the row and the place.</Step>
@@ -468,7 +468,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_promote`](#fn-cic_signup_promote) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data) and the eraser in `inc/privacy.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_promote" hash="117bc59363">
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_promote" hash="c8252d8db0">
 <Summary>Moves people from the waitlist to confirmed, first in line first, while there is room.</Summary>
 
 **When it runs.** Under the sign-up lock, from [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) and [`cic_signup_promote_now`](#fn-cic_signup_promote_now).
@@ -479,7 +479,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="1">The function's name. `?array &$mails = null` means: a list the function may change, or nothing.</Step>
   <Step lines="2-6">The database object and table's name. An Event that has already started moves nobody up.</Step>
   <Step lines="7-8">The limit and the counts.</Step>
-  <Step lines="9-13">A <Term k="loop">loop</Term>: while there is no limit or fewer confirmed than the limit, and someone is waiting, it reads the waitlisted row with the smallest ID. None found: it stops.</Step>
+  <Step lines="9-13">A <Term k="loop">loop</Term>: while there is no limit or fewer confirmed than the limit, and someone is waiting, it reads the waitlisted row that joined first: the earliest `created`, then the smallest ID. None found: it stops.</Step>
   <Step lines="14-24">That row becomes `confirmed`. If the database refuses, it stops, and the comment explains: nobody is told they moved up when they didn't.</Step>
   <Step lines="25">The activity log gets `waitlist_promoted` for that person.</Step>
   <Step lines="26-30">The "promoted" email: sent at once through [`cic_signup_mail`](#fn-cic_signup_mail) when there is no `$mails` list, otherwise added to it.</Step>
@@ -487,7 +487,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="33-34">The end of the loop and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The order people move up in would change. That order is by row ID, which is also the order [`cic_signup_list`](#fn-cic_signup_list) shows as each person's place in line. Every caller passes `$mails`, so the send-at-once path is not used today.
+**If you changed this.** The order people move up in would change. That order is by `created`, then row ID, which is also the order [`cic_signup_list`](#fn-cic_signup_list) shows as each person's place in line. Every caller passes `$mails`, so the send-at-once path is not used today.
 
 **Related.** Uses [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_signup_cap`](#fn-cic_signup_cap), [`cic_signup_counts`](#fn-cic_signup_counts), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by [`cic_signup_cancel_locked`](#fn-cic_signup_cancel_locked) and [`cic_signup_promote_now`](#fn-cic_signup_promote_now).
 </Function>
@@ -573,7 +573,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 **Related.** Uses [`cic_acct_opts`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_opts), [`cic_acct_tables`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_tables), [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz), [`cic_test_event_key`](#fn-cic_test_event_key), [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_signup_reminder_wanted`](#fn-cic_signup_reminder_wanted), [`cic_signup_mail_args`](#fn-cic_signup_mail_args) and `cic_email_queue` in `inc/emails.php`. Called by the daily task in [`core.php`](/codebase/careers-industry-core/inc/accounts/core/).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_people" hash="7d89c21eeb">
+<Function file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_people" hash="c8a963c819">
 <Summary>Lists everyone signed up for one Event at one start: confirmed first, then the waitlist, each in the order they signed up.</Summary>
 
 **When it runs.** On staff's Sign-ups and check-in screen ([`cic_signups_page`](/codebase/careers-industry-core/inc/accounts/admin/signups/#fn-cic_signups_page)) and its <Term k="csv">CSV</Term> download (the `admin_post_cic_signups_csv` action in `admin.php`). And in [`cic_event_after_save`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_after_save), to email everyone about a change of time or place.
@@ -582,7 +582,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
 
 <Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_people">
   <Step lines="1-3">The function's name, the database object and the table's name.</Step>
-  <Step lines="4-6">The comment explains the order: the word `confirmed` sorts before `waitlist`, then rows go by ID, first come, first served. Cancelled rows are left out.</Step>
+  <Step lines="4-6">The comment explains the order: the word `confirmed` sorts before `waitlist`, then rows go by when each person signed up (`created`, then ID), first come, first served. Signing up again reuses the person's old row, so the ID alone would put them too early. Cancelled rows are left out.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff's check-in list, the download and the change emails would all follow.

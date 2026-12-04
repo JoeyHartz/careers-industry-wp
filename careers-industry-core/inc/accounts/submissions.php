@@ -157,7 +157,15 @@ function cic_subs_for( $uid, $type ) {
 			],
 		],
 	];
-	return array_map( $type === 'ci_job_sub' ? 'cic_job_data' : 'cic_prop_data', get_posts( $q ) );
+	// one sent for an organization belongs to it, so a former Member no longer sees it (as cic_sub_owner_ok(); an organization since deleted leaves it to its sender)
+	$ids = array_filter(
+		get_posts( $q ),
+		function ( $pid ) use ( $org ) {
+			$o = (int) get_post_meta( $pid, 'cic_org', true );
+			return ! $o || get_post_type( $o ) !== 'ci_org' || $o === $org;
+		}
+	);
+	return array_map( $type === 'ci_job_sub' ? 'cic_job_data' : 'cic_prop_data', array_values( $ids ) );
 }
 
 /** Approved jobs in the job board's feed format (merged with the automated feed). */
@@ -609,7 +617,8 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 		return new WP_Error( 'cic_none', 'Not found.' );
 	}
 	$job = $p->post_type === 'ci_job_sub';
-	if ( ( get_post_meta( $pid, 'cic_status', true ) ?: 'pending' ) !== 'pending' && ! ( $job && ! $approve ) ) {
+	// only a pending job or proposal is decided: one withdrawn, already decided or closed since the queue was opened is left as it is (a live job is closed with sub_close)
+	if ( ( get_post_meta( $pid, 'cic_status', true ) ?: 'pending' ) !== 'pending' ) {
 		return new WP_Error( 'cic_state', 'This has already been reviewed.' );
 	}
 	if ( $job && $edits ) {
@@ -623,11 +632,11 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 		}
 		foreach ( [ 'company', 'location', 'term', 'pay', 'note' ] as $k ) {
 			if ( isset( $edits[ $k ] ) ) {
-				update_post_meta( $pid, 'cic_' . $k, sanitize_text_field( $edits[ $k ] ) );
+				update_post_meta( $pid, 'cic_' . $k, 'note' === $k ? sanitize_textarea_field( $edits[ $k ] ) : sanitize_text_field( $edits[ $k ] ) ); // the note keeps its line breaks
 			}
 		}
 	}
-	$status = $approve ? ( $job ? 'live' : 'accepted' ) : ( $job && get_post_meta( $pid, 'cic_status', true ) === 'live' ? 'closed' : 'declined' );
+	$status = $approve ? ( $job ? 'live' : 'accepted' ) : 'declined';
 	update_post_meta( $pid, 'cic_status', $status );
 	update_post_meta( $pid, 'cic_reply', $note );
 	update_post_meta( $pid, 'cic_decided', time() );
@@ -636,7 +645,7 @@ function cic_sub_decide( $pid, $approve, $note = '', $edits = [] ) {
 	}
 	cic_log( $job ? 'job_decided' : 'proposal_decided', (int) get_post_meta( $pid, 'cic_by', true ), ucfirst( $status ) . ': ' . cic_ptitle( $pid ) . ( $note ? '. Note: ' . $note : '' ) );
 	$u = get_userdata( (int) get_post_meta( $pid, 'cic_by', true ) );
-	if ( ! $u || $status === 'closed' ) {
+	if ( ! $u ) {
 		return true;
 	}
 	$vars = [

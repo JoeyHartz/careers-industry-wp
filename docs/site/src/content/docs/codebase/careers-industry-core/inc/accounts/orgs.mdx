@@ -77,7 +77,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 
 Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_make) makes a one-time link that works for a day. The request is saved as `cic_emp_req` with the company, title, email, the status `confirm`, the time and an empty note. The `partner_confirm_work_email` email goes out at once to the work email, with a link like `/?cic_empmail=42&t=…`. An `emp_request` line goes in the activity log, and the answer is the person's account data from `cic_ok` in `rest.php`.
 
-**It handles that link**, at `template_redirect`, the action WordPress runs right before it draws a page. When the address has `cic_empmail`, it tells browsers not to keep a copy (`cic_no_store` in `helpers.php`). If the request isn't waiting for its email, or [`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use) doesn't accept the token, it <Term k="redirect">redirects</Term> to the account page with `m=link-expired`. Otherwise it sets the status to `pending` and the time to now, emails `partner_emp_request` to Industry Relations' address for new accounts (`cic_notify_to( 'accounts' )` in `emails.php`), logs it, and redirects to the account page with `m=emp-confirmed`. The account page then says "Work email confirmed."
+**It handles that link**, at `template_redirect`, the action WordPress runs right before it draws a page. When the address has `cic_empmail`, it tells browsers not to keep a copy (`cic_no_store` in `helpers.php`). Opening the link only asks: on a plain visit it checks the request is waiting for its email and the token is good, without using it up ([`cic_link_use`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_link_use) with `false`), and shows "Confirm your work email?" with a Confirm button. A mail scanner that opens links can't confirm on its own. Pressing Confirm sends the form back to the same address. If the request isn't waiting for its email, or `cic_link_use` doesn't accept the token, it <Term k="redirect">redirects</Term> to the account page with `m=link-expired`. Otherwise `cic_link_use` uses the link up, and it sets the status to `pending` and the time to now, emails `partner_emp_request` to Industry Relations' address for new accounts (`cic_notify_to( 'accounts' )` in `emails.php`), logs it, and redirects to the account page with `m=emp-confirmed`. The account page then says "Work email confirmed."
 
 ## Functions
 
@@ -120,7 +120,7 @@ Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/lin
 **Related.** Uses [`cic_org_get`](#fn-cic_org_get). Called by [`cic_org_for_email`](#fn-cic_org_for_email), [`cic_accounts_orgs`](/codebase/careers-industry-core/inc/accounts/admin/orgs-jobs-invites/#fn-cic_accounts_orgs), [`cic_org_select`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_org_select), [`cic_accounts_one`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_one), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists), [`cic_org_move_orgs`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_orgs) and the others named under "When it runs".
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_clean_domains" hash="b3ed40c009">
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_clean_domains" hash="444c28ce07">
 <Summary>Tidies a list of email domains: takes off a leading `https://`, `www.` or `@` and anything after a `/`, keeps only real-looking domains, drops personal ones such as gmail.com, and removes repeats.</Summary>
 
 **When it runs.** When staff save the Organization box (the Email domains field, split at commas), and when [`cic_org_create`](#fn-cic_org_create) saves a new organization's one domain.
@@ -129,14 +129,14 @@ Then [`cic_link_make`](/codebase/careers-industry-core/inc/accounts/external/lin
 
 <Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_clean_domains">
   <Step lines="1-2">The name and the list. `$out` starts empty.</Step>
-  <Step lines="3-4">For each item, a <Term k="regular-expression">regular expression</Term> removes `https://` or `http://` and `www.` at the start, an `@` at the start, and everything from a `/` on, like the path in `acme.com/about`. Then `trim` takes off spaces at both ends and `strtolower` makes it lowercase.</Step>
+  <Step lines="3-4">For each item, `trim` first takes off spaces at both ends and `strtolower` makes it lowercase. Then a <Term k="regular-expression">regular expression</Term> removes `https://` or `http://` and `www.` at the start, an `@` at the start, and everything from a `/` on, like the path in `acme.com/about`. Trimming first matters: the save splits the field at commas only, so every item after the first starts with a space.</Step>
   <Step lines="5-8">A second pattern keeps only letters, digits and dashes in two or more parts joined by dots, like `acme.com`. [`cic_is_free_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_is_free_email) is asked about a made-up address at the domain, and a personal domain is left out.</Step>
   <Step lines="9-10">`array_unique` removes repeats and `array_values` numbers the list again.</Step>
 </Walkthrough>
 
 **If you changed this.** Different colleagues would match the organization at sign-up and be allowed as invitees, because both compare their email's domain with this list. A domain already saved stays as it was until staff save the box again.
 
-The spaces are trimmed and the letters made lowercase only after the start is looked at. Staff who type `acme.com, www.beta.com` get `www.beta.com` saved with its `www.`, so an address at `beta.com` doesn't match. `acme.com, https://beta.com` loses the second domain: the space stops the start from matching, so only `//beta.com` is cut and `https:` is left, which isn't a domain. Capitals do the same: `WWW.Beta.com` is saved as `www.beta.com`, and `HTTPS://beta.com` is dropped.
+If the trim and the lowercase came after the regular expression, a space or a capital would stop the start from matching: `acme.com, www.beta.com` would save `www.beta.com`, which no address at `beta.com` matches, and `HTTPS://beta.com` would be dropped. `dev/checks.php` runs it on `acme.com, https://beta.com/jobs, www.gamma.com, @delta.com, HTTPS://WWW.Zeta.com, gmail.com` and expects `acme.com`, `beta.com`, `gamma.com`, `delta.com` and `zeta.com`.
 
 **Related.** Uses [`cic_is_free_email`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_is_free_email). Called by [`cic_org_create`](#fn-cic_org_create) and the save at `save_post_ci_org`.
 </Function>
@@ -310,7 +310,7 @@ This runs the same way for an alum who became a Member through an Employer Partn
 **Related.** Uses [`cic_org_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_details), [`cic_org_ways`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_ways) and [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked). Saved by [`cic_org_save_public_fields`](#fn-cic_org_save_public_fields).
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_save_public_fields" hash="a130fab3cc">
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_org_save_public_fields" hash="ef5a2028a3">
 <Summary>Saves what [`cic_org_public_fields`](#fn-cic_org_public_fields) showed: the details, the Partnership level, Listed, In the Strip and the ticks. Ticking Listed while a Member's request waits approves the request.</Summary>
 
 **When it runs.** When staff save the organization's edit screen, from the save at `save_post_ci_org`, after it has checked the nonce `cic_org_save` and that the person has `manage_options`.
@@ -326,16 +326,14 @@ This runs the same way for an alum who became a Member through an Employer Partn
   <Step lines="24-25">Listed unticked: the post meta `cic_org_listed` is deleted.</Step>
   <Step lines="26-27">Listed ticked: `$waiting` is true when it wasn't Listed and a Member's request waits ([`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests)).</Step>
   <Step lines="28-29">If a request waits but the organization isn't published, it isn't Listed, and staff see a warning that the request still waits.</Step>
-  <Step lines="30-31">If a request waits and it is published, [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide) approves it. That lists it and emails the Member.</Step>
-  <Step lines="32-38">With no request waiting: the time now is saved as `cic_org_listed`, unless it was Listed already, and any request is deleted.</Step>
-  <Step lines="39-43">In the Strip: `cic_org_strip` is 1, or deleted.</Step>
-  <Step lines="44-49">The ticks: only the keys of `CIC_ORG_TICKS` are kept. With none, the post meta `cic_org_ticks` is deleted.</Step>
-  <Step lines="50-52">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `org_public_saved`, and `cic_bust_site_data` in [`inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/) deletes the <Term k="transient">transient</Term> `cic_site_data`, so the public pages are built again.</Step>
+  <Step lines="30-34">If a request waits and it is published, [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide) approves it. That lists it and emails the Member. If it hands back an error (its <Term k="lock">lock</Term> is busy, or the request has gone in the meantime), staff see a warning, "Not Listed: …", with its message.</Step>
+  <Step lines="35-41">With no request waiting: the time now is saved as `cic_org_listed`, unless it was Listed already, and any request is deleted.</Step>
+  <Step lines="42-46">In the Strip: `cic_org_strip` is 1, or deleted.</Step>
+  <Step lines="47-52">The ticks: only the keys of `CIC_ORG_TICKS` are kept. With none, the post meta `cic_org_ticks` is deleted.</Step>
+  <Step lines="53-55">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `org_public_saved`, and `cic_bust_site_data` in [`inc/site-data.php`](/codebase/careers-industry-core/inc/site-data/) deletes the <Term k="transient">transient</Term> `cic_site_data`, so the public pages are built again.</Step>
 </Walkthrough>
 
 **If you changed this.** What staff change on the edit screen would reach the public Employers and Community pages differently. The end-to-end tests in `tests/e2e/specs/32-partner-orgs.spec.js` save Beta Co's details, level, Listed and In the Strip, check a `javascript:` website is refused, and check that ticking Listed approves a waiting request and emails the Member.
-
-What `cic_org_list_decide` hands back is never looked at. If it fails, for example because another request holds its <Term k="lock">lock</Term>, the box comes back unticked and staff aren't told why.
 
 **Related.** Uses [`cic_org_clean_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_clean_details), [`cic_org_save_details`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_save_details), [`cic_org_list_requests`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_requests), [`cic_org_list_blocked`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_blocked), [`cic_org_list_decide`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_list_decide), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_flash` and `cic_bust_site_data`. Called by the save at `save_post_ci_org`.
 </Function>
@@ -392,8 +390,8 @@ What `cic_org_list_decide` hands back is never looked at. If it fails, for examp
 **Related.** Uses [`cic_can`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_can). Called by [`cic_me_data`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_data) and the two addresses named under "When it runs".
 </Function>
 
-<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_decide" hash="fe49651d2b">
-<Summary>Staff approve or decline an alum's Employer Partner request. Approving links the alum to an organization, new or chosen. Either way the alum is emailed.</Summary>
+<Function file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_decide" hash="37405e6726">
+<Summary>Staff approve or decline an alum's Employer Partner request, one decision at a time. Approving links the alum to an organization, new or chosen. Either way the alum is emailed.</Summary>
 
 **When it runs.** When staff press Approve or Decline on a request in the Accounts review queue. [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions) handles the actions `emp_approve` and `emp_decline`, after checking the nonce and that the person is an Administrator.
 
@@ -401,17 +399,19 @@ What `cic_org_list_decide` hands back is never looked at. If it fails, for examp
 
 <Walkthrough file="careers-industry-core/inc/accounts/orgs.php" name="cic_emp_decide">
   <Step lines="1">The name and its four arguments. The last two are optional.</Step>
-  <Step lines="2-5">Reads the request with [`cic_emp_req`](#fn-cic_emp_req). Only a `pending` one can be decided. Anything else gets "There’s no request waiting."</Step>
-  <Step lines="6-8">Reads the alum's account. When approving with `new`, [`cic_org_create`](#fn-cic_org_create) makes an employer organization named after the company, with the work email's domain from [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). Otherwise the ID is used.</Step>
-  <Step lines="9-14">An error making it is handed back. An ID that isn't an organization gets "Choose their organization."</Step>
-  <Step lines="15-17">[`cic_org_link`](#fn-cic_org_link) makes the alum a Member, and the job title they gave becomes the user meta `cic_title`.</Step>
-  <Step lines="18-21">The request gets its new status, the note and `decided`, the time now, and is saved.</Step>
-  <Step lines="22">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `emp_decided`, with the note.</Step>
-  <Step lines="23-33">The `partner_emp_approved` or `partner_emp_declined` email goes at once to the alum's account email, not the work email. It holds their first name (or display name), the company they typed, the note from `cic_email_note` in `emails.php`, and the account page's address from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url).</Step>
-  <Step lines="34-35">It hands back `true`.</Step>
+  <Step lines="2-6">`cic_lock` in `helpers.php` takes a lock named `emp_req_` and the user ID, waiting up to 5 seconds, so two presses at once (a double click) can't both decide the request. If it can't: "Lots of requests right now. Please try again in a moment."</Step>
+  <Step lines="7-11">Inside the lock it reads the request with [`cic_emp_req`](#fn-cic_emp_req). Only a `pending` one can be decided. Anything else gets "There’s no request waiting."</Step>
+  <Step lines="12-13">When approving with `new`, [`cic_org_create`](#fn-cic_org_create) makes an employer organization named after the company, with the work email's domain from [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain). Otherwise the ID is used.</Step>
+  <Step lines="14-19">An error making it is handed back. An ID that isn't an organization gets "Choose their organization."</Step>
+  <Step lines="20-22">[`cic_org_link`](#fn-cic_org_link) makes the alum a Member, and the job title they gave becomes the user meta `cic_title`.</Step>
+  <Step lines="23-26">The request gets its new status, the note and `decided`, the time now, and is saved.</Step>
+  <Step lines="27-29">`finally` lets go of the lock, whichever way the lines above ended.</Step>
+  <Step lines="30-31">Reads the alum's account. [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes `emp_decided`, with the note.</Step>
+  <Step lines="32-42">The `partner_emp_approved` or `partner_emp_declined` email goes at once to the alum's account email, not the work email. It holds their first name (or display name), the company they typed, the note from `cic_email_note` in `emails.php`, and the account page's address from [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url).</Step>
+  <Step lines="43-44">It hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** Approved alumni would get different access. Their role doesn't change: they stay an alumni account, and [`cic_is_alum_employer`](#fn-cic_is_alum_employer) now says yes. The organization's type isn't checked, so staff can link an alum to a community organization. There is no lock, so two quick presses with "new" can make two organizations.
+**If you changed this.** Approved alumni would get different access. Their role doesn't change: they stay an alumni account, and [`cic_is_alum_employer`](#fn-cic_is_alum_employer) now says yes. The organization's type isn't checked, so staff can link an alum to a community organization. The lock makes a second press that arrives together wait, then find the request decided, so "new" makes one organization and the alum gets one email. `dev/checks.php` reads its code for the order: lock, read, write, let go, email.
 
 **Related.** Uses [`cic_emp_req`](#fn-cic_emp_req), [`cic_org_create`](#fn-cic_org_create), [`cic_email_domain`](/codebase/careers-industry-core/inc/accounts/external/links-and-joining/#fn-cic_email_domain), [`cic_org_link`](#fn-cic_org_link), [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log), `cic_email` and `cic_email_note` in `emails.php`, and [`cic_account_url`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_account_url). Called by [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions).
 </Function>
