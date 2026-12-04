@@ -223,7 +223,7 @@
    {
     "kind": "table",
     "name": "wp_cic_signups",
-    "note": "those rows set to `closed`"
+    "note": "those rows set to `closed`, before the Review Event is cancelled; set back to their old status and `updated` when it is busy"
    },
    {
     "kind": "post-meta",

@@ -387,11 +387,6 @@
   ],
   "reads": [
    {
-    "kind": "other",
-    "name": "users",
-    "note": "the account's address"
-   },
-   {
     "kind": "table",
     "name": "wp_cic_expo_pitches",
     "note": "the person's Pitches and those naming them as co-presenter"
@@ -404,7 +399,7 @@
    {
     "kind": "table",
     "name": "wp_cic_expo_people",
-    "note": "rows matched by account or address"
+    "note": "rows matched by account or by the address given"
    },
    {
     "kind": "table",

@@ -68,7 +68,7 @@ Every one of these pages is drawn by [`cic_adv_page`](#fn-cic_adv_page), which s
 
 ## Functions
 
-<Function file="careers-industry-core/inc/advising.php" name="cic_adv_page" hash="a1db4427b6">
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_page" hash="f03cad6bbe">
 <Summary>Draws a small page of its own, with the site's name, a heading, some content and a link back, then stops WordPress. The email links use it for every answer.</Summary>
 
 **When it runs.** From the code at `template_redirect` that answers the email links, for every page it shows.
@@ -77,12 +77,12 @@ Every one of these pages is drawn by [`cic_adv_page`](#fn-cic_adv_page), which s
 
 <Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_page">
   <Step lines="1">The function's name and its three arguments. The comments above it say that every caller builds `$body` from escaped parts, so the code-style checker's rule about escaping output is switched off around this function.</Step>
-  <Step lines="2-3">WordPress's `nocache_headers` sends headers that tell browsers not to keep the page, and `status_header` sends the status code.</Step>
+  <Step lines="2-3">`cic_no_store`, in `helpers.php`, sends headers that tell browsers and proxies never to keep the page, whether or not the visitor is signed in, and `status_header` sends the status code.</Step>
   <Step lines="4-8">The whole page, as one piece of text: its head, with `noindex` so search engines leave it out; the site's name; the title, <Term k="escape">escaped</Term>; the content; and a link back to the home page. Its colors are written on each element, so it needs no <Term k="css">CSS</Term> file.</Step>
   <Step lines="9-10">`exit` stops PHP, so WordPress never draws its own page after this one.</Step>
 </Walkthrough>
 
-**If you changed this.** Every page the email links show would change. Because the content is put in as it is, a caller that passed something a visitor typed without escaping it would let them add their own HTML to the page. The callers today use `esc_html` and [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html), which escapes every value. These pages show a person's name, email address and notes, and they use `nocache_headers` rather than `cic_no_store` in `helpers.php`, whose comment says older WordPress versions send `no-store` only to people who are signed in.
+**If you changed this.** Every page the email links show would change. Because the content is put in as it is, a caller that passed something a visitor typed without escaping it would let them add their own HTML to the page. The callers today use `esc_html` and [`cic_adv_details_html`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_details_html), which escapes every value. These pages show a person's name, email address and notes to someone usually signed out, which is why they use `cic_no_store` and not WordPress's `nocache_headers` alone: older WordPress versions send `no-store` only to people who are signed in.
 
-**Related.** Called by the code at `template_redirect` described above. It uses no other function in the repository.
+**Related.** Called by the code at `template_redirect` described above. Uses [`cic_no_store`](/codebase/careers-industry-core/inc/helpers/#fn-cic_no_store).
 </Function>

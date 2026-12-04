@@ -135,6 +135,11 @@
     "note": "a published \"Privacy Notice\" or \"Terms of Use\" page with its first wording and the excerpt \"Effective November 11, 2026.\", only when neither the stored ID nor the address finds one"
    },
    {
+    "kind": "post-meta",
+    "name": "_cic_policy_adopted",
+    "note": "set to 1 on a page found at the address, so the data wipe keeps it"
+   },
+   {
     "kind": "option",
     "name": "cic_policy_pages",
     "note": "`{ privacy: ID, terms: ID }`, saved every time"

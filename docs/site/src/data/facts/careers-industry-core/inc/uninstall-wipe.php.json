@@ -1,10 +1,26 @@
 {
  "cic_wipe_private_dirs": {
   "reads": [
-   { "kind": "option", "name": "siteurl", "note": "for the mark: `careers-industry-core ` and the md5 of the site address" },
-   { "kind": "option", "name": "cic_private_dir_used", "note": "the folder `cic_private_dir` recorded" },
-   { "kind": "other", "name": "CIC_PRIVATE_DIR", "note": "a constant in `wp-config.php`, looked at only when nothing was recorded" },
-   { "kind": "file", "name": "<folder>/.cic-private", "note": "the mark file; a folder counts only when it is a real folder (not a link) and this file holds exactly the mark" }
+   {
+    "kind": "option",
+    "name": "siteurl",
+    "note": "for the mark: `careers-industry-core ` and the md5 of the site address"
+   },
+   {
+    "kind": "option",
+    "name": "cic_private_dir_used",
+    "note": "the folder `cic_private_dir` recorded"
+   },
+   {
+    "kind": "other",
+    "name": "CIC_PRIVATE_DIR",
+    "note": "a constant in `wp-config.php`, looked at only when nothing was recorded"
+   },
+   {
+    "kind": "file",
+    "name": "<folder>/.cic-private",
+    "note": "the mark file; a folder counts only when it is a real folder (not a link) and this file holds exactly the mark"
+   }
   ],
   "assumes": [
    "The mark is worked out here the same way as `cic_private_dir_mark` in `accounts/files.php`, written out again because the plugin's other files are not loaded while uninstalling.",
@@ -13,7 +29,11 @@
  },
  "cic_wipe_rmdir": {
   "writes": [
-   { "kind": "file", "name": "the given folder", "note": "everything in it deleted, deepest first, then the folder; a link inside is deleted, never followed; errors are silenced" }
+   {
+    "kind": "file",
+    "name": "the given folder",
+    "note": "everything in it deleted, deepest first, then the folder; a link inside is deleted, never followed; errors are silenced"
+   }
   ],
   "assumes": [
    "The caller has checked that the folder is this site's (`cic_wipe_private_dirs`).",
@@ -22,7 +42,11 @@
  },
  "cic_wipe_option_where": {
   "reads": [
-   { "kind": "global", "name": "$wpdb", "note": "to prepare each `LIKE` pattern in `CIC_WIPE_OPTION_LIKE`" }
+   {
+    "kind": "global",
+    "name": "$wpdb",
+    "note": "to prepare each `LIKE` pattern in `CIC_WIPE_OPTION_LIKE`"
+   }
   ],
   "assumes": [
    "Changes nothing: gives the SQL text `option_name LIKE … OR …` for the plugin's options, its transients and the shared updater's site transients."
@@ -30,8 +54,16 @@
  },
  "cic_uninstall_wipe": {
   "triggers": [
-   { "kind": "call", "name": "careers-industry-core/uninstall.php", "note": "when staff delete the plugin and `cic_uninstall_wipe` is on" },
-   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test-only `uninstall-dry` request, with `$dry` true (`tests/e2e/specs/16-privacy.spec.js`)" }
+   {
+    "kind": "call",
+    "name": "careers-industry-core/uninstall.php",
+    "note": "when staff delete the plugin and `cic_uninstall_wipe` is on"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only `uninstall-dry` request, with `$dry` true (`tests/e2e/specs/16-privacy.spec.js`)"
+   }
   ],
   "calls": [
    "cic_wipe_option_where",
@@ -39,27 +71,108 @@
    "cic_wipe_rmdir"
   ],
   "reads": [
-   { "kind": "table", "name": "SHOW TABLES", "note": "which of `CIC_WIPE_TABLES` (with the site's prefix) exist" },
-   { "kind": "option", "name": "cic_policy_pages", "note": "the IDs of the Privacy Notice and Terms of Use pages" },
-   { "kind": "table", "name": "wp_posts", "note": "how many posts of `CIC_WIPE_POST_TYPES` there are" },
-   { "kind": "table", "name": "wp_term_taxonomy", "note": "the `ci_major` rows" },
-   { "kind": "other", "name": "roles", "note": "which of `CIC_WIPE_ROLES` exist (`get_role`), and the users with each" },
-   { "kind": "table", "name": "wp_usermeta", "note": "how many keys start with `cic_`" },
-   { "kind": "table", "name": "wp_options", "note": "how many rows match `cic_wipe_option_where`" }
+   {
+    "kind": "table",
+    "name": "SHOW TABLES",
+    "note": "which of `CIC_WIPE_TABLES` (with the site's prefix) exist"
+   },
+   {
+    "kind": "option",
+    "name": "cic_policy_pages",
+    "note": "the IDs of the Privacy Notice and Terms of Use pages"
+   },
+   {
+    "kind": "table",
+    "name": "wp_posts",
+    "note": "how many posts of `CIC_WIPE_POST_TYPES` there are"
+   },
+   {
+    "kind": "table",
+    "name": "wp_term_taxonomy",
+    "note": "the `ci_major` rows"
+   },
+   {
+    "kind": "other",
+    "name": "roles",
+    "note": "which of `CIC_WIPE_ROLES` exist (`get_role`), and the users with each"
+   },
+   {
+    "kind": "table",
+    "name": "wp_usermeta",
+    "note": "how many keys start with `cic_`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_options",
+    "note": "how many rows match `cic_wipe_option_where`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_cic_policy_adopted",
+    "note": "a policy page the site already had: kept"
+   }
   ],
   "writes": [
-   { "kind": "table", "name": "wp_cic_* (CIC_WIPE_TABLES)", "note": "each that exists, dropped" },
-   { "kind": "table", "name": "wp_posts, wp_postmeta, wp_term_relationships", "note": "every post of `CIC_WIPE_POST_TYPES` and every revision of one, with their meta and term links, deleted with SQL; attachments stay" },
-   { "kind": "post-meta", "name": "_ci_snapshot_info, _ci_snapshot, _ci_conv_before", "note": "deleted from every post (`CIC_WIPE_PAGE_META`)" },
-   { "kind": "post", "name": "page", "note": "each page in `cic_policy_pages`, deleted for good with `wp_delete_post`" },
-   { "kind": "table", "name": "wp_term_relationships, wp_term_taxonomy, wp_terms, wp_termmeta", "note": "the `ci_major` taxonomy; a term or its meta only when no other taxonomy uses the term" },
-   { "kind": "user-meta", "name": "wp_capabilities", "note": "the plugin's roles taken off each user, 200 at a time; a user left with no role becomes a Subscriber" },
-   { "kind": "option", "name": "wp_user_roles", "note": "the plugin's roles removed, and `CIC_WIPE_CAPS` taken from the Administrator role" },
-   { "kind": "user-meta", "name": "cic_%", "note": "every key starting with `cic_`, deleted" },
-   { "kind": "option", "name": "cic_%", "note": "every option starting with `cic_`, the `cic_` transients and the updater's `ci_gh_` site transients, deleted; then the object cache is flushed" },
-   { "kind": "option", "name": "cron", "note": "every hook in `CIC_WIPE_CRON` cleared" },
-   { "kind": "file", "name": "the private files folder", "note": "only this site's, by its mark, through `cic_wipe_rmdir`" },
-   { "kind": "file", "name": ".htaccess", "note": "the `Careers & Industry` block emptied with `insert_with_markers`, when the file exists and can be written" }
+   {
+    "kind": "table",
+    "name": "wp_cic_* (CIC_WIPE_TABLES)",
+    "note": "each that exists, dropped"
+   },
+   {
+    "kind": "table",
+    "name": "wp_posts, wp_postmeta, wp_term_relationships",
+    "note": "every post of `CIC_WIPE_POST_TYPES` and every revision of one, with their meta and term links, deleted with SQL; attachments stay"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot_info, _ci_snapshot, _ci_conv_before",
+    "note": "deleted from every post (`CIC_WIPE_PAGE_META`)"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "each page in `cic_policy_pages` without the mark `_cic_policy_adopted`, deleted for good with `wp_delete_post`"
+   },
+   {
+    "kind": "table",
+    "name": "wp_term_relationships, wp_term_taxonomy, wp_terms, wp_termmeta",
+    "note": "the `ci_major` taxonomy; a term or its meta only when no other taxonomy uses the term"
+   },
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "the plugin's roles taken off each user, 200 at a time; a user left with no role becomes a Subscriber"
+   },
+   {
+    "kind": "option",
+    "name": "wp_user_roles",
+    "note": "the plugin's roles removed, and `CIC_WIPE_CAPS` taken from the Administrator role"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_%",
+    "note": "every key starting with `cic_`, deleted"
+   },
+   {
+    "kind": "option",
+    "name": "cic_%",
+    "note": "every option starting with `cic_`, the `cic_` transients and the updater's `ci_gh_` site transients, deleted; then the object cache is flushed"
+   },
+   {
+    "kind": "option",
+    "name": "cron",
+    "note": "every hook in `CIC_WIPE_CRON` cleared"
+   },
+   {
+    "kind": "file",
+    "name": "the private files folder",
+    "note": "only this site's, by its mark, through `cic_wipe_rmdir`"
+   },
+   {
+    "kind": "file",
+    "name": ".htaccess",
+    "note": "the `Careers & Industry` block emptied with `insert_with_markers`, when the file exists and can be written"
+   }
   ],
   "assumes": [
    "The plugin's other files are not loaded: its post types and the `ci_major` taxonomy are not registered, so posts and terms are deleted with direct SQL.",

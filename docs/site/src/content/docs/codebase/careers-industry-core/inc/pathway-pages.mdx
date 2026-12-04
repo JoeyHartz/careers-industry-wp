@@ -75,7 +75,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 ## Functions
 
-<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_slug" hash="1949d5dda2">
+<Function file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_slug" hash="471a8dbca5">
 <Summary>Makes the last part of a page's address from what staff typed, or from the name when they typed nothing usable, and adds a number when it is taken.</Summary>
 
 **When it runs.** When [`cic_pp_settle`](#fn-cic_pp_settle) settles an address after a save. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) <Term k="test">tests</Term> it.
@@ -84,14 +84,14 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 <Walkthrough file="careers-industry-core/inc/pathway-pages.php" name="cic_pp_slug">
   <Step lines="1">The name, its four <Term k="argument">arguments</Term>, and `: string`.</Step>
-  <Step lines="2-7">`$clean` is a small function kept in a <Term k="variable">variable</Term>. WordPress's `remove_accents` turns `é` into `e` (when WordPress is loaded). Then the text is lowercased, each run of anything that isn't `a`–`z` or `0`–`9` becomes one hyphen, hyphens are trimmed off both ends, and the result is cut to 80 characters. The cut comes after the trim, so a long name cut right after a hyphen keeps that hyphen at its end.</Step>
+  <Step lines="2-7">`$clean` is a small function kept in a <Term k="variable">variable</Term>. WordPress's `remove_accents` turns `é` into `e` (when WordPress is loaded). Then the text is lowercased, each run of anything that isn't `a`–`z` or `0`–`9` becomes one hyphen, hyphens are trimmed off both ends, and the result is cut to 80 characters. The hyphens are trimmed again after the cut, so a long name cut right after a hyphen doesn't end in one.</Step>
   <Step lines="8-14">The cleaned typed text. If nothing is left, the cleaned name. If still nothing, `page`.</Step>
   <Step lines="15-16">`$no` is every address it may not use: the taken ones and the never-allowed ones, all as strings.</Step>
   <Step lines="17-19">While the slug is on that list, it tries the base with `-2`, then `-3`, and so on.</Step>
   <Step lines="20-21">It hands back the first free one.</Step>
 </Walkthrough>
 
-**If you changed this.** New addresses would be made differently. Pages that already have an address keep it, because [`cic_pp_settle`](#fn-cic_pp_settle) runs on what is in the "Page address" box, which holds the settled address. `dev/checks.php` checks that ` Brand & Identity ` gives `brand-identity`; that nothing typed, or `!!!`, gives the name's address (`type-lettering`); that `&&` with no name gives `page`; that a taken `brand` gives `brand-2` and then `brand-3`; and that a Pathway asking for `industries` gets `industries-2`.
+**If you changed this.** New addresses would be made differently. Pages that already have an address keep it, because [`cic_pp_settle`](#fn-cic_pp_settle) runs on what is in the "Page address" box, which holds the settled address. `dev/checks.php` checks that ` Brand & Identity ` gives `brand-identity`; that nothing typed, or `!!!`, gives the name's address (`type-lettering`); that `&&` with no name gives `page`; that a taken `brand` gives `brand-2` and then `brand-3`; that 79 letters and ` bcd` give the 79 letters with no hyphen after them; and that a Pathway asking for `industries` gets `industries-2`.
 
 **Related.** Called by [`cic_pp_settle`](#fn-cic_pp_settle).
 </Function>

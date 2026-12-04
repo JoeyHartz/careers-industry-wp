@@ -57,7 +57,7 @@
   ],
   "assumes": [
    "PURE. Reads only `VEVENT` blocks; `VTIMEZONE` blocks are ignored, so zones come from their names alone.",
-   "Property names are matched in capitals only, and a line's parameters run up to its first `:`, so a quoted parameter holding a `:` breaks that line.",
+   "Property names are matched in capitals only; a line's parameters run up to its first `:` outside double quotes, so a quoted parameter may hold a `:`.",
    "An entry with no readable `DTSTART` is dropped. With no `DTEND` the end comes from `DURATION`, else a whole day or the start itself.",
    "`busy` is `X-MICROSOFT-CDO-BUSYSTATUS` when given, else `FREE` for `TRANSP:TRANSPARENT` and `BUSY` otherwise.",
    "Text values (`SUMMARY`, `UID`) are kept as written, with calendar escapes like `\\,` left in."
@@ -105,7 +105,7 @@
   ],
   "assumes": [
    "PURE. `$e['rrule']` is set (the caller skips entries without one).",
-   "For a yearly rule, `BYMONTH` and `BYMONTHDAY` are compared by their first number only, so a list whose first value is the start's month or day passes.",
+   "For a yearly rule, `BYMONTH` and `BYMONTHDAY` pass only as one number equal to the start's month or day; a list is reported.",
    "Only the parts it names are checked: a part it doesn't know at all (`RSCALE`, `SKIP`, an `X-` part) is not reported."
   ]
  },
@@ -131,7 +131,7 @@
    {
     "kind": "test",
     "name": "dev/checks.php",
-    "note": "every 2 weeks Tue and Thu with `WKST=SU`, and a daily entry begun 16 years ago"
+    "note": "every 2 weeks Tue and Thu with `WKST=SU`, a daily entry begun 16 years ago, and a yearly entry from 29 February"
    }
   ],
   "calls": [
@@ -140,10 +140,10 @@
   ],
   "assumes": [
    "PURE. Weeks start on Monday; a number before a weekly `BYDAY` day is ignored.",
-   "Weekly and monthly times are set to the first start's hour, minute and second; daily and yearly times add days or years to the time before, on the clock of the start's zone.",
+   "Weekly and monthly times are set to the first start's hour, minute and second; daily times add days to the time before, and yearly times set the first start's month and day in each year, on the clock of the start's zone.",
    "`COUNT` counts every time from the first start, including times before `$from` and times an `EXDATE` later removes.",
    "Loops are capped: 20,000 days, 3,000 weeks, 1,200 months, 200 years.",
-   "A yearly repeat adds years to the previous time, so a 29 February start moves to 1 March and stays there.",
+   "A yearly repeat from 29 February falls only in years that have that date (RFC 5545); other years are skipped and not counted toward `COUNT`.",
    "An unknown `FREQ` gives the first start only."
   ]
  }
