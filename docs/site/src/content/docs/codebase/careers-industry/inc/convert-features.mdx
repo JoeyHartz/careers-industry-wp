@@ -55,7 +55,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every feature on a converted page would change. A feature that lost its wording edits would show the original wording. The end-to-end test `tests/e2e/specs/15-convert.spec.js` looks for `<!-- wp:ci/section {"s":"credit.apply","c":true} /-->` in the converted credit page.
+**If you changed this.** Every feature on a converted page would change. A feature that lost its wording edits would show the original wording. The end-to-end test [`tests/e2e/specs/15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) looks for `<!-- wp:ci/section {"s":"credit.apply","c":true} /-->` in the converted credit page.
 
 **Related.** Called by [`ci_conv_feature_generators`](#fn-ci_conv_feature_generators), [`ci_b_feature`](#fn-ci_b_feature) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
 </Function>

@@ -65,7 +65,7 @@ The whole file is wrapped in a function that runs at once, with `window.wp` (Wor
   <Step lines="1">`SHOW_TO.filter` keeps the pairs whose first part is `v`, and `[0]` takes the first, `m`. If `m` was found and `v` isn't empty, it hands back the pair's name. Otherwise it hands back `''`.</Step>
 </Walkthrough>
 
-**If you changed this.** An unknown value would show in the canvas tag and in the list as itself. The server keeps its own list, `CI_SHOW_TO` in `block-styles.php`, and ignores any value not in it, so what visitors see would not change. If you add a choice, add it to both lists and to `site.js`'s `ciShowMatch`. `tests/e2e/specs/27-expo-site.spec.js` checks the nine names in the Advanced panel and the tags in the canvas.
+**If you changed this.** An unknown value would show in the canvas tag and in the list as itself. The server keeps its own list, `CI_SHOW_TO` in `block-styles.php`, and ignores any value not in it, so what visitors see would not change. If you add a choice, add it to both lists and to `site.js`'s `ciShowMatch`. [`tests/e2e/specs/27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) checks the nine names in the Advanced panel and the tags in the canvas.
 
 **Related.** Reads the list `SHOW_TO`, set when the file loads. The server side is `CI_SHOW_TO` in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/).
 </Function>

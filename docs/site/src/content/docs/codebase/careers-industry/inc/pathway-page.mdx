@@ -82,7 +82,7 @@ The theme's `functions.php` loads this file with the others in `inc/`. The file 
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Pathway's and Industry's page would change. The `<main>` has the same `id="view"` and `ci-generic` in its `class` attribute as other plain pages' `<main>`, plus `pp`. No style in the theme uses `pp` on its own; the end-to-end test looks for `main.pp` to tell this page from others. The end-to-end test `tests/e2e/specs/39-pathway-pages.spec.js` visits these pages as different people.
+**If you changed this.** Every Pathway's and Industry's page would change. The `<main>` has the same `id="view"` and `ci-generic` in its `class` attribute as other plain pages' `<main>`, plus `pp`. No style in the theme uses `pp` on its own; the end-to-end test looks for `main.pp` to tell this page from others. The end-to-end test [`tests/e2e/specs/39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) visits these pages as different people.
 
 **Related.** Calls [`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested), [`cic_pp_view`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_view) and [`ci_pathway_page_html`](#fn-ci_pathway_page_html).
 </Function>

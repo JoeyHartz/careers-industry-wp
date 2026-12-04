@@ -31,7 +31,7 @@ It keeps <Term k="wordpress">WordPress</Term> user accounts (people with one of 
 
 Because the rest of the plugin isn't loaded, this file can't use the plugin's other <Term k="function">functions</Term>, and WordPress doesn't know the plugin's post types or its majors <Term k="taxonomy">taxonomy</Term>. So it removes most things with its own <Term k="sql">SQL</Term>, written straight to the database. It never calls the plugin's other files.
 
-One other place calls it: a test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) asks it for a dry run, which lists what would be removed and removes nothing. `tests/e2e/specs/16-privacy.spec.js` checks that list.
+One other place calls it: a test-only <Term k="rest-api">REST</Term> route in [`tests/e2e/mu-plugins/ci-e2e.php`](/codebase/checking-and-shipping/tests/e2e/mu-plugins/ci-e2e/) asks it for a dry run, which lists what would be removed and removes nothing. [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) checks that list.
 
 ## Before reading this
 

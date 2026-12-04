@@ -35,7 +35,7 @@ The file adds two <Term k="anonymous-function">anonymous functions</Term> at Wor
 - **`admin_post_cic_expo_runofshow`**: anyone who may not `manage_options` (in practice, anyone but an Administrator) gets "Not allowed." with the <Term k="status-code">status code</Term> 403. Then `check_admin_referer( 'cic_expo_runofshow' )` checks the link's nonce, and stops the request when it is wrong or old. The Expo's ID comes from `expo` in the address (`absint` makes it a whole number, never below 0). No such Expo gets "No such Expo." with 404. Otherwise [`cic_expo_runofshow`](#fn-cic_expo_runofshow) prints the page, and `exit` stops WordPress from adding anything after it.
 - **`admin_post_cic_expo_schedule_csv`**: the same checks, with the nonce `cic_expo_schedule_csv`, then [`cic_expo_schedule_csv`](#fn-cic_expo_schedule_csv) sends the file.
 
-The person check comes before the nonce check. The end-to-end tests "the run of show lists the entries under their Spaces" and "the CSV holds a row for each entry" in `tests/e2e/specs/28-expo-program.spec.js` open both links as a student, get 403, and find no entry's title in the answer.
+The person check comes before the nonce check. The end-to-end tests "the run of show lists the entries under their Spaces" and "the CSV holds a row for each entry" in [`tests/e2e/specs/28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/) open both links as a student, get 403, and find no entry's title in the answer.
 
 ## Functions
 

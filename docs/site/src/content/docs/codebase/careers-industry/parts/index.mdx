@@ -50,4 +50,4 @@ When staff save a part there, WordPress keeps their copy in the database and use
 
 - **The files and `inc/parts.php` hold the same markup.** `ci_part_header_markup` and `ci_part_footer_markup` write exactly what these files hold, with the original wording. Change both together. Otherwise a site whose old wording is moved later, or whose older customized template holds the footer block straight in it, gets a different header or school band from a fresh site. No check compares the two.
 - **A site where staff saved a part** keeps their copy, so a change here reaches it only after a reset.
-- **The end-to-end tests** in `tests/e2e/specs/14-site-parts.spec.js` check that both parts are valid blocks in the editor, that staff's edits show on the site, and that old wording moves into them once.
+- **The end-to-end tests** in [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) check that both parts are valid blocks in the editor, that staff's edits show on the site, and that old wording moves into them once.

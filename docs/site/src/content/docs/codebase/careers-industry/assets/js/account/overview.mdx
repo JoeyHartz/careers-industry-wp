@@ -36,7 +36,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
 
 ## What this part listens for
 
-One <Term k="event-listener">event listener</Term>, on `change` anywhere on the page, for the tick box `#f-expo-inv`. It turns the box off while it sends `POST /me/expo-invites` with `{ out: true }` (ticked) or `false`. When the answer comes, it sets `D.user.expoInvites`, ticks the box to match what the server now holds, makes that its starting value (so [`unsaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-unsaved) doesn't count it), and says "Saved." with what it means. When it fails, it puts the box back and shows "Not saved." with the server's message. The end-to-end test "the account shows the opt-out ticked, unticking turns invitations back on, and a failed save puts the box back" in `31-expo-return.spec.js` checks all three.
+One <Term k="event-listener">event listener</Term>, on `change` anywhere on the page, for the tick box `#f-expo-inv`. It turns the box off while it sends `POST /me/expo-invites` with `{ out: true }` (ticked) or `false`. When the answer comes, it sets `D.user.expoInvites`, ticks the box to match what the server now holds, makes that its starting value (so [`unsaved`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-unsaved) doesn't count it), and says "Saved." with what it means. When it fails, it puts the box back and shows "Not saved." with the server's message. The end-to-end test "the account shows the opt-out ticked, unticking turns invitations back on, and a failed save puts the box back" in [`31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/) checks all three.
 
 ## Functions
 
@@ -194,7 +194,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
   <Step lines="7">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The end-to-end test "the account shows a My Expo card to someone taking part, and not to anyone else" in `29-expo-day.spec.js` checks who sees `#ac-myexpo`.
+**If you changed this.** The end-to-end test "the account shows a My Expo card to someone taking part, and not to anyone else" in [`29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/) checks who sees `#ac-myexpo`.
 
 **Related.** Uses [`loadMyExpo`](#fn-loadMyExpo), [`expoOver`](#fn-expoOver), [`sec`](#fn-sec) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>

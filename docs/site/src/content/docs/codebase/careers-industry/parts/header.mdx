@@ -35,7 +35,7 @@ The line is a block written as an <Term k="html">HTML</Term> comment. `wp:ci/hea
 - **Wording**: each of the header's ten pieces of wording (such as the Menu button's label and Quick find's placeholder) is empty, which means "use the original wording" from `CI_PART_TEXT` in [`inc/parts.php`](/codebase/careers-industry/inc/parts/).
 - **Switches**: the Quick find button, the light/dark switch and the sign-in or account button are all on.
 
-When staff change a setting in the Site Editor, WordPress saves its own copy of the part with that setting in curly brackets. The end-to-end test `tests/e2e/specs/14-site-parts.spec.js` saves a copy whose settings are `"find":"Search the site"`, `"palPh":"Type to find…"` and `"showTheme":false`. That relabels the Quick find button, changes Quick find's placeholder and hides the light/dark switch, and the test checks all three on the site.
+When staff change a setting in the Site Editor, WordPress saves its own copy of the part with that setting in curly brackets. The end-to-end test [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) saves a copy whose settings are `"find":"Search the site"`, `"palPh":"Type to find…"` and `"showTheme":false`. That relabels the Quick find button, changes Quick find's placeholder and hides the light/dark switch, and the test checks all three on the site.
 
 ## What the visitor sees
 

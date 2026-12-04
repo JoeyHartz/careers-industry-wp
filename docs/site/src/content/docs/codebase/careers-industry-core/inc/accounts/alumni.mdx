@@ -51,7 +51,7 @@ The file first stops if <Term k="wordpress">WordPress</Term> didn't load it (`AB
 - **`me/photo`** adds or removes the photo. With `remove` set, it calls [`cic_photo_remove`](#fn-cic_photo_remove). Otherwise, after 20 uploads in an hour (`cic_rate_ok` in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/)), it answers 429, "Too many uploads. Try again later." It takes the uploaded `file` and hands it to [`cic_photo_store`](#fn-cic_photo_store). If that refuses, its message comes back as a 400, shown beside the photo.
 - **`me/public`** saves the switches. Turning the profile on (`on`) while [`cic_alum_missing`](#fn-cic_alum_missing) lists something answers "Add your" and the list, like "Add your graduation year, photo first." Otherwise it saves `on`, the `ways` that are in `CIC_ALUM_WAYS`, and `title`, `about` and `portfolio` as true or false, in `cic_public`. When `on` changed, it logs `public_on` or `public_off` with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Then it throws away the saved site data.
 
-The end-to-end test "an alum who is a Member shows the organization’s name, and can’t change it" in `tests/e2e/specs/32-partner-orgs.spec.js` uploads a photo, makes the profile public, and checks that the Alumni page shows the organization's name, not the company the alum typed.
+The end-to-end test "an alum who is a Member shows the organization’s name, and can’t change it" in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) uploads a photo, makes the profile public, and checks that the Alumni page shows the organization's name, not the company the alum typed.
 
 ## Functions
 

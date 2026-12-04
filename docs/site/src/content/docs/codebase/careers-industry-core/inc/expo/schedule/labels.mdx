@@ -47,7 +47,7 @@ Then come four small functions: two turn the stored words into the words staff r
   <Step lines="8-9">`[ $a ]` picks the label for the audience given. When there is none, `??` falls back to the word itself with a capital first letter (PHP's `ucfirst`).</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would read the new words in the audience menu, on the run of show and in the CSV. Nothing stores the labels, and the stored word stays the same, so nobody's [My Expo](/domain-words/#my-expo) changes. The end-to-end <Term k="test">test</Term> "the CSV holds a row for each entry" in `tests/e2e/specs/28-expo-program.spec.js` expects "Everyone taking part", and "the run of show lists the entries under their Spaces" expects "Reviewers".
+**If you changed this.** Staff would read the new words in the audience menu, on the run of show and in the CSV. Nothing stores the labels, and the stored word stays the same, so nobody's [My Expo](/domain-words/#my-expo) changes. The end-to-end <Term k="test">test</Term> "the CSV holds a row for each entry" in [`tests/e2e/specs/28-expo-program.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/28-expo-programspec/) expects "Everyone taking part", and "the run of show lists the entries under their Spaces" expects "Reviewers".
 
 **Related.** Called by `cic_expo_runofshow`, `cic_expo_schedule_csv` and `cic_expo_entry_row_html` in `admin.php`.
 </Function>

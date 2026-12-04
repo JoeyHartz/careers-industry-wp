@@ -142,7 +142,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="49-50">The card goes back.</Step>
 </Walkthrough>
 
-**If you changed this.** You would change what faculty, partners and alumni see about each student, in the directory and on the Expo's list. Whatever you add goes to everyone who may see the student, so check it against what the student agreed to share. The file links in a full profile stop working after 10 minutes. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` read both cards and check that Career Interests appear only when shared.
+**If you changed this.** You would change what faculty, partners and alumni see about each student, in the directory and on the Expo's list. Whatever you add goes to everyone who may see the student, so check it against what the student agreed to share. The file links in a full profile stop working after 10 minutes. The end-to-end tests in [`tests/e2e/specs/38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) read both cards and check that Career Interests appear only when shared.
 
 **Related.** Uses [`cic_student_shares`](#fn-cic_student_shares), `cic_profile` and `cic_user_major_label` in `core.php`, `cic_files` and `cic_file_url` in `files.php`, and `cic_career_interests` and `cic_ci_names` in `career-interests.php`. Called by [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) and this file's two GET addresses.
 </Function>

@@ -65,7 +65,7 @@ Erasing starts the same way, on Tools › Erase Personal Data. WordPress runs ea
 
 The careful part is the <Term k="lock">lock</Term>. Changing a [Review Event](/domain-words/#review-event) or an Expo means taking its lock, so two changes never collide. If one is busy, the eraser changes nothing there and answers `done` as false, with a message like "A Portfolio review event was busy, so its part is left for the next run." WordPress then runs that eraser again, until it says it is done. An advising request that someone else is changing at that moment is left for the next run in the same way.
 
-The end-to-end <Term k="test">test</Term> file `tests/e2e/specs/16-privacy.spec.js` checks each of these: what is exported, that erasing keeps the account, and that a busy Review Event changes nothing until the eraser runs again.
+The end-to-end <Term k="test">test</Term> file [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) checks each of these: what is exported, that erasing keeps the account, and that a busy Review Event changes nothing until the eraser runs again.
 
 ## A person deletes their account
 

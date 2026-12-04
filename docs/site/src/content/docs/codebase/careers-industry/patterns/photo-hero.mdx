@@ -68,5 +68,5 @@ In the block editor, open the block inserter (the **+** button), choose **Patter
 
 - **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards.
 - **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. The `cover` helper there also builds the hero of the [Illinois Design Expo](/codebase/careers-industry/patterns/page-expo/) page pattern.
-- **Making the heading an H1** would stop `ci_render_page_area` drawing the site's page heading above the hero, as the end-to-end <Term k="test">test</Term> `12-blocks.spec.js` shows with a hand-made hero of each kind.
+- **Making the heading an H1** would stop `ci_render_page_area` drawing the site's page heading above the hero, as the end-to-end <Term k="test">test</Term> [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) shows with a hand-made hero of each kind.
 - **Keep the markup exactly as the editor would save it.** `12-blocks.spec.js` also checks that every Careers & Industry pattern is valid in the editor.

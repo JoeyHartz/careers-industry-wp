@@ -131,7 +131,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="33">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** All four tabbed screens would change together. Only the open tab's screen runs on each visit, so a slow tab slows only itself. If you take out the handler loop, the forms keep working, because the `admin_init` code handles them. The end-to-end test `33-site-events.spec.js` checks that Events has an All events tab, no calendar tab, and that the old calendar address opens All events.
+**If you changed this.** All four tabbed screens would change together. Only the open tab's screen runs on each visit, so a slow tab slows only itself. If you take out the handler loop, the forms keep working, because the `admin_init` code handles them. The end-to-end test [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/) checks that Events has an All events tab, no calendar tab, and that the old calendar address opens All events.
 
 **Related.** Uses [`cic_admin_url`](#fn-cic_admin_url) and [`cic_embed`](#fn-cic_embed), and the account form handlers [`cic_accounts_actions`](/codebase/careers-industry-core/inc/accounts/admin/actions/#fn-cic_accounts_actions), [`cic_perms_actions`](/codebase/careers-industry-core/inc/accounts/perms/#fn-cic_perms_actions), [`cic_convert_actions`](/codebase/careers-industry-core/inc/accounts/convert/#fn-cic_convert_actions) and [`cic_admins_actions`](/codebase/careers-industry-core/inc/accounts/reports/#fn-cic_admins_actions). Called by the four functions below.
 </Function>
@@ -225,7 +225,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="3">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every Dashboard card would change together. The end-to-end tests find cards by the class `cic-card` and their label: `11-admin-workflow.spec.js` checks the Portfolio reviews card, and `24-expo-registrations.spec.js` the Illinois Design Expo card, so keep both if you change the markup.
+**If you changed this.** Every Dashboard card would change together. The end-to-end tests find cards by the class `cic-card` and their label: [`11-admin-workflow.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/11-admin-workflowspec/) checks the Portfolio reviews card, and [`24-expo-registrations.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/24-expo-registrationsspec/) the Illinois Design Expo card, so keep both if you change the markup.
 
 **Related.** Called by [`cic_dashboard_page`](#fn-cic_dashboard_page).
 </Function>
@@ -303,7 +303,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="35">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: `37-pathways.spec.js` and `32-partner-orgs.spec.js` check what it shows about Pathways and Partner Organizations, so run them after a change.
+**If you changed this.** Staff would see it on Site Content › Overview. The end-to-end tests open this screen: [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) and [`32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/) check what it shows about Pathways and Partner Organizations, so run them after a change.
 
 **Related.** Uses [`cic_acct_url`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_acct_url) and [`cic_org_move_pending`](/codebase/careers-industry-core/inc/accounts/org-move/#fn-cic_org_move_pending).
 </Function>

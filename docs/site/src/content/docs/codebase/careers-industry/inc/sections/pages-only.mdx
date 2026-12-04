@@ -35,7 +35,7 @@ WordPress asks the <Term k="filter">filter</Term> `allowed_block_types_all` whic
 - Otherwise, an answer of `true` is first turned into the list of every block WordPress knows. Then `ci/section` and `ci/guide-step` are taken out of the list.
 - An answer that is neither, like `false`, is handed back unchanged.
 
-The end-to-end <Term k="test">test</Term> "encoded markup in plain wording is drawn as text, on pages made of sections and among blocks", in `tests/e2e/specs/08-security.spec.js`, saves a section block into a news post through the <Term k="rest-api">REST API</Term>, which this filter doesn't stop, and checks that the post draws no section.
+The end-to-end <Term k="test">test</Term> "encoded markup in plain wording is drawn as text, on pages made of sections and among blocks", in [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/), saves a section block into a news post through the <Term k="rest-api">REST API</Term>, which this filter doesn't stop, and checks that the post draws no section.
 
 ## Counting synced patterns, at `render_block_data` and `render_block_core/block`
 

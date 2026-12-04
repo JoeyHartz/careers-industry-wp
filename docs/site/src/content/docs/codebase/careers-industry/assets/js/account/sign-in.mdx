@@ -97,7 +97,7 @@ Read [Shared helpers](/codebase/careers-industry/assets/js/account/shared/) firs
   <Step lines="23">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Everyone who signs in sees this page. The end-to-end test `07-accessibility.spec.js` checks `/sign-in/` with an accessibility checker, and `17-scripts.spec.js` checks the page loads no section files. A partner's steps are drawn again by [`siRender`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siRender), not by this function, so a change to the card belongs in [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard).
+**If you changed this.** Everyone who signs in sees this page. The end-to-end test [`07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) checks `/sign-in/` with an accessibility checker, and [`17-scripts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/17-scriptsspec/) checks the page loads no section files. A partner's steps are drawn again by [`siRender`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siRender), not by this function, so a change to the card belongs in [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard).
 
 **Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc), [`signinTo`](#fn-signinTo), [`netidUrl`](#fn-netidUrl), [`partnerCard`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-partnerCard) and [`tsMount`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-tsMount).
 </Function>

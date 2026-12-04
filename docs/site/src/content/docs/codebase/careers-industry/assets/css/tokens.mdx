@@ -94,4 +94,4 @@ Try it. The sandbox holds a few real tokens and the real dark rule. Press the bu
 - **A dark value** must change in both dark rules, or the site looks different depending on whether the visitor's device or the site's button chose dark.
 - **A name** breaks every rule that reads the old one: the `var()` finds nothing and the rule's color or size is dropped. Search the theme for `var(--the-old-name)` first, and `theme.json` too.
 - **A token taken away** also stops this site's build when a sandbox here reads it by name, as the one above does.
-- The end-to-end test `12-blocks.spec.js` builds a page from <Term k="block">blocks</Term> and checks it in light and dark with an automatic accessibility check, which catches text whose color doesn't stand out enough from its background.
+- The end-to-end test [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) builds a page from <Term k="block">blocks</Term> and checks it in light and dark with an automatic accessibility check, which catches text whose color doesn't stand out enough from its background.

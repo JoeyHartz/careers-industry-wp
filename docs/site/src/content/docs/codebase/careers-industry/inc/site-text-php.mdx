@@ -203,7 +203,7 @@ Between the two, the file sets one more constant, `CI_SITEWIDE_TEXT`. It names t
 <Function file="careers-industry/inc/site-text.php" name="ci_text_save" hash="9debd58980">
 <Summary>Saves changes to wording in `ci_site_text`, after cleaning each one, and keeps the last five versions of each changed field. It hands back how many fields changed.</Summary>
 
-**When it runs.** Only from this file's `admin_init` code, when staff press Save or "Back to the original" on the Site messages screen. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/09-editing.spec.js` saves wording there and checks it shows on the site.
+**When it runs.** Only from this file's `admin_init` code, when staff press Save or "Back to the original" on the Site messages screen. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) saves wording there and checks it shows on the site.
 
 **What goes in / what comes out.** An array of changes: each key with its new value, or `null` to go back to the default. It hands back the number of fields that changed.
 

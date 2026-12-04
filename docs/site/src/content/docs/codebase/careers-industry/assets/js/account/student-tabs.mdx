@@ -130,7 +130,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="16-17">Hands back the tab, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The end-to-end tests in `34-event-sign-ups.spec.js` read the Your sign-ups list (each item with an `ev-cancel` button: its `h3`, its `.eyebrow` and its `p.muted` place) to check titles and times after an Event changes.
+**If you changed this.** The end-to-end tests in [`34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) read the Your sign-ups list (each item with an `ev-cancel` button: its `h3`, its `.eyebrow` and its `p.muted` place) to check titles and times after an Event changes.
 
 **Related.** Uses [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
@@ -159,7 +159,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="26-27">Hands back the HTML, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Links are kept to `https://` here because they come from people; the server checks them too. The end-to-end test "a student books and cancels a Slot from the Event's page" in `35-review-events-on-events.spec.js` presses `.rev-cancel` here.
+**If you changed this.** Links are kept to `https://` here because they come from people; the server checks them too. The end-to-end test "a student books and cancels a Slot from the Event's page" in [`35-review-events-on-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/35-review-events-on-eventsspec/) presses `.rev-cancel` here.
 
 **Related.** Uses [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by [`reviewsTab`](#fn-reviewsTab).
 </Function>
@@ -183,7 +183,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="30-31">Hands back the tab, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The end-to-end test "a reviewer's account lists their sign-ups on a Portfolio reviews tab" in `22-portfolio-reviews.spec.js` checks the Reviewer's side ("3 times offered", Choose times).
+**If you changed this.** The end-to-end test "a reviewer's account lists their sign-ups on a Portfolio reviews tab" in [`22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) checks the Reviewer's side ("3 times offered", Choose times).
 
 **Related.** Uses [`revSessionItem`](#fn-revSessionItem), [`reviewsTab.booked`](#fn-reviewsTab-booked), [`reviewsTab.item`](#fn-reviewsTab-item), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
@@ -316,7 +316,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="17-18">Hands back the tab, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Faculty have no Advising tab in the server's list, so they reach this only by typing `#advising`, and then see nothing. The end-to-end test in `23-meetings.spec.js` checks that an employer partner's or alum's tab says "Your meetings" and "Your inquiries", not "Career advising".
+**If you changed this.** Faculty have no Advising tab in the server's list, so they reach this only by typing `#advising`, and then see nothing. The end-to-end test in [`23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) checks that an employer partner's or alum's tab says "Your meetings" and "Your inquiries", not "Career advising".
 
 **Related.** Uses [`advItem`](#fn-advItem), [`inqItem`](#fn-inqItem), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`empty`](/codebase/careers-industry/assets/js/account/overview/#fn-empty) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>
@@ -349,7 +349,7 @@ Read [The account page and its tabs](/codebase/careers-industry/assets/js/accoun
   <Step lines="35">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The sharing form's wording is the consent the site records, under FERPA, the US law on students' records, so change it with the people who own that wording. The end-to-end tests in `38-career-interests.spec.js` count the five sharing boxes and tick the Career Interests one.
+**If you changed this.** The sharing form's wording is the consent the site records, under FERPA, the US law on students' records, so change it with the people who own that wording. The end-to-end tests in [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) count the five sharing boxes and tick the Career Interests one.
 
 **Related.** Uses [`profileTab.fileRow`](#fn-profileTab-fileRow), [`sec`](/codebase/careers-industry/assets/js/account/overview/#fn-sec), [`field`](/codebase/careers-industry/assets/js/account/shared/#fn-field), [`years`](/codebase/careers-industry/assets/js/account/shared/#fn-years), [`ciSection`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciSection), [`fmtDate`](/codebase/careers-industry/assets/js/account/shared/#fn-fmtDate) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc).
 </Function>

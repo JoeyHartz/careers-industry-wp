@@ -43,4 +43,4 @@ The swap only reaches image blocks. The Photo hero uses a cover block, whose pho
 
 - **The picture** changes every pattern and converted page that still has it, including those already saved, because they point at this file rather than holding a copy. In image blocks the site hides it anyway, so the change mostly shows in the editor and behind a Photo hero.
 - **The file renamed or moved**: every pattern, `tools/patterns.py`, `convert-drawn.php`, and the address `site.js` looks for would all need the new name. Pages already saved would keep pointing at the old address and show a broken picture.
-- The end-to-end test `15-convert.spec.js` checks that a converted Partners page holds the placeholder's address, and `12-blocks.spec.js` checks that every one of the theme's patterns is valid in the editor.
+- The end-to-end test [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) checks that a converted Partners page holds the placeholder's address, and [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every one of the theme's patterns is valid in the editor.

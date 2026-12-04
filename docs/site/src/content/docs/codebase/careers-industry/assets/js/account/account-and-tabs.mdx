@@ -98,7 +98,7 @@ Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#f
   <Step lines="6-7">The end of the failure and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Everything on the page waits for this answer. The end-to-end test `04-accounts.spec.js`, "a student confirms their personal email", follows the confirmation link until the address carries `m=pemail-ok`, then opens `#profile` here again.
+**If you changed this.** Everything on the page waits for this answer. The end-to-end test [`04-accounts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/04-accountsspec/), "a student confirms their personal email", follows the confirmation link until the address carries `m=pemail-ok`, then opens `#profile` here again.
 
 **Related.** Uses [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api), [`renderAccount`](#fn-renderAccount), [`toast`](/codebase/careers-industry/assets/js/account/shared/#fn-toast) and [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc). Called by the file's last line and by the Try again button's listener.
 </Function>
@@ -128,7 +128,7 @@ Two <Term k="event-listener">event listeners</Term> sit between [`markSaved`](#f
   <Step lines="19">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The order of the checks is the order of a new account's steps. Moving the Career Interests question below the pending check would mean no student is ever asked, because every student waiting for approval is pending. The end-to-end tests in `38-career-interests.spec.js`, "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", follow those steps.
+**If you changed this.** The order of the checks is the order of a new account's steps. Moving the Career Interests question below the pending check would mean no student is ever asked, because every student waiting for approval is pending. The end-to-end tests in [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/), "after onboarding, a new student is asked once and can save" and "Skip saves nothing and is not asked again; a major of Other sees both majors open", follow those steps.
 
 **Related.** Uses [`renderBlocked`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-renderBlocked), [`renderWaiting`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderWaiting), [`renderSetup`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderSetup), [`ciAskNow`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-ciAskNow), [`renderInterestsAsk`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderInterestsAsk), [`renderAgree`](/codebase/careers-industry/assets/js/account/setup-and-career-interests/#fn-renderAgree), [`tabsFor`](#fn-tabsFor), [`tabFromHash`](#fn-tabFromHash), [`heroSub`](/codebase/careers-industry/assets/js/account/partner-overview/#fn-heroSub), [`initials`](/codebase/careers-industry/assets/js/account/shared/#fn-initials), [`phead`](/codebase/careers-industry/assets/js/account/shared/#fn-phead), [`tabCount`](#fn-tabCount) and [`renderTab`](#fn-renderTab).
 </Function>

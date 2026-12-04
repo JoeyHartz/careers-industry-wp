@@ -50,7 +50,7 @@ Then it joins functions to WordPress's hooks:
 - **At `enqueue_block_editor_assets`, priority 11**, it prints `window.CI_PARTS` before the editor script `ci-block-options` (which [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds at priority 10): the address of Appearance › Menus, and for each block its wording settings (key, label, original wording) and its switches (key, label). The labels are the old keys with `Header › ` and `Footer › ` taken off, and `Quick find › ` written as `Quick find: `.
 - **At `enqueue_block_assets`, priority 21**, in the Site Editor only, it adds [`assets/css/account.css`](/codebase/careers-industry/assets/css/account/), so the header's account button and the footer's legal links look as they do on the site.
 
-The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/14-site-parts.spec.js` check that the parts are valid blocks in the editor, that edits to them show on the site, that old wording moves once, that a template customized before the parts still shows the whole footer, and that pages keep working with the header block removed.
+The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) check that the parts are valid blocks in the editor, that edits to them show on the site, that old wording moves once, that a template customized before the parts still shows the whole footer, and that pages keep working with the header block removed.
 
 ## Functions
 

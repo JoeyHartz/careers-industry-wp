@@ -59,5 +59,5 @@ The last line, `<!-- wp:ci/footer /-->`, is the theme's footer block, with no se
 
 - **The band's words and links** are staff's to change in the Site Editor, under Appearance › Editor › Patterns › Footer. A change here reaches only sites where staff haven't saved their own copy of the part.
 - **Keep it the same as `ci_part_footer_markup`.** With no arguments, that function writes exactly this file. [`ci_parts_migrate`](/codebase/careers-industry/inc/parts/#fn-ci_parts_migrate) calls it, with the wording saved on the old Header & footer screen, to make a saved copy of the part. The footer block's callback draws its band from it too. If the two differ, those sites get a different band.
-- **Changing the band's HTML by hand** without changing its comments to match makes the editor call the block invalid. The end-to-end test `tests/e2e/specs/14-site-parts.spec.js` checks that every block in both parts is valid in the editor.
+- **Changing the band's HTML by hand** without changing its comments to match makes the editor call the block invalid. The end-to-end test [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) checks that every block in both parts is valid in the editor.
 - **The id `school-h`** must stay: the filter in `inc/parts.php` looks for it before it labels the band.

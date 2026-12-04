@@ -53,7 +53,7 @@ You run each with `npm run` and its name, from the top of the repository.
 |---|---|---|
 | `@playwright/test` | the end-to-end tests in `tests/e2e/` | Drives a real <Term k="browser">browser</Term> through the site and checks what it shows. |
 | `acorn` and `acorn-walk` | `tools/prune-sections.js` | Read JavaScript and turn it into a tree of its parts, so the tool can find variables that are never read. |
-| `axe-core` | the accessibility tests, such as `tests/e2e/specs/07-accessibility.spec.js` | Checks a page against the WCAG accessibility rules. |
+| `axe-core` | the accessibility tests, such as [`tests/e2e/specs/07-accessibility.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/07-accessibilityspec/) | Checks a page against the WCAG accessibility rules. |
 | `esbuild` | `tools/build-assets.sh` | Minifies the theme's scripts and stylesheets. `build-assets.sh` names the same version for `npx` to fetch when no installed copy is found, so the two should change together. |
 
 ## If you changed this

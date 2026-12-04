@@ -168,7 +168,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The route, the account page and follow-ups would change together, because all three ask this function. The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/23-meetings.spec.js` check that a student and a faculty member get no inquiry form, are refused with 403, and see no inquiries on their account, and that someone signed out can still send one.
+**If you changed this.** The route, the account page and follow-ups would change together, because all three ask this function. The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) check that a student and a faculty member get no inquiry form, are refused with 403, and see no inquiries on their account, and that someone signed out can still send one.
 
 **Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) in `accounts/core.php`. Called by the route, [`cic_me_inquiries`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_me_inquiries), and the follow-up address in `accounts/manage.php`.
 </Function>

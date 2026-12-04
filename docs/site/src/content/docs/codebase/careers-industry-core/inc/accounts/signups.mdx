@@ -351,7 +351,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="17-18">The answer is handed back.</Step>
 </Walkthrough>
 
-**If you changed this.** Sending the email inside the lock would make a busy Event slow for everyone. `dev/checks.php` checks that the email is sent after the lock is let go. The end-to-end test `tests/e2e/specs/34-event-sign-ups.spec.js` signs a student up from an Event's page.
+**If you changed this.** Sending the email inside the lock would make a busy Event slow for everyone. `dev/checks.php` checks that the email is sent after the lock is let go. The end-to-end test [`tests/e2e/specs/34-event-sign-ups.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/34-event-sign-upsspec/) signs a student up from an Event's page.
 
 **Related.** Uses `cic_lock` and `cic_unlock` in `inc/helpers.php`, [`cic_signup_add_locked`](#fn-cic_signup_add_locked) and [`cic_signup_mail`](#fn-cic_signup_mail). Called by the sign-up route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
 </Function>
@@ -375,7 +375,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   <Step lines="30-31">No reason: the copy is handed back. Any other reason (`closed`): the "isn't open" refusal.</Step>
 </Walkthrough>
 
-**If you changed this.** This is the gate for every sign-up, so a mistake here lets people sign up for [Draft](/domain-words/#draft), Past or Cancelled Events, or shuts everyone out. `dev/checks.php` checks that a real Event is read from the Event and the test Event from its list, and that an Event with a password is refused. The end-to-end tests in `33-site-events.spec.js` and `34-event-sign-ups.spec.js` sign up for an Event that was cancelled or moved after the list was cached, and expect the refusal.
+**If you changed this.** This is the gate for every sign-up, so a mistake here lets people sign up for [Draft](/domain-words/#draft), Past or Cancelled Events, or shuts everyone out. `dev/checks.php` checks that a real Event is read from the Event and the test Event from its list, and that an Event with a password is refused. The end-to-end tests in [`33-site-events.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/33-site-eventsspec/) and `34-event-sign-ups.spec.js` sign up for an Event that was cancelled or moved after the list was cached, and expect the refusal.
 
 **Related.** Uses [`cic_test_event_key`](#fn-cic_test_event_key), [`cic_signup_event`](#fn-cic_signup_event), [`cic_signup_enabled`](#fn-cic_signup_enabled), [`cic_signup_when`](#fn-cic_signup_when), [`cic_event_by_key`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_by_key), [`cic_event_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_facts), [`cic_event_state`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_state), [`cic_event_signup_refusal`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_signup_refusal), [`cic_event_signup_copy`](/codebase/careers-industry-core/inc/events/lifecycle/#fn-cic_event_signup_copy) and [`cic_ev_tz`](/codebase/careers-industry-core/inc/events/#fn-cic_ev_tz). Called by [`cic_signup_add_locked`](#fn-cic_signup_add_locked).
 </Function>

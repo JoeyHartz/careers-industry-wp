@@ -70,7 +70,7 @@ Two <Term k="anonymous-function">anonymous functions</Term> in this part wait at
   <Step lines="15-16">The place: a `<div class="ci-mount alignfull">` with `data-ci-sec` and `data-ci-n`, holding the saved copy or the `<noscript>` line.</Step>
 </Walkthrough>
 
-**If you changed this.** The numbering must count the page's sections in the same order as [`ci_page_blocks_build`](#fn-ci_page_blocks_build) lists them. In the browser, `site.js` takes the entry of `CI.blocks` with the place's number, and if its id doesn't match the place's, it draws the section with the original wording instead. So a numbering slip shows staff's edits in the wrong place, or not at all. The end-to-end test `tests/e2e/specs/08-security.spec.js` checks that a section in a post (not a page) draws nothing.
+**If you changed this.** The numbering must count the page's sections in the same order as [`ci_page_blocks_build`](#fn-ci_page_blocks_build) lists them. In the browser, `site.js` takes the entry of `CI.blocks` with the place's number, and if its id doesn't match the place's, it draws the section with the original wording instead. So a numbering slip shows staff's edits in the wrong place, or not at all. The end-to-end test [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) checks that a section in a post (not a page) draws nothing.
 
 **Related.** Uses `ci_snapshot_mount` in [`snapshot.php`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_mount). Registered as the block's drawing <Term k="function">function</Term> by the code at `init` above.
 </Function>

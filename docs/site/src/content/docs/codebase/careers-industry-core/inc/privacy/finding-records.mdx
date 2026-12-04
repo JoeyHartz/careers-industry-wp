@@ -63,7 +63,7 @@ After the helpers come two more constants, **`CIC_PRIV_REV_BUSY`** and **`CIC_PR
   <Step lines="18-27">WordPress's `get_posts` does the search. `post_status` is every <Term k="post-status">status</Term> WordPress knows, from `get_post_stati`, so drafts, private posts and posts in the Trash are found too. `posts_per_page` of -1 means no limit. `suppress_filters` stops other code from changing the search through WordPress's <Term k="filter">filters</Term>.</Step>
 </Walkthrough>
 
-**If you changed this.** Every group that uses it would find a different set of posts, in the export and in the eraser alike. Leaving out the Trash, for example, would leave a deleted inquiry behind after an erasure. The end-to-end <Term k="test">test</Term> "export finds everything the plugin keeps about a person, without secrets", in `tests/e2e/specs/16-privacy.spec.js`, expects two inquiries, one of them in the Trash.
+**If you changed this.** Every group that uses it would find a different set of posts, in the export and in the eraser alike. Leaving out the Trash, for example, would leave a deleted inquiry behind after an erasure. The end-to-end <Term k="test">test</Term> "export finds everything the plugin keeps about a person, without secrets", in [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/), expects two inquiries, one of them in the Trash.
 
 **Related.** Called by [`cic_priv_groups`](/codebase/careers-industry-core/inc/privacy/the-groups/#fn-cic_priv_groups).
 </Function>

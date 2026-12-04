@@ -238,7 +238,7 @@ It hands back one element holding the fields.
   <Step lines="50-52">Anything else, like `null`, shows "(empty)".</Step>
 </Walkthrough>
 
-**If you changed this.** Every side-panel field for wording would change. The fields change the value they were given in place, so the code that calls this gives it a copy. [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards) and [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit) both do. `StepEdit` also stores a fresh copy of each change, while `FieldsCards` stores the value itself, which the fields go on changing. Nothing is saved until staff update the page. `tests/e2e/specs/09-editing.spec.js` checks that the cards can be filtered.
+**If you changed this.** Every side-panel field for wording would change. The fields change the value they were given in place, so the code that calls this gives it a copy. [`FieldsCards`](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards) and [`StepEdit`](/codebase/careers-industry/assets/js/editor/guide-steps/#fn-StepEdit) both do. `StepEdit` also stores a fresh copy of each change, while `FieldsCards` stores the value itself, which the fields go on changing. Nothing is saved until staff update the page. [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) checks that the cards can be filtered.
 
 **Related.** Uses [`el`](#fn-el), [`show`](#fn-show), [`row`](#fn-row), [`itemTitle`](#fn-itemTitle), [`blank`](#fn-blank) and [`human`](#fn-human), and calls itself.
 </Function>

@@ -71,4 +71,4 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 [Connecting to WordPress](/codebase/careers-industry-core/inc/privacy/connecting-to-wordpress/#what-runs-at-the-hooks) explains these four. One more waits at `admin_post_cic_privacy_save` and saves the checkbox, on [Settings › Personal data](/codebase/careers-industry-core/inc/privacy/settings/#saving-the-checkbox).
 
-The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/16-privacy.spec.js` run the exporters and erasers on a throwaway student with a record of every kind, and check what is found, what is erased and what is kept.
+The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) run the exporters and erasers on a throwaway student with a record of every kind, and check what is found, what is erased and what is kept.

@@ -97,7 +97,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="36-37">It hands back the clean values and the mistakes, together.</Step>
 </Walkthrough>
 
-**If you changed this.** Members and staff would be held to your new rules the next time they save. What is already saved doesn't change. The two callers treat a mistake differently: the Member's address saves nothing and shows the messages, and the staff screen saves the other fields and keeps the old website. `dev/checks.php` checks it: `javascript:alert(1)` is refused, `<b>Hi</b>` becomes `Hi`, a Partnership level and an employer's focus are ignored, `acme.com` becomes `https://acme.com`, `not a website` is refused, an empty website clears it, and Industry `9` and major `zz` are dropped when they aren't allowed. Its section T6 checks that `https://intranet` and `https://localhost:8080/x` are refused and `https://xn--bcher-kva.de` is kept. The end-to-end test "a website typed without https:// is saved with it, by staff and by a Member", in `tests/e2e/specs/32-partner-orgs.spec.js`, checks it in real WordPress.
+**If you changed this.** Members and staff would be held to your new rules the next time they save. What is already saved doesn't change. The two callers treat a mistake differently: the Member's address saves nothing and shows the messages, and the staff screen saves the other fields and keeps the old website. `dev/checks.php` checks it: `javascript:alert(1)` is refused, `<b>Hi</b>` becomes `Hi`, a Partnership level and an employer's focus are ignored, `acme.com` becomes `https://acme.com`, `not a website` is refused, an empty website clears it, and Industry `9` and major `zz` are dropped when they aren't allowed. Its section T6 checks that `https://intranet` and `https://localhost:8080/x` are refused and `https://xn--bcher-kva.de` is kept. The end-to-end test "a website typed without https:// is saved with it, by staff and by a Member", in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/), checks it in real WordPress.
 
 **Related.** Called by `cic_org_save_public_fields` in `accounts/orgs.php`, `cic_org_move_cuts` and `cic_org_move_apply` in `accounts/org-move.php`, and the `me/org` address. Its clean values go to [`cic_org_save_details`](#fn-cic_org_save_details).
 </Function>
@@ -472,7 +472,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="14-15">It hands back the array.</Step>
 </Walkthrough>
 
-**If you changed this.** A person's export and the clean-up when they leave or are deleted would find different requests. The end-to-end test in `tests/e2e/specs/16-privacy.spec.js` checks that a waiting request goes when its Member is erased or deleted.
+**If you changed this.** A person's export and the clean-up when they leave or are deleted would find different requests. The end-to-end test in [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) checks that a waiting request goes when its Member is erased or deleted.
 
 **Related.** Called by [`cic_org_list_req_drop`](#fn-cic_org_list_req_drop) and `cic_priv_groups` in `privacy.php`.
 </Function>

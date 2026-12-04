@@ -84,7 +84,7 @@ The constant `CI_SHOW_TO` lists the values "Show to" can take, with their labels
 3. For each parent page, from the top down, it adds a slash (hidden from screen readers) and a link to the parent. A parent that isn't published, or has a password the visitor hasn't entered, is left out, so visitors never see a draft's or a private page's title.
 4. It ends with the page's own title, marked `aria-current="page"`. Every title has its tags removed and is <Term k="escape">escaped</Term>.
 
-[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file as text to check the "rising" style and the `ciShapes` option are there. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/12-blocks.spec.js` checks that blocks can reveal on scroll, and that buttons can be magnetic or lose their arrow.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file as text to check the "rising" style and the `ciShapes` option are there. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that blocks can reveal on scroll, and that buttons can be magnetic or lose their arrow.
 
 ## Functions
 

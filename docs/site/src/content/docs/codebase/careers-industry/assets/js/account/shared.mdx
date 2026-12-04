@@ -76,7 +76,7 @@ Read [About account.js](/codebase/careers-industry/assets/js/account/) first, fo
   <Step lines="1">Turns the value into text, then finds each of the five characters with a <Term k="regular-expression">regular expression</Term> and swaps it for its code from the small table.</Step>
 </Walkthrough>
 
-**If you changed this.** This is what keeps a name like `<script>` from running as code on someone's account page. Leaving out a character would let text typed by one person break, or run in, the page of another, such as an Administrator reading a queue. The end-to-end tests in `08-security.spec.js` check that a script typed into a title never runs.
+**If you changed this.** This is what keeps a name like `<script>` from running as code on someone's account page. Leaving out a character would let text typed by one person break, or run in, the page of another, such as an Administrator reading a queue. The end-to-end tests in [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) check that a script typed into a title never runs.
 
 **Related.** Called by almost every function in the file. [`safeUrl`](#fn-safeUrl) checks addresses before they are escaped.
 </Function>

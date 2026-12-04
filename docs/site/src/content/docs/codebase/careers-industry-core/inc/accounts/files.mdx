@@ -58,7 +58,7 @@ The file stops if <Term k="wordpress">WordPress</Term> didn't load it, as every 
   8. When someone other than the owner opens it, it writes `file_viewed` in the activity log with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). The owner's own openings are not logged.
   9. It sends the file. Its <Term k="header">headers</Term> say it is a PDF, to be shown in the browser (`inline`), under the name the student uploaded it with, with control characters, quotes and backslashes removed. The name goes twice: once with every character outside the plain keyboard set of English letters, digits and punctuation replaced by `_`, for old browsers, and once in full. `X-Content-Type-Options: nosniff` stops a browser from treating it as anything but a PDF, and `Cache-Control: private, no-store` stops anyone keeping a copy. Then PHP's `readfile` sends the file and the <Term k="request">request</Term> ends.
 
-The end-to-end test "a resume opens only for its owner, through a signed link, and must be a real PDF", in `tests/e2e/specs/08-security.spec.js`, walks through these steps: a signed-out visitor is sent to sign in, another signed-in person gets 403, and so do a changed signature and a later expiry.
+The end-to-end test "a resume opens only for its owner, through a signed link, and must be a real PDF", in [`tests/e2e/specs/08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/), walks through these steps: a signed-out visitor is sent to sign in, another signed-in person gets 403, and so do a changed signature and a later expiry.
 
 ## Functions
 
@@ -168,7 +168,7 @@ The end-to-end test "a resume opens only for its owner, through a signed link, a
   <Step lines="42-43">It hands back the new record.</Step>
 </Walkthrough>
 
-**If you changed this.** The upload's rules (size, type) and messages are what students see on their account page when an upload fails. A new slot needs an entry in `CIC_FILE_SLOTS` first. The end-to-end test in `tests/e2e/specs/08-security.spec.js` checks that a fake PDF is refused and a real one is saved, and `tests/e2e/specs/22-portfolio-reviews.spec.js` uploads a portfolio this way.
+**If you changed this.** The upload's rules (size, type) and messages are what students see on their account page when an upload fails. A new slot needs an entry in `CIC_FILE_SLOTS` first. The end-to-end test in `tests/e2e/specs/08-security.spec.js` checks that a fake PDF is refused and a real one is saved, and [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) uploads a portfolio this way.
 
 **Related.** Uses [`cic_private_dir`](#fn-cic_private_dir), [`cic_files`](#fn-cic_files) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). Called by the upload route in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).
 </Function>
@@ -210,7 +210,7 @@ The end-to-end test "a resume opens only for its owner, through a signed link, a
   <Step lines="11">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** A deleted person's files could stay on the server. The privacy eraser removes the photo with `cic_photo_remove` first. The end-to-end test helper in `tests/e2e/mu-plugins/ci-e2e.php` reports whether the person's folder still exists, and `tests/e2e/specs/16-privacy.spec.js` uses it.
+**If you changed this.** A deleted person's files could stay on the server. The privacy eraser removes the photo with `cic_photo_remove` first. The end-to-end test helper in `tests/e2e/mu-plugins/ci-e2e.php` reports whether the person's folder still exists, and [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/) uses it.
 
 **Related.** Uses [`cic_private_dir`](#fn-cic_private_dir). Called by [`cic_acct_delete_user_data`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_delete_user_data), and by the uploaded-files eraser that `cic_priv_groups` sets up in `privacy.php`.
 </Function>

@@ -51,7 +51,7 @@ Only saves through the REST API, such as the block editor's, pass this check. A 
 
 **The column's cells, at the action `manage_page_posts_custom_column`.** WordPress runs this once per page and column it can't fill itself. For the `ci_snippet` column, it prints "Missing" in bold red when [`ci_snippet`](#fn-ci_snippet) finds none. Otherwise it prints the snippet, <Term k="escape">escaped</Term>. A snippet longer than 90 letters is cut to its first 87, with `…` added.
 
-The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/09-editing.spec.js` check all of this: that a page can't be published, or stay published, without a snippet (spaces alone don't count), that a draft can be saved without one, and that the Pages list says Missing.
+The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) check all of this: that a page can't be published, or stay published, without a snippet (spaces alone don't count), that a draft can be saved without one, and that the Pages list says Missing.
 
 ## Functions
 

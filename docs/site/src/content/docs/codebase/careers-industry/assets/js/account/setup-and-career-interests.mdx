@@ -92,7 +92,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Saving the question or pressing Skip sets `asked` on the server, which is what stops it being asked again. The end-to-end test "Skip saves nothing and is not asked again; a major of Other sees both majors open" in `38-career-interests.spec.js` checks it.
+**If you changed this.** Saving the question or pressing Skip sets `asked` on the server, which is what stops it being asked again. The end-to-end test "Skip saves nothing and is not asked again; a major of Other sees both majors open" in [`38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) checks it.
 
 **Related.** Called by [`renderAccount`](/codebase/careers-industry/assets/js/account/account-and-tabs/#fn-renderAccount).
 </Function>
@@ -226,7 +226,7 @@ One <Term k="event-listener">event listener</Term>, on `change` anywhere on the 
   <Step lines="13">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Adding is on purpose not here: the Pathways page is where each Pathway is explained. The end-to-end test "My interests in the account lists the ticks, removes one, and links to the Pathways page" in `38-career-interests.spec.js` checks it, and "My interests and the directory link names that have a page" in `39-pathway-pages.spec.js` checks the links.
+**If you changed this.** Adding is on purpose not here: the Pathways page is where each Pathway is explained. The end-to-end test "My interests in the account lists the ticks, removes one, and links to the Pathways page" in `38-career-interests.spec.js` checks it, and "My interests and the directory link names that have a page" in [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) checks the links.
 
 **Related.** Uses [`ciList`](#fn-ciList), [`ciMine.chips`](#fn-ciMine-chips), [`esc`](/codebase/careers-industry/assets/js/account/shared/#fn-esc) and `over` in `interests.js`.
 </Function>

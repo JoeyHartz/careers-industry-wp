@@ -39,7 +39,7 @@ When staff press Save, the <Term k="form">form</Term> is sent to WordPress's `ad
 - saves `cic_uninstall_wipe` as 1 when the box was ticked and 0 when it wasn't. The last <Term k="argument">argument</Term>, `false`, tells WordPress not to load this option on every page, since only deleting the plugin needs it;
 - sends the <Term k="browser">browser</Term> back to the Personal data tab with `saved=1` added to the address, through a <Term k="redirect">redirect</Term>, and stops.
 
-The redirect means that refreshing the page afterwards can't send the form a second time. The end-to-end <Term k="test">test</Term> "the privacy guide has the plugin’s summary, and deleting the plugin keeps its data unless that’s turned on", in `tests/e2e/specs/16-privacy.spec.js`, checks that the box starts off, can be turned on and off, and shows "Saved" after each save. It also checks that deleting the plugin with the box off leaves every <Term k="table">table</Term> in place.
+The redirect means that refreshing the page afterwards can't send the form a second time. The end-to-end <Term k="test">test</Term> "the privacy guide has the plugin’s summary, and deleting the plugin keeps its data unless that’s turned on", in [`tests/e2e/specs/16-privacy.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/16-privacyspec/), checks that the box starts off, can be turned on and off, and shows "Saved" after each save. It also checks that deleting the plugin with the box off leaves every <Term k="table">table</Term> in place.
 
 ## Functions
 

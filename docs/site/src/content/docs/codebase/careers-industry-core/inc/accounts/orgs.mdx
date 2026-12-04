@@ -253,7 +253,7 @@ The spaces are trimmed and the letters made lowercase only after the start is lo
   <Step lines="22-23">[`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log) writes an `org_left` line with the organization's title.</Step>
 </Walkthrough>
 
-**If you changed this.** A person who left would keep or lose different things. What the organization sent in (jobs, proposals) is filed under the organization, not the person, so it stays. The removed person sees their account as removed, and the address `me/org` answers them 403. The end-to-end tests "a removed Member gets 403" and "a Member who leaves takes their waiting request with them", in `tests/e2e/specs/32-partner-orgs.spec.js`, cover it.
+**If you changed this.** A person who left would keep or lose different things. What the organization sent in (jobs, proposals) is filed under the organization, not the person, so it stays. The removed person sees their account as removed, and the address `me/org` answers them 403. The end-to-end tests "a removed Member gets 403" and "a Member who leaves takes their waiting request with them", in [`tests/e2e/specs/32-partner-orgs.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/32-partner-orgsspec/), cover it.
 
 This runs the same way for an alum who became a Member through an Employer Partner request. They lose their alumni account's access too, not only the organization.
 

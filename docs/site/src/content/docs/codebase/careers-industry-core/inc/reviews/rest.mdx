@@ -77,7 +77,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
   <Step lines="22-23">The end of the array and of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Whatever you add here is visible to anyone, through the page and through the address, so never add a person's name, a Zoom link or a note. The end-to-end <Term k="test">test</Term> "the public API hides people and links" in `tests/e2e/specs/22-portfolio-reviews.spec.js` checks that the answer has a title and a format but no `reviewers` and no `zoom`.
+**If you changed this.** Whatever you add here is visible to anyone, through the page and through the address, so never add a person's name, a Zoom link or a note. The end-to-end <Term k="test">test</Term> "the public API hides people and links" in [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) checks that the answer has a title and a format but no `reviewers` and no `zoom`.
 
 **Related.** Uses [`cic_rev_timing`](/codebase/careers-industry-core/inc/reviews/lifecycle/#fn-cic_rev_timing), [`cic_rev_event_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_areas), [`cic_rev_areas`](/codebase/careers-industry-core/inc/reviews/reviewers/sign-up-form/#fn-cic_rev_areas) and [`cic_rev_event_open`](/codebase/careers-industry-core/inc/reviews/reviewers/times/#fn-cic_rev_event_open). Called by the public address above and `cic_rev_front` in `reviews/events.php`.
 </Function>

@@ -110,7 +110,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at `init`, ea
   <Step lines="5-7">The content it works on, as text, and the end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** On a site where it has already run, nothing: the flag stops it. The end-to-end test in `tests/e2e/specs/19-features.spec.js` checks that the Portfolio guide on a page built from blocks shows no `u003c` or `u003e` as text.
+**If you changed this.** On a site where it has already run, nothing: the flag stops it. The end-to-end test in [`tests/e2e/specs/19-features.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/19-featuresspec/) checks that the Portfolio guide on a page built from blocks shows no `u003c` or `u003e` as text.
 
 **Related.** Called by the code at `init`, priority 30, described above.
 </Function>
@@ -154,7 +154,7 @@ Three <Term k="anonymous-function">anonymous functions</Term> wait at `init`, ea
   <Step lines="52-54">If nothing was added, the content is handed back as it came; otherwise the new content.</Step>
 </Walkthrough>
 
-**If you changed this.** On a site where it has already run, nothing: the flag stops it. The meeting section itself is drawn by [`sections/contact.js`](/codebase/careers-industry/assets/js/sections/contact/), and the end-to-end tests in `tests/e2e/specs/23-meetings.spec.js` use it.
+**If you changed this.** On a site where it has already run, nothing: the flag stops it. The meeting section itself is drawn by [`sections/contact.js`](/codebase/careers-industry/assets/js/sections/contact/), and the end-to-end tests in [`tests/e2e/specs/23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) use it.
 
 **Related.** Uses `ci_conv_generators` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators) and [`ci_pat_wording`](/codebase/careers-industry/inc/section-patterns/#fn-ci_pat_wording). Called by the code at `init`, priority 45, described above.
 </Function>

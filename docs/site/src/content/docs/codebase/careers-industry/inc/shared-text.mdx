@@ -153,7 +153,7 @@ Three pieces of code wait at hooks. They are <Term k="anonymous-function">anonym
 <Function file="careers-industry/inc/shared-text.php" name="ci_shared_text_for" hash="30790cbf19">
 <Summary>Hands back the owner's edits of the shared wording one page shows. Most pages borrow nothing, and get an empty answer without the owner page being read.</Summary>
 
-**When it runs.** This file's `ci_front_data` code asks it on every single page or post view, and its `ci_editor_data` code when the block editor opens a page. [`ci_conv_wording`](/codebase/careers-industry/inc/convert/#fn-ci_conv_wording) in `convert.php` asks it when a page is converted, and [`ci_snapshot_sig`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_sig) in `snapshot.php` asks it for a snapshot's signature. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/09-editing.spec.js` edits the ways in on Partner with us and checks the home page, and the home page's editor, show the edit.
+**When it runs.** This file's `ci_front_data` code asks it on every single page or post view, and its `ci_editor_data` code when the block editor opens a page. [`ci_conv_wording`](/codebase/careers-industry/inc/convert/#fn-ci_conv_wording) in `convert.php` asks it when a page is converted, and [`ci_snapshot_sig`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_sig) in `snapshot.php` asks it for a snapshot's signature. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) edits the ways in on Partner with us and checks the home page, and the home page's editor, show the edit.
 
 **What goes in / what comes out.** A page, as a post or its id. It hands back an array of key and edited value.
 

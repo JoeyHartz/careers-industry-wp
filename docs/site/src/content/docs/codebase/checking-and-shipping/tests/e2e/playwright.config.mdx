@@ -19,7 +19,7 @@ It has no <Term k="function">functions</Term> of its own. It hands Playwright on
 
 - [`site.js`](/codebase/checking-and-shipping/tests/e2e/site/) gives it the site's address and the results and report <Term k="folder">folders</Term>.
 - It names [`global-setup.js`](/codebase/checking-and-shipping/tests/e2e/global-setup/) and [`global-teardown.js`](/codebase/checking-and-shipping/tests/e2e/global-teardown/), which run once before and once after the specs.
-- The specs are in `tests/e2e/specs/`. Run alone, Playwright runs all of them in name order. [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) names one shard's specs after the config, so Playwright runs only those.
+- The specs are in [`tests/e2e/specs/`](/codebase/checking-and-shipping/tests/e2e/specs/). Run alone, Playwright runs all of them in name order. [`sites.sh`](/codebase/checking-and-shipping/tests/e2e/sites/) names one shard's specs after the config, so Playwright runs only those.
 - The visual check in `tests/e2e/parity/` has its own settings, [`parity.config.js`](/codebase/checking-and-shipping/tests/e2e/parity/parityconfig/), and is never run with these.
 
 ## Before reading this

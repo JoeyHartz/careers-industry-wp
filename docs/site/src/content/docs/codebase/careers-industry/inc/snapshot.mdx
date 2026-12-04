@@ -83,7 +83,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 4. Stores the snapshot with [`ci_snapshot_put`](#fn-ci_snapshot_put), with the page's signature, the theme's version and the time now, or answers 500 "The snapshot couldn’t be stored.".
 5. Writes the small record `_ci_snapshot_info`, deletes `ci_snap_due`, and answers 200 with `ok` and the size in bytes.
 
-[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks several of these rules by reading this file as text: storing needs `unfiltered_html`, the route asks `ci_snapshot_can`, a capture drops the signed-in person, a stale snapshot is never printed, the post type is private, and deleting a page deletes its snapshot. The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/02-snapshots.spec.js` rebuild every snapshot from the screen and check what the server prints, and check that saving a page in the editor takes a new one.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks several of these rules by reading this file as text: storing needs `unfiltered_html`, the route asks `ci_snapshot_can`, a capture drops the signed-in person, a stale snapshot is never printed, the post type is private, and deleting a page deletes its snapshot. The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/02-snapshots.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/02-snapshotsspec/) rebuild every snapshot from the screen and check what the server prints, and check that saving a page in the editor takes a new one.
 
 ## Functions
 
@@ -110,7 +110,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshot_can" hash="03c3deee6e">
 <Summary>Says whether the person signed in may store a snapshot of a page: they must be allowed to post any HTML, and to edit that page.</Summary>
 
-**When it runs.** As the permission check of the route `POST /ci/v1/snapshot`, and in [`ci_snapshot_request`](#fn-ci_snapshot_request), before a capture link is honored. The end-to-end tests `05-permissions.spec.js` and `08-security.spec.js` check that a person without that right is refused.
+**When it runs.** As the permission check of the route `POST /ci/v1/snapshot`, and in [`ci_snapshot_request`](#fn-ci_snapshot_request), before a capture link is honored. The end-to-end tests [`05-permissions.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/05-permissionsspec/) and [`08-security.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/08-securityspec/) check that a person without that right is refused.
 
 **What goes in / what comes out.** A page's ID. It hands back `true` or `false`.
 
@@ -369,7 +369,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
 <Function file="careers-industry/inc/snapshot.php" name="ci_snapshots_page" hash="8401ca8a42">
 <Summary>Draws Appearance › Page snapshots: a table of every page that can have a snapshot, with its state and when it was taken, and two buttons that rebuild snapshots one page at a time in a hidden frame.</Summary>
 
-**When it runs.** When someone with `unfiltered_html` opens Appearance › Page snapshots in the dashboard (`themes.php?page=ci-snapshots`). The end-to-end tests `02-snapshots.spec.js`, `06-admin.spec.js` and `15-convert.spec.js` open it.
+**When it runs.** When someone with `unfiltered_html` opens Appearance › Page snapshots in the dashboard (`themes.php?page=ci-snapshots`). The end-to-end tests `02-snapshots.spec.js`, [`06-admin.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/06-adminspec/) and [`15-convert.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/15-convertspec/) open it.
 
 **What goes in / what comes out.** Nothing goes in. It prints the screen: HTML, then a small <Term k="javascript">JavaScript</Term> program.
 

@@ -62,4 +62,4 @@ In the block editor, open the block inserter (the **+** button), choose **Patter
 
 - **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards. Those pages still point at the placeholder's address, so a change to `placeholder.svg` itself does reach them. On the site, though, the drawing hides the stand-in, so the change shows mostly in the editor.
 - **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI.
-- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> [`12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks that every Careers & Industry pattern is valid in the editor.

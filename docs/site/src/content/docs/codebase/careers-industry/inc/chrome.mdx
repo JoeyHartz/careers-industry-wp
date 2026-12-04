@@ -103,7 +103,7 @@ Only the usual first lines: the file stops if WordPress didn't load it. Everythi
   <Step lines="30-31">It hands back the HTML.</Step>
 </Walkthrough>
 
-**If you changed this.** The header of every page would change at once. `site.js` finds the header's parts by their `id`s and classes (`ng-btn`, `theme-btn`, `menu-btn`, `progress` and others), so renaming one breaks the menus or the switch. `tests/e2e/specs/14-site-parts.spec.js` opens a panel and checks the header's wording and switches.
+**If you changed this.** The header of every page would change at once. `site.js` finds the header's parts by their `id`s and classes (`ng-btn`, `theme-btn`, `menu-btn`, `progress` and others), so renaming one breaks the menus or the switch. [`tests/e2e/specs/14-site-parts.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/14-site-partsspec/) opens a panel and checks the header's wording and switches.
 
 **Related.** Uses [`ci_lockup`](#fn-ci_lockup), [`ci_account_button`](#fn-ci_account_button), [`ci_header_groups`](/codebase/careers-industry/inc/menus/#fn-ci_header_groups), [`ci_is_external`](/codebase/careers-industry/inc/menus/#fn-ci_is_external), [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text), [`ci_part_on`](/codebase/careers-industry/inc/parts/#fn-ci_part_on) and [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view).
 </Function>

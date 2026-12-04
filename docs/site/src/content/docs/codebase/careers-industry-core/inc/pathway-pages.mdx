@@ -109,7 +109,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
   <Step lines="3-4">All of these must be true: there is a post, it is a Pathway or Industry, its status is `publish`, the post meta `ci_page` (the switch) is on, and `ci_slug_set` is not empty.</Step>
 </Walkthrough>
 
-**If you changed this.** Every public sign of a page would follow your rule together: the page itself, the links on the Pathways page and the account pages, the redirects from old addresses, and the sitemap. The end-to-end test `39-pathway-pages.spec.js` checks that a page needs both the switch and a published entry, and that turning it off, drafting or trashing the entry takes the address away at once.
+**If you changed this.** Every public sign of a page would follow your rule together: the page itself, the links on the Pathways page and the account pages, the redirects from old addresses, and the sitemap. The end-to-end test [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) checks that a page needs both the switch and a published entry, and that turning it off, drafting or trashing the entry takes the address away at once.
 
 **Related.** Called by [`cic_pp_url`](#fn-cic_pp_url), [`cic_pp_requested`](#fn-cic_pp_requested), [`cic_pp_view`](#fn-cic_pp_view), [`cic_pp_staff_link`](#fn-cic_pp_staff_link), and this file's code at `template_redirect`, `get_canonical_url` and the sitemap.
 </Function>

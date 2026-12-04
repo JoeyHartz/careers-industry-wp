@@ -95,7 +95,7 @@ A comment in the code notes that a disabled select isn't sent with the form. For
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The choices box would show for other kinds, or not at all. The server decides what is saved, so a hidden box's words are still sent with the form. The end-to-end tests in `tests/e2e/specs/22-portfolio-reviews.spec.js` add a question, switch its kind to choice, type its choices, and check the choices are still there after a save the server refuses.
+**If you changed this.** The choices box would show for other kinds, or not at all. The server decides what is saved, so a hidden box's words are still sent with the form. The end-to-end tests in [`tests/e2e/specs/22-portfolio-reviews.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/22-portfolio-reviewsspec/) add a question, switch its kind to choice, type its choices, and check the choices are still there after a save the server refuses.
 
 **Related.** Called by the editor's change listener and start-up code.
 </Function>
@@ -173,7 +173,7 @@ A comment in the code notes that a disabled select isn't sent with the form. For
   <Step lines="5">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Staff would see a different count before sending. `tests/e2e/specs/31-expo-return.spec.js` checks the button's words, like "Send 3 Return Invitations" and, after "Tick all / none", "Send 5 Return Invitations".
+**If you changed this.** Staff would see a different count before sending. [`tests/e2e/specs/31-expo-return.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/31-expo-returnspec/) checks the button's words, like "Send 3 Return Invitations" and, after "Tick all / none", "Send 5 Return Invitations".
 
 **Related.** Called by the Return Invitations part's listeners and start-up code. The form comes from `cic_expo_admin_returns` in `expo/returns.php`.
 </Function>

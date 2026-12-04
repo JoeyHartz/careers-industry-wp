@@ -86,7 +86,7 @@ Read [About advising.php](/codebase/careers-industry-core/inc/advising/) for the
   <Step lines="7-8">Anything else is career advising: everyone except the three meeting kinds and `faculty`. That includes people who aren't signed in, students and Administrators.</Step>
 </Walkthrough>
 
-**If you changed this.** Who sees the booking form on each page, and who the booking address turns away, would change together. The end-to-end <Term k="test">tests</Term> in `tests/e2e/specs/23-meetings.spec.js` check each kind of account: a student can't book a meeting, faculty get neither, an employer partner or an alum books a meeting and not career advising, and a signed-out meeting request is refused with 401.
+**If you changed this.** Who sees the booking form on each page, and who the booking address turns away, would change together. The end-to-end <Term k="test">tests</Term> in [`tests/e2e/specs/23-meetings.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/23-meetingsspec/) check each kind of account: a student can't book a meeting, faculty get neither, an employer partner or an alum books a meeting and not career advising, and a signed-out meeting request is refused with 401.
 
 **Related.** Uses [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind). Called by [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) and the booking address.
 </Function>

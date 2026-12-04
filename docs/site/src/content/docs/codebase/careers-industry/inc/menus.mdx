@@ -285,7 +285,7 @@ After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MEN
 <Function file="careers-industry/inc/menus.php" name="ci_expo_menu_v2" hash="d06bb0536e">
 <Summary>Adds the Program and My Expo to an Expo menu made before those pages existed, once, at the end of the menu.</Summary>
 
-**When it runs.** On every dashboard page for someone who may edit menus (the `admin_init` code), and in [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages), once it has saved `ci_pages`. It does nothing outside the dashboard or WP-CLI, WordPress's <Term k="command">command</Term> line. The end-to-end test `tests/e2e/specs/29-expo-day.spec.js` checks that a visit to the site's front doesn't run it, that a dashboard visit adds both pages, and that a page an editor removes afterwards stays removed.
+**When it runs.** On every dashboard page for someone who may edit menus (the `admin_init` code), and in [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages), once it has saved `ci_pages`. It does nothing outside the dashboard or WP-CLI, WordPress's <Term k="command">command</Term> line. The end-to-end test [`tests/e2e/specs/29-expo-day.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/29-expo-dayspec/) checks that a visit to the site's front doesn't run it, that a dashboard visit adds both pages, and that a page an editor removes afterwards stays removed.
 
 **What goes in / what comes out.** Nothing goes in, and nothing comes back.
 
@@ -306,7 +306,7 @@ After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MEN
 <Function file="careers-industry/inc/menus.php" name="ci_expo_menu_wanted" hash="387a9c31ff">
 <Summary>Says whether the page being shown might draw the Expo menu feature, so the menu is sent only to pages that need it.</Summary>
 
-**When it runs.** In [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php`, on every page of the site. The end-to-end test `tests/e2e/specs/27-expo-site.spec.js` checks that the home page gets no Expo menu.
+**When it runs.** In [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php`, on every page of the site. The end-to-end test [`tests/e2e/specs/27-expo-site.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/27-expo-sitespec/) checks that the home page gets no Expo menu.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
 

@@ -42,7 +42,7 @@ The first thing `ci_render_page_area` checks is whether WordPress found nothing 
 - the site's page heading from [`ci_phead`](/codebase/careers-industry/inc/blocks/#fn-ci_phead): the eyebrow "Not found", the heading "Page not found", and the line "That page moved or never existed. Try one of these instead.";
 - three buttons: "Jobs & Internships" and "Events", which link to those pages through [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), and "Home".
 
-Staff can change every one of these words on the Site messages screen. `ci_render_page_area` reads each one with `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t), with the words above as the defaults. The end-to-end test `tests/e2e/specs/09-editing.spec.js` changes the heading there and checks that a made-up address shows the new heading.
+Staff can change every one of these words on the Site messages screen. `ci_render_page_area` reads each one with `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t), with the words above as the defaults. The end-to-end test [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) changes the heading there and checks that a made-up address shows the new heading.
 
 The page doesn't depend on this template. If WordPress used another one, such as `index.html`, `ci_render_page_area` would draw the same message, because it asks WordPress whether the address was found, not which template was picked.
 

@@ -62,7 +62,7 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 None of the four can be added from the block list (`inserter` is false), and staff can't edit their HTML. They all use `ci-editor` in the editor.
 
-[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file as text to check that an Event is handed to `ci_render_event` before any snapshot or section branch. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/12-blocks.spec.js` checks the page heading rule.
+[`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) reads this file as text to check that an Event is handed to `ci_render_event` before any snapshot or section branch. The end-to-end <Term k="test">test</Term> [`tests/e2e/specs/12-blocks.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/12-blocksspec/) checks the page heading rule.
 
 ## Functions
 
@@ -81,7 +81,7 @@ None of the four can be added from the block list (`inserter` is false), and sta
   <Step lines="15-16">Otherwise it hands back the same `<main>` holding only the fallback, inside `<noscript>`, which a browser shows only when JavaScript is off.</Step>
 </Walkthrough>
 
-**If you changed this.** `site.js` finds the page's main area by `id="view"` and reads which page to draw from `data-view`, so changing either would leave the page empty. `tabindex="-1"` lets `site.js` move the keyboard's <Term k="focus">focus</Term> to the main area. `tests/e2e/specs/02-snapshots.spec.js` checks that pages print `data-snapshot="1"` and not "needs JavaScript" once their snapshots are taken.
+**If you changed this.** `site.js` finds the page's main area by `id="view"` and reads which page to draw from `data-view`, so changing either would leave the page empty. `tabindex="-1"` lets `site.js` move the keyboard's <Term k="focus">focus</Term> to the main area. [`tests/e2e/specs/02-snapshots.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/02-snapshotsspec/) checks that pages print `data-snapshot="1"` and not "needs JavaScript" once their snapshots are taken.
 
 **Related.** Uses [`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain) and [`ci_snapshot_html`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_html). Called by [`ci_render_page_area`](#fn-ci_render_page_area).
 </Function>

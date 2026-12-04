@@ -180,7 +180,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Function file="careers-industry/inc/setup.php" name="ci_meta_description" hash="4ca6cf3d70">
 <Summary>Writes the short description search results and link previews show for the page, at most 160 characters.</Summary>
 
-**When it runs.** In this file's `wp_head` function at priority 1, on every page, unless an SEO plugin is active. The end-to-end tests in `09-editing.spec.js` check that a page's Search snippet becomes its description and its intro does not, and `39-pathway-pages.spec.js` checks a Pathway's and an Industry's page.
+**When it runs.** In this file's `wp_head` function at priority 1, on every page, unless an SEO plugin is active. The end-to-end tests in [`09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) check that a page's Search snippet becomes its description and its intro does not, and [`39-pathway-pages.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/39-pathway-pagesspec/) checks a Pathway's and an Industry's page.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the description as plain text. The caller escapes it.
 

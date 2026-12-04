@@ -48,7 +48,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 - with `asked` set, saves the time in the user meta `cic_ci_asked`, so the account page doesn't ask again after setting up;
 - answers with the student's account data from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok). Nothing is logged: the list as it stands is what matters.
 
-A request with none of these changes nothing and still answers 200. The end-to-end tests in `tests/e2e/specs/38-career-interests.spec.js` check this address: who may save, that a page left open doesn't undo ticks made elsewhere, that a request with nothing in it changes nothing, and that a Pathway in draft or the Trash hides its tick until it comes back.
+A request with none of these changes nothing and still answers 200. The end-to-end tests in [`tests/e2e/specs/38-career-interests.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/38-career-interestsspec/) check this address: who may save, that a page left open doesn't undo ticks made elsewhere, that a request with nothing in it changes nothing, and that a Pathway in draft or the Trash hides its tick until it comes back.
 
 ## Functions
 

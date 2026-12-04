@@ -87,7 +87,7 @@ The whole file is wrapped in a function that runs at once, with `window.wp` as `
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** Every drawing in the editor would change with it. Shared wording goes on top of the block's own on purpose: a page that borrows wording always shows the owner page's text. `lock` stops `site.js` marking the shared wording, so it can't be typed over here. `tests/e2e/specs/09-editing.spec.js` checks the shared wording in `window.CI_ED`.
+**If you changed this.** Every drawing in the editor would change with it. Shared wording goes on top of the block's own on purpose: a page that borrows wording always shows the owner page's text. `lock` stops `site.js` marking the shared wording, so it can't be typed over here. [`tests/e2e/specs/09-editing.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/09-editingspec/) checks the shared wording in `window.CI_ED`.
 
 **Related.** Calls [`window.CI_SITE`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE). Used throughout the file, and by [`GuideLayoutEditor`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor).
 </Function>

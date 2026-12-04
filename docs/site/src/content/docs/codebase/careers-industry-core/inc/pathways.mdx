@@ -150,7 +150,7 @@ The order needs care. Under each major the page showed the Pathways in the order
   <Step lines="11-18">For each Pathway in order, a pair of its name and its titles. A Pathway no Role Title points at is left out. So is a Role Title whose Pathway isn't in this major's list, because no Pathway there collects it.</Step>
 </Walkthrough>
 
-**If you changed this.** The Pathways page would group Role Titles differently, once the saved site data is rebuilt. `dev/checks.php` checks the order, that an empty Pathway and a Role Title pointing nowhere are left out, and that on the shipped data the groups equal what the page showed before Pathways were records. The end-to-end test `37-pathways.spec.js` checks the page itself.
+**If you changed this.** The Pathways page would group Role Titles differently, once the saved site data is rebuilt. `dev/checks.php` checks the order, that an empty Pathway and a Role Title pointing nowhere are left out, and that on the shipped data the groups equal what the page showed before Pathways were records. The end-to-end test [`37-pathways.spec.js`](/codebase/checking-and-shipping/tests/e2e/specs/37-pathwaysspec/) checks the page itself.
 
 **Related.** Called by [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data).
 </Function>
