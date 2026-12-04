@@ -53,6 +53,8 @@ function cic_ics_tzmap() {
 		'CST'                            => 'America/Chicago',
 		'CDT'                            => 'America/Chicago',
 		'US/Central'                     => 'America/Chicago',
+	] + [
+		// a display-style name some calendar programs write (quoted: it holds a colon)
 		'(UTC-06:00) Central Time (US & Canada)' => 'America/Chicago',
 	];
 }

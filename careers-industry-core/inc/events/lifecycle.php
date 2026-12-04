@@ -282,7 +282,18 @@ function cic_event_cancel( int $id ) {
 				$done = cic_rev_change( 'event_cancelled', [ 'event' => (string) $row['id'] ] );
 				if ( is_wp_error( $done ) ) {
 					foreach ( $rows as $r ) { // nothing is cancelled: the sign-ups closed above are opened again as they were
-						$wpdb->update( $t, [ 'status' => (string) $r->status, 'updated' => (string) $r->updated ], [ 'id' => (int) $r->id, 'status' => 'closed' ] ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, under the sign-up lock
+						// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, under the sign-up lock
+						$wpdb->update(
+							$t,
+							[
+								'status'  => (string) $r->status,
+								'updated' => (string) $r->updated,
+							],
+							[
+								'id'     => (int) $r->id,
+								'status' => 'closed',
+							]
+						);
 					}
 					return new WP_Error( 'cic_event', CIC_EVENT_CANCEL_REV_BUSY );
 				}

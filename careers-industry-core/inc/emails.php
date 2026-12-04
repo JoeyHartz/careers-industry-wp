@@ -253,8 +253,8 @@ add_action(
 			return;
 		}
 		$act  = sanitize_key( wp_unslash( $_POST['cic_email_act'] ) );
-		$sub  = cic_email_clean( wp_unslash( $_POST['cic_email_subject'] ?? '' ) );
-		$body = cic_email_clean( wp_unslash( $_POST['cic_email_body'] ?? '' ), true );
+		$sub  = cic_email_clean( wp_unslash( $_POST['cic_email_subject'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_text_field(), keeping each %
+		$body = cic_email_clean( wp_unslash( $_POST['cic_email_body'] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_textarea_field(), keeping each %
 		$back = add_query_arg( 'email', $id, cic_admin_url( 'cic-settings', 'email' ) );
 		$uid  = get_current_user_id();
 		if ( $act === 'reset' ) {
