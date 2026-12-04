@@ -26,6 +26,25 @@
       "loop"
     ]
   },
+  "artifact": {
+    "term": "artifact",
+    "short": "A file that a run on GitHub keeps for a set number of days after it ends, so a person or a later run can download it.",
+    "long": "A [[runner]] is wiped when its [[workflow-job|job]] ends, so a job that wants to keep a file uploads it as an artifact, with a name and a number of days to keep it. Another job in the same run, or a later run, can download it by name. In this repository the end-to-end tests record which code passed as the artifact `wp-tested-<tree>-newest`, and the release looks for it to avoid testing the same code twice.",
+    "see": [
+      "workflow-job",
+      "runner",
+      "release"
+    ]
+  },
+  "async-function": {
+    "term": "async function",
+    "short": "A piece of code that can pause partway to wait for something slow, such as an answer from a website, then carry on.",
+    "long": "In [[javascript|JavaScript]], a [[function]] written with `async` in front can use `await`: the function stops at that line until a [[promise]] is settled, and the rest of the program keeps running meanwhile. An async function always hands back a promise. The [[end-to-end-test|end-to-end tests]] are made of them, because every step waits for the browser or the site.",
+    "see": [
+      "function",
+      "promise"
+    ]
+  },
   "automated-test": {
     "term": "automated test",
     "short": "A check that a computer runs for you: code that tries other code and compares the result with what you expect.",
@@ -116,6 +135,15 @@
       "file"
     ]
   },
+  "coding-standard": {
+    "term": "coding standard",
+    "short": "A shared set of rules for how code is written and laid out, which a program can check for you.",
+    "long": "A coding standard says where spaces and line breaks go, how names are spelled, and which unsafe habits are not allowed, so code written by many people reads as if one person wrote it. A program reads the code and lists every place that breaks a rule; some can fix the layout by themselves. WordPress publishes one for [[php]]. This repository checks the theme and plugin against it with PHP_CodeSniffer, using the rules in `.phpcs.xml.dist`, on every [[pull-request]].",
+    "see": [
+      "php",
+      "ci"
+    ]
+  },
   "command": {
     "term": "command",
     "short": "An instruction you type as a line of text to make the computer do something, like run a program.",
@@ -123,6 +151,14 @@
     "see": [
       "shell",
       "npm"
+    ]
+  },
+  "comment": {
+    "term": "comment",
+    "short": "A note in a program's text for the people who read it, which the computer skips.",
+    "long": "A comment explains why the [[code]] is as it is. In [[php|PHP]] and [[javascript|JavaScript]] it starts with `//` or sits between `/*` and `*/`; in a [[shell]] script or [[yaml|YAML]] it starts with `#`. A comment is a claim, not a rule: when it and the code disagree, the code is what runs.",
+    "see": [
+      "code"
     ]
   },
   "commit": {
@@ -216,6 +252,16 @@
       "post"
     ]
   },
+  "deploy": {
+    "term": "deploy",
+    "short": "To copy a new version of a site onto the computers that serve it to visitors.",
+    "long": "Deploying takes what was [[build|built]] and puts it where visitors reach it. This Learn site is deployed to Cloudflare Pages by `docs.yml`: each push to `main` replaces the live site, and each [[pull-request|pull request]] gets a preview at an address of its own. The theme and plugin are not deployed this way: the site installs each [[release]] itself.",
+    "see": [
+      "build",
+      "release",
+      "workflow"
+    ]
+  },
   "design-token": {
     "term": "design token",
     "short": "A named value, like a brand color or a spacing size, that a whole site's styles share, so changing it in one place changes it everywhere.",
@@ -250,6 +296,27 @@
       "server"
     ]
   },
+  "end-to-end-test": {
+    "term": "end-to-end test",
+    "short": "A check that clicks and types through a whole running site, as a person would, and confirms the result.",
+    "long": "Unlike a [[test]] of one [[function]], an end-to-end test starts the real site, with its [[database]], and drives a real [[browser]] through it: open a page, fill in a form, press a button, read what appears. It is slower than a check of one function, but it catches problems that only show when every part runs together. This repository's are [[playwright|Playwright]] specs in `tests/e2e/`, run against a WordPress site in [[docker|Docker]].",
+    "see": [
+      "test",
+      "automated-test",
+      "playwright",
+      "fixture"
+    ]
+  },
+  "environment-variable": {
+    "term": "environment variable",
+    "short": "A named setting a computer hands to each program it starts, which that program can read.",
+    "long": "An environment variable is a name and a value, like `E2E_PORT=8889`, that a [[shell]] or another program passes to every program it starts. It lets one [[command]] change how many programs behave without changing their files. This repository's end-to-end tests read `E2E_PORT` and `E2E_URL` to pick a test site, and `CI` is set on GitHub's computers. A [[workflow]]'s [[github-secret|secrets]] reach its steps the same way.",
+    "see": [
+      "shell",
+      "command",
+      "github-secret"
+    ]
+  },
   "escape": {
     "term": "escape",
     "short": "To make text safe before putting it on a page, so the browser shows it instead of running it.",
@@ -258,12 +325,32 @@
       "html"
     ]
   },
+  "eval": {
+    "term": "eval",
+    "short": "An instruction that takes a piece of text and carries it out as if it had been written in the file itself.",
+    "long": "Most [[code]] is written in [[file|files]] and read by [[php|PHP]] when the file loads. `eval` lets a program build some code as a [[string]] while it runs, and then run it. `dev/checks.php` uses it to copy one [[function]] out of a plugin file and make it exist in the run, without loading the rest of that file. It is powerful and risky: text that came from a visitor must never reach `eval`, because whoever wrote the text would be choosing what the server runs. In the checks, the text only ever comes from the repository's own files.",
+    "see": [
+      "php",
+      "string",
+      "function"
+    ]
+  },
   "event-listener": {
     "term": "event listener",
     "short": "Code that waits for something to happen on a web page, like a click, and runs each time it does.",
     "long": "In [[javascript|JavaScript]], `button.addEventListener('click', ...)` asks the [[browser]] to run some [[code]] every time that button is clicked. The word \"event\" here means anything that happens on the page, such as a click, a key press or a page finishing loading; it has nothing to do with the careers office's Events.",
     "see": [
       "javascript"
+    ]
+  },
+  "exit-code": {
+    "term": "exit code",
+    "short": "A number a program hands back when it finishes, where 0 means it worked and anything else means something went wrong.",
+    "long": "Every [[command]] ends with an exit code. A [[shell]] script can test it, and `set -e` makes a script stop at the first command whose code isn't 0. GitHub's [[workflow|workflows]] fail a step whose command ends with a code other than 0, so a checking tool such as `php dev/checks.php` or `node tools/site-text.js --check` reports a problem by ending with 1.",
+    "see": [
+      "command",
+      "shell",
+      "workflow"
     ]
   },
   "file": {
@@ -289,6 +376,15 @@
     "see": [
       "hook",
       "action"
+    ]
+  },
+  "fixture": {
+    "term": "fixture",
+    "short": "Made-up data a test always starts from, so it sees the same thing every run.",
+    "long": "A fixture gives every run of a [[test]] the same starting point, so a failure means the code changed, not the data. `tests/e2e/fixtures/` holds two: `postings.json`, a list of job postings for the Job Board, and `logo.png`, a picture to upload. The test site's [[must-use-plugin|must-use plugin]], `ci-e2e.php`, also builds fixtures on demand, such as Events and accounts.",
+    "see": [
+      "test",
+      "end-to-end-test"
     ]
   },
   "folder": {
@@ -326,6 +422,26 @@
       "repository",
       "commit",
       "branch"
+    ]
+  },
+  "github-actions": {
+    "term": "GitHub Actions",
+    "short": "GitHub's service that runs a project's own instructions on GitHub's computers whenever something happens, such as a change being proposed.",
+    "long": "GitHub Actions reads the [[workflow|workflows]] in a [[repository]]'s `.github/workflows/` folder. Each says when it runs (a [[pull-request|pull request]], a push to a [[branch]], a button press) and what to run. GitHub then lends a [[runner]] for each [[workflow-job|job]], runs its steps, and shows a green tick or a red cross on the pull request. This repository uses it for its [[ci|CI]] checks, its end-to-end tests, this Learn site and every [[release]].",
+    "see": [
+      "workflow",
+      "workflow-job",
+      "runner",
+      "ci"
+    ]
+  },
+  "github-secret": {
+    "term": "GitHub secret",
+    "short": "A password or key saved in a project's settings on GitHub, which GitHub hands only to the steps that ask for it and hides in its logs.",
+    "long": "Some steps of a [[workflow]] need a key to act on another service, like uploading this Learn site to Cloudflare. The owner saves it once in the [[repository]]'s settings, and a step asks for it by name (`${{ secrets.CLOUDFLARE_API_TOKEN }}`). GitHub never gives secrets to a run started by a [[pull-request|pull request]] from a fork, a copy of the repository under someone else's account. `docs.yml` uses two: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.",
+    "see": [
+      "workflow",
+      "environment-variable"
     ]
   },
   "glob": {
@@ -404,6 +520,26 @@
       "css"
     ]
   },
+  "localhost": {
+    "term": "localhost",
+    "short": "The name a computer uses for itself, so an address with it reaches only that same computer.",
+    "long": "`localhost` and the [[ip-address|IP address]] `127.0.0.1` both mean this computer. A program that listens only there can't be reached from any other machine. The end-to-end test site is `http://localhost:8888`, offered only to the computer it runs on.",
+    "see": [
+      "ip-address",
+      "port",
+      "url"
+    ]
+  },
+  "lockfile": {
+    "term": "lockfile",
+    "short": "A file that records the exact version of every downloaded tool a project uses, so every computer installs the same ones.",
+    "long": "A project's list of tools usually allows a range of versions (\"3.1 or any later 3.x\"). The lockfile records which exact version of each tool, and of every tool those tools need, was installed, so an install on another computer, or in [[ci]], gets exactly the same ones. This repository has two: `package-lock.json` for [[npm]] and `composer.lock` for Composer. Change one only through the tool (`npm install`, `composer update`) and commit it with the list it belongs to.",
+    "see": [
+      "npm",
+      "ci",
+      "json"
+    ]
+  },
   "loop": {
     "term": "loop",
     "short": "Code that repeats the same steps, usually once for each item in a list.",
@@ -437,6 +573,24 @@
     "see": [
       "css",
       "selector"
+    ]
+  },
+  "must-use-plugin": {
+    "term": "must-use plugin",
+    "short": "A file of extra code a website always runs, from a special folder, with no switch to turn it off.",
+    "long": "[[wordpress|WordPress]] loads every [[php|PHP]] file in `wp-content/mu-plugins/` on every [[request]], before ordinary [[plugin|plugins]], and the [[dashboard]] can't deactivate it. In this repository only the end-to-end test site has one, `tests/e2e/mu-plugins/ci-e2e.php`, which adds the test helpers' routes and catches outgoing email.",
+    "see": [
+      "plugin",
+      "wordpress"
+    ]
+  },
+  "node": {
+    "term": "Node.js",
+    "short": "A program that runs scripts on a computer directly, without a web browser, so they can read files and start other programs.",
+    "long": "Node.js runs [[javascript|JavaScript]] outside the [[browser]]. Tools like [[npm]], [[playwright|Playwright]] and this repository's `tools/*.js` scripts and end-to-end tests run on it. You start a script with `node <file>`, for example `node tools/site-text.js --check`.",
+    "see": [
+      "javascript",
+      "npm"
     ]
   },
   "nonce": {
@@ -492,6 +646,15 @@
       "wordpress"
     ]
   },
+  "playwright": {
+    "term": "Playwright",
+    "short": "A tool that lets a program drive a real web browser: open pages, click, type, and read what appears.",
+    "long": "Playwright is a [[library]] and a test runner. A script written for it can open pages in Chromium, Firefox or WebKit, fill in forms, press buttons, wait for something to appear, take screenshots, and send [[request|requests]] without a page. This repository's [[end-to-end-test|end-to-end tests]] and the tool `tools/guide-capture.js` use it, with Chromium.",
+    "see": [
+      "end-to-end-test",
+      "node"
+    ]
+  },
   "plugin": {
     "term": "plugin",
     "short": "An add-on that gives a WordPress site new features.",
@@ -499,6 +662,15 @@
     "see": [
       "theme",
       "hook"
+    ]
+  },
+  "port": {
+    "term": "port",
+    "short": "A number that picks which program on a computer receives a message, like the 8888 at the end of the test site's address.",
+    "long": "One computer can run several programs that each wait for messages from the network. Each listens at its own port, a number from 1 to 65535. A [[url]] can name one after a colon; without one, a browser uses 80 for `http` and 443 for `https`. This repository's end-to-end test site answers at port 8888, and a second site beside it at 8889.",
+    "see": [
+      "url",
+      "localhost"
     ]
   },
   "post": {
@@ -525,6 +697,15 @@
     "long": "Every [[post]] has a post type, which says what it is and how WordPress treats it. WordPress comes with `post` and `page`, and a [[plugin]] can add more with `register_post_type`. This plugin adds `ci_event` for events, in `careers-industry-core/inc/events/store.php`.",
     "see": [
       "post"
+    ]
+  },
+  "process": {
+    "term": "process",
+    "short": "One program while it is running on a computer, doing its own work alongside the others.",
+    "long": "When a [[command]] starts a program, the computer makes a process for it: a running copy with its own memory and its own number. Several processes can run at once. In a [[shell]], `&` after a command starts it in the background, and `wait` waits for it to end. `tests/e2e/sites.sh` runs one process per shard this way.",
+    "see": [
+      "command",
+      "shell"
     ]
   },
   "programming-language": {
@@ -565,6 +746,16 @@
       "ci"
     ]
   },
+  "python": {
+    "term": "Python",
+    "short": "A language for writing programs, known for its plain, readable style and often used for small helper programs.",
+    "long": "Python is a [[programming-language|programming language]]. In this repository it is used only for build tools that never run on the live site: `tools/patterns.py` writes the theme's block patterns and `tools/fonts/build.py` makes the web fonts. You run a Python file with `python3 <file>`.",
+    "see": [
+      "programming-language",
+      "php",
+      "javascript"
+    ]
+  },
   "query-variable": {
     "term": "query variable",
     "short": "A named value WordPress reads from a web address to decide what to show.",
@@ -589,6 +780,16 @@
     "long": "A regular expression, or regex, is written in a compact code of its own. For example, `[^a-z0-9]+` means \"one or more characters that aren't a lowercase letter or a digit\". [[php|PHP]]'s `preg_replace` [[function]] finds every match of a pattern in a [[string]] and replaces it.",
     "see": [
       "string"
+    ]
+  },
+  "release": {
+    "term": "release",
+    "short": "A numbered version of a project, published in one place with the files people install.",
+    "long": "On GitHub, a release has a version name (here `v1.5.1`), a tag that marks the [[commit]] it was made from, notes, and files to download. This repository's `release.yml` publishes one each time `VERSION` gets a new number, with the [[theme]] and [[plugin]] as two [[zip|zip files]]. The live site's update checker asks GitHub for the latest release and offers it on the Updates screen.",
+    "see": [
+      "commit",
+      "zip",
+      "deploy"
     ]
   },
   "repository": {
@@ -628,6 +829,15 @@
       "nonce"
     ]
   },
+  "route": {
+    "term": "REST route",
+    "short": "One address a site answers with data, together with the code that answers it.",
+    "long": "In the [[rest-api|REST API]], `register_rest_route` names a route with a namespace and a path, the methods it accepts (`GET`, `POST`), a permission check and a [[callback]] that builds the [[response]]. WordPress answers it at `/wp-json/` followed by the namespace and path, so the test helper route `ci-e2e/v1/mail` is reached at `/wp-json/ci-e2e/v1/mail`.",
+    "see": [
+      "rest-api",
+      "callback"
+    ]
+  },
   "return-value": {
     "term": "return value",
     "short": "What a named piece of code hands back when it finishes, so the code that ran it can use the result.",
@@ -644,6 +854,15 @@
     "see": [
       "query-variable",
       "url"
+    ]
+  },
+  "runner": {
+    "term": "runner",
+    "short": "A computer that GitHub lends for a short time to carry out a project's automatic checks and jobs.",
+    "long": "Each [[workflow-job|job]] of a [[github-actions|GitHub Actions]] [[workflow]] runs on a runner: a fresh virtual computer that starts empty, follows the job's steps, and is thrown away after. Every job in this repository asks for `runs-on: ubuntu-latest`, a Linux computer.",
+    "see": [
+      "workflow",
+      "workflow-job"
     ]
   },
   "screen-reader": {
@@ -708,6 +927,15 @@
       "variable"
     ]
   },
+  "syntax-tree": {
+    "term": "syntax tree",
+    "short": "Code broken into labeled parts nested inside one another, so another program can examine it piece by piece.",
+    "long": "A parser such as acorn reads [[code]] and builds a syntax tree: `var x = esc(name);` becomes a `VariableDeclaration` holding a declarator, whose name is the `Identifier` `x` and whose starting value is a `CallExpression`. `tools/prune-sections.js` works on this tree rather than on the raw text, so it can tell a [[variable]] from a [[property]] with the same name.",
+    "see": [
+      "javascript",
+      "variable"
+    ]
+  },
   "table": {
     "term": "table",
     "short": "One list of stored information, kept in rows and columns like a spreadsheet, such as one row for each user.",
@@ -759,6 +987,16 @@
     "long": "A test gives code a known input and checks the output. If the result is wrong, the test fails and says what it got instead. You can test by hand, by clicking through the site, or write an [[automated-test|automated test]] that a computer runs for you. This repository's tests are in `dev/checks.php` and `tests/e2e/`.",
     "see": [
       "automated-test"
+    ]
+  },
+  "stand-in": {
+    "term": "test stand-in",
+    "short": "A simple pretend version of something, put in the place of the real one so a piece of work can be tried without it.",
+    "long": "When you try one part of a program on its own, the other parts it relies on may not be there. A stand-in takes their place. It has the same name and accepts the same inputs, but it does far less: it gives a fixed answer, or keeps what it is given in memory so a [[test]] can look at it afterwards. `dev/wp_shim.php` is a set of stand-ins for [[wordpress|WordPress]], and `dev/checks.php` declares more of its own, each inside `if ( ! function_exists( … ) )`. A stand-in can behave differently from the real thing, so a check that passes against one proves the program's own logic, not what the real part would add.",
+    "see": [
+      "test",
+      "automated-test",
+      "function"
     ]
   },
   "theme": {
@@ -859,6 +1097,37 @@
       "theme",
       "plugin",
       "hook"
+    ]
+  },
+  "workflow": {
+    "term": "workflow",
+    "short": "A list of steps that GitHub carries out by itself on its own computers when something happens, such as a newly proposed change.",
+    "long": "A [[github-actions|GitHub Actions]] workflow is a [[yaml|YAML]] file in `.github/workflows/`. It says when to run (`on:`) and what to do, as [[workflow-job|jobs]] made of steps, each on a [[runner]]. This repository's workflows run the checks on every [[pull-request|pull request]], run the end-to-end tests, build this docs site and make releases.",
+    "see": [
+      "github-actions",
+      "workflow-job",
+      "runner",
+      "yaml"
+    ]
+  },
+  "workflow-job": {
+    "term": "workflow job",
+    "short": "One named part of a GitHub run: a list of steps that runs in order on a fresh computer of its own.",
+    "long": "A [[workflow]] is made of jobs. Each job gets its own [[runner]], so jobs share nothing unless they pass it on, for example as an [[artifact]]. Jobs run side by side unless one says `needs:` another, which makes it wait for that one and be skipped if it fails. A job's steps either run [[command|commands]] or run ready-made code with `uses:`. A `matrix` makes several copies of one job, such as one per PHP version.",
+    "see": [
+      "workflow",
+      "runner",
+      "artifact"
+    ]
+  },
+  "xml": {
+    "term": "XML",
+    "short": "A plain-text way to write information as labeled parts nested inside each other, with each label written between < and >.",
+    "long": "XML (Extensible Markup Language) writes data as elements: `<name>` opens one, `</name>` closes it, and `<name/>` opens and closes at once. An element can carry named values called attributes (`name=\"parallel\"`) and hold text or other elements. Text between `<!--` and `-->` is a comment. It looks like [[html]] but describes data rather than a page. In this repository, `.phpcs.xml.dist` is XML: the settings PHP_CodeSniffer reads.",
+    "see": [
+      "html",
+      "json",
+      "yaml"
     ]
   },
   "yaml": {
