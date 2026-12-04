@@ -2498,27 +2498,11 @@ check( 'activity log: an account\'s Activity, the log table, the dashboard and p
 $rt1 = fn_body( "$core/accounts/core.php", 'cic_acct_retention' );
 check( 'retention: declined accounts are picked by cic_declined_at in the query', false !== strpos( $rt1, "'key'     => 'cic_declined_at'," ) && false !== strpos( $rt1, "'value'   => time() - 90 * DAY_IN_SECONDS," ) && false !== strpos( $rt1, "'type'    => 'NUMERIC'," ) && false === strpos( $rt1, "'meta_value' => 'declined'," ) );
 // A1: "outside the web root" also compares with the server's document root (WordPress in a subfolder)
-if ( ! function_exists( 'wp_normalize_path' ) ) { function wp_normalize_path( $p ) { return preg_replace( '|(?<=.)/+|', '/', str_replace( '\\', '/', (string) $p ) ); } }
-if ( ! function_exists( 'untrailingslashit' ) ) { function untrailingslashit( $s ) { return rtrim( (string) $s, '/\\' ); } }
-if ( ! function_exists( 'cic_private_dir' ) ) { function cic_private_dir() { return $GLOBALS['__pdir']; } }
-lift( "$core/accounts/files.php", 'cic_private_dir_outside_web' );
-$doc_was = $_SERVER['DOCUMENT_ROOT'] ?? null;
-$_SERVER['DOCUMENT_ROOT'] = $ROOT; // ABSPATH is dev/, a subfolder of it, as WordPress in public_html/wp/
-$GLOBALS['__pdir'] = "$ROOT/cic-private";
-$pd_beside = cic_private_dir_outside_web();
-$GLOBALS['__pdir'] = __DIR__ . '/cic-private';
-$pd_in_wp = cic_private_dir_outside_web();
-$GLOBALS['__pdir'] = dirname( $ROOT ) . '/cic-private';
-$pd_out = cic_private_dir_outside_web();
-$GLOBALS['__pdir'] = $ROOT . '-other/cic-private'; // a name that starts like the web root's is still outside it
-$pd_like = cic_private_dir_outside_web();
-$_SERVER['DOCUMENT_ROOT'] = '';
-$GLOBALS['__pdir'] = "$ROOT/cic-private";
-$pd_nodoc = cic_private_dir_outside_web();
-if ( null === $doc_was ) unset( $_SERVER['DOCUMENT_ROOT'] ); else $_SERVER['DOCUMENT_ROOT'] = $doc_was;
-check( 'private folder: beside WordPress in a subfolder of the web root is inside it', false === $pd_beside && false === $pd_in_wp );
-check( 'private folder: above the web root, or beside it with a longer name, is outside it', true === $pd_out && true === $pd_like );
-check( 'private folder: with no document root known, WordPress\'s folder is the web root', true === $pd_nodoc );
+lift( "$core/accounts/files.php", 'cic_path_within' );
+check( 'private folder: the folder beside WordPress in a subfolder of the web root is inside the document root', cic_path_within( '/home/u/public_html/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/public_html/cic-private', '/home/u/public_html/wp' ) );
+check( 'private folder: the root itself is within; one above it, or a sibling whose name starts the same, is not', cic_path_within( '/home/u/public_html/', '/home/u/public_html' ) && ! cic_path_within( '/home/u/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/public_html-old/cic-private', '/home/u/public_html' ) && ! cic_path_within( '/home/u/x', '' ) );
+$pw1 = fn_body( "$core/accounts/files.php", 'cic_private_dir_outside_web' );
+check( 'private folder: "outside the web root" asks about both WordPress\'s folder and the document root', false !== strpos( $pw1, '$roots = [ ABSPATH ];' ) && false !== strpos( $pw1, "\$_SERVER['DOCUMENT_ROOT']" ) && false !== strpos( $pw1, 'cic_path_within( $d,' ) );
 // A1: a first save of an alum's public detail adds the row, so the Alumni page's cache is cleared on added_user_meta too
 $al1 = (string) file_get_contents( "$core/accounts/alumni.php" );
 check( 'alumni: a public detail added or updated clears the cached site data', 2 === substr_count( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {" ) && before( $al1, "foreach ( [ 'updated_user_meta', 'added_user_meta' ] as \$cic_hook ) {", "'cic_alum_company', 'cic_alum_program', 'cic_alum_year' ]" ) && false === strpos( $al1, "add_action(\n\t'updated_user_meta'," ) );
