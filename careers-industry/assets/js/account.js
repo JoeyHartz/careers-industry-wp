@@ -47,13 +47,13 @@
     return '<div class="field" id="ff-' + id + '"' + (o.hidden ? ' hidden' : '') + '><label for="f-' + id + '">' + esc(label) + req + hint + '</label>' + ctl + '<span class="err" aria-live="polite"></span></div>';
   }
   function val(id) { var el = $('#f-' + id); return el ? String(el.value || '').trim() : ''; }
-  function clearBad(form) { $$('.field.bad', form).forEach(function (f) { f.classList.remove('bad'); $('.err', f).textContent = ''; }); $$('.ac-err', form).forEach(function (e) { e.textContent = ''; }); }
+  function clearBad(form) { $$('.field.bad', form).forEach(function (f) { f.classList.remove('bad'); $('.err', f).textContent = ''; }); $$('.ac-err, [data-err]', form).forEach(function (e) { e.textContent = ''; }); }
   function showBad(form, fields) {
     var first = null;
     Object.keys(fields || {}).forEach(function (k) {
       var f = $('#ff-' + k, form);
       if (f) { f.classList.add('bad'); $('.err', f).textContent = fields[k]; first = first || $('input,select,textarea', f); }
-      else { var e = $('[data-err="' + k + '"]', form); if (e) { e.textContent = fields[k]; first = first || $('input', e.parentNode); } }
+      else { var e = $('[data-err="' + k + '"]', form); if (e) { e.textContent = fields[k]; first = first || (e.parentNode === form ? $('input[name="' + k + '"]', form) : $('input', e.parentNode)); } } // a place set straight in the form: only its own input
     });
     if (first) first.focus();
   }
@@ -208,7 +208,9 @@
   });
   window.addEventListener('hashchange', function () {
     if (page !== 'account' || !D || D.user.kind === 'pending' || D.user.needsAgreement) return;
-    TAB = tabFromHash(); renderTab();
+    TAB = tabFromHash();
+    if (!tabsFor(D.user.kind).some(function (t) { return t[0] === TAB; })) TAB = 'overview';
+    renderTab();
     var nav = $('.ac-tabs'); if (nav && nav.getBoundingClientRect().top < 0) window.scrollTo({ top: nav.getBoundingClientRect().top + scrollY - 80, behavior: RM ? 'auto' : 'smooth' });
   });
 
@@ -241,7 +243,8 @@
     return !!CII && u.kind === 'pending' && !u.external && u.status === 'pending' && u.requestedRole === 'student' && u.onboarded && !EDIT_SETUP && !!D.careerInterests && !D.careerInterests.asked;
   }
   function ciBoxes(kind, list) {
-    return list.map(function (x) { return '<label class="ac-check"><input type="checkbox" name="' + kind + '" value="' + x.id + '"><span>' + esc(x.name) + '</span></label>'; }).join('');
+    var on = ciList()[kind];
+    return list.map(function (x) { return '<label class="ac-check"><input type="checkbox" name="' + kind + '" value="' + x.id + '"' + (on.indexOf(x.id) > -1 ? ' checked' : '') + '><span>' + esc(x.name) + '</span></label>'; }).join('');
   }
   /* One major's Pathways and Industries as two groups of boxes. only(x): which of them to list. */
   function ciGroups(label, only) {
@@ -665,14 +668,22 @@
   }
 
   /* ---- saving ---- */
+  // Both change D at once, so the tab can be drawn before the server answers. On a failure they put back what was
+  // there (unless a later save has replaced it) and resolve to false; callers then draw the tab again.
   function saveApps(apps, msg) {
+    var was = D.apps;
     D.apps = apps;
-    return api('me/apps', { body: { apps: apps } }).then(function (d) { D.apps = d.apps; if (msg) toast(msg); refreshTabs(); }).catch(function (e) { toast(esc(e.message)); });
+    return api('me/apps', { body: { apps: apps } }).then(function (d) { D.apps = d.apps; if (msg) toast(msg); refreshTabs(); return true; })
+      .catch(function (e) { if (D.apps === apps) D.apps = was; toast(esc(e.message)); refreshTabs(); return false; });
   }
   function saveSaved(saved) {
+    var was = D.saved;
     D.saved = saved;
     try { localStorage.setItem('ci-saved-roles-v2', JSON.stringify(saved)); } catch (e) {}
-    return api('me/saved', { body: { saved: saved } }).then(function () { refreshTabs(); }).catch(function (e) { toast(esc(e.message)); });
+    return api('me/saved', { body: { saved: saved } }).then(function () { refreshTabs(); return true; }).catch(function (e) {
+      if (D.saved === saved) { D.saved = was; try { localStorage.setItem('ci-saved-roles-v2', JSON.stringify(was)); } catch (x) {} }
+      toast(esc(e.message)); refreshTabs(); return false;
+    });
   }
 
   document.addEventListener('click', function (e) {
@@ -685,9 +696,9 @@
     if (act === 'save' || act === 'unsave') {
       var k = a.dataset.key, s = D.saved.slice(), ix = s.indexOf(k);
       if (ix > -1) s.splice(ix, 1); else s.push(k);
-      saveSaved(s); toast(ix > -1 ? 'Removed from saved' : '<b>Saved.</b>'); renderTab(); return;
+      saveSaved(s).then(function (ok) { if (ok) toast(ix > -1 ? 'Removed from saved' : '<b>Saved.</b>'); else renderTab(); }); renderTab(); return;
     }
-    if (act === 'clear-gone') { saveSaved(D.saved.filter(function (k) { return !!jobByKey(k); })); renderTab(); return; }
+    if (act === 'clear-gone') { saveSaved(D.saved.filter(function (k) { return !!jobByKey(k); })).then(function (ok) { if (!ok) renderTab(); }); renderTab(); return; }
     if (act === 'track') {
       var j = jobByKey(a.dataset.key); if (!j) return;
       if (D.apps.some(function (x) { return x.key === j.key; })) return;
@@ -762,7 +773,7 @@
     if (t.id === 'f-mv-day') { MOVE.day = t.value; MOVE.err = ''; renderTab(); var tt = $('#f-mv-ts'); if (tt) tt.focus(); return; }
     if (t.id === 'f-major') { var mo = $('#ff-majorOther'); if (mo) { mo.hidden = t.value !== 'other'; if (t.value === 'other') $('#f-majorOther').focus(); } }
     if (t.dataset && t.dataset.stage) {
-      var apps = D.apps.map(function (x) { if (x.id === t.dataset.stage) x.stage = t.value; return x; });
+      var apps = D.apps.map(function (x) { return x.id === t.dataset.stage ? Object.assign({}, x, { stage: t.value }) : x; });
       saveApps(apps, 'Moved to <b>' + esc(t.options[t.selectedIndex].text) + '</b>').then(function () { renderTab(); var s2 = $('[data-stage="' + t.dataset.stage + '"]'); if (s2) s2.focus(); });
     }
     if (t.type === 'file' && t.dataset.slot) {
@@ -779,7 +790,7 @@
     clearTimeout(noteT); noteT = null;
     var v = noteV; noteV = {};
     if (!Object.keys(v).length || !D) return;
-    var apps = D.apps.map(function (x) { if (Object.prototype.hasOwnProperty.call(v, x.id)) x.notes = v[x.id]; return x; });
+    var apps = D.apps.map(function (x) { return Object.prototype.hasOwnProperty.call(v, x.id) ? Object.assign({}, x, { notes: v[x.id] }) : x; });
     if (leaving) { D.apps = apps; api('me/apps', { body: { apps: apps }, keepalive: true }).catch(function () {}); } // the page may be gone before an answer
     else saveApps(apps);
   }
@@ -817,7 +828,7 @@
       if (Object.keys(errs).length) { var fr = $('#ff-role'); if (errs.role && fr) { fr.classList.add('bad'); $('.err', fr).textContent = errs.role; } showBad(f, errs); return; }
       busy(btn, true, 'Sending…');
       api('me/onboard', { body: body }).then(function (d) { D = d; EDIT_SETUP = false; renderAccount(); window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); toast('<b>Sent.</b> We’ll email you when your account is approved.'); })
-        .catch(function (er) { busy(btn, false); showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(esc(er.message)); });
+        .catch(function (er) { busy(btn, false); var fl = (er.data && er.data.fields) || {}; showBad(f, fl); if (!Object.keys(fl).length) toast(esc(er.message)); });
       return;
     }
     if (f.id === 'ac-ci-ask') {
@@ -841,7 +852,7 @@
         var p = D.profile || {}, pending = !!p.personal_email && p.personal_email_ok === false, h = $('#ff-personal_email .hint');
         if (h) h.textContent = pending ? 'Not confirmed yet: use the link we emailed to it' : (D.user && D.user.senior ? 'Add one before you graduate' : 'Keeps your account after graduation');
         toast('<b>Profile saved.</b>' + (pending ? ' We emailed a link to ' + esc(p.personal_email) + ' to confirm it.' : ''));
-      }).catch(function (er) { busy(btn, false); showBad(f, er.data && er.data.fields); if (!er.data || !er.data.fields) toast(esc(er.message)); });
+      }).catch(function (er) { busy(btn, false); var fl = (er.data && er.data.fields) || {}; showBad(f, fl); if (!Object.keys(fl).length) toast(esc(er.message)); });
       return;
     }
     if (f.id === 'ac-share') {
@@ -874,7 +885,7 @@
     if (f.id === 'ac-del') {
       if (val('confirm') !== 'DELETE') { showBad(f, { confirm: 'Type DELETE to confirm.' }); return; }
       busy(btn, true, 'Deleting…');
-      api('me/delete', { body: { confirm: 'DELETE' } }).then(function (d) { try { localStorage.removeItem('ci-saved-roles-v2'); } catch (x) {} location.href = d.home || '/'; }).catch(function (er) { busy(btn, false); showBad(f, er.data && er.data.fields); });
+      api('me/delete', { body: { confirm: 'DELETE' } }).then(function (d) { try { localStorage.removeItem('ci-saved-roles-v2'); } catch (x) {} location.href = d.home || '/'; }).catch(function (er) { busy(btn, false); var fl = (er.data && er.data.fields) || {}; showBad(f, fl); if (!Object.keys(fl).length) toast(esc(er.message)); });
     }
   });
 

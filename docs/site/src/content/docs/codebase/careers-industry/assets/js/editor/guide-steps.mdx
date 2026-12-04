@@ -15,7 +15,7 @@ import Step from '../../../../../../../components/Step.astro';
 
 ## What this part is for
 
-The resume guide and the portfolio guide are sections made of steps. Each step is its own <Term k="block">block</Term>, a **Guide step** (`ci/guide-step`), inside the guide's section block. This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) is the <Term k="function">function</Term> that draws one, `StepEdit`, with its two inner functions.
+The resume guide and the portfolio guide are sections made of steps. Each step is its own <Term k="block">block</Term>, a **Guide step** (`ci/guide-step`), inside the guide's section block. This part of [`editor.js`](/codebase/careers-industry/assets/js/editor/) is the <Term k="function">function</Term> that draws one, `StepEdit`, with its three inner functions.
 
 What a step block does depends on its guide:
 
@@ -37,7 +37,7 @@ Right before `StepEdit`, the file sets `STEP_LABELS`: the labels for a portfolio
 
 ## Functions
 
-<Function file="careers-industry/assets/js/editor.js" name="StepEdit" hash="08a157c745">
+<Function file="careers-industry/assets/js/editor.js" name="StepEdit" hash="39c1323a8f">
 <Summary>Draws one Guide step block: a placeholder for the design type's process steps, a resume step with an **Edit this step** button, or a portfolio step editable in place and in its side panel.</Summary>
 
 **When it runs.** Each time the block editor draws a `ci/guide-step` block.
@@ -56,15 +56,19 @@ Right before `StepEdit`, the file sets `STEP_LABELS`: the labels for a portfolio
   <Step lines="19">`skip` is true when the step is the value this block stored last, so the box is not drawn again under the cursor.</Step>
   <Step lines="20-21">The side panel is drawn after the block, so its box doesn't exist yet. [`pref`](#fn-StepEdit-pref) keeps the box once it does, in <Term k="state">state</Term>, which draws the block again.</Step>
   <Step lines="22-23">[`useKey`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useKey) and [`useLive`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive) put the step in its box and make its wording editable. Only wording of the step itself (`@step`) is editable, and a resume step, drawn without markers, has none.</Step>
-  <Step lines="24-28">For a portfolio step, after the box exists and whenever the step changes: unless the cursor is in the box, it empties it and builds the step's fields with `CIFields.editor`, from a copy of the step. Each change stores a fresh copy. When a list changes, the copy is stored again.</Step>
-  <Step lines="29-32">A resume step: the step, and in the side panel "Resume guide steps are edited in the resume guide window, beside the example they point at." and **Edit this step**, which sends `ci-rg-open` with the section's block and this step's number.</Step>
-  <Step lines="33-35">A portfolio step: the step, and in the side panel how to edit it ("Click the heading or paragraphs to edit them…") above the box for its fields.</Step>
-  <Step lines="36">The end of the function.</Step>
+  <Step lines="24-25">For a portfolio step, after the box exists and whenever the step changes. It stops when the cursor is in the box, so the fields are not built again under it.</Step>
+  <Step lines="26-31">Otherwise [`build`](#fn-StepEdit-build) builds the step's fields from the step.</Step>
+  <Step lines="32">It runs again when the step or the box changes.</Step>
+  <Step lines="33-36">A resume step: the step, and in the side panel "Resume guide steps are edited in the resume guide window, beside the example they point at." and **Edit this step**, which sends `ci-rg-open` with the section's block and this step's number.</Step>
+  <Step lines="37-39">A portfolio step: the step, and in the side panel how to edit it ("Click the heading or paragraphs to edit them…") above the box for its fields.</Step>
+  <Step lines="40">The end of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would edit guide steps differently.
 
-Two things here don't work as they seem to. The numbering counts every process-steps block as Product Design's number of steps, whatever the design type. And after staff press a list button in the side panel (↑, ↓, ✕ or **+ Add**), the button keeps the cursor, so the effect skips rebuilding the fields. The list on screen stays in its old order while the copy has changed, and the next button pressed can act on the wrong item. The section's [Wording panel](/codebase/careers-industry/assets/js/editor/wording-panel/#fn-FieldsCards-redraw) empties its box itself instead.
+One thing here doesn't work as it seems to: the numbering counts every process-steps block as Product Design's number of steps, whatever the design type.
+
+A list button in the side panel (↑, ↓, ✕ or **+ Add**) keeps the cursor, so the effect skips rebuilding the fields after it. [`build`](#fn-StepEdit-build) rebuilds them itself after such a button instead.
 
 **Related.** Uses [`lib`](/codebase/careers-industry/assets/js/editor/setup/#fn-lib), [`strip`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-strip), [`clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone), [`useKey`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useKey), [`useLive`](/codebase/careers-industry/assets/js/editor/editable-text/#fn-useLive), [`processSteps`](/codebase/careers-industry/assets/js/site/editor/#fn-window-CI_SITE-editorApi-processSteps) and [`CIFields.editor`](/codebase/careers-industry/assets/js/field-editor/#fn-editor). The `ci-rg-open` event is answered in [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit).
 </Function>
@@ -83,6 +87,25 @@ Two things here don't work as they seem to. The numbering counts every process-s
 **If you changed this.** Using `stepNow` rather than the step from the last drawing means two quick changes don't undo each other. `self` stops the box being drawn again under the cursor.
 
 **Related.** Like [`SectionEdit.onEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit-onEdit).
+</Function>
+
+<Function file="careers-industry/assets/js/editor.js" name="StepEdit.build" hash="1887ff1b5b">
+<Summary>Empties the side panel's box and builds a portfolio step's fields in it, from a copy of the step.</Summary>
+
+**When it runs.** From the effect in [`StepEdit`](#fn-StepEdit), and again after each list button in the fields (↑, ↓, ✕ or **+ Add**).
+
+**What goes in / what comes out.** `src`, the step to build the fields from. It hands back nothing.
+
+<Walkthrough file="careers-industry/assets/js/editor.js" name="StepEdit.build">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">Empties the box and makes a copy of the step, `v`, which the fields change in place.</Step>
+  <Step lines="3">Builds the fields with [`CIFields.editor`](/codebase/careers-industry/assets/js/field-editor/#fn-editor). Each change stores a fresh copy in the block. After a list button, it stores the copy again and builds the fields again from it, so the rows on screen and their buttons match the list as it now is.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the rebuild after a list button, the button keeps the cursor, so the effect in `StepEdit` would skip rebuilding the fields. The list on screen would stay in its old order, and the next button pressed could act on the wrong item.
+
+**Related.** Part of [`StepEdit`](#fn-StepEdit). Uses [`clone`](/codebase/careers-industry/assets/js/editor/setup/#fn-clone) and [`CIFields.editor`](/codebase/careers-industry/assets/js/field-editor/#fn-editor).
 </Function>
 
 <Function file="careers-industry/assets/js/editor.js" name="StepEdit.pref" hash="9e765deb1c">

@@ -114,7 +114,7 @@
     var ss = useState([]), sel = ss[0], zs = useState('fit'), zoom = zs[0], cs = useState(false), asking = cs[0], rs = useState(false), ready = rs[0];
     var es = useState(-1), editing = es[0], ap = useState(false), artOpen = ap[0], tpl = useState(''), ds = useState(false), delAsk = ds[0], ov = useState([]), over = ov[0], mg = useState([]), stale = mg[0];
     var frame = useRef(), thumbs = useRef(), R = useRef({}), selRef = useRef(sel), PICK = useRef(null), GO = useRef(null), CHK = useRef({}); selRef.current = sel;
-    var editRef = useRef(editing); editRef.current = editing;
+    var editRef = useRef(editing); editRef.current = editing; var STOP = useRef(null); STOP.current = stopEdit; // STOP: the newest stopEdit, for listeners added once
     var changed = snapAll() !== init.current.all;
 
     // ---- the draft ----
@@ -190,7 +190,7 @@
       td.close();
       var r = R.current; r.d = d; r.page = d.getElementById('pv'); r.ly = d.getElementById('ly'); r.wrap = d.getElementById('wrap'); r.td = td; r.tv = td.getElementById('tv');
       if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { setTimeout(bump, 50); }); // sizes (and the fit check) need the page's fonts
-      td.addEventListener('click', function (e) { var s = e.target.closest && e.target.closest('.rd-sec'); if (s) { pgs[1](s.dataset.pg || s.dataset.sec); ss[1]([]); es[1](-1); } });
+      td.addEventListener('click', function (e) { var s = e.target.closest && e.target.closest('.rd-sec'); if (s) { STOP.current(); pgs[1](s.dataset.pg || s.dataset.sec); ss[1]([]); } });
       rs[1](true);
     }, []);
     // pages whose wording was changed in the side panel before 1.14.0 (drawn by the code, not their layout)
@@ -299,9 +299,9 @@
         var e0 = elOf(f); if (!e0) return; f.c = snapshot(e0, null); R.current.focusNext = true; setPage(pg); es[1](i); return;
       }
       var e = elOf(f); if (!e) return;
-      es[1](i); editRef.current = i;
       var host = e;
       if (f.c && (f.c.k === 'art' || f.c.k === 'image')) { host = e.querySelector('figcaption'); if (!host) return; }
+      es[1](i); editRef.current = i;
       host.contentEditable = 'true'; host.classList.add('ge-editing'); e.classList.add('ge-editing');
       Array.prototype.forEach.call(host.querySelectorAll('svg, .pf-empty, img'), function (x) { x.setAttribute('contenteditable', 'false'); });
       var b = r.ly.querySelector('.ge-b[data-i="' + i + '"]'); if (b) b.classList.add('edit');
@@ -359,17 +359,17 @@
     };
     var duplicate = function () {
       var pg = getPage(pid), add = [];
-      sel.forEach(function (i) { var f = copyOf(pg, i, false); if (!f) return; f.x = r4(f.x + 12 / W * 100); f.y = r4(f.y + 12 / PH * 100); f.z = zMax(pg) + 1; add.push(f); });
+      selRef.current.forEach(function (i) { var f = copyOf(pg, i, false); if (!f) return; f.x = r4(f.x + 12 / W * 100); f.y = r4(f.y + 12 / PH * 100); f.z = zMax(pg) + 1; add.push(f); });
       var start = pg.frames.length; pg.frames = pg.frames.concat(add); setPage(pg); ss[1](add.map(function (x, k) { return start + k; }));
     };
-    var copy = function () { var pg = getPage(pid); CLIP.current = sel.map(function (i) { return copyOf(pg, i, true); }).filter(Boolean); };
+    var copy = function () { var pg = getPage(pid); CLIP.current = selRef.current.map(function (i) { return copyOf(pg, i, true); }).filter(Boolean); bump(); }; // bump: the Add menu's Paste item
     var paste = function () {
       if (!CLIP.current || !CLIP.current.length) return;
       var pg = adopt(getPage(pid)), start = pg.frames.length, add = CLIP.current.map(function (f) { var x = clone(f); x.id = uid(); delete x.near; x.z = zMax(pg) + 1; return x; });
       pg.frames = pg.frames.concat(add); setPage(pg); ss[1](add.map(function (x, k) { return start + k; }));
     };
     var remove = function () {
-      var pg = getPage(pid), gone = sel.slice().sort(function (a, b) { return b - a; });
+      var pg = getPage(pid), gone = selRef.current.slice().sort(function (a, b) { return b - a; });
       gone.forEach(function (i) { var f = pg.frames[i]; if (!f) return; if (f.src) { f.del = 1; delete f.c; } else pg.frames.splice(i, 1); });
       ss[1]([]); es[1](-1); setPage(pg);
     };
@@ -624,7 +624,7 @@
     var togglePage = function (id, on) { var cur = whole ? [] : shown.slice(); if (on && cur.indexOf(id) < 0) cur.push(id); if (!on) cur = cur.filter(function (x) { return x !== id; }); setShown(pairs.map(function (x) { return x.id; }).filter(function (x) { return cur.indexOf(x) > -1; })); };
     var goStep = function (n, F) {
       var L = stepList(); n = Math.max(0, Math.min(L.length - 1, n)); F = F || fmt;
-      sts[1](n); pks[1](false); ss[1]([]); es[1](-1); rms[1](false);
+      stopEdit(); sts[1](n); pks[1](false); ss[1]([]); rms[1](false);
       var sh = shownIn(L[n].s, F, pairsOf(F)); if (sh.length && sh[0] !== 'all') pgs[1](sh[0]);
     };
     GO.current = goStep;
@@ -929,7 +929,7 @@
       el(C.CheckboxControl, { label: 'Lock (can’t be moved or resized)', checked: sel.every(function (i) { return page.frames[i] && page.frames[i].lock; }), onChange: function (v) { editFrames(function (f) { if (v) f.lock = 1; else delete f.lock; }); }, __nextHasNoMarginBottom: true }),
       el(C.CheckboxControl, { label: 'Hide on this page', checked: sel.every(function (i) { return page.frames[i] && page.frames[i].hide; }), onChange: function (v) { editFrames(function (f) { if (v) f.hide = 1; else delete f.hide; }); }, __nextHasNoMarginBottom: true }),
       content,
-      el(C.Button, { variant: 'link', onClick: function () { ss[1]([]); es[1](-1); } }, 'Done with this selection')) : null;
+      el(C.Button, { variant: 'link', onClick: function () { stopEdit(); ss[1]([]); } }, 'Done with this selection')) : null;
     var removed = page.frames.map(function (f, i) { return f.del ? i : -1; }).filter(function (i) { return i > -1; });
     var layers = el('div', { className: 'ge-panel' },
       el('h3', null, 'Blocks on this page'),
@@ -937,7 +937,7 @@
       el('ol', { className: 'ge-layers' }, page.frames.map(function (f, i) {
         if (!live(f)) return null;
         return el('li', { key: i, className: (sel.indexOf(i) > -1 ? 'sel' : '') + (f.hide ? ' hid' : '') + (over.indexOf(i) > -1 ? ' over' : '') },
-          el('button', { type: 'button', className: 'ge-ln', 'aria-pressed': sel.indexOf(i) > -1, onClick: function (e) { es[1](-1); ss[1](e.shiftKey ? (sel.indexOf(i) > -1 ? sel.filter(function (x) { return x !== i; }) : sel.concat([i])) : [i]); } }, frameName(f, i) + (over.indexOf(i) > -1 ? ' — doesn’t fit' : '')),
+          el('button', { type: 'button', className: 'ge-ln', 'aria-pressed': sel.indexOf(i) > -1, onClick: function (e) { stopEdit(); ss[1](e.shiftKey ? (sel.indexOf(i) > -1 ? sel.filter(function (x) { return x !== i; }) : sel.concat([i])) : [i]); } }, frameName(f, i) + (over.indexOf(i) > -1 ? ' — doesn’t fit' : '')),
           el(C.Button, { icon: f.lock ? 'lock' : 'unlock', size: 'small', label: (f.lock ? 'Unlock ' : 'Lock ') + frameName(f, i), isPressed: !!f.lock, onClick: function () { var pg = getPage(pid); if (pg.frames[i].lock) delete pg.frames[i].lock; else pg.frames[i].lock = 1; setPage(pg); } }),
           el(C.Button, { icon: f.hide ? 'hidden' : 'visibility', size: 'small', label: (f.hide ? 'Show ' : 'Hide ') + frameName(f, i), isPressed: !!f.hide, onClick: function () { var pg = getPage(pid); if (pg.frames[i].hide) delete pg.frames[i].hide; else pg.frames[i].hide = 1; setPage(pg); } }));
       })),
@@ -1054,7 +1054,7 @@
             el(LazyText, { key: 'ts' + x.k + x.short, label: 'Short name (on phones)', value: x.short, onSave: function (v) { v = v.trim(); if (v) editRow(x.k, function (r) { r[2] = v; }); } }),
             el(C.CheckboxControl, { label: 'Hide it in the guide', checked: x.hide, disabled: !x.hide && nShown < 2, __nextHasNoMarginBottom: true, onChange: function (v) { editRow(x.k, function (r) { r[3] = v ? '1' : ''; }); } }),
             el('div', { className: 'ge-row' },
-              x.k !== type ? el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { pickType(x.k); } }, 'Edit its example') : el('span', { className: 'ci-pf-d' }, 'Its example is open.'),
+              x.k !== type ? el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { stopEdit(); pickType(x.k); } }, 'Edit its example') : el('span', { className: 'ci-pf-d' }, 'Its example is open.'),
               el(C.Button, { size: 'small', icon: 'arrow-up-alt2', label: 'Move ' + x.name + ' up', disabled: !i, onClick: function () { commit(function () { var r = rowsNow(), t = r[i]; r[i] = r[i - 1]; r[i - 1] = t; TT.current[TKEY] = r; }); } }),
               el(C.Button, { size: 'small', icon: 'arrow-down-alt2', label: 'Move ' + x.name + ' down', disabled: i === TL.length - 1, onClick: function () { commit(function () { var r = rowsNow(), t = r[i]; r[i] = r[i + 1]; r[i + 1] = t; TT.current[TKEY] = r; }); } })),
             !x.added ? el('p', { className: 'ci-pf-d' }, 'A design type that comes with the theme: it can be hidden, not deleted.') :
@@ -1098,11 +1098,11 @@
       el('div', { className: 'ge-top' },
         el('div', { className: 'ge-mode', role: 'group', 'aria-label': 'Edit' },
           [['layout', 'Layout'], ['steps', 'Steps']].map(function (x) { return el(C.Button, { key: x[0], variant: md === x[0] ? 'primary' : 'secondary', 'aria-pressed': md === x[0], onClick: function () { mds[1](x[0]); pks[1](false); pls[1](false); if (x[0] === 'steps') goStep(stI); } }, x[1]); })),
-        el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { pickType(v); },
+        el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { stopEdit(); pickType(v); },
           options: typesNow().map(function (t) { return { value: t.k, label: t.name + (t.hide ? ' (hidden)' : '') }; }) }),
         el(C.SelectControl, { label: 'Format', value: fmt, __nextHasNoMarginBottom: true, options: [{ value: 'web', label: 'Website' }, { value: 'pdf', label: 'PDF' }], onChange: function (v) {
-          fs[1](v); ss[1]([]); es[1](-1); var dp = order(v); if (dp.indexOf(pid) < 0) pgs[1](dp[0] || ''); } }),
-        el(C.SelectControl, { label: 'Page', value: pid, __nextHasNoMarginBottom: true, onChange: function (v) { pgs[1](v); ss[1]([]); es[1](-1); },
+          stopEdit(); fs[1](v); ss[1]([]); var dp = order(v); if (dp.indexOf(pid) < 0) pgs[1](dp[0] || ''); } }),
+        el(C.SelectControl, { label: 'Page', value: pid, __nextHasNoMarginBottom: true, onChange: function (v) { stopEdit(); pgs[1](v); ss[1]([]); },
           options: ids.map(function (x, n) { return { value: x, label: (n + 1) + '. ' + (names[secOf(x)] || x) + (x !== secOf(x) ? ' (added)' : '') + (md === 'steps' && (whole || shown.indexOf(x) > -1) && stI > 0 ? ' ●' : '') }; }) }),
         el(C.SelectControl, { label: 'Zoom', value: zoom, __nextHasNoMarginBottom: true, options: ZOOMS.map(function (z) { return { value: z[0], label: z[1] }; }), onChange: zs[1] }),
         el(C.DropdownMenu, { icon: 'plus', label: 'Add a block', text: 'Add', toggleProps: { variant: 'secondary' },

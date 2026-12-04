@@ -269,7 +269,7 @@ It hands back the field's HTML.
 **Related.** Uses [`$`](#fn-$). Called by the `submit` and `change` listeners, and by the Forgot password button.
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="clearBad" hash="6c8fbe4083">
+<Function file="careers-industry/assets/js/account.js" name="clearBad" hash="06df939acf">
 <Summary>Clears every error shown in a form before it is checked again.</Summary>
 
 **When it runs.** At the start of each form's `submit` listener, before the form is checked.
@@ -277,7 +277,7 @@ It hands back the field's HTML.
 **What goes in / what comes out.** The form. It hands back nothing.
 
 <Walkthrough file="careers-industry/assets/js/account.js" name="clearBad">
-  <Step lines="1">For each `.field.bad` in the form, removes `bad` and empties its `.err`. Then empties every `.ac-err`, the errors that sit under a tick box rather than in a field.</Step>
+  <Step lines="1">For each `.field.bad` in the form, removes `bad` and empties its `.err`. Then empties every `.ac-err` and every `data-err` place, the errors that sit under a tick box or by the Review Session form's PDF box rather than in a field.</Step>
 </Walkthrough>
 
 **If you changed this.** Errors from the last try would stay on fields that are now right.
@@ -285,7 +285,7 @@ It hands back the field's HTML.
 **Related.** Uses [`$`](#fn-$) and [`$$`](#fn-$$). The opposite of [`showBad`](#fn-showBad).
 </Function>
 
-<Function file="careers-industry/assets/js/account.js" name="showBad" hash="448749b485">
+<Function file="careers-industry/assets/js/account.js" name="showBad" hash="d7298162f6">
 <Summary>Shows each error beside its field and moves <Term k="focus">focus</Term> to the first field with one.</Summary>
 
 **When it runs.** When a form's own check finds a problem, and when the server answers with `fields`, its list of field errors.
@@ -298,13 +298,13 @@ It hands back the field's HTML.
   <Step lines="3">Goes through each error's key.</Step>
   <Step lines="4">Looks for the field `#ff-<key>` in the form.</Step>
   <Step lines="5">When there is one: marks it `bad`, writes the message in its `.err`, and remembers its box if it is the first.</Step>
-  <Step lines="6">When there isn't: looks for a place marked `data-err="<key>"`, like the one under the agree box, writes the message there, and remembers the box beside it.</Step>
+  <Step lines="6">When there isn't: looks for a place marked `data-err="<key>"`, like the one under the agree box, and writes the message there. It remembers the first `input` beside it. A place set straight in the form, like the Review Session form's `pdf` place or the bot check's `turnstile` place, has no box of its own beside it, so it remembers only an `input` named like the key (the Use my portfolio PDF box for `pdf`, nothing for `turnstile`).</Step>
   <Step lines="7">The end of the loop.</Step>
   <Step lines="8">Moves focus to the first box with an error, so a keyboard or screen reader user lands on it.</Step>
   <Step lines="9">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** An error whose key has neither a field nor a `data-err` place is not shown at all, and an empty object shows nothing. Some `submit` listeners pass the server's `fields` straight in and show the server's message only when `fields` is missing, so an error that comes with an empty `fields` is never shown (the Known quirk below).
+**If you changed this.** An error whose key has neither a field nor a `data-err` place is not shown at all, and an empty object shows nothing. The server's `cic_bad` always sends `fields`, as `{}` when no field is wrong, so the `submit` listeners show the server's message as a toast when `fields` has no keys.
 
 **Related.** Uses [`$`](#fn-$). Called by [`siErr`](/codebase/careers-industry/assets/js/account/partner-sign-in/#fn-siErr) and by the `submit` listeners.
 </Function>
