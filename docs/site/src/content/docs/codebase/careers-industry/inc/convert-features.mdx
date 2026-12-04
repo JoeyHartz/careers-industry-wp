@@ -1,0 +1,167 @@
+---
+title: convert-features.php
+description: The page converter's generators for sections with a live part, like the job board or a form. The heading and intro become ordinary blocks, and the live part becomes a feature block. Also the list of features the block editor offers.
+source: careers-industry/inc/convert-features.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Some of the site's sections show live information or need a script: the job board, the inquiry <Term k="form">form</Term>, the calendar of [Events](/domain-words/#event), the guides. The page converter can't write those as plain <Term k="block">blocks</Term>, because their content changes or reacts to the visitor. So it splits them in two. The section's eyebrow, heading and intro become ordinary blocks that staff can edit, move or delete. The live part becomes a **feature**: the same section block with its setting `c` set to true, which the theme's <Term k="javascript">JavaScript</Term> draws without its own heading.
+
+This <Term k="file">file</Term> holds the generators that do that split, and the small helpers for writing a feature. It also tells the <Term k="block-editor">block editor</Term> two things: which wording each feature's heading uses (so the feature's side panel leaves it out), and which features staff can insert.
+
+## Where it fits
+
+- [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) in `convert-sections.php` adds this file's generators to the full list. [`convert.php`](/codebase/careers-industry/inc/convert/) explains the generators, the reader `$w` and the number `$num`.
+- A generator here gets a fourth thing, `$b`: the section block itself. The feature it writes keeps the block's wording edits, its guide steps and its layouts.
+- [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/) and [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) use [`ci_b_feature`](#fn-ci_b_feature) to place features in the blocks they write.
+- The block editor's script, `assets/js/editor.js`, reads the two lists this file adds to `CI_ED`, the facts the theme hands the editor.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Read [`convert.php`](/codebase/careers-industry/inc/convert/) first: it explains the converter and the `ci_b_…` helpers.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then two <Term k="anonymous-function">anonymous functions</Term> join the theme's own <Term k="filter">filter</Term> `ci_editor_data`, which [`sections.php`](/codebase/careers-industry/inc/sections/) runs when it builds the facts for the block editor:
+
+- The first adds `featureFraming`, from [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing).
+- The second adds `features`, from [`ci_feature_list`](#fn-ci_feature_list).
+
+## Functions
+
+<Function file="careers-industry/inc/convert-features.php" name="ci_conv_feature" hash="aeb12daa95">
+<Summary>Turns a section block into its feature: the same block, marked to draw only its live part, keeping its wording edits, steps and layouts.</Summary>
+
+**When it runs.** In every generator in [`ci_conv_feature_generators`](#fn-ci_conv_feature_generators), in [`ci_b_feature`](#fn-ci_b_feature), and in the home page's partner strip generator in [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
+
+**What goes in / what comes out.** A section block, as WordPress's `parse_blocks` gives it: an <Term k="array">array</Term> with `blockName`, `attrs` (its settings), `innerBlocks` and the rest. It hands back the feature block's markup.
+
+<Walkthrough file="careers-industry/inc/convert-features.php" name="ci_conv_feature">
+  <Step lines="1">The name and the block.</Step>
+  <Step lines="2">The block is a section block, whatever it said.</Step>
+  <Step lines="3">Its settings, made an array.</Step>
+  <Step lines="4">`num` (its number) and `h` (drawn without its own heading) are removed. The number now shows in the eyebrow block above it.</Step>
+  <Step lines="5">`c` is set: it is a feature.</Step>
+  <Step lines="6-8">Empty wording edits are removed, so the block stays short: `{"s":"jobs.board","c":true}`.</Step>
+  <Step lines="9">The settings go back on the block.</Step>
+  <Step lines="10">WordPress's `serialize_block` writes it as markup, with any guide steps inside it.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every feature on a converted page would change. A feature that lost its wording edits would show the original wording. The end-to-end test `tests/e2e/specs/15-convert.spec.js` looks for `<!-- wp:ci/section {"s":"credit.apply","c":true} /-->` in the converted credit page.
+
+**Related.** Called by [`ci_conv_feature_generators`](#fn-ci_conv_feature_generators), [`ci_b_feature`](#fn-ci_b_feature) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-features.php" name="ci_b_feature" hash="3fe8a1d94c">
+<Summary>Writes a new feature by its section's name, with the original wording: `<!-- wp:ci/section {"s":"expo.when","c":true} /-->`.</Summary>
+
+**When it runs.** Where a feature is needed that wasn't a section block on the page, so there is no block to keep: the [Expo](/domain-words/#expo) banner's generator in [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators), which adds the date and status features, and the Expo's pages in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
+
+**What goes in / what comes out.** The section's name, like `expo.status`. It hands back the feature block's markup.
+
+<Walkthrough file="careers-industry/inc/convert-features.php" name="ci_b_feature">
+  <Step lines="1">The name and the section's name.</Step>
+  <Step lines="2-10">A new section block, with only `s` set and nothing inside, goes to [`ci_conv_feature`](#fn-ci_conv_feature).</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo's pages and banner would get different features. [`ci_conv_expo_landing`](/codebase/careers-industry/inc/expo-pages/#fn-ci_conv_expo_landing) finds these features in the banner by their exact markup, so the two must keep matching.
+
+**Related.** Uses [`ci_conv_feature`](#fn-ci_conv_feature). Called by [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators) and the functions in `expo-pages.php`.
+</Function>
+
+<Function file="careers-industry/inc/convert-features.php" name="ci_b_split_x" hash="3faf3980d4">
+<Summary>Writes the usual pinned-heading section, with more blocks on the left under the heading.</Summary>
+
+**When it runs.** In the generators for the season's calendar, the inquiry form and the meeting booking here, and for the ways to partner in [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
+
+**What goes in / what comes out.** `$eyebrow` and `$heading` are HTML, `$left` the extra blocks for the left side, and `$body` the blocks for the right. It hands back the section's markup.
+
+<Walkthrough file="careers-industry/inc/convert-features.php" name="ci_b_split_x">
+  <Step lines="1">The name and its four <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">The same as [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split), except that `array_merge` adds `$left` after the eyebrow and heading on the left.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The four sections that use it would be laid out differently once converted.
+
+**Related.** Uses [`ci_b_group`](/codebase/careers-industry/inc/convert/#fn-ci_b_group), [`ci_b_cols`](/codebase/careers-industry/inc/convert/#fn-ci_b_cols), [`ci_b_p`](/codebase/careers-industry/inc/convert/#fn-ci_b_p) and [`ci_b_h`](/codebase/careers-industry/inc/convert/#fn-ci_b_h). Called by [`ci_conv_feature_generators`](#fn-ci_conv_feature_generators) and [`ci_conv_drawn_generators`](/codebase/careers-industry/inc/convert-drawn/#fn-ci_conv_drawn_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-features.php" name="ci_conv_feature_generators" hash="45ebd72420">
+<Summary>Builds the generators for every section with a live part: the section's eyebrow, heading and intro as blocks, and the live part as a feature.</Summary>
+
+**When it runs.** In [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list), which adds these to the full list, and in [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of generators keyed by section name. Each takes `$w`, `$num`, the page and the block `$b`.
+
+<Walkthrough file="careers-industry/inc/convert-features.php" name="ci_conv_feature_generators">
+  <Step lines="1-4">The name, the empty list, and `$f`, the name of [`ci_conv_feature`](#fn-ci_conv_feature) kept in a <Term k="variable">variable</Term>. `$f( $b )` calls it.</Step>
+  <Step lines="5-18">The sections that are a pinned heading on the left and the feature on the right. For each: the wording key of its eyebrow, or `''` to show the section's number instead, and the key of its heading.</Step>
+  <Step lines="19-22">Each [Event Type](/domain-words/#event-type) page (the list `CI_EVENT_VIEWS` in `sections.php`) adds its Next up and This season sections, with shared wording.</Step>
+  <Step lines="23-26">A generator for each: [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split) with the eyebrow (or `$num`), the heading, and the feature on the right.</Step>
+  <Step lines="27-35">The season's calendar keeps its help line on the left, under the heading, with [`ci_b_split_x`](#fn-ci_b_split_x).</Step>
+  <Step lines="36-40">The inquiry form and the meeting booking: their short text sits on the left too. The email copy box, the form and the booker are the feature.</Step>
+  <Step lines="41-55">The home page's hero, laid out as the site draws it: the eyebrow, a level-1 heading of three lines (the second bold, the third in italics), then the intro and the feature (the search box) side by side in a `hero-foot` group.</Step>
+  <Step lines="56-57">The home page's dates: the number, eyebrow and heading in a group, then the feature, which holds the cards and their arrows.</Step>
+  <Step lines="58-64">The Portfolio and Resume guides: a heading row with the number, heading and intro, then the feature, which holds the guide's steps.</Step>
+  <Step lines="65-66">The Pathways page's partner strip: its label as a block, then the feature.</Step>
+  <Step lines="67-70">Four sections that are live from top to bottom (the home page's This week, the job board, and Pathways' role search and programs) are the feature alone.</Step>
+  <Step lines="71-72">Hand back the list. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Converted pages, and the patterns, would put different blocks around their live parts. The editor's side panel for each feature leaves out the wording these generators read (see [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing)), so a key added here disappears from that panel too. `dev/checks.php` checks, by reading this file as text, that every section with a live part is named here.
+
+**Related.** Uses [`ci_conv_feature`](#fn-ci_conv_feature), [`ci_b_split_x`](#fn-ci_b_split_x), [`ci_b_split`](/codebase/careers-industry/inc/convert/#fn-ci_b_split), [`ci_b_group`](/codebase/careers-industry/inc/convert/#fn-ci_b_group), [`ci_b_p`](/codebase/careers-industry/inc/convert/#fn-ci_b_p), [`ci_b_pc`](/codebase/careers-industry/inc/convert/#fn-ci_b_pc) and [`ci_b_h`](/codebase/careers-industry/inc/convert/#fn-ci_b_h). Called by [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) and [`ci_conv_feature_framing`](#fn-ci_conv_feature_framing).
+</Function>
+
+<Function file="careers-industry/inc/convert-features.php" name="ci_conv_feature_framing" hash="582592ac98">
+<Summary>Works out which wording each feature's heading and intro use, by running each generator once and noting the keys it reads.</Summary>
+
+**When it runs.** When the block editor's facts are built: this file's anonymous function at the filter `ci_editor_data` adds the result as `featureFraming`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array like `[ 'contact.form' => [ 'Contact|Write to us › Heading', 'Contact|Write to us › Text' ], … ]`.
+
+<Walkthrough file="careers-industry/inc/convert-features.php" name="ci_conv_feature_framing">
+  <Step lines="1-5">The name, and a `static` variable that keeps the answer for the rest of the request.</Step>
+  <Step lines="6-7">The answer starts empty. Every wording field, from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields).</Step>
+  <Step lines="8-9">For each generator from [`ci_conv_feature_generators`](#fn-ci_conv_feature_generators), a fresh list of keys.</Step>
+  <Step lines="10-14">A stand-in reader. Each time the generator asks for a key, the key is noted (`&$keys` lets the reader add to the list outside it). It answers with the original wording, so the generator runs as usual.</Step>
+  <Step lines="15-21">A stand-in section block with only its name.</Step>
+  <Step lines="22">The generator runs with the stand-in reader, the number `1.1` and no page. Its markup is thrown away.</Step>
+  <Step lines="23">The keys it read, each once, are kept under its name.</Step>
+  <Step lines="24-26">The end of the loop. Hand back the answer. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A feature's side panel in the editor would show or hide other wording. `editor.js` hides these keys for a feature, because they are blocks around it now.
+
+**Related.** Uses `ci_text_fields` and [`ci_conv_feature_generators`](#fn-ci_conv_feature_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-features.php" name="ci_feature_list" hash="6bc814a8b1">
+<Summary>Lists the features staff can insert from the block editor: each one's section name, its name in the editor, and a line saying what it shows.</Summary>
+
+**When it runs.** When the block editor's facts are built: this file's anonymous function at the filter `ci_editor_data` adds the list as `features`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of `[ section name, name, what it shows ]`, like `[ 'jobs.board', 'Job board', 'The open roles feed, with its filters and search.' ]`.
+
+<Walkthrough file="careers-industry/inc/convert-features.php" name="ci_feature_list">
+  <Step lines="1">The name.</Step>
+  <Step lines="2-25">The features for the site's pages: the job board, the home page's search box, This week and dates, the event calendar, the fair countdown, the credit check, advising, the forms, the guides, the student portfolios, Pathways' parts, the partner strips, and the Employers, Community and Alumni lists.</Step>
+  <Step lines="26-41">The Expo's features: its date and countdown, [Sponsorship Packages](/domain-words/#sponsorship-package), [Table Registration](/domain-words/#table-registration), [Exhibitors](/domain-words/#exhibitor), status, sign-up, attending students, menu, a [Representative](/domain-words/#representative)'s table, the [Program](/domain-words/#program), [My Expo](/domain-words/#my-expo), [Program Pitch](/domain-words/#program-pitch), [Panelist](/domain-words/#panelist) invitations, the [Expo Survey](/domain-words/#expo-survey) and invitations to future Expos.</Step>
+  <Step lines="42-45">For each Event Type page, two more: its next date and its dates this season, named like "Next event: Workshops".</Step>
+  <Step lines="46-47">Hand back the list. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The block editor's inserter would offer other features, under the names given here. Since version 1.31.0 whole sections aren't offered: their patterns are. `dev/checks.php` checks that this function is in the file.
+
+**Related.** Nothing in the repository calls it but its filter.
+</Function>

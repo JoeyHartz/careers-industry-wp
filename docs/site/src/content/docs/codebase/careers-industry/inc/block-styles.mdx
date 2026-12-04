@@ -1,0 +1,91 @@
+---
+title: block-styles.php
+description: The site's design system in the block editor. Named styles for WordPress's own blocks, the blocks stylesheet, motion and "Show to" options on every block, the Careers & Industry pattern groups, and the Breadcrumbs block.
+source: careers-industry/inc/block-styles.php
+---
+
+import Term from '../../../../../components/Term.astro';
+
+## What this file is for
+
+Staff build ordinary pages from <Term k="wordpress">WordPress</Term>'s own <Term k="block">blocks</Term>: paragraphs, headings, buttons, groups, images. This <Term k="file">file</Term> makes those blocks look like the rest of the site. It gives them named styles staff pick from the Styles panel (a navy button, a card, a numbered list), loads the stylesheet that draws those styles, and adds a few options to every block: reveal on scroll, a magnetic button, no arrow on a button, the [Expo](/domain-words/#expo)'s floating shapes, and "Show to", which shows a Group only to some visitors.
+
+It also adds the two "Careers & Industry" groups of ready-made patterns, and one small block, Breadcrumbs, which the Page heading pattern uses.
+
+## Where it fits
+
+- The styles' looks are in `assets/css/blocks.css`, which this file loads on the site and in the editor. A style named `card` on a Group block gives it the <Term k="css">CSS</Term> class `is-style-card`, and `blocks.css` draws that class.
+- `assets/js/block-options.js` is the editor's side: it adds the option switches to each block's settings panel and removes some of WordPress's own styles this site doesn't use (for buttons, separators, quotes, images, tables and social links). This file loads it in the editor.
+- `assets/js/site.js` brings the options to life on the page: it finds `data-reveal`, `.magnetic`, `.ci-shapes` and `data-ci-show`, which this file adds as the page is drawn.
+- The patterns in these two groups are the files in the theme's `patterns/` folder, which name a group in their `Categories:` line. [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) registers groups of its own for the section patterns. [`blocks.php`](/codebase/careers-industry/inc/blocks/) checks for a Breadcrumbs block to decide whether a page has its own heading.
+- [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) builds Groups with "Show to" set, using the same values.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and <Term k="hook">hooks</Term>, and [What code is](/learn/00-foundations/04-what-is-code/) shows how CSS styles a page. [`blocks.php`](/codebase/careers-industry/inc/blocks/) explains render callbacks: a block's render callback is the code WordPress calls to draw it.
+
+A block's **attributes** are its saved settings, like a heading's level. WordPress keeps them in the page with the block, and gives them to the code that draws it.
+
+## What runs when the file loads
+
+This file has no named <Term k="function">functions</Term>. All its work is done by <Term k="constant">constants</Term> and by seven <Term k="anonymous-function">anonymous functions</Term> it joins to hooks. The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress.
+
+### The styles
+
+The constant `CI_BLOCK_STYLES` lists the styles, block by block, each with its name and the label staff see:
+
+- **Button**: Navy, Orange, Light (on navy), Big and Chip.
+- **Paragraph**: Eyebrow, Lede, Muted, Small and Big number.
+- **Heading**: Display, Section, Aside, Card title, Orange italics, Outline and Rising headline (moves).
+- **Group**: Section, the cards (Card, Navy, Orange and Tint), Callout, Promo, Navy panel, Navy band, Note, Tile, Ruled, Orange shadow, Lift on hover, Figures (a ruled grid), Navy bar and Stack on scroll (moves).
+- **Columns**: Split (pinned heading) and Year by year (moves).
+- **List**: Rows, Pills, Numbered, Big numbered steps, Checklist, Timeline (moves) and Marquee (moves).
+- **Separator**: Hairline. **Quote**: Big quote. **Details**: FAQ.
+- **Image**: Framed, Rounded and Orange shadow. **Cover**: Rounded and Photo hero. **Gallery**: Mosaic and Photo strip.
+
+A label that ends "(moves)" is an animated style: `site.js` brings it to life on the page.
+
+**At `init`**, the first anonymous function registers every style in that list with `register_block_style`. Then it adds two pattern groups to the editor's pattern list: "Careers & Industry" (`careers-industry`) and "Careers & Industry: whole pages" (`careers-industry-pages`).
+
+### The stylesheet and the editor's script
+
+- **At `wp_enqueue_scripts`**, on every page of the site, it adds `assets/css/blocks.css` as `ci-blocks`, after the site's main stylesheet `ci-site`.
+- **At `enqueue_block_assets`, priority 20**, in the <Term k="dashboard">dashboard</Term> only, it adds the same stylesheet, so the editor's canvas shows the styles as the site does.
+- **At `enqueue_block_editor_assets`**, it adds `assets/js/block-options.js` as `ci-block-options`, with the WordPress editor scripts it needs. [`parts.php`](/codebase/careers-industry/inc/parts/) adds its data for the header and footer blocks before this script, at priority 11.
+
+Each address and version comes from [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset).
+
+### The options on every block
+
+The constant `CI_BLOCK_OPTIONS` lists five extra attributes, each with its kind and its default:
+
+- `ciReveal`, `ciMagnetic`, `ciNoArrow` and `ciShapes`: on/off, off by default.
+- `ciShowTo`: text, empty by default.
+
+The constant `CI_SHOW_TO` lists the values "Show to" can take, with their labels: Everyone (empty), Signed out, Students, Faculty, Alumni, Partners, Exhibitors, Expo Attendees and Presenters. Its comment says what it is for: tailoring a page, not keeping anything secret. A hidden Group is still in the page's <Term k="html">HTML</Term>.
+
+**At the <Term k="filter">filter</Term> `register_block_type_args`**, which WordPress runs for every block type as it is registered, it adds the five attributes to that block's list, so every block accepts them. That includes blocks drawn on the <Term k="server">server</Term>: the editor previews those through WordPress's <Term k="rest-api">REST API</Term>, which refuses an attribute the block doesn't list.
+
+**At the filter `render_block`**, which WordPress runs after it draws each block, it turns the options into marks on the block's first HTML tag. The saved block never changes; only the page that is sent does.
+
+1. It reads the block's attributes. "Show to" counts only on a Group block, and only with one of the values in `CI_SHOW_TO`.
+2. If no option is on, it hands back the HTML untouched.
+3. Otherwise it reads the HTML with WordPress's `WP_HTML_Tag_Processor`, which changes a tag's <Term k="attribute">attributes</Term> without rewriting anything else, and moves to the first tag. With no tag, it hands back the HTML untouched.
+4. **Reveal on scroll** adds `data-reveal`. **No arrow** adds the class `ci-no-arrow`, which stops `blocks.css` drawing the arrow after a button's text. **Shapes** adds the class `ci-shapes`. **Show to** adds `data-ci-show` with the value. `blocks.css` hides such a Group until `site.js` decides who the visitor is; only "Signed out" shows meanwhile, and not to someone signed in to WordPress.
+5. **Magnetic** works only on a Button block: it moves on to the link inside (`wp-block-button__link`) and adds the class `magnetic`, which `site.js` looks for.
+6. It hands back the changed HTML.
+
+### The Breadcrumbs block
+
+**At `init`**, the last anonymous function registers `ci/breadcrumbs`, "Breadcrumbs" (Home / parent page / this page), in the Careers & Industry group of blocks. Staff can't edit its HTML or save it as a reusable block. Its render callback is a short anonymous function:
+
+1. It takes the ID of the page that was asked for, or else the post being drawn. With neither, it draws nothing.
+2. It starts a `<nav>` named "Breadcrumb" for <Term k="screen-reader">screen readers</Term>, with a link to the home page.
+3. For each parent page, from the top down, it adds a slash (hidden from screen readers) and a link to the parent. A parent that isn't published, or has a password the visitor hasn't entered, is left out, so visitors never see a draft's or a private page's title.
+4. It ends with the page's own title, marked `aria-current="page"`. Every title has its tags removed and is <Term k="escape">escaped</Term>.
+
+`dev/checks.php` reads this file as text to check the "rising" style and the `ciShapes` option are there. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/12-blocks.spec.js` checks that blocks can reveal on scroll, and that buttons can be magnetic or lose their arrow.
+
+## Functions
+
+None: the file has no named functions, so nothing here has an entry of its own. Everything it does is described above.

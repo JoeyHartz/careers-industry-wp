@@ -1,0 +1,181 @@
+{
+ "ci_section_reads": {
+  "calls": [
+   "careers-industry/inc/sections.php#ci_section_keys"
+  ],
+  "assumes": [
+   "An entry ending in `=` matches that key exactly; any other entry matches keys that start with it; empty entries and `-` match nothing."
+  ]
+ },
+ "ci_shared_text": {
+  "calls": [
+   "careers-industry/inc/sections.php#ci_page_blocks"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages"
+   },
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the owner page's status, and its sections' cleaned wording through `ci_page_blocks`"
+   },
+   {
+    "kind": "global",
+    "name": "$out",
+    "note": "a `static` variable: the answer, for the rest of the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$out"
+   }
+  ],
+  "assumes": [
+   "Only lists whose owner has an edit are in the answer. An owner page that isn't published contributes nothing, its kept edits included.",
+   "When the owner section is on its page, `ci_shared_frozen` is ignored for that key."
+  ]
+ },
+ "ci_shared_freeze": {
+  "calls": [
+   "careers-industry/inc/menus.php#ci_view_for_page",
+   "careers-industry/inc/sections.php#ci_page_blocks"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the owner sections' cleaned wording, through `ci_page_blocks`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_shared_frozen",
+    "note": "autoloaded; adds the page's owner sections' edits, keeping any already there"
+   }
+  ],
+  "assumes": [
+   "The caller (`ci_conv_apply`) has checked that the person may edit the page.",
+   "A list the owner section never edited is not added, and an earlier kept edit for it stays."
+  ]
+ },
+ "ci_shared_borrowed": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_editor_data",
+    "note": "this file’s anonymous function: for the page open in the editor and, on an owner page, for each other page in `ci_pages`, for `window.CI_ED.sharedTo` and `sharedFrom`"
+   }
+  ],
+  "calls": [
+   "ci_shared_borrowed_check"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "a `static` variable keyed by page id and an `md5` of its content"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$memo"
+   }
+  ]
+ },
+ "ci_shared_borrowed_check": {
+  "calls": [
+   "careers-industry/inc/menus.php#ci_view_for_page",
+   "careers-industry/inc/sections.php#ci_parsed_blocks",
+   "ci_section_reads"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its content, parsed once per request through `ci_parsed_blocks`"
+   }
+  ],
+  "assumes": [
+   "Only top-level `ci/section` blocks are looked at, not sections inside groups or columns.",
+   "The owner page borrows nothing of its own lists, and an owner section placed on another page doesn't count as borrowing."
+  ]
+ },
+ "ci_shared_text_for": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "this file's anonymous function, on a single post or page view; merged into `window.CI.text`"
+   },
+   {
+    "kind": "filter",
+    "name": "ci_editor_data",
+    "note": "this file's anonymous function, for `window.CI_ED.shared`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "wording shared between pages is edited on its owner page and shows on the others"
+   }
+  ],
+  "calls": [
+   "ci_shared_borrowed",
+   "ci_shared_text"
+  ],
+  "assumes": [
+   "A page that borrows nothing gets `[]` without the owner page being read."
+  ]
+ },
+ "ci_shared_migrate": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "this file's anonymous function, priority 41, once: when `ci_shared_v` isn't `'1'` and `ci_sections_v` is; it sets `ci_shared_v` to `'1'` (autoloaded) just before"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the content and `post_modified_gmt` of every page in `ci_pages`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the owner page's content, with the found edit in its owner section's `t`, through `wp_update_post` with the kses filters off"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "event",
+    "name": "save_post",
+    "note": "and WordPress's other save actions, through `wp_update_post`, once per key moved"
+   }
+  ],
+  "assumes": [
+   "Only top-level section blocks are looked at, on the owner page and the others.",
+   "When several pages edited the key, the one with the latest `post_modified_gmt` wins; the value is copied without cleaning (it is cleaned when shown).",
+   "The kses filters are put back only if `wp_filter_post_kses` was on `content_save_pre` before."
+  ]
+ }
+}

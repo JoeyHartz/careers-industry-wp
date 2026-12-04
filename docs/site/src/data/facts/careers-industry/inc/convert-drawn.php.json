@@ -1,0 +1,101 @@
+{
+ "ci_b_img": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_attrs",
+   "careers-industry/inc/convert.php#ci_b_cls"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/patterns/placeholder.svg",
+    "note": "its address only"
+   }
+  ],
+  "assumes": [
+   "`$alt` is escaped; `$caption` is safe HTML and is not."
+  ]
+ },
+ "ci_b_gallery": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_attrs"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/patterns/placeholder.svg",
+    "note": "its address only"
+   }
+  ],
+  "assumes": [
+   "Each alternative text is escaped; `$style` is a plain style name and is not."
+  ]
+ },
+ "ci_b_cover": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_attrs",
+   "careers-industry/inc/convert.php#ci_b_cls"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/patterns/placeholder.svg",
+    "note": "its address only"
+   }
+  ],
+  "assumes": [
+   "`$inner` is block markup; `$dim` is a whole number from 0 to 100."
+  ]
+ },
+ "ci_conv_projects": {
+  "calls": [
+   "ci_b_img",
+   "careers-industry/inc/convert.php#ci_conv_e",
+   "careers-industry/inc/convert.php#ci_b_cols"
+  ],
+  "assumes": [
+   "PURE. Each project is `[ name, studio, … ]`; both are escaped. No projects gives `''`."
+  ]
+ },
+ "ci_conv_ways": {
+  "calls": [
+   "careers-industry/inc/convert-sections.php#ci_conv_tiles"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the Contact page's address, through `ci_conv_tiles`"
+   }
+  ],
+  "assumes": [
+   "Each way is `[ commitment, when, name, text, button, topic ]`; the first tile is `hot`, the last `dark`."
+  ]
+ },
+ "ci_conv_drawn_generators": {
+  "calls": [
+   "careers-industry/inc/convert.php#ci_b_group",
+   "careers-industry/inc/convert.php#ci_b_p",
+   "careers-industry/inc/convert.php#ci_b_h",
+   "careers-industry/inc/convert.php#ci_b_cols",
+   "careers-industry/inc/convert.php#ci_b_split",
+   "careers-industry/inc/convert.php#ci_b_list",
+   "careers-industry/inc/convert.php#ci_conv_e",
+   "careers-industry/inc/convert.php#ci_conv_h",
+   "careers-industry/inc/convert.php#ci_conv_url",
+   "careers-industry/inc/convert-sections.php#ci_conv_btns",
+   "careers-industry/inc/convert-sections.php#ci_conv_rows",
+   "ci_conv_ways",
+   "ci_conv_projects",
+   "ci_b_cover",
+   "ci_b_img",
+   "careers-industry/inc/convert-features.php#ci_b_split_x",
+   "careers-industry/inc/convert-features.php#ci_b_feature",
+   "careers-industry/inc/convert-features.php#ci_conv_feature"
+  ],
+  "assumes": [
+   "Most calls listed are made by the generators it returns, when they run, not by this function itself.",
+   "Its `exhibitions.expect` and `reviews.expect` replace the generators of the same name in `convert-sections.php`, which comes earlier in `array_merge`.",
+   "`expo.banner` places new `expo.when` and `expo.status` features with the original wording; `ci_conv_expo_landing` swaps in the page's own."
+  ]
+ }
+}

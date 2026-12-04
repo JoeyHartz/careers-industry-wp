@@ -1,0 +1,599 @@
+{
+ "ci_snapshot_sig": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/snapshot",
+    "note": "from the route callback, to store the page's signature with the new snapshot and in `_ci_snapshot_info`"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only route `/ci-e2e/v1/snap-fake`, to store a made-up snapshot that matches the page"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/shared-text.php#ci_shared_text_for"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the page's `post_content`, `post_title` and `post_excerpt`"
+   },
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "a `static` array of signatures already worked out in this request, keyed by the page's ID and an MD5 of its content, title and excerpt"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "the signature, under that key"
+   }
+  ],
+  "assumes": [
+   "The signature is an MD5 of the content, title and excerpt joined by `|`, plus the JSON of the wording the page borrows from another page (`ci_shared_text_for`) when there is any. It is `''` when there is no such post.",
+   "The memo key leaves the borrowed wording out, so if that wording changes later in the same request, the memo still answers the signature worked out first."
+  ]
+ },
+ "ci_snapshot_can": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/snapshot",
+    "note": "the route's permission check, with the posted `id`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/05-permissions.spec.js",
+    "note": "\"people who can’t post raw HTML can’t store a page snapshot\""
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/08-security.spec.js",
+    "note": "students can’t reach the snapshot route"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`unfiltered_html`, and `edit_post` for this page, through `current_user_can`"
+   }
+  ],
+  "assumes": [
+   "On a single site WordPress gives `unfiltered_html` to Administrators and Editors; on a network, only to Super Admins. Nothing in the theme or plugin changes that."
+  ]
+ },
+ "ci_snapshot_get": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `P3` checks: lifted and run against a stand-in database"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only route `/ci-e2e/v1/snap-fake`, to keep the real snapshot before faking one"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_load"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "the `static` array inside `ci_snapshot_memo()`, shared by reference: each page's snapshot (or null) already read in this request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "the page's snapshot, or null, the first time it is asked for"
+   }
+  ],
+  "assumes": [
+   "A snapshot is `[ html, mounts, sig, v, at ]`; null means the page has none.",
+   "It is read once per request: a snapshot another request stores meanwhile is not seen until the next request."
+  ]
+ },
+ "ci_snapshot_posts": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `P3` checks: lifted and run against a stand-in database"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "the IDs of the page's snapshot posts (`post_parent` = the page), newest first, by SQL on `$wpdb->posts`, whatever their status"
+   }
+  ]
+ },
+ "ci_snapshot_read_post": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `P3` checks: lifted and run against a stand-in database"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "the `post_content` of the page's newest snapshot post, by SQL on `$wpdb->posts`"
+   }
+  ],
+  "assumes": [
+   "The post's content is the snapshot as JSON; anything that doesn't decode to an array with `html` and `sig` counts as no snapshot."
+  ]
+ },
+ "ci_snapshot_load": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `P3` checks, including a capture that stores a snapshot while an old one is being moved"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_read_post",
+   "ci_snapshot_put"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "through `ci_snapshot_read_post`, before and again after reading the old post meta"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot",
+    "note": "a snapshot stored before P3"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "through `ci_snapshot_put`, when it moves an old snapshot out of post meta"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot",
+    "note": "deleted by `ci_snapshot_put` once the snapshot is in its own post"
+   }
+  ],
+  "assumes": [
+   "A snapshot post always wins over the old post meta: the second read is there so a capture that stored a new snapshot meanwhile is never overwritten."
+  ]
+ },
+ "ci_snapshot_put": {
+  "triggers": [
+   {
+    "kind": "rest",
+    "name": "POST /ci/v1/snapshot",
+    "note": "from the route callback, to store the posted snapshot; a `false` answer becomes a 500"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `P3` checks: lifted and run against a stand-in database"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only route `/ci-e2e/v1/snap-fake`, to store a made-up snapshot or put the kept one back"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_posts"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "the page's snapshot posts, through `ci_snapshot_posts`"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "a new private post titled `Snapshot of page <id>` with the page as its parent, when there is none; then its `post_content` set to the snapshot's JSON straight through `$wpdb->update`, so no content filter runs; older duplicates deleted for good"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot",
+    "note": "deleted from the page"
+   },
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "the page's entry in `ci_snapshot_memo()`, set to the stored snapshot"
+   }
+  ],
+  "assumes": [
+   "It does not write `_ci_snapshot_info`: the REST route and `ci_snapshot_mark_stale` write that record themselves.",
+   "Returns false when the page ID is 0, the snapshot can't be written as JSON, the post can't be made, or the update fails."
+  ]
+ },
+ "ci_snapshot_delete": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "before_delete_post",
+    "note": "this file's anonymous function, for a page only (deleted for good, not moved to the Trash)"
+   },
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "the `P3` checks: lifted and run against a stand-in database"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only route `/ci-e2e/v1/snap-fake?restore=1`"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_posts"
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "every snapshot post of the page, deleted for good"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot",
+    "note": "deleted from the page"
+   },
+   {
+    "kind": "global",
+    "name": "$memo",
+    "note": "the page's entry in `ci_snapshot_memo()`, removed"
+   }
+  ],
+  "assumes": [
+   "It leaves `_ci_snapshot_info`. When the page itself is being deleted, WordPress deletes that with the page's other meta."
+  ]
+ },
+ "ci_snapshot_state": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices",
+    "note": "this file's anonymous function, with each page's record from `ci_snapshot_infos`, when the count `ci_snap_due` must be worked out again"
+   },
+   {
+    "kind": "call",
+    "name": "tests/e2e/mu-plugins/ci-e2e.php",
+    "note": "the test-only route `/ci-e2e/v1/snap-fake` answers each page's state"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_get",
+   "ci_snapshot_sig"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CI_THEME_VERSION",
+    "note": "the theme's version, set in `functions.php`"
+   }
+  ],
+  "assumes": [
+   "`$info`, when given, is a record like `_ci_snapshot_info` (`sig` and `v`); without it the whole snapshot is read.",
+   "`outdated` snapshots are still printed: only `stale` and `missing` ones are not."
+  ]
+ },
+ "ci_snapshot_html": {
+  "calls": [
+   "ci_snapshot_request",
+   "ci_snapshot_skip_ids",
+   "ci_snapshot_get",
+   "ci_snapshot_sig"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "ci_rev",
+    "note": "the query variable of a Review Event's page: no snapshot there"
+   },
+   {
+    "kind": "request",
+    "name": "preview",
+    "note": "through `is_preview()`: no snapshot on a preview"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the snapshot's `html`",
+    "note": "returned, not printed, and not escaped: only people with `unfiltered_html` can store it"
+   }
+  ],
+  "assumes": [
+   "Returns `''` during a capture request, so the page being captured never carries the old copy."
+  ]
+ },
+ "ci_snapshot_mount": {
+  "calls": [
+   "ci_snapshot_request",
+   "ci_snapshot_get",
+   "ci_snapshot_sig"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "ci_rev",
+    "note": "the query variable of a Review Event's page"
+   },
+   {
+    "kind": "request",
+    "name": "preview",
+    "note": "through `is_preview()`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the snapshot's `mounts[$n]`",
+    "note": "returned, not printed, and not escaped"
+   }
+  ],
+  "assumes": [
+   "Unlike `ci_snapshot_html`, it does not ask `ci_snapshot_skip_ids`: the account pages it skips are not made of sections."
+  ]
+ },
+ "ci_snapshot_request": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "this file's anonymous function, priority 99"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "this file's anonymous function"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_skip_ids",
+   "ci_snapshot_can"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "ci_snapshot",
+    "note": "`$_GET`: a nonce for the action `ci_snapshot`"
+   },
+   {
+    "kind": "request",
+    "name": "ci_rev",
+    "note": "the query variable: a Review Event's page is never captured"
+   },
+   {
+    "kind": "global",
+    "name": "$id",
+    "note": "a `static`: the answer, kept for the rest of the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$id",
+    "note": "set on the first call"
+   }
+  ],
+  "assumes": [
+   "The first call comes after WordPress has read the request (`is_singular()` and the queried object are known); its answer is kept for the rest of the request."
+  ]
+ },
+ "ci_snapshot_skip_ids": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "an anonymous function in `inc/sections.php`: `snapSkip` in the editor's data, so the editor takes no snapshot of these pages"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the IDs of the views `account`, `signin` and `join`"
+   }
+  ]
+ },
+ "ci_snapshot_pages": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices",
+    "note": "this file's anonymous function, when the count `ci_snap_due` must be worked out again"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_skip_ids"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "every Published page (`get_pages`), and whether its content has a `ci/section` or `ci/view` block"
+   }
+  ]
+ },
+ "ci_snapshot_url": {
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "its address, through `get_permalink`"
+   }
+  ],
+  "assumes": [
+   "The nonce belongs to the person signed in now, so only they can use the link, and only while the nonce lasts."
+  ]
+ },
+ "ci_snapshots_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Appearance › Page snapshots",
+    "note": "`themes.php?page=ci-snapshots`, added at `admin_menu` for `unfiltered_html`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/02-snapshots.spec.js",
+    "note": "\"rebuilding every snapshot gives visitors real content without JavaScript\""
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/06-admin.spec.js",
+    "note": "opens the screen among the admin screens it checks"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/15-convert.spec.js",
+    "note": "reads a capture nonce from the screen"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_pages",
+   "ci_snapshot_state",
+   "ci_snapshot_get",
+   "ci_snapshot_url"
+  ],
+  "reads": [
+   {
+    "kind": "user-meta",
+    "name": "wp_capabilities",
+    "note": "`unfiltered_html`, through `current_user_can`"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "each page's title and address"
+   },
+   {
+    "kind": "dom",
+    "name": "#ci-snap-stale, #ci-snap-all, #ci-snap-msg, tr[data-id] .st",
+    "note": "the screen's own script"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "dom",
+    "name": "#ci-snap-msg, tr[data-id] .st",
+    "note": "the progress message and each row's state, as each page answers"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Page snapshots screen",
+    "note": "a table of pages with their state and when each was taken, two buttons, and a script holding the pages that need a snapshot and all of them"
+   },
+   {
+    "kind": "http",
+    "name": "each page's capture link",
+    "note": "the script opens one page at a time in a hidden 1280 by 900 frame; the page posts its own snapshot to `/ci/v1/snapshot`"
+   }
+  ],
+  "assumes": [
+   "Each page in the frame answers with a `message` holding `ciSnapshot` (`ok`, `skip` or `fail`) and its `id`; a page that hasn't answered after 30 seconds counts as failed.",
+   "`skip` counts as rebuilt, though nothing was stored."
+  ]
+ },
+ "ci_snapshot_infos": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_notices",
+    "note": "this file's anonymous function, when the count `ci_snap_due` must be worked out again"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_get"
+  ],
+  "reads": [
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot_info",
+    "note": "for every given page in one SQL query on `$wpdb->postmeta`"
+   },
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "through `ci_snapshot_get`, for a page with no record"
+   }
+  ],
+  "assumes": [
+   "The IDs are whole numbers (they are cast with `intval`), so they are written into the SQL without placeholders."
+  ]
+ },
+ "ci_snapshot_mark_stale": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "cic_snapshots_stale",
+    "note": "fired by the plugin: `inc/pathway-pages.php` with `[ 'pathways' ]` when Pathway addresses change, and `inc/accounts/org-move.php` with `[ 'employers', 'community', 'alumni' ]` after moving the old partner lists"
+   }
+  ],
+  "calls": [
+   "ci_snapshot_get",
+   "ci_snapshot_put"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "the page ID of each view"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot_info"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "ci_snap",
+    "note": "the snapshot stored again with `sig` set to `stale`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot",
+    "note": "deleted from the page by `ci_snapshot_put`"
+   },
+   {
+    "kind": "post-meta",
+    "name": "_ci_snapshot_info",
+    "note": "`sig` set to `stale`"
+   },
+   {
+    "kind": "transient",
+    "name": "ci_snap_due",
+    "note": "deleted, so the dashboard's count is worked out again"
+   }
+  ],
+  "assumes": [
+   "A view with no page, or a page with no snapshot, is skipped and not counted."
+  ]
+ }
+}

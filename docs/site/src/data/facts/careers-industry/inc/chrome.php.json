@@ -1,0 +1,153 @@
+{
+ "ci_nav": {
+  "assumes": [
+   "PURE. Three groups (`students`, `partners`, `events`), each `[ key, button label, panel heading, items, see-all ]`; each item is `[ view, label, line under it ]` and the see-all is `[ view, label ]` or null.",
+   "Every view named here is a key of `ci_page_defs()`: callers turn views into addresses with `ci_page_url`.",
+   "It is the built-in navigation only: once a menu is assigned to the header's location (Main navigation) or the footer's (Footer columns) in Appearance › Menus, that part reads the menu instead. Quick find never reads it: without a header menu, `site.js` uses its own list."
+  ]
+ },
+ "ci_lockup": {
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/assets/lockup-inner.svg",
+    "note": "read once per request, with the first lockup"
+   },
+   {
+    "kind": "global",
+    "name": "$sent",
+    "note": "a `static` variable: whether this request has printed the shapes yet"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$sent",
+    "note": "set to true by the first call"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<svg class=\"lockup\"><use href=\"#ci-lockup\"/></svg>",
+    "note": "returned, not printed; the first call of a request also returns a hidden `<svg>` holding `<symbol id=\"ci-lockup\">`"
+   }
+  ],
+  "assumes": [
+   "The first lockup returned in a request is printed on the page, so later lockups' `#ci-lockup` finds the shapes. A caller that throws the first one away leaves the later ones blank.",
+   "The lockup's width is its height times 247.038 / 30, the shapes' own proportions."
+  ]
+ },
+ "ci_render_header": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/header",
+    "note": "the render callback registered in `inc/blocks.php`; the block is in the template part `parts/header.html`"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/parts.php#ci_part_text",
+   "careers-industry/inc/pages.php#ci_current_view",
+   "ci_lockup",
+   "careers-industry/inc/menus.php#ci_header_groups",
+   "careers-industry/inc/menus.php#ci_is_external",
+   "careers-industry/inc/parts.php#ci_part_on",
+   "ci_account_button"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "HTTP_HOST",
+    "note": "`$_SERVER`, with `REQUEST_URI`, to rebuild the address of this page and mark the menu link that matches it"
+   },
+   {
+    "kind": "request",
+    "name": "REQUEST_URI"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$GLOBALS['ci_header_attrs']",
+    "note": "the block's settings, for the Quick find overlay printed later by `inc/parts.php`"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<header class=\"hdr\" id=\"hdr\">",
+    "note": "returned, not printed: the lockup linking home, a menu button and panel per group, the account button (twice: in the menu and in the bar), the light/dark switch, Quick find, the Menu button and the reading progress bar"
+   }
+  ],
+  "assumes": [
+   "`$a` is the ci/header block's attributes: empty wording falls back to the original (`ci_part_text`), and a missing `show…` toggle means shown.",
+   "A group is marked current (`cur`) when one of its links' view is the current view, or its address is this page's address without `?` and `#`.",
+   "Every label and address is escaped here; the light/dark switch starts labeled \"Switch to dark mode\" and `site.js` corrects it."
+  ]
+ },
+ "ci_account_button": {
+  "calls": [
+   "careers-industry/inc/parts.php#ci_part_text",
+   "careers-industry-core/inc/accounts/core.php#cic_acct_visible",
+   "careers-industry/inc/pages.php#ci_current_view",
+   "careers-industry/inc/pages.php#ci_page_url",
+   "careers-industry-core/inc/accounts/core.php#cic_user_kind",
+   "careers-industry-core/inc/accounts/rest.php#cic_account_tabs"
+  ],
+  "reads": [
+   {
+    "kind": "other",
+    "name": "the signed-in user",
+    "note": "`wp_get_current_user()`: `display_name`, `user_email` and `ID`"
+   },
+   {
+    "kind": "user-meta",
+    "name": "first_name",
+    "note": "the name on the button, else the first word of the display name"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "a.acct-btn / div.acct-menu / a.nav-acct",
+    "note": "returned, not printed: '' when accounts are hidden; signed out, a Sign in link; signed in, in the bar a button with initials and first name that opens a list of the account page's tabs (plus WordPress dashboard for an admin) and Sign out, in the mobile menu two links (Your account, Sign out)"
+   }
+  ],
+  "assumes": [
+   "Without the Core plugin (`cic_acct_visible` missing), or with accounts not live and nobody signed in, it returns ''.",
+   "`$where` is `bar` for the desktop header; any other value draws the mobile menu's links.",
+   "The open list prints the signed-in person's display name and email address into the page."
+  ]
+ },
+ "ci_render_footer": {
+  "triggers": [
+   {
+    "kind": "block",
+    "name": "ci/footer",
+    "note": "the render callback registered in `inc/blocks.php`, after the school band when the block isn't inside the template part; the block is in `parts/footer.html`"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/parts.php#ci_part_text",
+   "ci_lockup",
+   "careers-industry/inc/menus.php#ci_footer_columns",
+   "careers-industry/inc/menus.php#ci_is_external",
+   "careers-industry/inc/parts.php#ci_part_on",
+   "careers-industry/inc/menus.php#ci_footer_elsewhere",
+   "careers-industry-core/inc/accounts/policies.php#cic_policy_url"
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "<footer class=\"foot\">",
+    "note": "returned, not printed: the large lockup and about line, one column per footer menu group, the Elsewhere column, then the bottom line with Privacy notice and Terms of use links and the copyright year"
+   }
+  ],
+  "assumes": [
+   "The about and bottom lines keep only `<i>`, `<b>`, `<em>`, `<strong>` and `<br>` (`wp_kses`); every other value is escaped.",
+   "A link to another site opens in a new tab and gets a ↗ after its label (`ci_is_external`).",
+   "The Privacy notice and Terms of use links show only with the Core plugin on (`cic_policy_url`) and the block's `showPolicy` on; the year is `wp_date( 'Y' )`, the site's time zone."
+  ]
+ }
+}

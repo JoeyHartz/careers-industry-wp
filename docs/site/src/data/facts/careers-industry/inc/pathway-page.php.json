@@ -1,0 +1,34 @@
+{
+ "ci_pathway_page_html": {
+  "triggers": [
+   { "kind": "test", "name": "dev/checks.php", "note": "lifted and run with made-up Pathway and Industry views (the `pathway page` and `industry page` checks)" }
+  ],
+  "sends": [
+   { "kind": "output", "name": "p.pp-preview + section.pp-head + div.pp-body", "note": "returned, not printed: the staff bar when `preview`, the crumbs, `<h1>`, lede and empty `[data-ci-tick]` place, then the photo, the parts for the kind and the All Pathways button" }
+  ],
+  "assumes": [
+   "`$v` is `cic_pp_view()`'s answer: `crumbs`, `pathways`, `industries` and `orgs` are lists of `[ label, url ]` (an empty url prints the name without a link); `roles` is a list of `[ major label, [ [ title, level ], … ] ]`; `photo` is null or `[ url, alt ]`; a missing key reads as empty, and a missing `kind` as `pathways`.",
+   "Every text value goes through `esc_html` or `esc_attr` and every address through `esc_url`; `id` is cast to an integer.",
+   "A part whose inside is empty is left out with its `<h2>`; role groups with no titles are dropped, and each group gets an `<h3>` only when more than one is left.",
+   "The staff bar's words are fixed: \"Turn on “Show its page”\" is printed for every preview, whatever the reason the page is not shown.",
+   "It reads no WordPress state and prints nothing: the caller prints the string it returns."
+  ]
+ },
+ "ci_render_pathway_page": {
+  "triggers": [
+   { "kind": "test", "name": "tests/e2e/specs/39-pathway-pages.spec.js", "note": "visits Pathway and Industry pages as visitors, students and staff" }
+  ],
+  "calls": [
+   "ci_pathway_page_html",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_requested",
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_view"
+  ],
+  "sends": [
+   { "kind": "output", "name": "<main id=\"view\" class=\"ci-generic pp\">", "note": "returned, not printed, around `ci_pathway_page_html`'s HTML, which is not escaped again" }
+  ],
+  "assumes": [
+   "The Core plugin is on and `cic_pp_requested()` found an entry the viewer may see: `ci_render_page_area` checks `function_exists( 'cic_pp_requested' )`, `found` and `id` before calling it.",
+   "The same HTML goes to every viewer except the staff preview, which the plugin marks not to be cached (`cic_no_store` at `template_redirect`)."
+  ]
+ }
+}

@@ -1,0 +1,340 @@
+---
+title: menus.php
+description: The header, footer and Expo menus staff edit in Appearance › Menus. The four menu locations, reading a menu as a tree of links, the built-in links used when no menu is set, and making the menus once from the theme's built-in navigation.
+source: careers-industry/inc/menus.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The site's header, its footer and the [Expo](/domain-words/#expo)'s pages each show a row or panels of links. Staff change those links in the <Term k="dashboard">dashboard</Term>, under Appearance › Menus, without touching code. This <Term k="file">file</Term> connects those menus to the <Term k="theme">theme</Term>.
+
+It does three things. It tells <Term k="wordpress">WordPress</Term> which menus the theme has places for. It reads a menu and hands its links to the code that draws them, with built-in links when no menu is set. And it makes the menus once, from the theme's built-in navigation, so a new site starts with menus staff can edit.
+
+## Where it fits
+
+- The links are drawn by [`chrome.php`](/codebase/careers-industry/inc/chrome/): [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) asks [`ci_header_groups`](#fn-ci_header_groups), and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) asks [`ci_footer_columns`](#fn-ci_footer_columns) and [`ci_footer_elsewhere`](#fn-ci_footer_elsewhere). Both ask [`ci_is_external`](#fn-ci_is_external) which links leave the site.
+- The built-in navigation is [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav) in `chrome.php`. The page addresses come from [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url) in `pages.php`, which also keeps the <Term k="option">option</Term> `ci_pages`: which page is which view.
+- [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php` reads the main menu for Quick find's list of pages, and the Expo menu for the Expo menu feature, which `assets/js/sections/expo-live.js` draws.
+- Many files ask [`ci_view_for_page`](#fn-ci_view_for_page) which view a page is: [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) in `pages.php`, and code in `blocks.php`, `shared-text.php`, `convert.php` and `convert-admin.php`.
+- [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) in `pages.php` makes the Expo menu once the Expo's pages exist.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term> and the dashboard. Part 4, WordPress, will cover menus in more depth.
+
+A few WordPress words help here:
+
+- A **menu location** is a named place in a theme where a menu can go, like "Main navigation (header)". Staff choose which menu sits in each place. WordPress keeps that choice in a theme setting named `nav_menu_locations`.
+- A **menu item** is one link in a menu. WordPress stores each one as a <Term k="post">post</Term> of the type `nav_menu_item`. An item can point to a page (it follows the page if its address changes) or be a custom link, an address typed in. Items can sit under other items, which is how the header makes a panel of links under each button.
+- Each item has two optional boxes this theme uses: **Description** (the small line under a link) and **CSS Classes** (`see-all` marks the link at the bottom of a header panel).
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then three pieces of code wait at hooks. They are <Term k="anonymous-function">anonymous functions</Term>, with no names, so they have no entries of their own below.
+
+**The menu locations, at the <Term k="action">action</Term> `after_setup_theme`.** It registers four: `ci-main` (Main navigation, the header), `ci-footer` (Footer columns), `ci-elsewhere` (Footer: Elsewhere links) and `ci-expo` (Illinois Design Expo menu).
+
+**The Description and CSS Classes boxes, at the <Term k="filter">filter</Term> `hidden_columns`.** WordPress hides both boxes on Appearance › Menus until someone turns them on under Screen Options. On that screen (`nav-menus`), this takes both off the hidden list, so they are always shown.
+
+**Making the menus, at the action `admin_init`.** This runs early on every dashboard page. For anyone who may edit menus (the `edit_theme_options` <Term k="capability">capability</Term>), it first runs [`ci_expo_menu_seed`](#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](#fn-ci_expo_menu_v2); each does its work only once. Then, if the "done" flag `ci_menus_seeded` isn't set yet, the person may edit menus, and the site's pages exist (`ci_pages` is set), it sets the flag and runs [`ci_menus_seed`](#fn-ci_menus_seed). The flag is set first, so the menus are made at most once.
+
+After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MENU` lists the Expo's six pages in menu order, each a view and a label: Overview, [Exhibitors](/domain-words/#exhibitor), [Program](/domain-words/#program), For partners, For students and [My Expo](/domain-words/#my-expo). `CI_EXPO_MENU_V2` names the two added in version 1.44.0, the Program and My Expo.
+
+## Functions
+
+<Function file="careers-industry/inc/menus.php" name="ci_view_for_page" hash="0636f8354d">
+<Summary>Says which of the theme's views a page is, like `jobs` or `portfolio`, from the list of pages the theme made. Any other page gives empty text.</Summary>
+
+**When it runs.** Very often. [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) in `pages.php` asks it on every page. [`ci_menu_tree_build`](#fn-ci_menu_tree_build) asks it for each menu item that points to a page. `ci_render_page_area` in `blocks.php`, `ci_shared_freeze` and `ci_shared_borrowed_check` in `shared-text.php` (and that file's `ci_editor_data` filter), `ci_conv_page` in `convert.php` and `ci_conv_restore` in `convert-admin.php` ask it too.
+
+**What goes in / what comes out.** A page's id. It hands back the view's name as a <Term k="string">string</Term>, or `''`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_view_for_page">
+  <Step lines="1">The name and the page id.</Step>
+  <Step lines="2-5">`static $map` is a <Term k="variable">variable</Term> that keeps its value between calls in the same <Term k="request">request</Term>. The first call builds it: it reads `ci_pages` (each view with its page's id), turns every id into a whole <Term k="number">number</Term>, drops empty ones, and flips the list round with `array_flip`, so each page id leads to its view.</Step>
+  <Step lines="6-7">Looks the id up. `?? ''` gives empty text when it isn't there.</Step>
+</Walkthrough>
+
+**If you changed this.** Which view a page is decides how it is drawn, which header link is marked as the current page, and which shared wording it shows, so a mistake here would show on many pages at once. The map is built once per request, so a change to `ci_pages` later in the same request is not seen until the next one.
+
+**Related.** Called by [`ci_menu_tree_build`](#fn-ci_menu_tree_build), [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) in `pages.php`, and the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_menu_tree" hash="5093c6693a">
+<Summary>Hands back the menu in a location as a tree of links, remembering each answer for the rest of the request.</Summary>
+
+**When it runs.** Whenever a menu's links are needed: [`ci_header_groups`](#fn-ci_header_groups), [`ci_footer_columns`](#fn-ci_footer_columns), [`ci_footer_elsewhere`](#fn-ci_footer_elsewhere) and [`ci_expo_menu_front`](#fn-ci_expo_menu_front) in this file, and [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php` for Quick find. The header and Quick find both ask for the main menu on every page.
+
+**What goes in / what comes out.** A location's name, like `ci-main`. It hands back what [`ci_menu_tree_build`](#fn-ci_menu_tree_build) does: a list of links, or `null` when the location has no menu.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_menu_tree">
+  <Step lines="1-2">The name and the location. `static $memo` keeps one answer per location for the rest of the request.</Step>
+  <Step lines="3-5">The first time a location is asked for, it builds the tree. `array_key_exists` is used rather than `isset` so that a `null` answer is remembered too.</Step>
+  <Step lines="6-7">Hands back the remembered answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the memory, each page would read the main menu from the <Term k="database">database</Term> twice. A menu changed during the request is not seen until the next one, which doesn't matter on a page view.
+
+**Related.** Uses [`ci_menu_tree_build`](#fn-ci_menu_tree_build). Called by the functions named under "When it runs".
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_menu_tree_build" hash="27240d0551">
+<Summary>Reads the menu in a location from WordPress and turns its flat list of items into a tree: each link with the links under it.</Summary>
+
+**When it runs.** Only through [`ci_menu_tree`](#fn-ci_menu_tree), once per location per request.
+
+**What goes in / what comes out.** A location's name. It hands back a list of the top-level links, or `null` when the location has no menu or the menu has no items. Each link is an <Term k="array">array</Term>: `url`, `label`, `sub` (its Description), `view` (the theme's view, when it points to one of the theme's pages), `all` (whether it has the class `see-all`), `kids` (the links under it) and `parent`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_menu_tree_build">
+  <Step lines="1-5">Asks WordPress which menu sits in each location. None in this one: `null`.</Step>
+  <Step lines="6-9">Reads the menu's items, in their order. No items: `null`.</Step>
+  <Step lines="10-11">`$by` will hold every link by its item's id, and `$top` the top-level ones.</Step>
+  <Step lines="12-20">For each item, a link: its address, its label, its Description with spaces trimmed, its view from [`ci_view_for_page`](#fn-ci_view_for_page) when it points to a page, whether it is a see-all link, and an empty list of links under it.</Step>
+  <Step lines="21-23">A custom link to the site's front page gets the view `home`.</Step>
+  <Step lines="24-26">Keeps the link under its id, with the id of the item it sits under (`0` for a top-level one).</Step>
+  <Step lines="27-32">Goes through the links from last to first and puts a copy of each at the front of its parent's `kids`. Going backwards means a link's own children are already in place when it is copied, and putting each at the front keeps the menu's order.</Step>
+  <Step lines="33-39">The top-level links are those with no parent, or whose parent isn't in the menu. Hands them back.</Step>
+</Walkthrough>
+
+**If you changed this.** Every menu on the site reads through here: the header, the footer, Quick find and the Expo menu. WordPress gives the items in menu order, with each item after the one it sits under, which is what the backwards pass relies on.
+
+**Related.** Uses [`ci_view_for_page`](#fn-ci_view_for_page). Called by [`ci_menu_tree`](#fn-ci_menu_tree).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_header_groups" hash="a523a9e41f">
+<Summary>The header's groups of links: each button's label, the heading in its panel, its links, and its see-all link. From the main menu, or from the built-in navigation when no menu is set.</Summary>
+
+**When it runs.** Each time the header is drawn, in [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) in `chrome.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of groups, each `[ key, button label, panel heading, links, see-all ]`. Each link is `[ address, label, line under it, view ]`, and the see-all is `[ address, label, view ]` or `null`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_header_groups">
+  <Step lines="1-3">Reads the main menu's tree with [`ci_menu_tree`](#fn-ci_menu_tree).</Step>
+  <Step lines="4-14">With a menu, each top-level item is a group. Among the links directly under it, one with the class `see-all` becomes the see-all link (the last one, if there are several), and the others become the panel's links. Links further down are not shown.</Step>
+  <Step lines="15">The group's key is its label made into a <Term k="slug">slug</Term> by `sanitize_title`, or `g` and its number if that gives nothing. The panel's heading is the item's Description, or its label when it has none.</Step>
+  <Step lines="16-18">Hands back the menu's groups.</Step>
+  <Step lines="19-23">With no menu, it uses [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav), turning each view into an address with [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url).</Step>
+</Walkthrough>
+
+**If you changed this.** The header's buttons and panels would change on every page. `chrome.php` uses each group's key in the panel's `id` and in its button's `aria-controls`, which tells a <Term k="screen-reader">screen reader</Term> which panel the button opens. Two top-level items whose labels make the same slug would give two panels the same `id`, which <Term k="html">HTML</Term> doesn't allow, and the second button's `aria-controls` would lead to the first panel. The panels still open, because `site.js` finds each one from its button, not by its `id`.
+
+**Related.** Uses [`ci_menu_tree`](#fn-ci_menu_tree), [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav) and [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_footer_default" hash="e9e0f75c6e">
+<Summary>The footer's built-in columns, made from the built-in navigation: one column per group, with a "Ways to partner" link added to Partners.</Summary>
+
+**When it runs.** In [`ci_footer_columns`](#fn-ci_footer_columns) when no footer menu is set, and in [`ci_menus_seed`](#fn-ci_menus_seed) when it makes the Footer columns menu.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of columns, each `[ heading, links ]`, and each link `[ view, label ]`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_footer_default">
+  <Step lines="1-2">The name, and an empty list of columns.</Step>
+  <Step lines="3-4">For each group of [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav), its links' views and labels. The line under each link and the see-all link are left out.</Step>
+  <Step lines="5-7">In the Partners group, `array_splice` puts "Ways to partner" (the `partners` view) fourth, before Contact.</Step>
+  <Step lines="8-11">The column's heading is the group's button label. Hands back the columns.</Step>
+</Walkthrough>
+
+**If you changed this.** A site with no footer menu would show your columns at once. A site whose footer menu is already made would not change, because the menu is a copy made once.
+
+**Related.** Uses [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav). Called by [`ci_footer_columns`](#fn-ci_footer_columns) and [`ci_menus_seed`](#fn-ci_menus_seed).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_elsewhere_default" hash="891b4e44f4">
+<Summary>The footer's built-in Elsewhere links: the School of Art & Design, the College of Fine & Applied Arts, and Handshake.</Summary>
+
+**When it runs.** In [`ci_footer_elsewhere`](#fn-ci_footer_elsewhere) when no Elsewhere menu is set, and in [`ci_menus_seed`](#fn-ci_menus_seed) when it makes the Footer: Elsewhere menu.
+
+**What goes in / what comes out.** Nothing goes in. It hands back three links, each `[ address, label ]`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_elsewhere_default">
+  <Step lines="1">The name.</Step>
+  <Step lines="2">The three links, written out in full.</Step>
+  <Step lines="3">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a site with no Elsewhere menu, or a new site, would show your links.
+
+**Related.** Called by [`ci_footer_elsewhere`](#fn-ci_footer_elsewhere) and [`ci_menus_seed`](#fn-ci_menus_seed).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_footer_columns" hash="6ca2fce932">
+<Summary>The footer's columns of links: from the Footer columns menu, or the built-in columns when no menu is set.</Summary>
+
+**When it runs.** Each time the footer is drawn, in [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) in `chrome.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of columns, each `[ heading, links ]`, and each link `[ address, label ]`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_footer_columns">
+  <Step lines="1-2">Reads the footer menu's tree with [`ci_menu_tree`](#fn-ci_menu_tree).</Step>
+  <Step lines="3-5">With a menu, each top-level item is a column: its label is the heading, and the links directly under it are the column's links.</Step>
+  <Step lines="6-7">With no menu, the columns from [`ci_footer_default`](#fn-ci_footer_default), each view turned into an address by [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url).</Step>
+</Walkthrough>
+
+**If you changed this.** The footer on every page would change.
+
+**Related.** Uses [`ci_menu_tree`](#fn-ci_menu_tree), [`ci_footer_default`](#fn-ci_footer_default) and [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_footer_elsewhere" hash="ba8e9da997">
+<Summary>The footer's Elsewhere links: from the Footer: Elsewhere links menu, or the built-in three when no menu is set.</Summary>
+
+**When it runs.** In [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer), when the footer block's Elsewhere switch is on.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of links, each `[ address, label ]`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_footer_elsewhere">
+  <Step lines="1-2">Reads the Elsewhere menu's tree with [`ci_menu_tree`](#fn-ci_menu_tree).</Step>
+  <Step lines="3-4">With a menu, its top-level items' addresses and labels; items under them are not shown. With none, [`ci_elsewhere_default`](#fn-ci_elsewhere_default).</Step>
+</Walkthrough>
+
+**If you changed this.** The Elsewhere column in the footer would change on every page.
+
+**Related.** Uses [`ci_menu_tree`](#fn-ci_menu_tree) and [`ci_elsewhere_default`](#fn-ci_elsewhere_default). Called by [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_is_external" hash="7c5ecc0094">
+<Summary>Says whether a link leaves the site: its address names a different host from the site's own.</Summary>
+
+**When it runs.** As the header and footer are drawn: [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) asks for each link in a panel (not the see-all link), and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) for each link in its columns and its Elsewhere list. Both open such a link in a new tab, and the footer adds `↗` after its label.
+
+**What goes in / what comes out.** An address. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_is_external">
+  <Step lines="1-2">WordPress's `wp_parse_url` takes the host out of the address, like `art.illinois.edu`. An address with no host, like `/jobs/` or `#`, has none.</Step>
+  <Step lines="3-4">True only when there is a host and it differs from the site's own host. `strcasecmp` compares them ignoring capital letters, and answers `0` when they match.</Step>
+</Walkthrough>
+
+**If you changed this.** Links would open in the same tab or a new one differently, and the footer's arrows would move. A link to the same site under another host name (with or without `www.`) counts as leaving it.
+
+**Related.** Called by [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_menu_add_page_item" hash="f18c736a18">
+<Summary>Adds a link to one of the theme's pages to a menu: a link to the page itself when it is <Term k="post-status">published</Term>, or a custom link to its address when it isn't.</Summary>
+
+**When it runs.** When the theme makes or updates its menus: [`ci_menus_seed`](#fn-ci_menus_seed), [`ci_expo_menu_seed`](#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](#fn-ci_expo_menu_v2). The end-to-end test site's helper `tests/e2e/mu-plugins/ci-e2e.php` calls it to put the Expo menu back after a test.
+
+**What goes in / what comes out.** The menu's id, the page's view, the link's label, and three optional settings: its Description, the item it sits under (`0` for none) and its CSS classes. It hands back the new item's id, or an error from WordPress.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_menu_add_page_item">
+  <Step lines="1-3">Finds the view's page id in `ci_pages`.</Step>
+  <Step lines="4-10">The settings every item gets: its label, its Description, published, the item it sits under, and its classes.</Step>
+  <Step lines="11-16">If the page exists and is published, the item points to the page itself, so it follows the page if its address changes.</Step>
+  <Step lines="17-22">Otherwise it is a custom link to the address [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url) gives for the view.</Step>
+  <Step lines="23-24">WordPress's `wp_update_nav_menu_item`, with `0` as the item's id, adds a new item and hands back its id.</Step>
+</Walkthrough>
+
+**If you changed this.** Menus made from now on would get different items. Menus already made keep theirs.
+
+**Related.** Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_menus_seed`](#fn-ci_menus_seed), [`ci_expo_menu_seed`](#fn-ci_expo_menu_seed) and [`ci_expo_menu_v2`](#fn-ci_expo_menu_v2).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_menus_seed" hash="a5e598e122">
+<Summary>Makes the three site menus from the built-in navigation (Main navigation, Footer columns and Footer: Elsewhere) and puts each in its location, for each location that has none.</Summary>
+
+**When it runs.** Once per site: the first time someone who may edit menus opens a dashboard page after the theme's pages exist, from the `admin_init` code described under "What runs when the file loads".
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It writes menus and the menu locations.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_menus_seed">
+  <Step lines="1-3">Reads which menu is in each location. `$made` records whether it made any.</Step>
+  <Step lines="4-10">`$mk` makes a menu with a given name and hands back its id. If a menu with that name already exists it hands back `0` and makes nothing, and so does a failed attempt.</Step>
+  <Step lines="11-23">If the header's location is empty and the menu "Main navigation" could be made: for each group of [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav), a top-level custom link to `#`, with the group's label and its panel heading as the Description.</Step>
+  <Step lines="24-26">If that item couldn't be made, it skips the group.</Step>
+  <Step lines="27-33">Under it, an item for each of the group's pages, with the line under it as the Description ([`ci_menu_add_page_item`](#fn-ci_menu_add_page_item)). Then the see-all link, if the group has one, with the class `see-all`.</Step>
+  <Step lines="34-36">Puts the new menu in the header's location.</Step>
+  <Step lines="37-58">The same for the footer: a menu "Footer columns", a heading item for each column of [`ci_footer_default`](#fn-ci_footer_default) and its links under it.</Step>
+  <Step lines="59-74">The same for Elsewhere: a menu "Footer: Elsewhere" with the three links from [`ci_elsewhere_default`](#fn-ci_elsewhere_default) as custom links.</Step>
+  <Step lines="75-78">If it made any menu, it saves the locations as the theme's `nav_menu_locations` setting.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a site where the flag `ci_menus_seeded` isn't set yet would see the change. A location that already has a menu is left alone, and so is one where a menu with the same name exists but isn't placed there: that location stays empty, and the built-in links show.
+
+**Related.** Uses [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav), [`ci_menu_add_page_item`](#fn-ci_menu_add_page_item), [`ci_footer_default`](#fn-ci_footer_default) and [`ci_elsewhere_default`](#fn-ci_elsewhere_default).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_expo_menu_seed" hash="74e3c8ea52">
+<Summary>Makes the Expo menu once all six of the Expo's pages are published, and puts it in the Illinois Design Expo menu location, unless that place already has a menu.</Summary>
+
+**When it runs.** On every dashboard page for someone who may edit menus (the `admin_init` code), and in [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) in `pages.php`, once it has saved `ci_pages`. That runs when the theme is turned on and when an update adds pages. It does its work only once.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_expo_menu_seed">
+  <Step lines="1-4">If the flag `ci_expo_menu_seeded` is set, it has done its work: stop. `ci_flag` reads it from the options WordPress has already loaded.</Step>
+  <Step lines="5-10">Each of the six pages in `CI_EXPO_MENU` must exist and be published. If one isn't, it stops and tries again next time.</Step>
+  <Step lines="11">Sets the flag, saved with the options WordPress loads on every request. From now on it never runs again, so a menu someone removes doesn't come back.</Step>
+  <Step lines="12-15">If the location already has a menu, or a menu named "Expo" exists, it stops.</Step>
+  <Step lines="16-19">Makes the menu "Expo". If that fails, it stops.</Step>
+  <Step lines="20-22">Adds the six pages in order with [`ci_menu_add_page_item`](#fn-ci_menu_add_page_item).</Step>
+  <Step lines="23-25">Puts the menu in the `ci-expo` location.</Step>
+</Walkthrough>
+
+**If you changed this.** Only a site where the flag isn't set yet would see the change. `dev/checks.php` checks that this flag is read with `ci_flag` and saved autoloaded.
+
+**Related.** Uses [`ci_menu_add_page_item`](#fn-ci_menu_add_page_item) and `ci_flag` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_flag). Called by [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_expo_menu_v2" hash="d06bb0536e">
+<Summary>Adds the Program and My Expo to an Expo menu made before those pages existed, once, at the end of the menu.</Summary>
+
+**When it runs.** On every dashboard page for someone who may edit menus (the `admin_init` code), and in [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages), once it has saved `ci_pages`. It does nothing outside the dashboard or WP-CLI, WordPress's <Term k="command">command</Term> line. The end-to-end test `tests/e2e/specs/29-expo-day.spec.js` checks that a visit to the site's front doesn't run it, that a dashboard visit adds both pages, and that a page an editor removes afterwards stays removed.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_expo_menu_v2">
+  <Step lines="1-4">Stops if the flag `ci_expo_menu_v2` is set, or this isn't the dashboard or WP-CLI.</Step>
+  <Step lines="5-10">Both pages in `CI_EXPO_MENU_V2` must exist and be published. If not, it stops and tries again next time.</Step>
+  <Step lines="11">Sets the flag, autoloaded, so it never runs again.</Step>
+  <Step lines="12-16">Finds the menu in the `ci-expo` location. No menu there: nothing to do. A new site's menu from [`ci_expo_menu_seed`](#fn-ci_expo_menu_seed) has both pages already.</Step>
+  <Step lines="17-21">Reads the menu's items, drafts included. `$have` lists the pages they point to, and `$urls` the addresses of the custom links, without the part after `?` or `#` and without a trailing `/`. `$labels` gives each view's label from `CI_EXPO_MENU`.</Step>
+  <Step lines="22-27">For the Program and for My Expo: if no item points to its page and no custom link goes to its address, it adds one at the end with [`ci_menu_add_page_item`](#fn-ci_menu_add_page_item).</Step>
+</Walkthrough>
+
+**If you changed this.** Only sites where the flag isn't set yet would see it. Don't make it run more than once: an editor who removed a page from the menu would see it come back.
+
+**Related.** Uses [`ci_menu_add_page_item`](#fn-ci_menu_add_page_item) and `ci_flag` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_flag). Called by [`ci_create_pages`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_expo_menu_wanted" hash="387a9c31ff">
+<Summary>Says whether the page being shown might draw the Expo menu feature, so the menu is sent only to pages that need it.</Summary>
+
+**When it runs.** In [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php`, on every page of the site. The end-to-end test `tests/e2e/specs/27-expo-site.spec.js` checks that the home page gets no Expo menu.
+
+**What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_expo_menu_wanted">
+  <Step lines="1-4">The page or post being shown. On anything else, like a list of posts: `false`.</Step>
+  <Step lines="5-7">True when its content holds the Expo menu feature (the text `"s":"expo.menu"` in a section <Term k="block">block</Term>), or any synced pattern (a `core/block`), which might hold it.</Step>
+</Walkthrough>
+
+**If you changed this.** A page that draws the Expo menu but isn't recognized here would draw it empty. A page wrongly recognized costs only a little extra in its `window.CI`.
+
+**Related.** Called by [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php`, which then calls [`ci_expo_menu_front`](#fn-ci_expo_menu_front).
+</Function>
+
+<Function file="careers-industry/inc/menus.php" name="ci_expo_menu_front" hash="8aa7d9034f">
+<Summary>The Expo menu's links for the Expo menu feature, each with whether it is the page being shown.</Summary>
+
+**When it runs.** In [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data), when [`ci_expo_menu_wanted`](#fn-ci_expo_menu_wanted) says yes. The result becomes `window.CI.expoMenu`. The end-to-end test `tests/e2e/specs/27-expo-site.spec.js` checks the links on four Expo pages and that the current one is marked.
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list of links, each `{ url, label, current }`, or `null` when the location has no menu.
+
+<Walkthrough file="careers-industry/inc/menus.php" name="ci_expo_menu_front">
+  <Step lines="1-5">Reads the Expo menu's tree with [`ci_menu_tree`](#fn-ci_menu_tree). No menu: `null`.</Step>
+  <Step lines="6">The address of this page: `https://` or `http://`, the host and the path the browser asked for, without anything after `?` or `#`, ending in `/`.</Step>
+  <Step lines="7">The page's view, from [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view).</Step>
+  <Step lines="8-16">For each top-level item: its address, its label as plain text ([`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain)), and `current` when its view is this page's view or its address, cut the same way, is this page's address.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo menu on the Expo's pages would change. `assets/js/sections/expo-live.js` draws the links and checks each address again: it draws only a full `http` or `https` address or a path starting with a single `/`, so a `javascript:` address or one starting `//` is left out even if one got into the menu.
+
+**Related.** Uses [`ci_menu_tree`](#fn-ci_menu_tree), [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) and [`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain). Called by [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data).
+</Function>

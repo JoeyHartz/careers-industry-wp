@@ -1,0 +1,356 @@
+---
+title: guide-layout.php
+description: The Portfolio guide's example pages as layout data. The theme's default layouts, cleaning the changes staff save in the layout editor, the facts handed to the page, the guide's history, and the switch back to drawing by code.
+source: careers-industry/inc/guide-layout.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The Portfolio page has a guide that shows students example portfolios, one for each design type (Product Design, Graphic Design and so on), each as a website and as a PDF. Each example is a set of pages. The site's <Term k="javascript">JavaScript</Term> draws those pages in the <Term k="browser">browser</Term>.
+
+Since version 1.12.0 it draws them from **layout data**: for each page, a list of frames that say where each block sits. The theme ships a default layout for each design type as a <Term k="json">JSON</Term> <Term k="file">file</Term>. Staff can change the pages in a layout editor on the Portfolio page, and the changes are saved with that page.
+
+This file is the <Term k="server">server</Term>'s side of that. It reads the default files, cleans whatever the layout editor saves so only known keys and safe <Term k="html">HTML</Term> are kept, hands the page what it needs to draw, lists the guide's earlier versions for the editor's History, and gives staff a switch to go back to drawing by code alone. The format of the data is described in [`guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/), the file beside this one.
+
+## Where it fits
+
+- The default layouts are `assets/data/pg-layout-<type>.json`, one per design type, written by `tools/guide-capture.js`. The other design types' example wording is `assets/data/pg-examples.json`.
+- The guide is drawn by `assets/js/guides.js`, which reads `window.CI.pgLayout` and `window.CI.pgWords`. This file fills both, through the <Term k="filter">filter</Term> `ci_front_data` that [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php` runs.
+- In the <Term k="block-editor">block editor</Term>, `sections.php` asks [`ci_gl_front`](#fn-ci_gl_front) and [`ci_pg_words`](#fn-ci_pg_words) for the same facts ([In the block editor](/codebase/careers-industry/inc/sections/editor/)). The layout editor itself is `assets/js/guide-editor.js`, and `assets/js/editor.js` puts what it makes into the page's <Term k="post-meta">post meta</Term>.
+- [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) in `sections.php` asks [`ci_pg_added_key`](#fn-ci_pg_added_key) whether a piece of wording belongs to a design type added in the layout editor. The guide's History builds each old copy's section list with [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build).
+- The <Term k="plugin">plugin</Term>'s settings screen, `cic_settings_hub` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub), shows [`ci_guide_settings_form`](#fn-ci_guide_settings_form) as its Guides tab when this theme is active.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>. Part 3, PHP basics, will cover the <Term k="php">PHP</Term> in more depth.
+
+Most of this file cleans data. Cleaning here means: keep only the keys the format knows, turn each number into a number inside a fixed range, strip any character an id may not have, and pass any HTML through <Term k="wordpress">WordPress</Term>'s `wp_kses`, which keeps only the tags and <Term k="attribute">attributes</Term> on a list it is given and removes the rest. Anything that doesn't fit is dropped, not fixed. This matters because the layout editor's data comes from the browser, and anything in it could end up in the page's HTML.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>:
+
+- `CI_GL_META` is `_ci_guide_layout`, the post meta that holds staff's saved changes on the Portfolio page.
+- `CI_GL_OPT` is `ci_guide_layouts`, the <Term k="option">option</Term> that says whether to draw from layouts (`layout`) or by code alone (`classic`).
+- `CI_GL_TYPES` lists the kinds of frame the editor knows: `image`, `drawing`, `text`, `list`, `quote`, `stat`, `color`, `smart`, `table` and `group`.
+
+Four pieces of code wait at hooks. They are <Term k="anonymous-function">anonymous functions</Term>, with no names, so they have no entries of their own below.
+
+**The saved changes' post meta, at the <Term k="action">action</Term> `init`.** It registers `_ci_guide_layout` on pages with `register_post_meta`. It holds one value, an <Term k="object">object</Term> that starts empty. WordPress keeps a copy of it with every <Term k="revision">revision</Term> of the page (`revisions_enabled`), so an earlier version of the guide can be brought back. Every value is cleaned by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) before it is saved. Only someone with the `manage_options` <Term k="capability">capability</Term>, an Administrator, may write it. The <Term k="rest-api">REST API</Term> shows it only when a page is being edited (`context: edit`), and that is how the block editor saves it.
+
+**The page's facts, at the filter `ci_front_data`, priority 20.** On a single page or post only. On the Portfolio page, it adds `pgLayout` from [`ci_gl_front`](#fn-ci_gl_front). On the Portfolio page, or on any page whose content holds the text `portfolio.guide` (the Portfolio guide section), it adds `pgWords` from [`ci_pg_words`](#fn-ci_pg_words). Priority 20 makes it run after `sections.php`'s own filter at the usual 10, which is what puts the page's `view` into the facts. So a Portfolio guide placed on another page gets the wording but no layouts, and `guides.js` draws its examples by code.
+
+**The History address, at the action `rest_api_init`.** It registers `GET /wp-json/ci/v1/guide-history/<page id>`, answered by [`ci_gl_history`](#fn-ci_gl_history). Only someone with `manage_options` who may also edit that page gets an answer. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/08-security.spec.js` checks that a student is refused.
+
+**Saving the Guides setting, at the action `admin_post_ci_guide_layouts`.** The form from [`ci_guide_settings_form`](#fn-ci_guide_settings_form) sends here. It stops with "Not allowed." for anyone without `manage_options`, and checks the form's <Term k="nonce">nonce</Term>. It saves `classic` in `ci_guide_layouts` if that was chosen and `layout` for anything else, not loaded on every page (`false` at the end). Then it sends the browser back to the page it came from with `settings-updated=1` added, or to the <Term k="dashboard">dashboard</Term>'s front page if it can't tell where that was.
+
+## Functions
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_mode" hash="6269bf9140">
+<Summary>Says how the guide's example pages are drawn: `layout` (from the layout data) or `classic` (by code alone, as before 1.12.0).</Summary>
+
+**When it runs.** Each time [`ci_gl_front`](#fn-ci_gl_front) gathers the guide's facts, and when [`ci_guide_settings_form`](#fn-ci_guide_settings_form) draws the Guides tab, to tick the right choice.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the <Term k="string">string</Term> `classic` or `layout`.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_mode">
+  <Step lines="1">The function's name.</Step>
+  <Step lines="2">Reads the option `ci_guide_layouts`, or `layout` if it was never saved. Only the exact text `classic` gives `classic`; anything else gives `layout`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every visitor's guide would switch drawing method at once, and the setting on the Guides tab would show a different choice. Saved layout changes are never touched by the switch: in `classic` they are not sent, but they stay in the page.
+
+**Related.** Called by [`ci_gl_front`](#fn-ci_gl_front) and [`ci_guide_settings_form`](#fn-ci_guide_settings_form).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_default" hash="c885321d3b">
+<Summary>Reads one design type's default layout from the theme's file `assets/data/pg-layout-<type>.json`.</Summary>
+
+**When it runs.** In [`ci_gl_front`](#fn-ci_gl_front), once for each design type it sends: only `id` (Product Design) on the Portfolio page, every type in the block editor.
+
+**What goes in / what comes out.** A design type's code, like `id` or `gd`. It hands back the file's contents as an <Term k="array">array</Term>, or `null` if there is no such file or it isn't valid JSON.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_default">
+  <Step lines="1">The name and the design type it is given.</Step>
+  <Step lines="2-3">Keeps only lowercase letters and digits in the type, so it can't name a file in another <Term k="folder">folder</Term>. Then builds the file's <Term k="path">path</Term> inside the theme.</Step>
+  <Step lines="4-6">Nothing left of the type, or no file there that can be read: `null`.</Step>
+  <Step lines="7-9">Reads the file and turns its JSON into an array. If that didn't give an array, `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** The guide would start from other layouts. Nothing stores the result: the file is read again on every Portfolio page view. The files themselves are made by `node tools/guide-capture.js`, and `node tools/guide-capture.js --validate` (run by the CI and release workflows) checks that every design type has a well-formed one.
+
+**Related.** Called by [`ci_gl_front`](#fn-ci_gl_front).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_allowed_html" hash="4c32e31eba">
+<Summary>The list of HTML tags and attributes a frame's content may keep: a short plain list for text, or a richer one for a block copied from the code's drawing.</Summary>
+
+**When it runs.** Whenever [`ci_gl_clean_content`](#fn-ci_gl_clean_content) cleans a piece of HTML, which hands this list to `wp_kses`.
+
+**What goes in / what comes out.** One <Term k="boolean">boolean</Term>, `$rich`, which is `true` unless the caller says otherwise. It hands back an array of tag names, each with the attributes that tag may keep.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_allowed_html">
+  <Step lines="1-10">The plain list: bold (`b`, `strong`), italic (`i`, `em`) and line breaks (`br`), with no attributes at all.</Step>
+  <Step lines="11-19">The rich list starts from the site's own list of simple tags (`ci_text_allowed_html` in `site-text.php`, which allows links and buttons too). Then it adds `class`, `style` and `data-k` to a long list of tags, from `div` to table cells. `data-k` is a part tag, which the guide's pins point at.</Step>
+  <Step lines="20-24">A few special attributes: `data-art` on `i` (a drawing from the library), `colspan` on table cells, and `data-pf` on `div`. An `img` may keep only `data-ci`, which holds the image's settings. It may not keep `src`, so no picture loads until `guides.js` reads the settings.</Step>
+  <Step lines="25-29">`data-pf`, the mark on a copied block, is allowed on a few more tags. Then it hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** Saved frames would keep more or fewer tags, but only the next time they are cleaned: the cleaned layouts are kept in the page's post meta `_ci_gl_clean_cache` until the layouts or the theme's version change ([`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached)). Allowing an attribute here lets anyone who can save layouts put it on the Portfolio page, so add only attributes that can't run code.
+
+**Related.** Uses `ci_text_allowed_html` in `site-text.php`. Called by [`ci_gl_clean_content`](#fn-ci_gl_clean_content).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_url" hash="79d1ec2975">
+<Summary>Cleans a web address for an image, keeping it only if it is an ordinary `http` or `https` address.</Summary>
+
+**When it runs.** In [`ci_gl_clean_img`](#fn-ci_gl_clean_img), for an image's address and each of its sizes.
+
+**What goes in / what comes out.** Anything; it is turned into text. It hands back the cleaned address, or empty text when the address uses another scheme, like `javascript:`.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_url">
+  <Step lines="1">The name and the address it is given.</Step>
+  <Step lines="2-3">WordPress's `esc_url_raw` cleans the address for saving, allowing only the `http` and `https` schemes, and the result goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Allowing more schemes would let a saved image point somewhere other than a web page. Like everything here, the change reaches saved layouts the next time they are cleaned.
+
+**Related.** Called by [`ci_gl_clean_img`](#fn-ci_gl_clean_img).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_img" hash="412184e0c1">
+<Summary>Cleans an image's settings: which image from the Media Library, its sizes, its alternative text, and how it fills its frame.</Summary>
+
+**When it runs.** In [`ci_gl_clean_content`](#fn-ci_gl_clean_content), for a frame whose content is an image, and for each image inside a copied block.
+
+**What goes in / what comes out.** An array of the image's settings. It hands back a new array with only these keys: `k` (always `image`), `id`, `url`, `sizes`, `alt`, `fit`, `fx`, `fy` and `z`.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_img">
+  <Step lines="1-11">The sizes: at most 12. Each keeps its address `u` (cleaned by [`ci_gl_url`](#fn-ci_gl_url)) and width `w`, and is kept only when both are there. The browser picks the size the frame needs.</Step>
+  <Step lines="12-17">The image's id in the Media Library as a whole <Term k="number">number</Term>, its address, the sizes, and its alternative text as plain text (`sanitize_text_field` removes tags and line breaks).</Step>
+  <Step lines="18-23">How it fills the frame: `contain`, or `cover` for anything else. The focal point `fx` and `fy` are percentages from 0 to 100, 50 when missing. The zoom `z` is from 1 to 4, 1 when missing. `max( lo, min( hi, … ) )` holds a number between two limits.</Step>
+</Walkthrough>
+
+**If you changed this.** Images in saved layouts would keep different settings once cleaned again. `guides.js` reads these keys, so a renamed key must change there too.
+
+**Related.** Uses [`ci_gl_url`](#fn-ci_gl_url). Called by [`ci_gl_clean_content`](#fn-ci_gl_clean_content).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_content" hash="e4e9dfbc38">
+<Summary>Cleans a frame's own content: text, a list, a quote, a figure, a color, a drawing, an image, a smart block, or a block copied from the code's drawing. Unknown kinds are dropped.</Summary>
+
+**When it runs.** In [`ci_gl_clean_page`](#fn-ci_gl_clean_page), for each frame that has content (`c`).
+
+**What goes in / what comes out.** The frame's content, an array whose `k` says its kind. It hands back the cleaned array, or `null` when it isn't an array, its kind is unknown, or a smart block isn't one of the three kinds.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_content">
+  <Step lines="1-4">Not an array: `null`.</Step>
+  <Step lines="5-7">`$k` is the kind. `$h` is a short function that cleans a piece of HTML with [`ci_gl_allowed_html`](#fn-ci_gl_allowed_html): the plain list (bold, italic, line breaks) unless it is told `true`. `$o`, the result, starts with the kind.</Step>
+  <Step lines="8-16">Three settings any kind may have, each kept only when it is one of the listed values: the text style `st`, the alignment `al`, and the background color `col`.</Step>
+  <Step lines="17-22">`inv` (light text) becomes `1` when set. A caption `cap` is kept as plain-list HTML.</Step>
+  <Step lines="23-27">Now by kind. Text and a quote keep `html`, with the plain list.</Step>
+  <Step lines="28-33">A figure (`stat`) keeps its text and its number. A percentage `pct`, if it is a number, is kept from 0 to 100, rounded to one decimal place; it draws a ring.</Step>
+  <Step lines="34-36">A list keeps up to 40 items, each cleaned with the plain list.</Step>
+  <Step lines="37-38">A color block needs nothing more than `col`, kept above.</Step>
+  <Step lines="39-43">A smart block must be `prog` (a sketch progression), `tl` (a timeline) or `qr` (a QR code). Anything else makes the whole content `null`.</Step>
+  <Step lines="44-54">A sketch progression may have up to three captions, a count of rough sketches `nr` from 1 to 24, and a count of developed ones `nm` from 1 to 6.</Step>
+  <Step lines="55-59">A timeline keeps up to 8 items, each exactly three cleaned texts: when, phase and text.</Step>
+  <Step lines="60-66">A QR code keeps its address if it is `http`, `https` or `mailto`.</Step>
+  <Step lines="67-75">A drawing from the library (`art`) keeps its name, letters and digits only, a variation number `n`, and up to 8 labels as plain text (the comment says these are a journey map's stages, but any drawing keeps them).</Step>
+  <Step lines="76-78">An image is cleaned by [`ci_gl_clean_img`](#fn-ci_gl_clean_img). The `+` joins the two arrays and keeps the first one's value when both have a key, so the style, color and caption from above are kept too.</Step>
+  <Step lines="79-90">A copied block (`html`). Each `<img data-ci="…">` in it holds the image's settings as encoded JSON. A <Term k="regular-expression">regular expression</Term> finds each one, decodes it, cleans it with [`ci_gl_clean_img`](#fn-ci_gl_clean_img) and writes it back; one that isn't valid JSON is removed. Then the whole HTML is cleaned with the rich list.</Step>
+  <Step lines="91-95">Any other kind: `null`. Otherwise the cleaned content goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** Saved content would keep different keys or HTML once cleaned again, and a kind you remove here would vanish from the guide (a frame with a `src` falls back to the code's block; an added frame disappears). `guides.js` draws each kind, so a new kind needs drawing code there too.
+
+**Related.** Uses [`ci_gl_allowed_html`](#fn-ci_gl_allowed_html) and [`ci_gl_clean_img`](#fn-ci_gl_clean_img). Called by [`ci_gl_clean_page`](#fn-ci_gl_clean_page).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_page" hash="741923b2bb">
+<Summary>Cleans one saved page of an example: its id, size and settings, and each of its frames' place, size and content. Hands back `null` when there is nothing worth keeping.</Summary>
+
+**When it runs.** In [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved), for each page of each design type and format.
+
+**What goes in / what comes out.** One page, an array. It hands back the cleaned page, a small "removed" marker `{ id, del: 1 }`, or `null`.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_page">
+  <Step lines="1-4">No array, or no `id`: `null`.</Step>
+  <Step lines="5-6">`$num` is a short function that rounds a number to four decimal places and holds it between two limits. The id keeps only letters, digits, `_`, `~` and `-`.</Step>
+  <Step lines="7-12">A page marked `del` (removed by staff) is kept as its id and `del: 1`, nothing else.</Step>
+  <Step lines="13-15">Any other page must have a list of `frames`, or it is `null`.</Step>
+  <Step lines="16-23">The result starts with the id, the height `h` (0 to 20000 pixels) and an empty list of frames. The width `w` (0 to 5000) is kept when there is one.</Step>
+  <Step lines="24-29">An added page (`add`) keeps the section name of the step it belongs to, `sec`. A page replaced with a copy of another example's page keeps `rep: 1`.</Step>
+  <Step lines="30-35">`nm` (the master's footer line: `1` off, `0` on) only as `'0'` or `'1'`. The page's classes `cls`, with only letters, digits, spaces, `_` and `-`.</Step>
+  <Step lines="36-42">`kids`, the count of child elements at each level, kept only for keys made of digits and dots (or the empty key, the page itself), each count a whole number.</Step>
+  <Step lines="43-54">The frames, up to 200. A frame that isn't an array is skipped. `src` says which of the code's blocks it is, as numbers joined by dots (like `2.1`); a frame with any other `src` is skipped. Its content is cleaned by [`ci_gl_clean_content`](#fn-ci_gl_clean_content), and a frame with neither a `src` nor content is skipped.</Step>
+  <Step lines="55-64">The frame's id (40 characters at most), its type (one of `CI_GL_TYPES`, or `group`), its part tag `role` (30 at most), and its place and size: `x` and `y` from -100 to 200, `w` and `h` from 0 to 300, all percentages of the page. `z`, its stacking order, from 0 to 99.</Step>
+  <Step lines="65-73">`src` goes first when there is one. A frame added without a `src` may keep `near`, the block it was copied from. The cleaned content is added as `c`.</Step>
+  <Step lines="74-83">Which way a frame that follows its content grows (`g`: `up` or `mid`), and four switches kept as `1`: `fit`, `lock`, `hide` and `del`. Then the frame joins the list.</Step>
+  <Step lines="84-85">The page is kept if it has a frame, is an added page, or sets `nm`. Otherwise `null`.</Step>
+</Walkthrough>
+
+**If you changed this.** Saved pages would keep more or fewer settings once cleaned again. The limits matter: they keep one save from holding thousands of frames or a frame far off the page. `guide-layout.md` describes each key, so change it with the code.
+
+**Related.** Uses [`ci_gl_clean_content`](#fn-ci_gl_clean_content). Called by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_master" hash="9656ecaf76">
+<Summary>Cleans a master: the footer line shown on every page of one format (website or PDF), with its switches, a name and where it sits.</Summary>
+
+**When it runs.** In [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved), for the `web` and `pdf` masters.
+
+**What goes in / what comes out.** The master, an array. It hands back an array with only the keys it recognized, which may be empty.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_master">
+  <Step lines="1-7">Four switches, each `0` or `1` when present: `on` (the line is shown), `nm` (the student's name), `pj` (the project) and `pn` (the page number).</Step>
+  <Step lines="8-10">The name, as plain text, cut with `substr` to its first 80 bytes: the small numbers its letters are stored as, in their <Term k="encoding">encoding</Term>.</Step>
+  <Step lines="11-15">The position, one of six: bottom or top, then left, center or right (`bl`, `bc`, `br`, `tl`, `tc`, `tr`). Then the result goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** The footer line on every page of every design type's example would follow. `substr` counts bytes, and a letter like `é` takes two, so a long name with such letters can be cut in the middle of one.
+
+**Related.** Called by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_saved" hash="75ee33cbac">
+<Summary>Cleans everything the layout editor saves: each design type's changed pages and page order for the website and the PDF, and the two masters.</Summary>
+
+**When it runs.** Every time `_ci_guide_layout` is saved: WordPress calls it as the post meta's cleaning function (`sanitize_callback`), registered when the file loads. It also runs in [`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached) when the saved layouts are read for the page, and in [`ci_gl_history`](#fn-ci_gl_history) for each old copy of the page.
+
+**What goes in / what comes out.** The saved value: `{ <type>: { web: { pages, order }, pdf: { … } }, _master: { web, pdf } }`. It hands back the same shape with everything cleaned, or an empty array.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_clean_saved">
+  <Step lines="1-12">The masters under `_master`: for `web` and `pdf`, each is cleaned by [`ci_gl_clean_master`](#fn-ci_gl_clean_master) and kept if anything is left.</Step>
+  <Step lines="13-16">Then each design type. Its code must be 1 to 12 lowercase letters or digits, which `_master` is not, and its value must be an array.</Step>
+  <Step lines="17-23">For each format, each page is cleaned by [`ci_gl_clean_page`](#fn-ci_gl_clean_page). It is kept only when its cleaned id is the same as the key it was saved under.</Step>
+  <Step lines="24-30">The page order: up to 80 ids, each cleaned, with empty ones dropped. Then the cleaned value goes back.</Step>
+</Walkthrough>
+
+**If you changed this.** What can be saved would change at once, for the next save. Values already saved would be read through the change the next time the cache in [`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached) is rebuilt, which happens when the theme's version changes or the layouts are saved again. There is no automated check of this function: try a change in the layout editor and look at the guide.
+
+**Related.** Uses [`ci_gl_clean_master`](#fn-ci_gl_clean_master) and [`ci_gl_clean_page`](#fn-ci_gl_clean_page). Called by [`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached) and [`ci_gl_history`](#fn-ci_gl_history).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_pg_words" hash="f7d070756b">
+<Summary>Reads the example wording for the design types other than Product Design, from `assets/data/pg-examples.json`.</Summary>
+
+**When it runs.** In this file's `ci_front_data` filter, on the Portfolio page and on any page holding the Portfolio guide section, and in the block editor's facts, whatever is being edited (`sections.php`, [In the block editor](/codebase/careers-industry/inc/sections/editor/)).
+
+**What goes in / what comes out.** Nothing goes in. It hands back a list, each item `{ k, key, ex }`: the type's code, the name of its wording, and its example. It is empty when the file is missing or unreadable.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_pg_words">
+  <Step lines="1-5">`static $w` is a <Term k="variable">variable</Term> that keeps its value between calls in the same <Term k="request">request</Term>. If it is already filled, it goes back at once.</Step>
+  <Step lines="6">Reads the file and turns its JSON into an array. The `@` hides PHP's warning if the file can't be read.</Step>
+  <Step lines="7-16">Keeps each entry of `types` that has all three keys and a code of 1 to 12 lowercase letters or digits.</Step>
+  <Step lines="17-18">Hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** The guide's examples for Graphic Design and the other types would read differently in the browser. `window.CI.pgWords` is printed into the page, so a cached copy of a page keeps the old wording until the cache is cleared.
+
+**Related.** None in this file. Its two callers are anonymous functions, in this file and in `sections.php`.
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_pg_added_key" hash="c4c0a2908d">
+<Summary>Says whether a wording key is the example of a design type added in the layout editor, like `Portfolio guide|Example: furniture`.</Summary>
+
+**When it runs.** In [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) in `sections.php`, for each key of a section's wording that isn't on the site's list.
+
+**What goes in / what comes out.** The key. It hands back `true` when the key is `Portfolio guide|Example: ` and a code of a lowercase letter then up to 11 letters or digits, and `false` otherwise.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_pg_added_key">
+  <Step lines="1">The name and the key.</Step>
+  <Step lines="2">A regular expression checks the whole key. The `? true : false` turns `preg_match`'s answer (1, 0 or `false`) into a boolean.</Step>
+</Walkthrough>
+
+**If you changed this.** A design type added in the layout editor with a code that no longer fits would lose its example the next time the page is saved, because [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) would drop it.
+
+**Related.** Called by [`ci_clean_t`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_clean_t) in `sections.php`.
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_saved_clean_cached" hash="c87351f8e5">
+<Summary>Reads the Portfolio page's saved layouts, cleaned, and keeps the cleaned copy beside them so the cleaning runs only when something changed.</Summary>
+
+**When it runs.** In [`ci_gl_front`](#fn-ci_gl_front), on every Portfolio page view and when the Portfolio page is open in the block editor.
+
+**What goes in / what comes out.** The page's id. It hands back the cleaned saved layouts, or an empty array when nothing is saved.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_saved_clean_cached">
+  <Step lines="1-5">Reads `_ci_guide_layout`. Nothing saved: an empty array.</Step>
+  <Step lines="6">A signature: an MD5 <Term k="hash">hash</Term> of the saved value, joined with the theme's version. It changes when the layouts change or the theme is updated.</Step>
+  <Step lines="7-10">Reads the <Term k="cache">cached</Term> copy from the post meta `_ci_gl_clean_cache`. If its signature matches, the cached value goes back.</Step>
+  <Step lines="11-21">Otherwise it cleans the saved value with [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved), saves it in `_ci_gl_clean_cache` with the new signature, and hands it back.</Step>
+</Walkthrough>
+
+**If you changed this.** Without the cache, every view of the Portfolio page would run `wp_kses` over every saved frame, which is slow. The version in the signature is what makes a theme update reclean old saves with the new rules. The two comments above this function are stacked: the first, "What site.js gets…", describes [`ci_gl_front`](#fn-ci_gl_front) below it.
+
+**Related.** Uses [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved). Called by [`ci_gl_front`](#fn-ci_gl_front).
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_front" hash="d0d230ff8c">
+<Summary>Gathers what `guides.js` needs to draw the guide's examples: the drawing method, where the default files are, the default layouts it includes, and staff's saved changes.</Summary>
+
+**When it runs.** In this file's `ci_front_data` filter on the Portfolio page, where it sends only Product Design's default. And in the block editor, when the Portfolio page is open, where it sends every type's default (`sections.php`, [In the block editor](/codebase/careers-industry/inc/sections/editor/)).
+
+**What goes in / what comes out.** The page's id, and `$all`: `true` to include every design type's default. It hands back an array that becomes `window.CI.pgLayout`: `mode`, `url` (the theme's `assets/data/` address), `v` (the theme's version), `ex` (the defaults, by type) and, when there are any, `saved`.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_front">
+  <Step lines="1-7">The start of the answer: the mode from [`ci_gl_mode`](#fn-ci_gl_mode), the address of the default files with a `/` at the end, the version, and an empty set of defaults.</Step>
+  <Step lines="8-10">In `classic` mode that is all: no layouts are sent, saved ones included.</Step>
+  <Step lines="11">Which types to include. With `$all`, every `pg-layout-*.json` file in the theme (the type is the file's name without `pg-layout-` and `.json`). Otherwise only `id`. The browser fetches the other types' files from `url` when a visitor picks them.</Step>
+  <Step lines="12-19">Reads each type's default with [`ci_gl_default`](#fn-ci_gl_default), keeping those it found. `(object)` makes sure an empty set is sent as `{}` in JSON, not `[]`.</Step>
+  <Step lines="20-25">Adds the saved changes from [`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached), if there are any, and hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Every visitor to the Portfolio page would get a different `window.CI.pgLayout`. Including every type's default would make the page heavier for everyone. Saved changes are read through the cache, so a change to how they are cleaned shows only after a theme update or a new save.
+
+**Related.** Uses [`ci_gl_mode`](#fn-ci_gl_mode), [`ci_gl_default`](#fn-ci_gl_default) and [`ci_gl_saved_clean_cached`](#fn-ci_gl_saved_clean_cached). Its two callers are anonymous functions, in this file and in `sections.php`.
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_gl_history" hash="ed353b462c">
+<Summary>Answers the layout editor's History: the page's revisions, newest first, one for each time the guide changed, with what it looked like then.</Summary>
+
+**When it runs.** When the layout editor asks `GET /wp-json/ci/v1/guide-history/<page id>`. The address is registered when the file loads, and only an Administrator who may edit that page gets this far.
+
+**What goes in / what comes out.** The REST request, whose `id` is the page. It hands back up to 40 versions, each `{ id, date, who, pages, layout, t, steps }`: the revision's id, when it was saved, who saved it, how many pages had saved changes, the saved layouts, and the Portfolio guide section's wording and steps. Or an error with the <Term k="status-code">status code</Term> 404, "No such page.", when the id isn't a page.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_gl_history">
+  <Step lines="1-6">Finds the page. Not there, or not a page: the 404 error.</Step>
+  <Step lines="7-17">Asks WordPress for the page's revisions, oldest first (`ASC`), at most 200, and leaves out autosaves.</Step>
+  <Step lines="18-19">`$out` will hold the answer, and `$prev` the previous version's signature.</Step>
+  <Step lines="20-30">For each revision: its saved layouts, cleaned by [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) (each revision keeps its own copy of the post meta). Then its sections, from [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build) on the revision's own content, and from the first `portfolio.guide` section, its wording `t` and its `steps`.</Step>
+  <Step lines="31-34">A signature of those three things. If it is the same as the previous revision's, the guide didn't change in that save, and the revision is skipped.</Step>
+  <Step lines="35-42">Counts the pages with saved changes, across every design type and both formats.</Step>
+  <Step lines="43-52">Adds the version: its id, its date in UTC, its author's display name (or "Someone"), the count, the layouts (`{}` when none), the wording and the steps.</Step>
+  <Step lines="53-54">Turns the list round, newest first, and keeps the first 40.</Step>
+</Walkthrough>
+
+**If you changed this.** The History list in the layout editor would show other versions, and restoring one puts what this sends into the editor's draft. Because it asks for the oldest 200 revisions, a page with more than 200 would show versions from among its oldest, not its newest. `dev/checks.php` checks that the function builds each revision's sections from the revision's own content, with `ci_page_blocks_build`, because `ci_page_blocks` answers nothing for a revision.
+
+**Related.** Uses [`ci_gl_clean_saved`](#fn-ci_gl_clean_saved) and [`ci_page_blocks_build`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks_build) in `sections.php`.
+</Function>
+
+<Function file="careers-industry/inc/guide-layout.php" name="ci_guide_settings_form" hash="d5fc837742">
+<Summary>Draws the Guides tab of Careers & Industry › Settings: a choice between drawing the guide from layout data and the classic drawing, with a Save button.</Summary>
+
+**When it runs.** When an Administrator opens Careers & Industry › Settings and picks Guides. The plugin's `cic_settings_hub` in [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub) adds that tab only when this function exists, which means this theme is active.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It prints a <Term k="form">form</Term>.
+
+<Walkthrough file="careers-industry/inc/guide-layout.php" name="ci_guide_settings_form">
+  <Step lines="1-4">Anyone without `manage_options` sees nothing.</Step>
+  <Step lines="5-9">Reads the mode with [`ci_gl_mode`](#fn-ci_gl_mode). Starts a form that sends to WordPress's `admin-post.php`, with a nonce and the hidden action `ci_guide_layouts`, a heading, and a paragraph saying what the setting is for.</Step>
+  <Step lines="10-16">Two choices, "Layout data" (recommended) and "Classic". The current mode's choice is ticked. Classic's line says saved changes are ignored, not lost.</Step>
+  <Step lines="17-19">The Save button, and the end of the form.</Step>
+</Walkthrough>
+
+**If you changed this.** The Guides tab would look different. Saving is done by the `admin_post_ci_guide_layouts` action described under "What runs when the file loads", so a new field here needs saving there too.
+
+**Related.** Uses [`ci_gl_mode`](#fn-ci_gl_mode). Shown by `cic_settings_hub` in the plugin's [`admin-menu.php`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
+</Function>

@@ -1,0 +1,89 @@
+---
+title: section-patterns.php
+description: A ready-made pattern for each of the site's sections, built from the page converter with the original wording and offered in the block editor, grouped by page.
+source: careers-industry/inc/section-patterns.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The site's pages are made of sections: the Internships for Credit page has its Questions, the Contact page its inquiry form, and so on. Staff building a new page in the <Term k="block-editor">block editor</Term> often want one of those sections on it. This <Term k="file">file</Term> offers each one as a <Term k="block-pattern">block pattern</Term>: a ready-made group of <Term k="block">blocks</Term> they can insert, then change, move or delete like any other blocks.
+
+Each pattern is the section as the page converter writes it: ordinary blocks for the heading and the words, and a "feature" block for any part that is live, like a form or a list of [Events](/domain-words/#event). The words are the site's original wording, not what staff have changed on any page. The patterns are grouped by page, under names like "Careers & Industry: Internships for Credit".
+
+## Where it fits
+
+- The patterns come from the page converter. `ci_conv_generators` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators) lists one generator per section: a small <Term k="function">function</Term> that writes that section as blocks. The generators themselves live in `convert-sections.php`, `convert-features.php` and `convert-drawn.php`.
+- Which sections each page has, and in what order, comes from [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections) in `sections.php`. Their titles come from `careers-industry/inc/site-text.json`, through [`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json).
+- [`ci_pat_wording`](#fn-ci_pat_wording) is used outside this file too: [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in `expo-pages.php` builds the [Expo](/domain-words/#expo)'s pages with it, and [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section) in `sections.php` writes the Contact page's meeting section with it.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains blocks and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a function. [The section blocks](/codebase/careers-industry/inc/sections/blocks/) explains what a section block is.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then one <Term k="anonymous-function">anonymous function</Term> waits at the <Term k="action">action</Term> `init`, with priority 30, so it runs after code at the usual priority of 10. It registers the patterns:
+
+- It stops unless the <Term k="request">request</Term> is for the <Term k="dashboard">dashboard</Term> or the site's <Term k="rest-api">REST API</Term>, which is where the block editor asks for its patterns. It looks for that four ways: `is_admin`, the <Term k="constant">constant</Term> `REST_REQUEST`, `wp_is_json_request` (the request asks for <Term k="json">JSON</Term>), or `/wp-json/` in the address. WordPress sets `REST_REQUEST` only after `init`, so in practice the last two do that work.
+- It stops unless the signed-in person can `edit_posts`. A visitor who isn't signed in never makes the <Term k="theme">theme</Term> build patterns.
+- For each pattern from [`ci_section_patterns`](#fn-ci_section_patterns), it registers the pattern's group the first time it meets it, with `register_block_pattern_category`, and then the pattern, with `register_block_pattern`. Each pattern gets its title, its group, its blocks, words to search by, and a preview width of 1360 pixels.
+
+`dev/checks.php` reads this code as text to check that the patterns are built only after the `edit_posts` check. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/20-patterns.spec.js` asks the editor for the patterns and checks that there are at least 80, that every block in them is valid, that none holds a whole section rather than a feature, and that a page made from three of them works.
+
+## Functions
+
+<Function file="careers-industry/inc/section-patterns.php" name="ci_pat_wording" hash="af3cb56d08">
+<Summary>Hands back a small function that reads a section's original wording by its name, plain, as safe <Term k="html">HTML</Term>, or as safe text. The converter's generators ask it for every word they write.</Summary>
+
+**When it runs.** In [`ci_section_patterns`](#fn-ci_section_patterns), once per build of the patterns. Also in [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in `expo-pages.php` and [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section) in `sections.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an anonymous function that takes a wording key, like `Contact|Meeting › Heading`, and how to give it back: `'html'`, `'text'`, or nothing for the value as it is.
+
+<Walkthrough file="careers-industry/inc/section-patterns.php" name="ci_pat_wording">
+  <Step lines="1-2">The list of every wording field, from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields). Each field has its default wording in `d`.</Step>
+  <Step lines="3-4">The function it hands back. `use ( $f )` lets that function keep the field list after this one has finished. It looks up the key's default, or `''` for a key it doesn't know.</Step>
+  <Step lines="5-7">With `'html'`, the wording goes through `ci_conv_kses` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_kses), which keeps only the simple tags the converter allows.</Step>
+  <Step lines="8-10">With `'text'`, `ci_conv_e` <Term k="escape">escapes</Term> it, so any `<` shows as a letter rather than starting a tag.</Step>
+  <Step lines="11-13">Otherwise the default as it is, which may be a list or a group of values rather than text.</Step>
+</Walkthrough>
+
+**If you changed this.** Every pattern, the Expo's new pages and the Contact page's meeting section would be written with different words or different cleaning. Saved patterns are kept for up to a week (see below), so the patterns would change only once a new list is built.
+
+**Related.** Uses `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), and `ci_conv_kses` and `ci_conv_e` in [`convert.php`](/codebase/careers-industry/inc/convert/). Called by [`ci_section_patterns`](#fn-ci_section_patterns), [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) and [`ci_add_meeting_section`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_add_meeting_section).
+</Function>
+
+<Function file="careers-industry/inc/section-patterns.php" name="ci_section_patterns" hash="57875de520">
+<Summary>Builds the list of section patterns: one for every section the converter can write, with its title, its page's group, its blocks and its search words. The list is kept as a <Term k="transient">transient</Term>, so it is built once a week at most.</Summary>
+
+**When it runs.** From the anonymous function at `init` described above, on dashboard and REST API requests from people who can edit.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> keyed by the pattern's name, like `careers-industry/section-credit-faq`. Each value has `title`, `category` (the group's name), `catLabel` (the group's label), `content` (the blocks) and `keywords`.
+
+<Walkthrough file="careers-industry/inc/section-patterns.php" name="ci_section_patterns">
+  <Step lines="1-2">The transient's name: `ci_sec_patterns_` and an `md5` <Term k="hash">hash</Term> of the theme's version and the times `site-text.json` and this file were last changed. When any of them changes, the name changes, and the old list is no longer found. `@` hides the warning `filemtime` would give if a file were missing.</Step>
+  <Step lines="3-6">If the list is saved, it hands that back.</Step>
+  <Step lines="7-10">Otherwise it starts building: the generators from `ci_conv_generators` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators), and the wording reader from [`ci_pat_wording`](#fn-ci_pat_wording).</Step>
+  <Step lines="11-13">Each section's title, by its id, from the `sections` list in `site-text.json`.</Step>
+  <Step lines="14">The pages' names, from `ci_page_defs` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs).</Step>
+  <Step lines="15">A <Term k="loop">loop</Term> over every page's sections from [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections), plus one more group, `any`, holding the text section that may go on any page.</Step>
+  <Step lines="16-18">The page's group and name. The five Event page views, listed in `CI_EVENT_VIEWS`, share one group, `event-pages`, and their name is their [Event Type](/domain-words/#event-type)'s, like "Workshops". Any other page is its own group, named with its title from `ci_page_defs`, "Any page" for `any`, or else the view with a capital first letter.</Step>
+  <Step lines="19-21">The page's number from `CI_CONV_PAGE_NUMS` in `convert.php`, like `02` for Internships for Credit, and two counters for numbering its sections.</Step>
+  <Step lines="22-25">A section with no generator gets no pattern.</Step>
+  <Step lines="26-27">The number the section shows on its own page. A section in `CI_CONV_SN` gets the page's number, a dot and its place, like `2.1`. One of the home page's numbered sections, in `CI_CONV_HN`, gets `01`, `02` and so on. Others get none. Staff can change or delete the number after inserting the pattern.</Step>
+  <Step lines="28-34">A section block, as WordPress would read it from a page, with only its section id set. The generator is given it, as it would be given a real page's block.</Step>
+  <Step lines="35-38">The generator writes the section as blocks, given the wording reader, the number, no page, and the block. If it hands back nothing, the section gets no pattern.</Step>
+  <Step lines="39">The pattern's name: `careers-industry/section-` and the section id with its dot turned into a dash, like `section-contact-form`.</Step>
+  <Step lines="40-46">The pattern. Its title is the section's title, after the page's name and `›` for an Event page, or "Page heading" for a page's `head` section with no title of its own, or else the id. Its group is `careers-industry-` and the page, labeled "Careers & Industry: " and the page's name. Its search words are the section id and the page's name.</Step>
+  <Step lines="47-51">The list is saved as the transient for a week (`WEEK_IN_SECONDS`) and handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** The patterns offered in the editor would change, once the saved list is replaced: after a theme update, a change to `site-text.json` or this file, or after a week. A change to a generator in the `convert-…` files doesn't start a new list on its own, so editors can see the old patterns for up to a week, unless the theme's version changes too. Pages already built from a pattern don't change: a pattern is copied into the page when it is inserted.
+
+**Related.** Uses [`ci_pat_wording`](#fn-ci_pat_wording), [`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json) and [`ci_page_sections`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_page_sections) in `sections.php`, `ci_conv_generators` in [`convert.php`](/codebase/careers-industry/inc/convert/#fn-ci_conv_generators), and `ci_page_defs` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs). Called by the anonymous function at `init` described above.
+</Function>

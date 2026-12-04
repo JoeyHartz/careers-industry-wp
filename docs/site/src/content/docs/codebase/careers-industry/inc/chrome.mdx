@@ -1,0 +1,159 @@
+---
+title: chrome.php
+description: The site's header and footer as HTML. The built-in navigation they start from, the Careers & Industry lockup, the menu panels, the sign-in or account button, and the footer's columns and legal line.
+source: careers-industry/inc/chrome.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Every page has the same frame around it: a header with the logo, the menu buttons and their panels, and a footer with columns of links. Designers call this frame the "chrome", which is where the <Term k="file">file</Term>'s name comes from. This file builds the header's and the footer's <Term k="html">HTML</Term>.
+
+It decides how they look. What they hold comes from elsewhere. The links come from the menus staff edit in Appearance › Menus, read by [`inc/menus.php`](/codebase/careers-industry/inc/menus/), and the wording and on/off switches are settings of the two <Term k="block">blocks</Term> in the header and footer, read by [`inc/parts.php`](/codebase/careers-industry/inc/parts/). When no menu is set, the links come from [`ci_nav`](#fn-ci_nav), the built-in navigation at the top of this file.
+
+## Where it fits
+
+- The <Term k="theme">theme</Term>'s header and footer are template parts, `parts/header.html` and `parts/footer.html`, each holding one block: `ci/header` and `ci/footer`. `inc/blocks.php` registers those blocks, and <Term k="wordpress">WordPress</Term> calls [`ci_render_header`](#fn-ci_render_header) and [`ci_render_footer`](#fn-ci_render_footer) to draw them, on the site and in the editor's preview.
+- They ask `inc/menus.php` for the links (`ci_header_groups`, `ci_footer_columns`, `ci_footer_elsewhere`), which turn [`ci_nav`](#fn-ci_nav) into links when no menu is set. They ask `inc/parts.php` for the wording (`ci_part_text`) and the switches (`ci_part_on`).
+- The account button asks the <Term k="plugin">plugin</Term> who is signed in and what their account page shows.
+- `assets/js/site.js` makes the header work in the <Term k="browser">browser</Term>: it opens the panels, the account list, the mobile menu and Quick find, and switches light and dark. The Quick find box itself, the job drawer and the toast message are printed by `inc/parts.php`, not here.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and plugins. Part 1, HTML & CSS, will cover the HTML these functions write.
+
+Three habits run through this file:
+
+- Each function builds its HTML in a <Term k="variable">variable</Term>, usually `$o`, one piece at a time with `.=`, which adds text to the end. It hands back the whole <Term k="string">string</Term>, and WordPress prints it.
+- Every value that comes from settings or menus is <Term k="escape">escaped</Term> before it goes into the HTML: `esc_html` for text, `esc_attr` for an <Term k="attribute">attribute</Term>, `esc_url` for an address.
+- `fn( $k ) => …` is a short <Term k="anonymous-function">anonymous function</Term>. `$t( 'menu' )` is a shortcut for "this block's wording for `menu`".
+
+## What runs when the file loads
+
+Only the usual first lines: the file stops if WordPress didn't load it. Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry/inc/chrome.php" name="ci_nav" hash="959cb1b7cd">
+<Summary>The theme's built-in navigation: three groups of links, Students, Partners and Events, each with the pages under it and the short line shown under each link.</Summary>
+
+**When it runs.** When no menu has been set up yet. [`ci_header_groups`](/codebase/careers-industry/inc/menus/#fn-ci_header_groups) uses it for the header when the header's menu location is empty, and `ci_footer_default` for the footer's columns. `ci_menus_seed` in `inc/menus.php` copies it into the header's menu and the footer's columns menu the first time the theme runs in the <Term k="dashboard">dashboard</Term>, so after that staff edit these links in Appearance › Menus. The third menu, Elsewhere, comes from a list of its own.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of three groups. Each group is `[ key, button label, panel heading, items, see-all ]`. Each item is `[ view, label, line under it ]`, and the see-all link is `[ view, label ]` or `null`.
+
+<Walkthrough file="careers-industry/inc/chrome.php" name="ci_nav">
+  <Step lines="1-2">The function's name, and the start of the list it hands back.</Step>
+  <Step lines="3-16">The Students group: Jobs & Internships, Internships for Credit, Portfolio, Resume, Career Advising and Pathways. It has no see-all link (`null`). Each item starts with a view, like `jobs`, which [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url) turns into the page's address.</Step>
+  <Step lines="17-28">The Partners group: Employers, Community, Alumni and Contact, and a see-all link to the Partner With Us page.</Step>
+  <Step lines="29-42">The Events group: the five [Event Type](/domain-words/#event-type) pages and the Illinois Design [Expo](/domain-words/#expo), and a see-all link to Fairs & Events.</Step>
+  <Step lines="43-44">The end of the list.</Step>
+</Walkthrough>
+
+**If you changed this.** On a site whose menus are already made, nothing would change: the menus are copies, made once. A new site would start with your links, and so would a site where staff take the menu off the header's location. Every view here must be one of the views in [`ci_page_defs`](/codebase/careers-industry/inc/pages/#fn-ci_page_defs).
+
+**Related.** Read by [`ci_header_groups`](/codebase/careers-industry/inc/menus/#fn-ci_header_groups), `ci_footer_default` and `ci_menus_seed` in [`inc/menus.php`](/codebase/careers-industry/inc/menus/).
+</Function>
+
+<Function file="careers-industry/inc/chrome.php" name="ci_lockup" hash="f40957b8dc">
+<Summary>Draws the Careers & Industry logo, the "lockup", as an <Term k="svg">SVG</Term> picture. Its shapes are written into the page only once, and every other copy points back to them.</Summary>
+
+**When it runs.** Twice on each page: [`ci_render_header`](#fn-ci_render_header) draws the small one in the header, and [`ci_render_footer`](#fn-ci_render_footer) the large one in the footer.
+
+**What goes in / what comes out.** `$class`, the class names for the picture (`lockup` unless given), and `$h`, its height in pixels (30 unless given). It hands back the SVG's HTML.
+
+<Walkthrough file="careers-industry/inc/chrome.php" name="ci_lockup">
+  <Step lines="1">The name and its two arguments, each with a value it uses when none is given.</Step>
+  <Step lines="2-3">`static $sent` remembers, for the rest of the <Term k="request">request</Term>, whether the shapes have been written yet. `$def` will hold them, or stay empty.</Step>
+  <Step lines="4-5">Only the first call goes on. It marks the shapes as sent.</Step>
+  <Step lines="6-8">It reads the shapes from `assets/lockup-inner.svg`. Then it gives the disc and the ampersand their colors from <Term k="css">CSS</Term> variables (`--lk-disc`, `--lk-amp`), and the other shapes the text color (`currentColor`). So the same shapes work on a white header and a navy footer.</Step>
+  <Step lines="9-10">The shapes go into a hidden SVG as a `<symbol>` named `ci-lockup`, a drawing that isn't shown itself but can be reused.</Step>
+  <Step lines="11">The width, worked out from the height so the logo keeps its shape: 247.038 wide for every 30 high.</Step>
+  <Step lines="12-13">It hands back the hidden shapes (only the first time) and an SVG that draws them with `<use href="#ci-lockup"/>`. `aria-hidden` hides it from a <Term k="screen-reader">screen reader</Term>: the header's link and the footer's box carry its name instead.</Step>
+</Walkthrough>
+
+**If you changed this.** The logo in the header and the footer would change on every page. Writing the shapes once saves a second copy of `lockup-inner.svg` on every page, about 17 KB (the comment above the function says 20). That only works if the first lockup a request makes is the one printed on the page: a later copy points to shapes that would otherwise be missing.
+
+**Related.** Called by [`ci_render_header`](#fn-ci_render_header) and [`ci_render_footer`](#fn-ci_render_footer).
+</Function>
+
+<Function file="careers-industry/inc/chrome.php" name="ci_render_header" hash="4983a69929">
+<Summary>Builds the site's header: the logo, a button and panel of links for each menu group, the sign-in or account button, the light/dark switch, Quick find and the Menu button for small screens.</Summary>
+
+**When it runs.** Each time WordPress draws the Site header block, `ci/header`. `inc/blocks.php` registers this function to draw it, and the block sits in the template part `parts/header.html`, so it runs once on every page.
+
+**What goes in / what comes out.** `$a`, the block's settings: its wording (like `menu` or `find`) and its switches (`showAccount`, `showTheme`, `showFind`). It hands back the header's HTML.
+
+<Walkthrough file="careers-industry/inc/chrome.php" name="ci_render_header">
+  <Step lines="1">The name, and the block's settings, an empty array unless given.</Step>
+  <Step lines="2">It keeps the settings in a global variable, `$GLOBALS['ci_header_attrs']`. The Quick find box, printed later by `inc/parts.php`, takes its wording from there.</Step>
+  <Step lines="3-5">Three helpers: `$t` gives the block's wording for a key ([`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text)), `$cur` is the page's view ([`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view)), and `$chev` is the small down-arrow drawn on each menu button.</Step>
+  <Step lines="6-8">The header starts. The logo links to the home page, with the name "Careers & Industry, home" for screen readers ([`ci_lockup`](#fn-ci_lockup)). Then the main navigation starts.</Step>
+  <Step lines="9-10">`$here` is this page's address, rebuilt from what the browser asked for, without anything after `?` or `#`. `$is` is a test for "is this link the current page?": its view is the page's view, or its address is `$here`.</Step>
+  <Step lines="11-14">For each group from [`ci_header_groups`](/codebase/careers-industry/inc/menus/#fn-ci_header_groups) (the menu, or [`ci_nav`](#fn-ci_nav)): the group is marked `cur` if any of its links is the current page. Its button says the group's name and starts closed (`aria-expanded="false"`). Its panel starts with a small heading.</Step>
+  <Step lines="15-17">Each link in the panel: its label in bold and the line under it. The current page's link gets `aria-current="page"`, which screen readers announce. A link to another site ([`ci_is_external`](/codebase/careers-industry/inc/menus/#fn-ci_is_external)) opens in a new tab. `data-r` carries the link's view for `site.js`.</Step>
+  <Step lines="18-22">The see-all link at the bottom of the panel, with an arrow, when the group has one. Then the panel and the group close.</Step>
+  <Step lines="23-25">When the block's account switch is on ([`ci_part_on`](/codebase/careers-industry/inc/parts/#fn-ci_part_on)), the account button twice ([`ci_account_button`](#fn-ci_account_button)): once inside the navigation, for the mobile menu, and once in the bar after it.</Step>
+  <Step lines="26-27">The light/dark switch, with a sun and a moon drawn in SVG, and the Quick find button with its label and the shortcut ⌘K. Each only when its switch is on.</Step>
+  <Step lines="28-29">The Menu button, shown on small screens, which `site.js` relabels with the block's "close" wording while the menu is open. Then the header closes, with the thin bar that shows how far down the page the reader is.</Step>
+  <Step lines="30-31">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** The header of every page would change at once. `site.js` finds the header's parts by their `id`s and classes (`ng-btn`, `theme-btn`, `menu-btn`, `progress` and others), so renaming one breaks the menus or the switch. `tests/e2e/specs/14-site-parts.spec.js` opens a panel and checks the header's wording and switches.
+
+**Related.** Uses [`ci_lockup`](#fn-ci_lockup), [`ci_account_button`](#fn-ci_account_button), [`ci_header_groups`](/codebase/careers-industry/inc/menus/#fn-ci_header_groups), [`ci_is_external`](/codebase/careers-industry/inc/menus/#fn-ci_is_external), [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text), [`ci_part_on`](/codebase/careers-industry/inc/parts/#fn-ci_part_on) and [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view).
+</Function>
+
+<Function file="careers-industry/inc/chrome.php" name="ci_account_button" hash="0ce5f01fb4">
+<Summary>Builds the header's account button. A signed-out visitor sees Sign in. A signed-in person sees their initials and first name, which open a list of their account page's parts and Sign out.</Summary>
+
+**When it runs.** In [`ci_render_header`](#fn-ci_render_header), twice per page while the block's account switch is on: `nav` for the mobile menu, `bar` for the header bar.
+
+**What goes in / what comes out.** `$where`, `bar` or `nav`, and `$a`, the header block's settings, for its wording. It hands back the button's HTML, or an empty string when accounts are hidden.
+
+<Walkthrough file="careers-industry/inc/chrome.php" name="ci_account_button">
+  <Step lines="1-2">The name, its two arguments, and `$t`, the shortcut for the block's wording.</Step>
+  <Step lines="3-5">Nothing without the plugin, or while the plugin hides accounts from visitors and nobody is signed in ([`cic_acct_visible`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_visible)).</Step>
+  <Step lines="6">On the account, Sign In and Create an Account pages, the button is marked as the current page.</Step>
+  <Step lines="7-11">For someone signed in: their WordPress user, their initials (the first letters of the first and last words of their display name, in capitals), and the first name to show (their first name, or else the first word of the display name).</Step>
+  <Step lines="12-14">The circle with their initials, the account page's address ([`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url)), and the Sign out address, which comes back to the home page.</Step>
+  <Step lines="15-17">In the mobile menu (anything but `bar`), two plain links: Your account and Sign out.</Step>
+  <Step lines="18-21">In the bar: what kind of account this is ([`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind)) and the parts of their account page ([`cic_account_tabs`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_account_tabs)), so the list matches what the account page shows them.</Step>
+  <Step lines="22-23">The button: the initials, the first name cut to 18 characters with `…`, and the arrow. It opens a list, hidden at first, that starts with their display name and email address.</Step>
+  <Step lines="24-26">One link per part of their account page. Each goes to the account page with the part's name after `#`.</Step>
+  <Step lines="27-29">An admin also gets a link to the WordPress dashboard's Careers & Industry screen.</Step>
+  <Step lines="30-32">Sign out ends the list, and it is handed back.</Step>
+  <Step lines="33-36">For a visitor who isn't signed in: a Sign in link to the Sign In page, styled as a button in the bar or as a link in the mobile menu.</Step>
+</Walkthrough>
+
+**If you changed this.** Everyone's header would change. The list shows the person's own name and email address, so a page that holds it must never be kept by a cache and shown to someone else. WordPress itself tells caches not to keep any page it sends to someone signed in, and `inc/setup.php` does the same for the account pages for everyone. The links must match the account page's own parts, which is why they come from `cic_account_tabs` rather than a list here.
+
+**Related.** Called by [`ci_render_header`](#fn-ci_render_header). Uses [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text) and the plugin functions named in the steps.
+</Function>
+
+<Function file="careers-industry/inc/chrome.php" name="ci_render_footer" hash="c5ff6ff1a4">
+<Summary>Builds the site's footer: the large logo and a line about the office, a column of links for each footer menu group, the Elsewhere links, and the bottom line with the legal links and the copyright.</Summary>
+
+**When it runs.** Each time WordPress draws the Site footer block, `ci/footer`, which sits in the template part `parts/footer.html`, so once on every page. `inc/blocks.php` registers it, and adds the school band before it when the block was placed in a template by itself rather than through the template part.
+
+**What goes in / what comes out.** `$a`, the block's settings: its wording (`about`, `elseH`, `bottom`, `holder`) and its switches (`showElse`, `showPolicy`). It hands back the footer's HTML.
+
+<Walkthrough file="careers-industry/inc/chrome.php" name="ci_render_footer">
+  <Step lines="1">The name, and the block's settings.</Step>
+  <Step lines="2-11">`$k` cleans a line of wording so it can keep only five tags, `<i>`, `<b>`, `<em>`, `<strong>` and `<br>`. WordPress's `wp_kses` removes every other tag, so a setting can't add a link or a script.</Step>
+  <Step lines="12-14">`$t` gives the block's wording for a key. The footer and its grid of columns start.</Step>
+  <Step lines="15">The first column: the large logo on navy ([`ci_lockup`](#fn-ci_lockup)), named "Careers & Industry" for screen readers, and the about line.</Step>
+  <Step lines="16-22">A column for each group from [`ci_footer_columns`](/codebase/careers-industry/inc/menus/#fn-ci_footer_columns): its heading and its links. A link to another site opens in a new tab and shows `↗` after its label.</Step>
+  <Step lines="23-30">The Elsewhere column, when the block's switch for it is on and there are links ([`ci_footer_elsewhere`](/codebase/careers-industry/inc/menus/#fn-ci_footer_elsewhere)), with its heading from the wording.</Step>
+  <Step lines="31">The bottom line. With the plugin on and the block's policy switch on, it adds links to the Privacy notice and Terms of use ([`cic_policy_url`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_url)). Then `©`, this year, and the copyright holder.</Step>
+  <Step lines="32-33">It hands back the HTML.</Step>
+</Walkthrough>
+
+**If you changed this.** The footer of every page would change at once. The year is worked out on each visit (`wp_date( 'Y' )`), in the site's <Term k="time-zone">time zone</Term>, so it never needs updating by hand. `tests/e2e/specs/14-site-parts.spec.js` checks that the about line keeps its bold text but loses a script, and that the Elsewhere switch hides the column.
+
+**Related.** Uses [`ci_lockup`](#fn-ci_lockup), [`ci_footer_columns`](/codebase/careers-industry/inc/menus/#fn-ci_footer_columns), [`ci_footer_elsewhere`](/codebase/careers-industry/inc/menus/#fn-ci_footer_elsewhere), [`ci_is_external`](/codebase/careers-industry/inc/menus/#fn-ci_is_external), [`ci_part_text`](/codebase/careers-industry/inc/parts/#fn-ci_part_text), [`ci_part_on`](/codebase/careers-industry/inc/parts/#fn-ci_part_on) and [`cic_policy_url`](/codebase/careers-industry-core/inc/accounts/policies/#fn-cic_policy_url).
+</Function>

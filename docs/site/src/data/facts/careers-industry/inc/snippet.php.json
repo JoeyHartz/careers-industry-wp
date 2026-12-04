@@ -1,0 +1,39 @@
+{
+ "ci_snippet": {
+  "triggers": [
+   { "kind": "filter", "name": "rest_pre_insert_page", "note": "this file's anonymous function (priority 10, 2 arguments), for an existing page saved through the REST API as `publish` or `future` when the request carries no `_ci_snippet`" },
+   { "kind": "hook", "name": "manage_page_posts_custom_column", "note": "this file's anonymous function, for the Pages list's Search snippet column" }
+  ],
+  "reads": [
+   { "kind": "post-meta", "name": "_ci_snippet", "note": "`CI_SNIPPET_META`" }
+  ],
+  "assumes": [
+   "Spaces at either end are trimmed; a page with no snippet, or only spaces, gives `''`."
+  ]
+ },
+ "ci_snippet_from_excerpts": {
+  "triggers": [
+   { "kind": "hook", "name": "admin_init", "note": "added by name; does nothing once the flag `ci_snippet_v1` is set" },
+   { "kind": "call", "name": "tests/e2e/mu-plugins/ci-e2e.php", "note": "the test route `POST /ci-e2e/v1/snippet-migrate`, which deletes the flag first unless `again` is set" },
+   { "kind": "test", "name": "tests/e2e/specs/09-editing.spec.js", "note": "\"once, on upgrade, each page’s excerpt becomes its Search snippet when it has none…\"" }
+  ],
+  "calls": [
+   "careers-industry/inc/setup.php#ci_flag",
+   "careers-industry/inc/setup.php#ci_plain",
+   "ci_snippet"
+  ],
+  "reads": [
+   { "kind": "option", "name": "ci_snippet_v1", "note": "through `ci_flag`" },
+   { "kind": "post", "name": "page", "note": "every page that is published, scheduled, a draft, pending or private: its `post_excerpt`" },
+   { "kind": "post-meta", "name": "_ci_snippet" }
+  ],
+  "writes": [
+   { "kind": "post-meta", "name": "_ci_snippet", "note": "the page's excerpt as plain text, through `sanitize_textarea_field`, only for a page with an excerpt and no snippet" },
+   { "kind": "option", "name": "ci_snippet_v1", "note": "the time it ran, autoloaded" }
+  ],
+  "assumes": [
+   "It runs once per site: a snippet cleared after it ran is not filled in again.",
+   "Pages with neither an excerpt nor a snippet are left for staff; the Pages list marks them Missing."
+  ]
+ }
+}

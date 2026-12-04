@@ -1,0 +1,237 @@
+{
+ "ci_page_defs": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run by the `page path` checks and the check that the five Expo pages are block pages under the Expo"
+   },
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "an anonymous function in this file, priority 30: compares its views with `ci_pages`"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "an anonymous function in `inc/sections.php`: every view's address and each page's title for the editor"
+   },
+   {
+    "kind": "filter",
+    "name": "ci_editor_data",
+    "note": "an anonymous function in `inc/shared-text.php`: the names of the pages that show shared wording"
+   }
+  ],
+  "assumes": [
+   "PURE. Keyed by view; each entry is `[ title, lede, slug, parent view, 'blocks'? ]`. The lede becomes the new page's excerpt.",
+   "A parent view is always defined earlier in the list or not at all; `ci_page_path` stops at a view it doesn't know.",
+   "An entry with `'blocks'` starts as ordinary blocks (`ci_page_blocks_for`); every other starts as the view's sections."
+  ]
+ },
+ "ci_page_path": {
+  "triggers": [
+   {
+    "kind": "test",
+    "name": "dev/checks.php",
+    "note": "lifted and run: `expo-exhibitors` gives `events/illinois-design-expo/exhibitors`, `jobs` gives `jobs`, an unknown view gives `''`, and a loop stops"
+   }
+  ],
+  "assumes": [
+   "PURE. It reads only `$defs`: the expected path from the definitions, not where the pages are now.",
+   "A view seen twice stops the walk, so a loop of parents can't run forever."
+  ]
+ },
+ "ci_page_url": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "an anonymous function in `inc/sections.php`: every view's address for the editor"
+   }
+  ],
+  "calls": [
+   "ci_page_defs",
+   "ci_page_path"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "view => page ID, saved by `ci_create_pages`"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the page's status and permalink"
+   },
+   {
+    "kind": "global",
+    "name": "$cache",
+    "note": "a `static` variable: each view's address, kept for the rest of the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$cache"
+   }
+  ],
+  "assumes": [
+   "Only a page with the status `publish` counts: a draft, private or missing page gives the expected address from the definitions, which may not exist yet.",
+   "An unknown view gives the home page's address, and that answer is not kept.",
+   "The answer is kept for the request, so a page moved later in the same request keeps its old address until the next one."
+  ]
+ },
+ "ci_current_view": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "wp_enqueue_scripts",
+    "note": "an anonymous function in `inc/setup.php`: the QR, Career Interests and account scripts and Turnstile"
+   },
+   {
+    "kind": "hook",
+    "name": "wp_head",
+    "note": "an anonymous function in `inc/setup.php`, priority 2: the home page's italic font preload"
+   },
+   {
+    "kind": "hook",
+    "name": "template_redirect",
+    "note": "an anonymous function in `inc/setup.php`: no-cache headers on the account, Sign In and Create an Account pages"
+   },
+   {
+    "kind": "filter",
+    "name": "ci_front_data",
+    "note": "an anonymous function in `inc/sections.php`: `view` in `window.CI`"
+   }
+  ],
+  "calls": [
+   "careers-industry-core/inc/pathway-pages.php#cic_pp_requested",
+   "careers-industry/inc/menus.php#ci_view_for_page"
+  ],
+  "reads": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "the queried post, and its `post_content` for an old `wp:ci/view` block"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "through `ci_view_for_page`"
+   }
+  ],
+  "assumes": [
+   "The front page is always `home`, whatever page it is.",
+   "Any request for a Pathway's or an Industry's own page (`cic_pp_requested()['kind']` not empty) gives `''`, so no section script draws over the server's page.",
+   "A page recorded in `ci_pages` answers its view; otherwise the first `wp:ci/view` block's `view` attribute; otherwise `''`. Archives and other lists give `''`."
+  ]
+ },
+ "ci_create_pages": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "after_switch_theme",
+    "note": "when the theme is activated"
+   },
+   {
+    "kind": "hook",
+    "name": "init",
+    "note": "an anonymous function in this file, priority 30: once per theme version (`ci_pages_v`), and only when `ci_pages` is set but lacks a view `ci_page_defs()` now lists"
+   },
+   {
+    "kind": "cli",
+    "name": "wp eval 'ci_create_pages();'",
+    "note": "`tests/e2e/setup.sh`, after activating the theme"
+   }
+  ],
+  "calls": [
+   "ci_page_defs",
+   "ci_page_path",
+   "careers-industry/inc/expo-pages.php#ci_page_blocks_for",
+   "careers-industry/inc/sections.php#ci_view_to_sections",
+   "careers-industry/inc/menus.php#ci_expo_menu_seed",
+   "careers-industry/inc/menus.php#ci_expo_menu_v2"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_pages"
+   },
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "each recorded page (is it there and not in the Trash?), a page already at the expected path, and `sample-page`"
+   },
+   {
+    "kind": "option",
+    "name": "permalink_structure"
+   },
+   {
+    "kind": "option",
+    "name": "blogname"
+   },
+   {
+    "kind": "option",
+    "name": "blogdescription"
+   },
+   {
+    "kind": "option",
+    "name": "timezone_string"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "post",
+    "name": "page",
+    "note": "a page with the status `publish` for each missing view (title, slug, parent, excerpt, menu order and content); WordPress's default Sample Page goes to the Trash when it is untouched"
+   },
+   {
+    "kind": "option",
+    "name": "ci_pages",
+    "note": "view => page ID, including pages it found already at their path"
+   },
+   {
+    "kind": "option",
+    "name": "show_on_front",
+    "note": "`page`, whenever there is a Home page"
+   },
+   {
+    "kind": "option",
+    "name": "page_on_front",
+    "note": "the Home page's ID, whenever there is one"
+   },
+   {
+    "kind": "option",
+    "name": "permalink_structure",
+    "note": "`/%postname%/`, only when none is set"
+   },
+   {
+    "kind": "option",
+    "name": "blogname",
+    "note": "`Careers & Industry`, only when it is empty or WordPress's default"
+   },
+   {
+    "kind": "option",
+    "name": "blogdescription",
+    "note": "only when it is empty or WordPress's default tagline"
+   },
+   {
+    "kind": "option",
+    "name": "timezone_string",
+    "note": "`America/Chicago`, only when it is empty"
+   },
+   {
+    "kind": "option",
+    "name": "rewrite_rules",
+    "note": "rebuilt by `flush_rewrite_rules()`"
+   }
+  ],
+  "assumes": [
+   "It never changes a page it already recorded, unless that page is gone or in the Trash; then it adopts a page at the expected path, or makes a new one.",
+   "Parents are made before children: definitions are sorted by the number of `/` in their path.",
+   "New content is passed through `wp_slash`, because `wp_insert_post` unslashes it.",
+   "The Sample Page is trashed only when it holds no `wp:ci/` block, its author is user 1 and it was never edited."
+  ]
+ }
+}

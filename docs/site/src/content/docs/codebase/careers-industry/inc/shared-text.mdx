@@ -1,0 +1,194 @@
+---
+title: shared-text.php
+description: Wording one page owns and other pages show. The two shared lists, which page edits each, how a page that shows one gets the owner's edits on the site and in the editor, keeping the edits when the owner page is converted to blocks, and the one-time move from per-page copies.
+source: careers-industry/inc/shared-text.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+Most wording belongs to one page. Two lists appear on more than one page:
+
+- **"Every way in, by time"**: the ways to work with the program, from posting a role up to the [Partnership levels](/domain-words/#partnership-level) Studio Partner and Program Partner. Its owner is the Partner with us page; the home page shows it too.
+- **"Sponsored studios › Example projects"**: the example projects of the sponsored studios. Its owner is also the Partner with us page; the Community page and the Exhibitions page (one of the [Event Type](/domain-words/#event-type) pages) show them too.
+
+Each list is edited in one place, its owner section on the owner page. This <Term k="file">file</Term> makes every other page show the owner's wording, tells the <Term k="block-editor">block editor</Term> where each list is edited, and keeps the owner's edits when its page is converted to ordinary <Term k="block">blocks</Term>.
+
+## Where it fits
+
+- The site: `sections.php`'s code puts each page's own wording into `window.CI`, and this file's <Term k="filter">filter</Term> on `ci_front_data` adds the owner's edits to `window.CI.text`. `assets/js/site.js` uses `window.CI.text` over the page's own wording. The filter is applied by [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) in `setup.php`.
+- The editor: this file's filter on `ci_editor_data` adds `shared`, `sharedFrom` and `sharedTo` to `window.CI_ED`. `assets/js/editor.js` draws the borrowed wording, keeps it from being edited in place, and says where it is edited. On the owner page it says which other pages show it.
+- Which section shows which wording comes from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys) in `sections.php`. A section's cleaned wording comes from [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks), and its blocks from [`ci_parsed_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_parsed_blocks).
+- Which page is which view comes from [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page) in `menus.php`, and the <Term k="option">option</Term> `ci_pages`.
+- [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply) in `convert-admin.php` calls [`ci_shared_freeze`](#fn-ci_shared_freeze) before it converts a page, and [`ci_conv_restore`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_restore) removes the kept edits again when the page is put back.
+- [`ci_conv_wording`](/codebase/careers-industry/inc/convert/#fn-ci_conv_wording) in `convert.php` and [`ci_snapshot_sig`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_sig) in `snapshot.php` ask [`ci_shared_text_for`](#fn-ci_shared_text_for) for the borrowed wording too.
+
+## Before reading this
+
+Read [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) first: it explains wording keys like `Partner with us|Every way in, by time`. [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>, and [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains <Term k="hook">hooks</Term>.
+
+A few words this file uses:
+
+- A **view** is the name the theme gives one of its pages, like `home` or `partners`.
+- A **section** is a section block on a page, with an id made of its view and its part, like `partners.ways`. Its edited wording is in its `t` <Term k="attribute">attribute</Term>.
+- The **owner section** of a list is the section that edits it. The part of its id before the dot is the **owner page**'s view.
+
+## What runs when the file loads
+
+The file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Then it sets the <Term k="constant">constant</Term> `CI_SHARED_TEXT`: each shared key, with its owner section (`partners.ways` and `partners.studios`).
+
+Three pieces of code wait at hooks. They are <Term k="anonymous-function">anonymous functions</Term>, with no names, so they have no entries of their own below.
+
+**The site, at the filter `ci_front_data`.** On a single page or post, it asks [`ci_shared_text_for`](#fn-ci_shared_text_for) for the owner's edits that page shows, and adds them to `text`, over any wording there with the same key.
+
+**The editor, at the filter `ci_editor_data`.** It runs when the block editor opens a page, with the page's id. First, if the page is an owner page, it goes through every page in `ci_pages` and asks [`ci_shared_borrowed`](#fn-ci_shared_borrowed) whether it shows that page's lists. Each one that does is named, by its title, in `sharedTo`. Then, if this page borrows any wording, it adds `sharedFrom` (for each key, the owner page's title and its edit address) and `shared` (the owner's edits, from [`ci_shared_text_for`](#fn-ci_shared_text_for)). An owner page with no page in `ci_pages` is named from `ci_page_defs` instead, with no edit address.
+
+**The one-time move, at the <Term k="action">action</Term> `init`, priority 41.** If the flag `ci_shared_v` is `'1'`, or the sections move in `sections.php` (flag `ci_sections_v`, at priority 40) hasn't happened yet, it does nothing. Otherwise it sets `ci_shared_v` to `'1'` first, so the move happens only once, and runs [`ci_shared_migrate`](#fn-ci_shared_migrate).
+
+## Functions
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_section_reads" hash="b14197c603">
+<Summary>Says whether a section shows a piece of wording, from the wording keys listed for that section.</Summary>
+
+**When it runs.** [`ci_shared_borrowed_check`](#fn-ci_shared_borrowed_check) asks it, for each section on a page and each shared key.
+
+**What goes in / what comes out.** A section id, like `home.partners`, and a key. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_section_reads">
+  <Step lines="1-2">The name, the section and the key. It goes through the section's entries from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys), or none for an unknown section.</Step>
+  <Step lines="3-5">Skips an empty entry, and `-`, which `site.js` uses as a stand-in for no key.</Step>
+  <Step lines="6-8">An entry that ends in `=` means "this key exactly", so it compares the key with the entry minus its `=`. Any other entry is the start of keys, so it checks that the key starts with it. Either match is a yes.</Step>
+  <Step lines="9-11">No entry matched: no.</Step>
+</Walkthrough>
+
+**If you changed this.** It must read entries the same way `sections.php` does in [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections). If it said yes too often, a page would show, and lock in the editor, wording it doesn't have. Too seldom, and a page would show its own copy instead of the owner's.
+
+**Related.** Uses [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys). Called by [`ci_shared_borrowed_check`](#fn-ci_shared_borrowed_check).
+</Function>
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_shared_text" hash="276e16d659">
+<Summary>Hands back the owner's edits of every shared list: what its owner section on the owner page holds, or what was kept when that page was converted to blocks. Only edited lists are in it.</Summary>
+
+**When it runs.** [`ci_shared_text_for`](#fn-ci_shared_text_for) asks it, only for a page that borrows something. The answer is kept for the rest of the <Term k="request">request</Term>.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> of key and value, for each shared list whose owner has an edit.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_shared_text">
+  <Step lines="1-5">The name. `static $out` keeps the answer between calls in the same request, so it is worked out once.</Step>
+  <Step lines="6-8">Starts the answer, and reads `ci_pages` (each view's page id) and `ci_shared_frozen` (edits kept at a conversion).</Step>
+  <Step lines="9-13">For each shared key, it finds the owner page's id from the part of the owner section before the dot. It skips the key if there's no such page or the page isn't published.</Step>
+  <Step lines="14-20">Looks through the owner page's sections, from [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks), for the owner section, and takes its wording.</Step>
+  <Step lines="21-24">If the owner section is there, its edit is used, if it has one. With no edit, the key is left out, and each page shows its own wording for it, normally the default.</Step>
+  <Step lines="25-28">If the owner section is gone (the page was converted to blocks), the kept edit from `ci_shared_frozen` is used, if there is one.</Step>
+  <Step lines="29-30">Hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page that shows a shared list would show what this hands back, on the site and in the editor. [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks) keeps each page's cleaned wording in the <Term k="post-meta">post meta</Term> `_ci_blocks_cache`, so the owner's wording is read from there, and an edit on the owner page shows on the others as soon as the owner page is saved. A snapshot of a borrowing page (`snapshot.php`) includes the borrowed wording in its <Term k="signature">signature</Term>, so a snapshot taken before the owner's edit no longer matches. While the owner page isn't published, its edits and the kept ones are not shown anywhere.
+
+**Related.** Uses [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks). Called by [`ci_shared_text_for`](#fn-ci_shared_text_for).
+</Function>
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_shared_freeze" hash="8e16dace35">
+<Summary>Before an owner page is converted to blocks, keeps its owner sections' edits of the shared lists in the option `ci_shared_frozen`, so the pages that show them keep showing them.</Summary>
+
+**When it runs.** [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply) in `convert-admin.php` calls it, before it converts a page.
+
+**What goes in / what comes out.** A page, as a post or its id. Nothing comes back. It writes the option.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_shared_freeze">
+  <Step lines="1-4">The name and the page. It gets the page, asks [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page) which view it is (empty for no page), and reads the edits kept so far.</Step>
+  <Step lines="5-8">For each shared key, it skips the ones this page doesn't own.</Step>
+  <Step lines="9-13">Looks through the page's sections, from [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks), for the owner section. If it has an edit of the key, that edit is kept.</Step>
+  <Step lines="14-16">Writes `ci_shared_frozen`, autoloaded: WordPress reads it with its other settings at the start of every request, because pages that show shared wording read it.</Step>
+</Walkthrough>
+
+**If you changed this.** After a conversion, the home page, the Community page and the Exhibitions page would show what is kept here. A list the owner never edited is not kept, and an edit kept at an earlier conversion stays until [`ci_conv_restore`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_restore) removes it. `snapshot.php` watches for changes to `ci_shared_frozen`. The function checks no rights itself: `ci_conv_apply` has checked that the person may edit the page.
+
+**Related.** Uses [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page) and [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks). Called by [`ci_conv_apply`](/codebase/careers-industry/inc/convert-admin/#fn-ci_conv_apply).
+</Function>
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_shared_borrowed" hash="588739837d">
+<Summary>Hands back the shared wording a page shows but doesn't own, each key with its owner section. It remembers each page's answer for the rest of the request.</Summary>
+
+**When it runs.** [`ci_shared_text_for`](#fn-ci_shared_text_for) asks it for every page view and editor. This file's `ci_editor_data` code asks it too: for the page open in the editor, and, when that is an owner page, once for each other page in `ci_pages`.
+
+**What goes in / what comes out.** A page, as a post or its id. It hands back an array of key and owner section, or an empty one.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_shared_borrowed">
+  <Step lines="1-6">The name and the page. `static $memo` keeps answers for the request. No page gives an empty answer.</Step>
+  <Step lines="7">The memo's key is the page's id and an `md5` <Term k="hash">hash</Term> of its content, so a page whose content changes in the same request is checked again.</Step>
+  <Step lines="8-12">The first time, it asks [`ci_shared_borrowed_check`](#fn-ci_shared_borrowed_check), then hands back the remembered answer.</Step>
+</Walkthrough>
+
+**If you changed this.** A page view asks this more than once, so the memo saves reading the page's blocks again. `dev/checks.php` reads this file's source to check that the check underneath uses the shared parse (`ci_parsed_blocks`).
+
+**Related.** Uses [`ci_shared_borrowed_check`](#fn-ci_shared_borrowed_check). Called by [`ci_shared_text_for`](#fn-ci_shared_text_for) and this file's `ci_editor_data` code.
+</Function>
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_shared_borrowed_check" hash="28ccd100cc">
+<Summary>Works out which shared lists a page shows from another page: it looks at the page's sections and asks whether each one shows a shared key it doesn't own.</Summary>
+
+**When it runs.** [`ci_shared_borrowed`](#fn-ci_shared_borrowed) calls it once per page and request.
+
+**What goes in / what comes out.** A page, as a post. It hands back an array of key and owner section.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_shared_borrowed_check">
+  <Step lines="1-2">The name and the page, and which view it is, from [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page) if `menus.php` is loaded.</Step>
+  <Step lines="3-8">Lists the section ids of the page's section blocks, from [`ci_parsed_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_parsed_blocks). Only blocks at the top of the page are looked at, not sections inside a group or columns.</Step>
+  <Step lines="9-13">For each shared key, it skips the owner page: the owner edits its own wording.</Step>
+  <Step lines="14-19">If any section other than the owner section shows the key ([`ci_section_reads`](#fn-ci_section_reads)), the page borrows it, and the key is added with its owner.</Step>
+  <Step lines="20-22">Hands back the answer.</Step>
+</Walkthrough>
+
+**If you changed this.** A page counted as borrowing gets the owner's edits on the site and its wording locked in the editor, with a note saying where to edit it. A section placed inside a group or columns, which `sections.php` draws since version 1.23.0, is not seen here, so such a section shows its own wording rather than the owner's. An owner section placed on another page is not counted as borrowing either, so it keeps its own wording.
+
+**Related.** Uses [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page), [`ci_parsed_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_parsed_blocks) and [`ci_section_reads`](#fn-ci_section_reads). Called by [`ci_shared_borrowed`](#fn-ci_shared_borrowed).
+</Function>
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_shared_text_for" hash="30790cbf19">
+<Summary>Hands back the owner's edits of the shared wording one page shows. Most pages borrow nothing, and get an empty answer without the owner page being read.</Summary>
+
+**When it runs.** This file's `ci_front_data` code asks it on every single page or post view, and its `ci_editor_data` code when the block editor opens a page. [`ci_conv_wording`](/codebase/careers-industry/inc/convert/#fn-ci_conv_wording) in `convert.php` asks it when a page is converted, and [`ci_snapshot_sig`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_sig) in `snapshot.php` asks it for a snapshot's signature. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/09-editing.spec.js` edits the ways in on Partner with us and checks the home page, and the home page's editor, show the edit.
+
+**What goes in / what comes out.** A page, as a post or its id. It hands back an array of key and edited value.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_shared_text_for">
+  <Step lines="1-2">The name and the page. [`ci_shared_borrowed`](#fn-ci_shared_borrowed) says which keys it borrows.</Step>
+  <Step lines="3-4">If it borrows any, `array_intersect_key` keeps those keys from [`ci_shared_text`](#fn-ci_shared_text). Otherwise the answer is empty.</Step>
+</Walkthrough>
+
+**If you changed this.** What the borrowing pages show, what the editor draws on them, what the converter writes into a converted page, and when snapshots are made again would all follow your change.
+
+**Related.** Uses [`ci_shared_borrowed`](#fn-ci_shared_borrowed) and [`ci_shared_text`](#fn-ci_shared_text). Called by [`ci_conv_wording`](/codebase/careers-industry/inc/convert/#fn-ci_conv_wording), [`ci_snapshot_sig`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_sig) in `snapshot.php`, and this file's two filters.
+</Function>
+
+<Function file="careers-industry/inc/shared-text.php" name="ci_shared_migrate" hash="f278a7a7e4">
+<Summary>Once, for sites from before version 1.19.0, when each page kept its own copy: gives the owner section an edit another page made, if the owner had none, so nothing visible changes.</Summary>
+
+**When it runs.** From this file's `init` code, once: on the first request after the sections move in `sections.php` is done and while `ci_shared_v` isn't set.
+
+**What goes in / what comes out.** Nothing goes in, and nothing comes back. It may save the owner page.
+
+<Walkthrough file="careers-industry/inc/shared-text.php" name="ci_shared_migrate">
+  <Step lines="1-3">The name, the list of pages from `ci_pages`, and a loop over the shared keys.</Step>
+  <Step lines="4-8">Finds the owner page. If it's missing or has no section blocks, there's nothing to move for this key.</Step>
+  <Step lines="9-16">Reads the owner page's blocks with WordPress's `parse_blocks` and finds the owner section's place among those at the top of the page.</Step>
+  <Step lines="17-19">If there's no owner section, or it already has its own edit of the key, the key is left as it is.</Step>
+  <Step lines="20-25">Goes through the other pages in `ci_pages` that have section blocks.</Step>
+  <Step lines="26-32">Looks for a section block with an edit of the key. When more than one page has one, the page saved most recently wins (`post_modified_gmt` compares as text because it is written year first).</Step>
+  <Step lines="33-35">No other page had an edit: nothing to move.</Step>
+  <Step lines="36-38">Puts the found edit into the owner section's wording.</Step>
+  <Step lines="39-40">Notes whether WordPress's HTML cleaning on save was on, then turns it off, so the save doesn't change the wording. It is cleaned when it is shown.</Step>
+  <Step lines="41-46">Saves the owner page with its blocks written back out. `wp_slash` adds the backslashes WordPress removes on save.</Step>
+  <Step lines="47-51">Turns the cleaning back on if it was on, and goes on to the next key.</Step>
+</Walkthrough>
+
+**If you changed this.** It has already run on any site that reached version 1.19.0, because `ci_shared_v` is set first, so a change here only affects a site moving from an older version. Saving the owner page runs WordPress's usual save steps, so code that watches page saves, like `snapshot.php`, sees it. The other pages keep their old copies in their own section blocks; they are no longer shown, because the owner's edit now is.
+
+**Related.** Called by this file's `init` code.
+</Function>

@@ -1,0 +1,149 @@
+---
+title: The list of sections
+description: The first part of sections.php. Which sections each page has, the wording keys each section uses, and which script files a page loads to draw its sections.
+source: careers-industry/inc/sections.php
+sidebar:
+  label: The list of sections
+  order: 1
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Function from '../../../../../../components/Function.astro';
+import Summary from '../../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../../components/Walkthrough.astro';
+import Step from '../../../../../../components/Step.astro';
+
+## What this part is for
+
+Every section has an id made of two parts joined by a dot: the page it was made for, called its view, and its own name. `credit.faq` is the Internships for Credit page's Questions; `contact.form` is the Contact page's inquiry form; `any.text` is a text section that may go on any page.
+
+This part of [`sections.php`](/codebase/careers-industry/inc/sections/) answers three questions about them:
+
+- Which sections does each page have, in order? [`ci_page_sections`](#fn-ci_page_sections).
+- Which wording belongs to each section? [`ci_section_keys`](#fn-ci_section_keys).
+- Which <Term k="javascript">JavaScript</Term> files must this page load to draw its sections, and which parts of the site's data do they need? [`ci_section_files`](#fn-ci_section_files) and [`ci_site_keys`](#fn-ci_site_keys).
+
+Most answers start in one <Term k="file">file</Term>, `careers-industry/inc/site-text.json`. The tool `tools/site-text.js` builds it from the default wording written in the <Term k="theme">theme</Term>'s code, and nobody edits it by hand. It holds three lists: `sections` (each section's id and title, like `[ "home.hero", "Hero" ]`), `sectionKeys` (each section's wording keys) and `fields` (every piece of wording staff can change, with its default).
+
+## Where it fits
+
+- [`setup.php`](/codebase/careers-industry/inc/setup/) loads the section files [`ci_section_files`](#fn-ci_section_files) names, before `site.js`, and gives `window.CI.site` only the data [`ci_site_keys`](#fn-ci_site_keys) names for them.
+- [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) reads its list of fields through [`ci_sections_json`](#fn-ci_sections_json), and [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) and [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) read the section titles the same way.
+- [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) and the rest of this file read the wording keys from [`ci_section_keys`](#fn-ci_section_keys).
+
+## Before reading this
+
+Read [About sections.php](/codebase/careers-industry/inc/sections/). [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>.
+
+## The lists at the top of the file
+
+The file starts with <Term k="constant">constants</Term>, lists that never change while the site runs. Five belong to this part:
+
+- **`CI_STEP_DEFAULT`**: what a new step in the resume or portfolio guide holds: the name "New step", a heading, one paragraph of placeholder advice, and no sub-sections. [The section blocks](/codebase/careers-industry/inc/sections/blocks/) uses it.
+- **`CI_EVENT_VIEWS`**: the five Event pages, one for each [Event Type](/domain-words/#event-type), by view and name: `workshops` is "Workshops", `reviews` is "Portfolio reviews", and so on.
+- **`CI_FEATURE_ONLY`**: the [Expo](/domain-words/#expo)'s sections, like `expo.when` and `expo.survey`. They are only ever placed by staff, as features, and are never part of a page's default sections.
+- **`CI_SECTION_FILES`**: each file in `assets/js/sections/` and the views whose sections it draws. `event-pages` draws all five Event pages; `review-event` draws the Portfolio reviews page's booking; `expo` and `expo-live` both serve the Expo's page. `dev/checks.php` checks that every file named here exists and registers the sections of the views it is listed with, and `tools/site-text.js` reads the list too.
+- **`CI_SECTION_SITE`**: the parts of the <Term k="plugin">plugin</Term>'s site data each section file reads, like `strip` (the names in the "Students and alumni have joined" strip) for the home page. A file that reads none is left out.
+
+## Functions
+
+<Function file="careers-industry/inc/sections.php" name="ci_sections_json" hash="92f0b04b34">
+<Summary>Reads `site-text.json` and hands back what it holds, reading the file only once per request.</Summary>
+
+**When it runs.** Whenever something needs the section list, the wording keys or the fields: [`ci_page_sections`](#fn-ci_page_sections), [`ci_section_keys`](#fn-ci_section_keys) when its saved copy is out of date, `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns), and the converter's screen in `convert-admin.php`.
+
+**What goes in / what comes out.** Nothing goes in. It hands back the file's contents as an <Term k="array">array</Term> with the keys `note`, `sections`, `sectionKeys` and `fields`, or an empty array if the file can't be read.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_sections_json">
+  <Step lines="1-2">`static $j` keeps its value from one call to the next for the rest of the request. It starts as `null`.</Step>
+  <Step lines="3-5">The first time, `file_get_contents` reads the file and `json_decode` turns the <Term k="json">JSON</Term> into a <Term k="php">PHP</Term> array (`true` asks for arrays rather than objects). `@` hides the warning if the file is missing, and `(array)` turns a failed read into an empty array.</Step>
+  <Step lines="6-7">It hands back the array, the same one every time.</Step>
+</Walkthrough>
+
+**If you changed this.** Every list of sections, wording keys and fields comes through here, so a broken file or a wrong path would empty them all: the editor would have no fields to edit, and wording would fall back to the defaults in the JavaScript. Rebuild the file with `tools/site-text.js` rather than changing it by hand.
+
+**Related.** Called by [`ci_page_sections`](#fn-ci_page_sections), [`ci_section_keys`](#fn-ci_section_keys), `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns) and code in [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_page_sections" hash="ab9a42b8b9">
+<Summary>Lists each page's default sections, in the order the page shows them, grouped by view.</Summary>
+
+**When it runs.** When a page is turned into sections, by [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections), and when the section patterns are built, by [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns).
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of views, each holding a list of section ids, like `'contact' => [ 'contact.head', 'contact.form', 'contact.meeting' ]`.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_page_sections">
+  <Step lines="1-3">A <Term k="loop">loop</Term> over the `sections` list from [`ci_sections_json`](#fn-ci_sections_json). Each entry is `[ id, title ]`, and `[ $id ]` keeps only the id.</Step>
+  <Step lines="4">`strstr` with `true` takes the part before the first dot: the view.</Step>
+  <Step lines="5-8">`any` sections and the Expo's features in `CI_FEATURE_ONLY` are left out. Every other section is added to its view's list, in the file's order.</Step>
+  <Step lines="9-11">The five Event pages get the same five sections each, whatever the file says: `head`, `next`, `expect`, `dates` and `involved`, joined to the view, like `workshops.head`. `array_map` builds the five ids from the five names.</Step>
+  <Step lines="12-13">It hands back the lists.</Step>
+</Walkthrough>
+
+**If you changed this.** New pages made by `ci_create_pages` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_create_pages) would get other sections, and the editor's patterns would change. Pages that already exist keep the sections they have.
+
+**Related.** Uses [`ci_sections_json`](#fn-ci_sections_json). Called by [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections) and [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_section_keys" hash="1c381d9180">
+<Summary>Lists the wording keys each section uses, like `Contact|Intro` for the Contact page's heading. A page view asks for it, so it keeps its own small saved copy rather than reading the whole of `site-text.json` every time.</Summary>
+
+**When it runs.** On page views and saves: `ci_section_reads` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_section_reads) asks it whether a section shows a piece of wording, and [`ci_page_intro`](/codebase/careers-industry/inc/sections/intro-and-excerpt/#fn-ci_page_intro) asks it which key is a page's intro. [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections) asks it which saved wording belongs to each section.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of section ids, each holding a list of key prefixes. Most are prefixes: `Contact|Form` means every key that starts that way, like `Contact|Form › Button`. One that ends in `=` means that key alone.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_keys">
+  <Step lines="1-5">`static $memo` keeps the answer for the rest of the request. If it is already there, it hands it back.</Step>
+  <Step lines="6-8">The signature of the saved copy: the theme's version and the time `site-text.json` was last changed. When either changes, the saved copy is out of date.</Step>
+  <Step lines="9-11">The saved copy is a <Term k="transient">transient</Term> named `ci_section_keys`. If it is there and its signature matches, its keys are used.</Step>
+  <Step lines="12-21">Otherwise it reads `sectionKeys` from [`ci_sections_json`](#fn-ci_sections_json) and saves them with the new signature. With no time given, the transient never runs out: only a new signature replaces it.</Step>
+  <Step lines="22-24">The five Event pages' keys are added here, not read from the file. `$g` is the page's own group, like `Event pages|Workshops`, and the heading uses that alone.</Step>
+  <Step lines="25">`next`, the next date, uses the page's group and three shared keys.</Step>
+  <Step lines="26">`expect`, what to expect, uses the page's group and the shared key. The Portfolio reviews page adds its own, and the Exhibitions page adds `Partner with us|Sponsored studios › Example projects=`, that key alone. `array_filter` drops the empty ones.</Step>
+  <Step lines="27-28">`dates` uses four shared keys, and `involved`, how to get involved, the page's group and one shared key.</Step>
+  <Step lines="29-31">The answer is kept in `$memo` and handed back.</Step>
+</Walkthrough>
+
+**If you changed this.** Wording could end up in the wrong section: an old page switched to sections would take the wrong saved wording, and a page's intro could be read from the wrong key. A change to `site-text.json` reaches the saved copy only once the file's time or the theme's version changes. `dev/checks.php` reads this function as text to check that it tries the transient before it reads the file.
+
+**Related.** Uses [`ci_sections_json`](#fn-ci_sections_json). Called by [`ci_view_to_sections`](/codebase/careers-industry/inc/sections/old-pages/#fn-ci_view_to_sections), [`ci_page_intro`](/codebase/careers-industry/inc/sections/intro-and-excerpt/#fn-ci_page_intro), and `ci_section_reads` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_section_reads).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_site_keys" hash="c43a6f91ff">
+<Summary>Lists the parts of the site's data that some section files read, each part once.</Summary>
+
+**When it runs.** In `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data), with the files from [`ci_section_files`](#fn-ci_section_files), so `window.CI.site` holds only what this page's sections read. The editor gets all of it instead. `dev/checks.php` also runs it.
+
+**What goes in / what comes out.** A list of section file names, like `[ 'home', 'pathways' ]`. It hands back a list of data keys, like `[ 'strip', 'pathways', 'pathwayPick' ]`.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_site_keys">
+  <Step lines="1-2">`$out` will hold the keys.</Step>
+  <Step lines="3-5">For each file, its keys from `CI_SECTION_SITE` are added. A file with no entry adds nothing (`?? []`).</Step>
+  <Step lines="6-7">`array_unique` drops the keys that came twice, and `array_values` numbers the rest from 0 again.</Step>
+</Walkthrough>
+
+**If you changed this.** A section could miss data it needs, and draw empty, or every page could carry data it doesn't use. `dev/checks.php` checks that an empty list gives no keys, that the Jobs, Internships for Credit and Fairs & Events files give none, that the home page gets `strip` alone, and that several files give each key once. It also reads every section file and checks that each part of the site's data it reads is in `CI_SECTION_SITE`.
+
+**Related.** Called by `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data).
+</Function>
+
+<Function file="careers-industry/inc/sections.php" name="ci_section_files" hash="6df1521c52">
+<Summary>Works out which section script files this page needs: its own view's, those of every section in its content, and the Review Event file on an Event's page with booking.</Summary>
+
+**When it runs.** On every page of the site: the code in [`setup.php`](/codebase/careers-industry/inc/setup/) that loads the site's scripts at the action `wp_enqueue_scripts` asks it which files to load, and `ci_front_data` asks it which site data to include.
+
+**What goes in / what comes out.** Nothing goes in: it reads the page being shown. It hands back a list of file names from `CI_SECTION_FILES`, like `[ 'contact' ]`.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_files">
+  <Step lines="1-2">The page's own view, from `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), like `contact`, or `''` for a page that isn't one of the site's own.</Step>
+  <Step lines="3-4">On a page showing one post or page, its content, as the text saved in the <Term k="database">database</Term>.</Step>
+  <Step lines="5-7">A <Term k="regular-expression">regular expression</Term> finds every section <Term k="block">block</Term> in that text and takes the view from its id: `<!-- wp:ci/section {"s":"contact.form"…` gives `contact`. `[^}]*?` lets other settings come first, as long as none of them holds a `}`. PHP and the editor both write `s` first, so that holds. Each view found is added to the list.</Step>
+  <Step lines="8-14">Each file in `CI_SECTION_FILES` whose views share one with the list is kept.</Step>
+  <Step lines="15-19">An [Event](/domain-words/#event)'s page with booking draws its [Review Event](/domain-words/#review-event)'s booking area, or a personal link's "not available" message, with the Review Event file. So when `cic_event_view` in the plugin's [`store.php`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) says `booking`, `review-event` is added, unless it is already there.</Step>
+  <Step lines="20-21">It hands back the list.</Step>
+</Walkthrough>
+
+**If you changed this.** A page could lose the code for one of its sections, and that section would draw nothing. Only the page's own content is searched, so a section inside a synced pattern or a template part doesn't load its file this way: `site.js` then leaves that section empty and writes a warning in the browser's <Term k="console">console</Term>.
+
+**Related.** Uses `ci_current_view` in [`pages.php`](/codebase/careers-industry/inc/pages/#fn-ci_current_view) and [`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view). Called by `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) and the script-loading code in the same file.
+</Function>

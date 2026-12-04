@@ -1,0 +1,167 @@
+---
+title: convert-drawn.php
+description: The page converter's generators for the sections that were animated or drawn, like the home page's path and the Expo banner, and the helpers that write image, gallery and cover blocks with a placeholder picture.
+source: careers-industry/inc/convert-drawn.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+A few of the site's sections move or carry artwork drawn by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>: cards that stack as you scroll, a meter that follows the years, a timeline, the [Expo](/domain-words/#expo) banner. Ordinary <Term k="block">blocks</Term> can't do that. So when the page converter meets one of these sections, it writes it as still blocks that keep the same words and order. The motion becomes the site's simple fade-in and lift. The drawn artwork becomes an image block showing a placeholder picture, which staff replace with a real photo.
+
+This <Term k="file">file</Term> holds those generators, and the helpers that write image, gallery and cover blocks around the placeholder. The placeholder is `assets/patterns/placeholder.svg`, the same one the theme's patterns use.
+
+## Where it fits
+
+- [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list) in `convert-sections.php` adds this file's generators to the full list, last, so a generator here replaces one of the same name there. [`convert.php`](/codebase/careers-industry/inc/convert/) explains the generators, the reader `$w` and the number `$num`.
+- The generators write their blocks with the `ci_b_…` helpers in [`convert.php`](/codebase/careers-industry/inc/convert/) and the tiles from [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
+- [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) uses [`ci_b_img`](#fn-ci_b_img) and [`ci_b_gallery`](#fn-ci_b_gallery) for the Expo's pages.
+- `tools/patterns.py` writes the theme's pattern files with its own `gallery()` and `cover()`. The helpers here write the same blocks.
+
+## Before reading this
+
+[Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. Read [`convert.php`](/codebase/careers-industry/inc/convert/) first: it explains the converter and the `ci_b_…` helpers.
+
+## What runs when the file loads
+
+Only the usual first lines: the file stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by <Term k="wordpress">WordPress</Term>. Everything else is a function, run when other code calls it.
+
+## Functions
+
+<Function file="careers-industry/inc/convert-drawn.php" name="ci_b_img" hash="dbcb3ff246">
+<Summary>Writes an image block showing the placeholder picture, with its alternative text and an optional caption and style.</Summary>
+
+**When it runs.** In [`ci_conv_projects`](#fn-ci_conv_projects), in the Community example project's generator, and in [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for) in `expo-pages.php`.
+
+**What goes in / what comes out.** `$alt` is the picture's alternative text: what a <Term k="screen-reader">screen reader</Term> reads aloud, and what shows if the picture can't load. `$caption` is HTML, used as it is. `$style` is a style name like `framed`. It hands back the image block's markup.
+
+<Walkthrough file="careers-industry/inc/convert-drawn.php" name="ci_b_img">
+  <Step lines="1">The name and its <Term k="argument">arguments</Term>.</Step>
+  <Step lines="2">The size setting is always `large`.</Step>
+  <Step lines="3-5">A style becomes `className`.</Step>
+  <Step lines="6">A caption, when there is one, goes in a `<figcaption>`.</Step>
+  <Step lines="7">The markup: the `<figure>` with its classes, and the `<img>` whose address is the placeholder's (`get_theme_file_uri` gives the theme file's web address). The alternative text is <Term k="escape">escaped</Term> with `esc_attr`.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Every placeholder image the converter and the Expo pages write would change. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/15-convert.spec.js` checks that the converted partner page holds an image block with `assets/patterns/placeholder.svg`.
+
+**Related.** Uses [`ci_b_attrs`](/codebase/careers-industry/inc/convert/#fn-ci_b_attrs) and [`ci_b_cls`](/codebase/careers-industry/inc/convert/#fn-ci_b_cls). Called by [`ci_conv_projects`](#fn-ci_conv_projects), [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators) and the Expo pages' helpers.
+</Function>
+
+<Function file="careers-industry/inc/convert-drawn.php" name="ci_b_gallery" hash="863073f06b">
+<Summary>Writes a gallery block of placeholder pictures, one for each alternative text given.</Summary>
+
+**When it runs.** For the Expo's pages in [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/): the recap's mosaic in [`ci_expo_recap`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_recap), and the Around the Expo strip in [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for). None of this file's generators uses it.
+
+**What goes in / what comes out.** `$alts`, one alternative text per picture, and `$style`, like `strip` or `mosaic`. It hands back the gallery block's markup.
+
+<Walkthrough file="careers-industry/inc/convert-drawn.php" name="ci_b_gallery">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">The placeholder's address, escaped once.</Step>
+  <Step lines="3">The pictures' markup starts empty.</Step>
+  <Step lines="4-6">Each alternative text becomes an image block with the placeholder. The settings are written out by hand here.</Step>
+  <Step lines="7-12">The gallery block around them, with `linkTo` set to `none` and the style, and the classes WordPress gives a gallery that crops its pictures.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Expo's recap and Around the Expo galleries would change for pages written from then on.
+
+**Related.** Uses [`ci_b_attrs`](/codebase/careers-industry/inc/convert/#fn-ci_b_attrs). Called by [`ci_expo_recap`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_recap) and [`ci_page_blocks_for`](/codebase/careers-industry/inc/expo-pages/#fn-ci_page_blocks_for).
+</Function>
+
+<Function file="careers-industry/inc/convert-drawn.php" name="ci_b_cover" hash="e6825ebfc8">
+<Summary>Writes a full-width cover block: the placeholder picture behind a dark overlay, with blocks on top.</Summary>
+
+**When it runs.** In the Expo banner's generator, in [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators).
+
+**What goes in / what comes out.** `$inner` is the blocks on top. `$style` is a style name like `photo-hero`. `$dim` is how dark the overlay is, from 0 to 100, 70 unless told otherwise. It hands back the cover block's markup.
+
+<Walkthrough file="careers-industry/inc/convert-drawn.php" name="ci_b_cover">
+  <Step lines="1">The name and its arguments.</Step>
+  <Step lines="2">The placeholder's address.</Step>
+  <Step lines="3-7">The settings: the picture's address, the overlay's darkness, and full width.</Step>
+  <Step lines="8-10">A style becomes `className`.</Step>
+  <Step lines="11">The layout is `constrained`, which keeps the blocks inside to the site's reading width.</Step>
+  <Step lines="12-13">The markup: the cover's `<div>`, the overlay `<span>` (hidden from screen readers with `aria-hidden`), the picture with empty alternative text, since it only decorates, and the inner blocks.</Step>
+  <Step lines="14">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The converted Expo banner would change.
+
+**Related.** Uses [`ci_b_attrs`](/codebase/careers-industry/inc/convert/#fn-ci_b_attrs) and [`ci_b_cls`](/codebase/careers-industry/inc/convert/#fn-ci_b_cls). Called by [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-drawn.php" name="ci_conv_projects" hash="c4c63cfd81">
+<Summary>Writes the sponsored studios' example projects as cards side by side: a placeholder picture, and the project and its studio as the caption.</Summary>
+
+**When it runs.** In the generators for Partner with us's Sponsored studios and the Exhibitions page's What to expect, in [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators).
+
+**What goes in / what comes out.** A list of projects, each `[ project, studio ]`. It hands back a columns block, or `''` when there are none.
+
+<Walkthrough file="careers-industry/inc/convert-drawn.php" name="ci_conv_projects">
+  <Step lines="1">The name and the list.</Step>
+  <Step lines="2">The columns start empty.</Step>
+  <Step lines="3-6">Each project becomes one column holding an image ([`ci_b_img`](#fn-ci_b_img)) in style `framed`. Its alternative text is the project's name. Its caption is the name in bold, a line break, and the studio, both escaped.</Step>
+  <Step lines="7">With any projects, a columns block with the class `ci-projects`. Otherwise nothing.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The example projects on the converted Partner with us and Exhibitions pages would change. Their wording is shared: the Partner with us page owns it, and other pages show the owner's edits.
+
+**Related.** Uses [`ci_b_img`](#fn-ci_b_img), [`ci_conv_e`](/codebase/careers-industry/inc/convert/#fn-ci_conv_e) and [`ci_b_cols`](/codebase/careers-industry/inc/convert/#fn-ci_b_cols). Called by [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-drawn.php" name="ci_conv_ways" hash="a24c675bd6">
+<Summary>Writes the ways to partner, smallest commitment first, as tiles that open the Contact page on their topic.</Summary>
+
+**When it runs.** In the generators for the home page's For partners and Partner with us's Every way in, in [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators).
+
+**What goes in / what comes out.** The list of ways, each `[ commitment 1 to 5, when, name, text, button words, topic ]`. It hands back the tiles' markup from [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles).
+
+<Walkthrough file="careers-industry/inc/convert-drawn.php" name="ci_conv_ways">
+  <Step lines="1">The name and the list.</Step>
+  <Step lines="2">The tiles start empty.</Step>
+  <Step lines="3-4">Each way, with its place in the list (`$i`, from 0), made an <Term k="array">array</Term>.</Step>
+  <Step lines="5-13">One tile. Its label is the "when" and the commitment, like `A day · commitment 2 of 5`. Its heading, text and link words come next, and its link opens the Contact page on the way's topic. The first tile is `hot` and the last `dark`.</Step>
+  <Step lines="14-16">The end of the loop. [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles) writes them in style `stack`, so they stack as you scroll. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The ways to partner on the converted home and Partner with us pages would change.
+
+**Related.** Uses [`ci_conv_tiles`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_tiles). Called by [`ci_conv_drawn_generators`](#fn-ci_conv_drawn_generators).
+</Function>
+
+<Function file="careers-industry/inc/convert-drawn.php" name="ci_conv_drawn_generators" hash="6ecaa81159">
+<Summary>Builds the generators for the sections that were animated or drawn, each writing its section as still blocks.</Summary>
+
+**When it runs.** In [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list), which adds these to the full list. The generators run later, when a page is converted or the patterns are built.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an array of generators keyed by section name.
+
+<Walkthrough file="careers-industry/inc/convert-drawn.php" name="ci_conv_drawn_generators">
+  <Step lines="1-3">The name, and the empty list.</Step>
+  <Step lines="4-26">The home page's path, a chapter per year. Each chapter is a ruled group: an eyebrow like `01 · First year`, a heading, a line of text, and a button when it has one. On the right, the chapters. On the left, the section's number and eyebrow and its heading. The style `path` gives the left side its sticky year meter.</Step>
+  <Step lines="27-46">The home page's For partners: the number, eyebrow and heading, then the ways to partner ([`ci_conv_ways`](#fn-ci_conv_ways)), on a full-width navy band.</Step>
+  <Step lines="47-48">Partner with us's Every way in: the heading with its help line on the left ([`ci_b_split_x`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_split_x)), the ways on the right.</Step>
+  <Step lines="49-71">Sponsored studios. Its timeline becomes a list, each step's "when" and name in bold and then its text. Two columns follow, what partners provide and what they receive, and then the example projects ([`ci_conv_projects`](#fn-ci_conv_projects)).</Step>
+  <Step lines="72-90">The Expo banner. Each "At a glance" fact becomes a group of eyebrow, big number and muted line. They sit in a cover ([`ci_b_cover`](#fn-ci_b_cover)) under the eyebrow and headline, with two features side by side: the date and countdown (`expo.when`) and the viewer's status (`expo.status`), from [`ci_b_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_feature).</Step>
+  <Step lines="91-96">How the Expo day runs: a numbered list. Each part of the day shows its name in bold, then its time (`By day`) with the times note after it, a full stop, and its text.</Step>
+  <Step lines="97-117">Fairs & events' Expo promo: a navy card with the theme's shapes (`ciShapes`), the Expo's name, its text and a button to the Expo's page.</Step>
+  <Step lines="118-130">Community's Recent work: one example project, the first whose name or studio has the word `Community`, or else the first of all, as a placeholder image.</Step>
+  <Step lines="131-132">`$expect` reads an [Event Type](/domain-words/#event-type) page's What to expect rows from its wording.</Step>
+  <Step lines="133-137">The Exhibitions page's What to expect: the rows, then the example projects as picture cards ([`ci_conv_projects`](#fn-ci_conv_projects)).</Step>
+  <Step lines="138-164">The Portfolio reviews page's What to expect: the rows, then a callout box about one-on-one reviews, with its eyebrow, bold heading, text and a button to the advising page, laid out side by side and wrapping on small screens.</Step>
+  <Step lines="165-166">The home page's partner strip: it lists partners from Careers & Industry content, so it is a feature ([`ci_conv_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature)), like the Pathways page's strip.</Step>
+  <Step lines="167-168">Hand back the list. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The drawn sections on converted pages, and their patterns, would change. Two of them, `exhibitions.expect` and `reviews.expect`, replace generators of the same name in `convert-sections.php`. `dev/checks.php` checks, by reading this file as text, that every drawn section is named here. The end-to-end test `15-convert.spec.js` converts the pages with drawn sections and checks that they still look like the original.
+
+**Related.** Uses [`ci_conv_ways`](#fn-ci_conv_ways), [`ci_conv_projects`](#fn-ci_conv_projects), [`ci_b_cover`](#fn-ci_b_cover), [`ci_b_img`](#fn-ci_b_img), [`ci_conv_rows`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_rows), [`ci_conv_btns`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_btns), [`ci_b_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_feature), [`ci_conv_feature`](/codebase/careers-industry/inc/convert-features/#fn-ci_conv_feature), [`ci_b_split_x`](/codebase/careers-industry/inc/convert-features/#fn-ci_b_split_x) and most of the `ci_b_…` helpers. Called by [`ci_conv_generators_list`](/codebase/careers-industry/inc/convert-sections/#fn-ci_conv_generators_list).
+</Function>

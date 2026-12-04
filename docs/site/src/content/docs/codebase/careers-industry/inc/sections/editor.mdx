@@ -1,0 +1,60 @@
+---
+title: In the block editor
+description: The third part of sections.php. What the block editor is handed so it can draw sections as the site does, and the site's styles it loads inside and beside the page being edited.
+source: careers-industry/inc/sections.php
+sidebar:
+  label: In the block editor
+  order: 3
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this part is for
+
+In the <Term k="block-editor">block editor</Term>, a section looks the way it does on the site, because the editor draws it with the same <Term k="javascript">JavaScript</Term>. For that, the editor needs what a page view would have: the site's data, the wording fields and their defaults, the addresses of the site's pages, and the site's styles. This part of [`sections.php`](/codebase/careers-industry/inc/sections/) hands all of it over.
+
+It holds no named <Term k="function">functions</Term>, only three <Term k="anonymous-function">anonymous functions</Term> at <Term k="wordpress">WordPress</Term>'s <Term k="hook">hooks</Term>, described below.
+
+## Where it fits
+
+- The editor's own script, `assets/js/editor.js`, registered as `ci-editor` by [`blocks.php`](/codebase/careers-industry/inc/blocks/), reads `window.CI_ED`, which the first function below writes. It draws each section with `site.js`, registered for the editor as `ci-site-lib` in [The section blocks](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks).
+- Other <Term k="file">files</Term> add to `window.CI_ED` through the <Term k="filter">filter</Term> `ci_editor_data`: [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`shared-text.php`](/codebase/careers-industry/inc/shared-text/).
+- The styles come from `assets/css/`. `ci_asset`, `ci_tokens_css`, `ci_has_local_inter` and `ci_local_inter_css` in [`setup.php`](/codebase/careers-industry/inc/setup/) find the files and the font.
+
+## Before reading this
+
+Read [About sections.php](/codebase/careers-industry/inc/sections/) and [The section blocks](/codebase/careers-industry/inc/sections/blocks/). [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains the editor and hooks.
+
+## The editor's facts, at `enqueue_block_editor_assets`
+
+WordPress runs the <Term k="action">action</Term> `enqueue_block_editor_assets` when it opens the block editor, so code can add its scripts and styles. This function writes one line of JavaScript, `window.CI_ED = …;`, to run before `ci-editor`. Its value is <Term k="json">JSON</Term> holding:
+
+- **`base`**, the facts a page view would have:
+  - `routes`: each of the site's pages and its address, from `ci_page_defs` and `ci_page_url` in [`pages.php`](/codebase/careers-industry/inc/pages/).
+  - `rest`: the address of the site's own <Term k="rest-api">REST API</Term> routes, the ones under `ci/v1/`, and `home`: the site's home address.
+  - With the Core <Term k="plugin">plugin</Term> active: `site`, all of the site's data from [`cic_site_data`](/codebase/careers-industry-core/inc/site-data/#fn-cic_site_data), not only the parts one page needs; and `events`, the [Events](/domain-words/#event) as the site's lists show them, from [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) (or [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) when that function is missing).
+  - `expo`: the [Expo](/domain-words/#expo)'s public details from [`cic_expo_front`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_front), so the Expo's features draw the real Expo in the editor.
+  - On the Portfolio page, `pgLayout`: every layout of the Portfolio guide, from `ci_gl_front` in [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_front). And on every page, `pgWords`, the guide's words, from `ci_pg_words`.
+- **`fields`**: every wording field from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), with its key, default, hint and whether it takes <Term k="html">HTML</Term>. The sitewide wording edited on the Site messages screen (the `Messages` and `Not found` groups) is left out, and so are the three lists of guide steps, which are guide step blocks now.
+- **`views`**: which of the site's pages is which, by page ID, from the <Term k="option">option</Term> `ci_pages`. **`pages`**: each view's title.
+- **`css`**: the addresses of the site's four style files, for previews drawn outside the page being edited, like the Resume guide's layout window. When the <Term k="theme">theme</Term> has no copy of the Inter Tight font, the address of the font on Google Fonts comes first. **`fontCss`**: the theme's own font rules, when it has the font.
+- **`guideEditor`**: the address of `assets/js/guide-editor.js`.
+- **`snapNonce`**: after a save, the editor takes a snapshot of the page (see [`snapshot.php`](/codebase/careers-industry/inc/snapshot/)). Only someone allowed to save any HTML (the <Term k="capability">capability</Term> `unfiltered_html`) gets a <Term k="nonce">nonce</Term> for it; anyone else gets `''`. **`snapSkip`**: the account pages, which never get a snapshot, from `ci_snapshot_skip_ids`.
+
+Before it is written, all of it passes through the filter `ci_editor_data`, with the page's ID, so other files can add to it. `wp_json_encode` writes it with `JSON_HEX_TAG` and `JSON_HEX_AMP`, which write `<`, `>` and `&` as codes. A field's default that holds `</script>` therefore can't end the script early.
+
+The function's first line asks for the current screen (`get_current_screen`) and keeps it in `$screen`, which nothing uses afterwards.
+
+## The site's styles in the page being edited, at `enqueue_block_assets`
+
+WordPress runs the action `enqueue_block_assets` for styles that blocks need, both on the site and inside the editor. This function stops unless it is in the <Term k="dashboard">dashboard</Term> (`is_admin`), so on the site it does nothing: [`setup.php`](/codebase/careers-industry/inc/setup/) loads the site's styles there.
+
+In the editor it loads, in order: the Inter Tight font from Google Fonts, when the theme has no copy; `fonts.css`, with the design tokens from `ci_tokens_css` added after it; `site.css`; `guide.css`; and `editor-canvas.css`, the editor's own changes. From `site.css` on, each one depends on the one before, so they load in that order. That is why a section in the editor looks the way it does on the site.
+
+## The side panel's styles, at `enqueue_block_editor_assets` again
+
+A second function at the same action loads `editor-panel.css`, the styles for the theme's panels beside the page, with the design tokens added after it. The color and spacing pickers in those panels show the tokens.
+
+## If you changed this
+
+A section in the editor would draw differently from the site, or not at all: `editor.js` and `site.js` read every fact above. Adding to `window.CI_ED` makes every editor page heavier, because it is written into the page each time the editor opens. Nothing here is stored, so a change shows the next time the editor is opened.

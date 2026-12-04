@@ -1,0 +1,54 @@
+---
+title: guide-layout.md
+description: The description of the Portfolio guide's layout data, for developers. Where the data lives, the keys of a page, a frame and its content, masters, history and the layout editor, and how to measure the default layouts again.
+source: careers-industry/inc/guide-layout.md
+---
+
+import Term from '../../../../../components/Term.astro';
+
+## What this file is for
+
+`guide-layout.md` describes the format of the Portfolio guide's layout data: the lists of pages and frames that say where each block of the guide's example portfolios sits. It is the reference for anyone changing the code that writes, cleans or draws that data.
+
+It is written in <Term k="markdown">Markdown</Term>: plain text in which `#` starts a heading, backticks mark code, and `|` draws a <Term k="table">table</Term>. Nothing in the <Term k="theme">theme</Term> reads it, and <Term k="wordpress">WordPress</Term> ignores it. It holds no <Term k="code">code</Term>, so this page has no Functions section.
+
+## Where it fits
+
+Three pieces of code point to it in their opening comments:
+
+- [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/), the <Term k="server">server</Term>'s side: it reads the default layouts, cleans what staff save, and hands the page what it needs.
+- `assets/js/guide-editor.js`, the layout editor staff use on the Portfolio page.
+- `tools/guide-capture.js`, which measures the guide as the code draws it and writes the default layout files.
+
+The guide itself is drawn in the <Term k="browser">browser</Term> by `assets/js/guides.js`, which reads the same format. When this file and the code disagree, the code is what the site does.
+
+## Before reading this
+
+Read [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) first: its "What this file is for" explains layout data in plain words. [Reading a function](/learn/00-foundations/05-reading-a-function/) helps with the code names this file mentions.
+
+## What's in it
+
+| Heading | What it covers |
+|---|---|
+| Portfolio guide layout data | What layout data is, and which code reads it, writes the defaults and cleans saved changes. |
+| Where it lives | A table: the default <Term k="json">JSON</Term> <Term k="file">file</Term> for each design type, the other types' example wording, staff's saved changes (the <Term k="post-meta">post meta</Term> `_ci_guide_layout` on the Portfolio page), and the on/off setting (the <Term k="option">option</Term> `ci_guide_layouts`). Then which defaults the page includes, and the address trick `?pglayout=classic`, which shows the code's drawing. |
+| A default file | The shape of `pg-layout-<type>.json`: a version, the type, and the website's and the PDF's pages. |
+| A page | Each key of a page: its id, its measured size, a short <Term k="signature">signature</Term> of its text (`tx`), the counts of child elements (`kids`), and its frames. A page whose text or structure no longer matches is drawn by the code instead. |
+| A frame | Each key of a frame: which block it is (`src`), its kind, its part tag, its place and size as percentages, its stacking order, and the switches `fit`, `g`, `lock`, `hide` and `del`. Then `c`, its own content, and `near`. |
+| A frame's own content (`c`) | A table of each kind of content (`text`, `list`, `quote`, `stat`, `color`, `art`, `image`, `smart`, `html`) and the keys each holds. It ends by saying the server keeps only these keys. |
+| Pages added, removed and reordered | Added pages, removed pages, the page order, a step's own page, a page replaced with a copy of another example's, and `nm` (the footer line on or off for one page). |
+| Masters | The footer line on every page of a format, and its keys. |
+| Design types | How design types are listed in the guide's wording, and how a type added in the layout editor keeps its example and starts from another type's layouts. |
+| History | The address `GET /wp-json/ci/v1/guide-history/<page id>` and what it answers. |
+| Steps and the pages they show | How each step of the guide chooses which pages of the example it shows, and how pins find their blocks. |
+| The layout editor | When `guide-editor.js` loads, and how its changes reach the page and are saved with a <Term k="revision">revision</Term>. |
+| Changing the code | The <Term k="command">commands</Term> to measure the default layouts again (`node tools/guide-capture.js`, with `--check` to compare only) and why the fonts must match the live site. The CI and release workflows run `--validate`, which checks the files' shape without measuring. |
+
+## How it matches the code
+
+Most of the file matches the code. The parts worth checking against it:
+
+- **The keys the server keeps.** [`ci_gl_clean_page`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_page) and [`ci_gl_clean_content`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_content) are the real list. A page's `tx` is not one of them, so a saved page never has it, which is why "Saved pages skip this check".
+- **Which defaults are included.** The Portfolio page gets only Product Design's (`id`), and the block editor gets every type's. [`ci_gl_front`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_front) decides that.
+- **Where the drawing code is.** The file says `pgDocL()`, `pgMaster()` and `pgShows()` are in `assets/js/site.js`, and that Product Design's example is in the code there. They are all in `assets/js/guides.js` now, as is `pgDoc()`; `site.js` reaches them through `guides.js`.
+- **The font file.** "Changing the code" names `InterTight-Variable.ttf`. The theme ships `InterTight-Variable.woff2`, and `setup.php` accepts either.

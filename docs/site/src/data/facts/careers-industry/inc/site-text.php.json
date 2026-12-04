@@ -1,0 +1,221 @@
+{
+ "ci_text_fields": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "this file's anonymous function, when the Site messages form is saved"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "`sections.php`'s anonymous function, for `window.CI_ED.fields`"
+   }
+  ],
+  "calls": [
+   "careers-industry/inc/sections.php#ci_sections_json",
+   "ci_text_is_html"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "careers-industry/inc/site-text.json",
+    "note": "its `fields`, through `ci_sections_json`"
+   },
+   {
+    "kind": "global",
+    "name": "$f",
+    "note": "a `static` variable: the list, built on the first call of the request"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$f"
+   }
+  ],
+  "assumes": [
+   "Every field in `site-text.json` with a key `k` also has a default `d`; a field without `k` is skipped.",
+   "`html` is true for keys starting `Resume guide|` or `Resume|Section by section`, or when `ci_text_is_html` finds a tag or an entity in the default. `site.js` (`hasTag`) decides the same thing from tags only."
+  ]
+ },
+ "ci_text_is_html": {
+  "calls": [
+   "ci_text_is_html"
+  ],
+  "assumes": [
+   "PURE. A string counts as HTML when it has `<` and a letter or `/`, or an entity like `&amp;`; an array counts when any item does, at any depth; anything else does not."
+  ]
+ },
+ "ci_text_saved": {
+  "calls": [
+   "ci_text_fields"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_site_text"
+   }
+  ],
+  "assumes": [
+   "Keys not in the field list (such as the old `Header & footer|…` wording) are left out; a value that isn't an array gives `[]`."
+  ]
+ },
+ "ci_t": {
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_site_text",
+    "note": "read once per request, without filtering it to the field list"
+   },
+   {
+    "kind": "global",
+    "name": "$s",
+    "note": "a `static` variable holding the option"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "$s"
+   }
+  ],
+  "assumes": [
+   "Saved wording was cleaned when it was saved; it is handed back as it is, and the caller escapes it.",
+   "Only a saved string counts; any other saved value gives the default. A save later in the same request is not seen."
+  ]
+ },
+ "ci_text_allowed_html": {
+  "assumes": [
+   "PURE. Inline text tags, paragraphs, lists, description lists and `blockquote` with `class`; `br`, `sup` and `sub` with nothing; `a` with `href`, `class`, `target`, `rel` and `title`; `button` with `type`, `class` and `data-*`."
+  ]
+ },
+ "ci_text_plain": {
+  "assumes": [
+   "PURE. Removes `script` and `style` elements with their contents, then decodes entities and strips tags up to five times, then deletes every `<` and `>`: plain wording can never hold an angle bracket, and its entities are stored decoded."
+  ]
+ },
+ "ci_text_clean": {
+  "calls": [
+   "ci_text_allowed_html",
+   "ci_text_plain",
+   "ci_text_clean"
+  ],
+  "assumes": [
+   "PURE. Returns `null` for anything it can't use: more than 12 levels deep, `null`, an object, or a link that `esc_url_raw` empties.",
+   "A string is a link when the default starts `http://`, `https://` or `mailto:`; an unsafe link gives `null` so the caller keeps the old one. Other strings go through `wp_kses` with `ci_text_allowed_html` (HTML) or `ci_text_plain`; neither trims.",
+   "In an object, keys must match `^[A-Za-z_][A-Za-z0-9_]{0,30}$`; others are dropped. A list item past the default's length is cleaned against the default's first item. Items that clean to `null` are dropped.",
+   "The type of the result is not checked against the default; the callers do that."
+  ]
+ },
+ "ci_text_save": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "this file's anonymous function, when the Site messages form sends `ci_footer_save` from someone with `edit_theme_options`, after its nonce check"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "page-not-found and message wording is edited on one screen and shows on the site"
+   }
+  ],
+  "calls": [
+   "ci_text_fields",
+   "ci_text_saved",
+   "ci_text_clean"
+  ],
+  "reads": [
+   {
+    "kind": "option",
+    "name": "ci_site_text_hist"
+   },
+   {
+    "kind": "other",
+    "name": "current user",
+    "note": "`display_name`, for the history"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "option",
+    "name": "ci_site_text",
+    "note": "autoloaded; rewritten from `ci_text_saved`, so keys not in the field list are dropped"
+   },
+   {
+    "kind": "option",
+    "name": "ci_site_text_hist",
+    "note": "not autoloaded; per key, the five newest earlier values `{ v, t, u }`. Nothing reads it."
+   }
+  ],
+  "assumes": [
+   "The caller has checked the capability and the nonce; this function checks neither.",
+   "`null`, or a value equal to the default, removes the saved value. A change whose cleaned value is `null` or of another PHP type than the default is skipped.",
+   "Both options are written only when at least one field changed."
+  ]
+ },
+ "ci_text_sitewide": {
+  "triggers": [
+   {
+    "kind": "hook",
+    "name": "admin_init",
+    "note": "this file's anonymous function: which boxes to read"
+   },
+   {
+    "kind": "hook",
+    "name": "enqueue_block_editor_assets",
+    "note": "`sections.php`'s anonymous function: which fields to leave out of the editor"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_SITEWIDE_TEXT"
+   }
+  ],
+  "assumes": [
+   "PURE. True when the part of the key before the first `|` is `Not found` or `Messages`; a key with no `|` is false."
+  ]
+ },
+ "ci_footer_page": {
+  "triggers": [
+   {
+    "kind": "admin",
+    "name": "Site messages (admin.php?page=ci-footer)",
+    "note": "added on `admin_menu` (priority 20) under Site Content (`cic-content`) when the plugin made it, otherwise under Appearance; needs `edit_theme_options`"
+   },
+   {
+    "kind": "test",
+    "name": "tests/e2e/specs/09-editing.spec.js",
+    "note": "opens the screen, searches, saves and empties boxes"
+   }
+  ],
+  "calls": [
+   "ci_text_saved",
+   "ci_text_fields"
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "saved",
+    "note": "only whether it is set, for the \"Saved.\" notice"
+   },
+   {
+    "kind": "global",
+    "name": "CI_SITEWIDE_TEXT"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "output",
+    "name": "the Site messages screen",
+    "note": "a form posting `ci_f[<md5 of key>]`, `ci_footer_save`, the nonce `ci_footer_save` and, from a \"Back to the original\" button, `ci_reset`; plus an inline script that filters rows as `#ci-sw-q` is typed in"
+   }
+  ],
+  "assumes": [
+   "WordPress has checked `edit_theme_options` before drawing the screen.",
+   "Every field in the two groups has a string default, shown in a one-line box."
+  ]
+ }
+}

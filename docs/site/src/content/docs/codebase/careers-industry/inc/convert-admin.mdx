@@ -1,0 +1,302 @@
+---
+title: convert-admin.php
+description: The Appearance › Convert pages screen. Preview a page made of sections as ordinary blocks, convert one page or all of them, and put a page back the way it was.
+source: careers-industry/inc/convert-admin.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+
+## What this file is for
+
+The page converter in [`convert.php`](/codebase/careers-industry/inc/convert/) can write a page made of the <Term k="theme">theme</Term>'s sections as ordinary <Term k="block">blocks</Term>. This <Term k="file">file</Term> gives staff the screen that uses it, under Appearance › Convert pages in the <Term k="dashboard">dashboard</Term>. It offers three things:
+
+- **Preview** opens the page drawn from its converted blocks, without saving anything.
+- **Convert** saves the converted blocks as the page's content. The content from before is kept twice: as a <Term k="revision">revision</Term> (a saved earlier copy that <Term k="wordpress">WordPress</Term> keeps of a page) and in a private <Term k="post">post</Term> of its own.
+- **Restore** puts that content back.
+
+The private post exists because WordPress can be set to keep only a few revisions, or none, and then delete older ones. A post of its own stays until Restore or until the page is deleted for good.
+
+## Where it fits
+
+- Staff press a button on the screen ([`ci_conv_screen`](#fn-ci_conv_screen)). The <Term k="form">form</Term> goes to WordPress's `admin-post.php`, which runs this file's handler for the action `ci_convert`. The handler runs [`ci_conv_apply`](#fn-ci_conv_apply) or [`ci_conv_restore`](#fn-ci_conv_restore) for each page, then sends staff back to the screen with a message.
+- [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) in `convert.php` writes the blocks. Nothing here writes a block itself.
+- Converting a page that owns wording other pages show (the ways to partner, the example projects) first keeps a copy of that wording with `ci_shared_freeze` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_freeze). Restore gives it back.
+- [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks) in `sections.php` asks [`ci_conv_preview_request`](#fn-ci_conv_preview_request) whether this is a Preview, so it doesn't store its saved copy of a page's sections from a preview.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains posts, pages and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [`convert.php`](/codebase/careers-industry/inc/convert/) explains what converting does to a page.
+
+Two WordPress ideas appear often here. A <Term k="capability">capability</Term> is something a signed-in person is allowed to do, like `edit_pages`. A <Term k="nonce">nonce</Term> is a code WordPress puts in a link or form, so it can tell that the person really asked for it from the site.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it sets three <Term k="constant">constants</Term>:
+
+- `CI_CONV_FROM`, `_ci_conv_from`: the <Term k="post-meta">post meta</Term> key where a converted page records the revision it was converted from.
+- `CI_CONV_BEFORE`, `_ci_conv_before`: the post meta key where older versions kept the content from before. It is read once and moved to a private post.
+- `CI_CONV_TYPE`, `ci_conv_before`: the <Term k="post-type">post type</Term> of those private posts. Each one's parent is its page.
+
+Then it joins six <Term k="anonymous-function">anonymous functions</Term> to WordPress's hooks:
+
+- **At `init`**, it registers the post type `ci_conv_before`, labeled "Content before conversion". It is not public, has no address or <Term k="query-variable">query variable</Term>, is left out of exports, and isn't deleted with its author.
+- **At `before_delete_post`**, when a page is deleted for good (not moved to the Trash), it runs [`ci_conv_before_delete`](#fn-ci_conv_before_delete), so the page's kept content goes with it.
+- **At `wp`, priority 1**, which WordPress runs once it knows which page was asked for: if [`ci_conv_preview_request`](#fn-ci_conv_preview_request) says this is a Preview, and the page has something to convert ([`ci_conv_can`](#fn-ci_conv_can)), it puts the converted content into the page for this <Term k="request">request</Term> only. It changes the page found for the address and the same page in the main <Term k="query">query</Term>'s list, the two copies the <Term k="template">template</Term> draws from. Nothing is saved. Then, for any Preview, it sends headers that stop <Term k="cache">caching</Term> (`nocache_headers`) and tell search engines not to list the page (`X-Robots-Tag: noindex, nofollow`).
+- **At `wp_footer`, priority 2**: on a Preview, it prints a note at the bottom of the page, "Preview of this page converted to blocks. Nothing is saved.", with a link back to the screen. The class `ci-conv-note` in `assets/css/blocks.css` pins it to the corner of the window.
+- **At `admin_post_ci_convert`**, the handler for the screen's buttons. It stops with "Not allowed." unless the person can `edit_pages`, and checks the form's nonce with `check_admin_referer`. It reads `do` from the form: `all` converts every page in [`ci_conv_candidates`](#fn-ci_conv_candidates)' to-do list, `restore_all` restores every converted page, and anything else works on the one page `id`. `restore` and `restore_all` run [`ci_conv_restore`](#fn-ci_conv_restore); everything else runs [`ci_conv_apply`](#fn-ci_conv_apply). It counts the pages that worked and gathers each error with the page's title. It stores those for the screen in a <Term k="transient">transient</Term>, `ci_conv_msg_` and the person's ID, for 60 seconds, then <Term k="redirect">redirects</Term> to the screen.
+- **At `admin_menu`**, it adds the screen under Appearance, as "Convert pages", for people who can `edit_pages`. Its address is `themes.php?page=ci-convert`, and [`ci_conv_screen`](#fn-ci_conv_screen) draws it.
+
+`dev/checks.php` checks the post type and the `before_delete_post` hook by reading this file as text. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/15-convert.spec.js` presses the screen's buttons: it converts one page and restores it, previews a draft, and converts and restores every page.
+
+## Functions
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_before_posts" hash="0c1c6adcb9">
+<Summary>Finds the IDs of the private posts that keep a page's content from before it was converted, newest first.</Summary>
+
+**When it runs.** In [`ci_conv_before_put`](#fn-ci_conv_before_put), to find the post to write to and any older ones to remove, and in [`ci_conv_before_delete`](#fn-ci_conv_before_delete). `dev/checks.php` runs it against a stand-in <Term k="database">database</Term>.
+
+**What goes in / what comes out.** The page's ID. It hands back a list of post IDs, usually one or none.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_before_posts">
+  <Step lines="1">The name and the page's ID.</Step>
+  <Step lines="2">`global $wpdb` brings in WordPress's database helper.</Step>
+  <Step lines="3">One <Term k="sql">SQL</Term> question to the posts <Term k="table">table</Term>: the IDs of posts of type `ci_conv_before` whose parent is this page, newest (highest ID) first. `prepare` puts the two values in safely. `array_map( 'intval', … )` makes each ID a whole <Term k="number">number</Term>.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Convert, Restore and deleting a page all rely on this list. If it missed a post, an old copy could be left behind, or Restore could put back the wrong content.
+
+**Related.** Called by [`ci_conv_before_put`](#fn-ci_conv_before_put) and [`ci_conv_before_delete`](#fn-ci_conv_before_delete).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_before_get" hash="c311a9c0a6">
+<Summary>Reads the content a page had before it was converted, or nothing. Content an older version kept in post meta is moved to its own post as it is read.</Summary>
+
+**When it runs.** In [`ci_conv_restore`](#fn-ci_conv_restore), after the person is known to be allowed to edit the page. `dev/checks.php` runs it against a stand-in database.
+
+**What goes in / what comes out.** The page's ID. It hands back the content as a <Term k="string">string</Term>, or `''` when none is kept.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_before_get">
+  <Step lines="1-2">The name, the page's ID, and the database helper.</Step>
+  <Step lines="3">One SQL question: the content of the newest `ci_conv_before` post under this page.</Step>
+  <Step lines="4-6">If there is one with something in it, hand it back.</Step>
+  <Step lines="7">Otherwise, the old place: the post meta `_ci_conv_before`.</Step>
+  <Step lines="8-10">Nothing there either: hand back `''`.</Step>
+  <Step lines="11">Content found in post meta is written to a post of its own by [`ci_conv_before_put`](#fn-ci_conv_before_put), which also deletes the meta.</Step>
+  <Step lines="12-13">Hand back the content. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Restore would find the content from before somewhere else, or not at all, and fall back to the revision. `dev/checks.php` checks that content in `_ci_conv_before` is read, moved to a post, and the meta deleted.
+
+**Related.** Uses [`ci_conv_before_put`](#fn-ci_conv_before_put). Called by [`ci_conv_restore`](#fn-ci_conv_restore).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_before_put" hash="0d554ffd16">
+<Summary>Keeps a page's content from before it was converted in a private post under the page, exactly as it was, and removes any older copies.</Summary>
+
+**When it runs.** In [`ci_conv_apply`](#fn-ci_conv_apply), after the page is saved converted, and in [`ci_conv_before_get`](#fn-ci_conv_before_get), to move content out of the old post meta. `dev/checks.php` runs it against a stand-in database.
+
+**What goes in / what comes out.** The page's ID and the content. It hands back `true` when the content is stored, `false` when it isn't.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_before_put">
+  <Step lines="1-3">The name, the database helper, and the ID made a whole number.</Step>
+  <Step lines="4">The newest existing post for this page, from [`ci_conv_before_posts`](#fn-ci_conv_before_posts), or 0. `?? 0` gives 0 when the list is empty.</Step>
+  <Step lines="5-18">None yet: `wp_insert_post` makes one. It is private, its parent is the page, and its title is like "Page 12 before conversion". It has no content yet. If that fails, hand back `false`.</Step>
+  <Step lines="19">The content is written straight into the posts table with `$wpdb->update`. Not through `wp_insert_post`, because that runs WordPress's content filters, which could change the content: it must be kept exactly. `false !==` notes whether the write worked.</Step>
+  <Step lines="20">`clean_post_cache` drops WordPress's saved copy of that post, so the next read sees the new content.</Step>
+  <Step lines="21-23">The write failed: hand back `false`.</Step>
+  <Step lines="24-28">Any older post for the same page is deleted for good. Two could exist if two conversions ran at once.</Step>
+  <Step lines="29">The old post meta goes, if it is there.</Step>
+  <Step lines="30-31">Hand back `true`. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Restore relies on what this stores. If the content were changed on the way in, Restore would put back a different page. `dev/checks.php` checks that the content comes back exactly, with a backslash code inside it, and that it is never taken for a page snapshot (another private post that hangs under a page).
+
+**Related.** Uses [`ci_conv_before_posts`](#fn-ci_conv_before_posts). Called by [`ci_conv_apply`](#fn-ci_conv_apply) and [`ci_conv_before_get`](#fn-ci_conv_before_get).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_before_delete" hash="12b69ceb8d">
+<Summary>Removes a page's kept content from before it was converted: every private post for it, and the old post meta.</Summary>
+
+**When it runs.** In [`ci_conv_restore`](#fn-ci_conv_restore), once the page is put back, and at the hook `before_delete_post` when a page is deleted for good (see "What runs when the file loads"). `dev/checks.php` runs it against a stand-in database.
+
+**What goes in / what comes out.** The page's ID. It hands back nothing.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_before_delete">
+  <Step lines="1">The name and the page's ID.</Step>
+  <Step lines="2-4">Each private post from [`ci_conv_before_posts`](#fn-ci_conv_before_posts) is deleted for good (`true` skips the Trash).</Step>
+  <Step lines="5">The post meta `_ci_conv_before` is deleted.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A restored or deleted page could leave its private copy behind, unseen in the dashboard. `dev/checks.php` checks that deleting it leaves the page's snapshot alone.
+
+**Related.** Uses [`ci_conv_before_posts`](#fn-ci_conv_before_posts). Called by [`ci_conv_restore`](#fn-ci_conv_restore).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_can" hash="679adaf734">
+<Summary>Says whether a page can be converted: it is made only of sections, or it is built from blocks but still holds whole sections that can now become blocks.</Summary>
+
+**When it runs.** In [`ci_conv_candidates`](#fn-ci_conv_candidates) for every page, in [`ci_conv_apply`](#fn-ci_conv_apply) before converting, and in the Preview at the `wp` hook.
+
+**What goes in / what comes out.** A page. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_can">
+  <Step lines="1">The name and the page.</Step>
+  <Step lines="2-4">A page made only of section blocks ([`ci_is_section_page`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_is_section_page)) can always be converted.</Step>
+  <Step lines="5">Otherwise it needs a section block (`has_block`), and [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) must convert at least one section. That covers a page converted before version 1.29.0, whose live parts were left as whole sections then.</Step>
+  <Step lines="6">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Pages would appear in, or drop off, the screen's "To convert" list, and Convert would refuse or accept them. For a page built from blocks this runs the whole conversion to answer, so it is not cheap.
+
+**Related.** Uses [`ci_is_section_page`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_is_section_page) and [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page). Called by [`ci_conv_candidates`](#fn-ci_conv_candidates) and [`ci_conv_apply`](#fn-ci_conv_apply).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_candidates" hash="9d1834fb8a">
+<Summary>Sorts the site's pages into two lists: the ones that can be converted, and the ones already converted.</Summary>
+
+**When it runs.** Each time the screen is drawn ([`ci_conv_screen`](#fn-ci_conv_screen)), and in the `admin_post_ci_convert` handler, which needs the lists for Convert all and Restore all.
+
+**What goes in / what comes out.** Nothing goes in. It hands back an <Term k="array">array</Term> with `todo` and `done`, each a list of pages. A page can be in both: a converted page with sections still to convert.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_candidates">
+  <Step lines="1-5">The name, and the two empty lists.</Step>
+  <Step lines="6">WordPress's `get_pages` gives every page that is published, private or a draft. Pages waiting for review or scheduled are left out.</Step>
+  <Step lines="7-9">A page [`ci_conv_can`](#fn-ci_conv_can) says yes to goes in `todo`.</Step>
+  <Step lines="10-12">A page with the post meta `_ci_conv_from` was converted, and goes in `done`.</Step>
+  <Step lines="13-15">The end of the loop. Hand back the lists. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The screen would list other pages, and Convert all or Restore all would work on them.
+
+**Related.** Uses [`ci_conv_can`](#fn-ci_conv_can). Called by [`ci_conv_screen`](#fn-ci_conv_screen).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_preview_url" hash="e3cf080556">
+<Summary>Makes the address of a page's Preview: the page's own address, with a nonce that only works for this person and this page.</Summary>
+
+**When it runs.** In [`ci_conv_screen`](#fn-ci_conv_screen), for each page's Preview button.
+
+**What goes in / what comes out.** The page's ID. It hands back an address like `…/internship-credit/?ci_conv_preview=a1b2c3d4e5`.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_preview_url">
+  <Step lines="1">The name and the page's ID.</Step>
+  <Step lines="2">`wp_create_nonce` makes a nonce for the action `ci_conv_preview_` and the page's ID.</Step>
+  <Step lines="3-5">For a page that isn't published, `preview=true` is added too. WordPress shows an unpublished page only as a preview.</Step>
+  <Step lines="6">`add_query_arg` adds these to the page's address from `get_permalink`.</Step>
+  <Step lines="7">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** The Preview buttons would open another address. [`ci_conv_preview_request`](#fn-ci_conv_preview_request) checks the same nonce action, so the two must match. A WordPress nonce lasts a day at most, so an old Preview link stops working.
+
+**Related.** Called by [`ci_conv_screen`](#fn-ci_conv_screen). Its address is checked by [`ci_conv_preview_request`](#fn-ci_conv_preview_request).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_preview_request" hash="5e5a92270d">
+<Summary>Says which page this request is a Preview of, or 0: only for a page the person may edit, with the right nonce.</Summary>
+
+**When it runs.** At the hooks `wp` (priority 1) and `wp_footer` (priority 2) in this file, and in [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks) in `sections.php`.
+
+**What goes in / what comes out.** Nothing goes in. It reads `ci_conv_preview` from the address. It hands back the page's ID, or 0 when this isn't a valid Preview.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_preview_request">
+  <Step lines="1-2">The name, and a `static` <Term k="variable">variable</Term>: it keeps its value between calls in the same request.</Step>
+  <Step lines="3-5">Worked out already: hand it back.</Step>
+  <Step lines="6">Start with 0.</Step>
+  <Step lines="7-9">No `ci_conv_preview` in the address, or the request isn't for a single page (`is_singular( 'page' )`): not a Preview.</Step>
+  <Step lines="10">The page's ID, from what WordPress found for the address.</Step>
+  <Step lines="11-13">Only if the person can edit this page (`current_user_can( 'edit_page', … )`) and the nonce is right for this page (`wp_verify_nonce`) is it a Preview. The nonce is cleaned first with `wp_unslash` and `sanitize_text_field`.</Step>
+  <Step lines="14-15">Hand back the answer. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Anyone could see a page's converted version if the checks went. The answer is kept for the whole request, so it must not be asked before WordPress knows which page this is. Its callers all run after that.
+
+**Related.** Called by [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks) and this file's `wp` and `wp_footer` hooks.
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_apply" hash="a13cd03ed5">
+<Summary>Converts one page: saves its converted blocks as its content, after keeping the version from before as a revision and in a private post.</Summary>
+
+**When it runs.** In the `admin_post_ci_convert` handler, when staff press Convert for one page or Convert all.
+
+**What goes in / what comes out.** The page's ID. It hands back `true`, or a message saying why the page wasn't converted.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_apply">
+  <Step lines="1-2">The name, and the page fetched.</Step>
+  <Step lines="3-5">No such post, not a page, or nothing to convert ([`ci_conv_can`](#fn-ci_conv_can)): "This page has no sections left to convert."</Step>
+  <Step lines="6-8">The person can't edit this page: "You can’t edit this page."</Step>
+  <Step lines="9-12">If the page owns wording other pages show, `ci_shared_freeze` in [`shared-text.php`](/codebase/careers-industry/inc/shared-text/#fn-ci_shared_freeze) keeps its edits in the <Term k="option">option</Term> `ci_shared_frozen`, so those pages keep showing them once this page's sections are gone. This happens before the checks below, so it is kept even if the page then isn't converted.</Step>
+  <Step lines="13">The converted page from [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page).</Step>
+  <Step lines="14">`wp_save_post_revision` saves the page as it is now as a revision. It gives nothing back when the newest revision already matches the page.</Step>
+  <Step lines="15-24">In that case, the newest revision's ID, from `wp_get_post_revisions`.</Step>
+  <Step lines="25-27">Still no revision, for example because revisions are turned off: stop with a message saying so. The page isn't changed.</Step>
+  <Step lines="28-37">`wp_update_post` saves the converted content. `wp_slash` adds the backslashes WordPress removes as it saves, so the content arrives as it was written. An error stops here with WordPress's message.</Step>
+  <Step lines="38">The revision's ID goes in the post meta `_ci_conv_from`. That marks the page as converted.</Step>
+  <Step lines="39">The content from before goes in a private post, through [`ci_conv_before_put`](#fn-ci_conv_before_put). `$post` was fetched before the save, so it still holds the old content. Whether this worked isn't checked: Restore can still fall back to the revision.</Step>
+  <Step lines="40-41">Hand back `true`. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What a converted page holds, and what Restore can put back, would change. Visitors see the converted page as soon as it is saved. `dev/checks.php` checks that the content from before goes in its own post and never in post meta. The end-to-end test `15-convert.spec.js` checks that a converted page looks like the original and its live parts work.
+
+**Related.** Uses [`ci_conv_can`](#fn-ci_conv_can), `ci_shared_freeze`, [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) and [`ci_conv_before_put`](#fn-ci_conv_before_put).
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_restore" hash="0edf4aaa33">
+<Summary>Puts a converted page back the way it was before, from the kept content or, failing that, its revision.</Summary>
+
+**When it runs.** In the `admin_post_ci_convert` handler, when staff press Restore for one page or Restore all.
+
+**What goes in / what comes out.** The page's ID. It hands back `true`, or a message saying why it couldn't.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_restore">
+  <Step lines="1">The name and the page's ID.</Step>
+  <Step lines="2-4">The person can't edit this page: stop. The message is "There’s no version to put back.", the same as when there is none.</Step>
+  <Step lines="5">The revision the page was converted from, from `_ci_conv_from`.</Step>
+  <Step lines="6">The kept content, from [`ci_conv_before_get`](#fn-ci_conv_before_get). It is asked only now, after the check above, because reading it can move content and so write.</Step>
+  <Step lines="7-17">Kept content found: `wp_update_post` saves it as the page's content. An error stops with "The version before couldn’t be restored."</Step>
+  <Step lines="18-19">No kept content: that page was converted before the content was kept. If there is no revision, or it doesn't belong to this page, there is nothing to put back.</Step>
+  <Step lines="20-22">Otherwise `wp_restore_post_revision` puts that revision back. If that fails, the same message as above.</Step>
+  <Step lines="23-24">The page is no longer converted: `_ci_conv_from` goes, and so does the kept content ([`ci_conv_before_delete`](#fn-ci_conv_before_delete)).</Step>
+  <Step lines="25-26">The page's view, from `ci_view_for_page` in [`menus.php`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page).</Step>
+  <Step lines="27-32">The shared wording kept when it was converted: every entry in `ci_shared_frozen` that this view owns is removed. `CI_SHARED_TEXT` lists each shared key with its owner section, like `partners.ways`, and `strstr( …, '.', true )` takes the view's part, `partners`. Its sections are back, and they hold that wording again.</Step>
+  <Step lines="33">The option is saved, set to load with every page.</Step>
+  <Step lines="34-35">Hand back `true`. Then the end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** What staff get back on Restore would change. `dev/checks.php` checks that Restore checks the person may edit the page before reading the kept content, reads that first and the revision only after, and deletes it afterwards.
+
+**Related.** Uses [`ci_conv_before_get`](#fn-ci_conv_before_get), [`ci_conv_before_delete`](#fn-ci_conv_before_delete) and `ci_view_for_page`.
+</Function>
+
+<Function file="careers-industry/inc/convert-admin.php" name="ci_conv_screen" hash="a6f71041b4">
+<Summary>Draws Appearance › Convert pages: the message from the last button pressed, the pages to convert with what each would become, and the pages already converted.</Summary>
+
+**When it runs.** When someone who can `edit_pages` opens Appearance › Convert pages. The `admin_menu` hook in this file adds the screen with this function to draw it.
+
+**What goes in / what comes out.** Nothing goes in. It prints the screen's HTML.
+
+<Walkthrough file="careers-industry/inc/convert-admin.php" name="ci_conv_screen">
+  <Step lines="1-2">The name, and the two lists from [`ci_conv_candidates`](#fn-ci_conv_candidates).</Step>
+  <Step lines="3-4">The message the handler left for this person, read from its transient, which is then deleted so it shows once.</Step>
+  <Step lines="5-9">Each section's name, from the `sections` list in `site-text.json` ([`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json)), so the table can say "Questions" rather than `credit.faq`.</Step>
+  <Step lines="10-12">A small anonymous function that writes one button as its own form. Each form posts to `admin-post.php` with the action `ci_convert`, a nonce (`wp_nonce_field`), `do` and `id`. A Restore button first asks "Put back the version from before it was converted?" in the <Term k="browser">browser</Term>.</Step>
+  <Step lines="13">The screen's heading.</Step>
+  <Step lines="14-23">The message. When some pages worked: "Converted 3 pages." or "Restored 1 page.". For someone who can post unfiltered HTML, it adds a link to rebuild the page snapshots, so search engines see the live parts too. Then one red notice per error.</Step>
+  <Step lines="24-25">Two paragraphs saying what converting does and what Preview, Convert and Restore do.</Step>
+  <Step lines="26-27">If there are pages to convert: a heading, a note, and a table with the columns Page, Becomes blocks and Stays a section.</Step>
+  <Step lines="28-32">One row per page. [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) runs for it to fill the two middle columns with section names, or "—". Then a Preview link from [`ci_conv_preview_url`](#fn-ci_conv_preview_url), opening in a new tab, and a Convert button.</Step>
+  <Step lines="33">A "Convert all 12 pages" button under the table.</Step>
+  <Step lines="34-36">With nothing to convert: "Every page is built from blocks."</Step>
+  <Step lines="37-46">If there are converted pages: a table with an Edit link, a View link and a Restore button for each, and "Restore all" when there is more than one.</Step>
+  <Step lines="47-48">The end of the screen and of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** Staff would see a different screen. The end-to-end tests find the buttons by their words ("Convert", "Restore") and read the page names from `.ci-convert tbody tr td:first-child strong`, so changing those breaks them. Each time it opens, the screen runs the whole conversion for every page in the to-do list, and [`ci_conv_candidates`](#fn-ci_conv_candidates) has already run it once for each page built from blocks that holds a section block.
+
+**Related.** Uses [`ci_conv_candidates`](#fn-ci_conv_candidates), [`ci_sections_json`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_sections_json), [`ci_conv_page`](/codebase/careers-industry/inc/convert/#fn-ci_conv_page) and [`ci_conv_preview_url`](#fn-ci_conv_preview_url).
+</Function>

@@ -1,0 +1,42 @@
+{
+ "ci_pat_wording": {
+  "calls": [
+   "careers-industry/inc/site-text.php#ci_text_fields",
+   "careers-industry/inc/convert.php#ci_conv_kses",
+   "careers-industry/inc/convert.php#ci_conv_e"
+  ],
+  "assumes": [
+   "It hands back a function `( $k, $as = '' )` that reads only a field's default wording (never saved or edited wording): `''` for an unknown key, the default as it is, or with `'html'` cleaned by `ci_conv_kses`, or with `'text'` escaped by `ci_conv_e`.",
+   "The field list is read once, when this is called, and kept inside the function it hands back."
+  ]
+ },
+ "ci_section_patterns": {
+  "triggers": [
+   { "kind": "hook", "name": "init", "note": "this file's anonymous function, priority 30: only in the dashboard or a REST or JSON request, and only for someone who can `edit_posts`" }
+  ],
+  "calls": [
+   "careers-industry/inc/convert.php#ci_conv_generators",
+   "ci_pat_wording",
+   "careers-industry/inc/sections.php#ci_sections_json",
+   "careers-industry/inc/sections.php#ci_page_sections",
+   "careers-industry/inc/pages.php#ci_page_defs"
+  ],
+  "reads": [
+   { "kind": "transient", "name": "ci_sec_patterns_<md5>", "note": "the `md5` of the theme version and the modified times of `site-text.json` and this file" },
+   { "kind": "file", "name": "careers-industry/inc/site-text.json", "note": "its modified time, and its `sections` list for the titles" },
+   { "kind": "file", "name": "careers-industry/inc/section-patterns.php", "note": "its own modified time" },
+   { "kind": "global", "name": "CI_EVENT_VIEWS" },
+   { "kind": "global", "name": "CI_CONV_PAGE_NUMS" },
+   { "kind": "global", "name": "CI_CONV_SN" },
+   { "kind": "global", "name": "CI_CONV_HN" }
+  ],
+  "writes": [
+   { "kind": "transient", "name": "ci_sec_patterns_<md5>", "note": "the whole list, for a week (`WEEK_IN_SECONDS`)" }
+  ],
+  "assumes": [
+   "Only sections with a converter generator get a pattern, and only when the generator gives back non-blank HTML.",
+   "The pattern list is the same for everyone: the generators get the original wording from `ci_pat_wording`, never a page's edits.",
+   "The stored list is not rebuilt when the converter's files change: only the theme version, `site-text.json` or this file starts a new one."
+  ]
+ }
+}

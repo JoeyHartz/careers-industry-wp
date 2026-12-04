@@ -1,0 +1,150 @@
+---
+title: blocks.php
+description: The theme's own blocks. The site header and footer, the old one-piece page block, and the Page content block that decides how each kind of page is drawn, from a page made of sections to a news archive.
+source: careers-industry/inc/blocks.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Function from '../../../../../components/Function.astro';
+import Summary from '../../../../../components/Summary.astro';
+import Walkthrough from '../../../../../components/Walkthrough.astro';
+import Step from '../../../../../components/Step.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+Every <Term k="template">template</Term> of the <Term k="theme">theme</Term> holds the same three things: the header part, the page's main area, and the footer part. The main area is a <Term k="block">block</Term> of the theme's own, and each part holds one more: the site header or the site footer. This <Term k="file">file</Term> registers those three blocks, and one older one, in a "Careers & Industry" group of the block list.
+
+Its main job is the main area, the Page content block. Every page on the site, whatever its kind, is drawn through [`ci_render_page_area`](#fn-ci_render_page_area), which decides how: a page not found, a [Pathway](/domain-words/#pathway)'s page, an [Event](/domain-words/#event), one of the site's own pages drawn by `site.js`, a page built from ordinary blocks, or a list of news posts.
+
+## Where it fits
+
+Choose Next to follow the questions [`ci_render_page_area`](#fn-ci_render_page_area) asks, in order. The first that answers yes decides how the page is drawn.
+
+<Flow title="How the main area of a page is drawn">
+  <Stage label="Not found?" who="theme">The address matches nothing: a "Page not found" heading and three buttons, to Jobs & Internships, Events and Home.</Stage>
+  <Stage label="Pathway?" who="plugin">The <Term k="plugin">plugin</Term>'s `cic_pp_requested` says the address is a Pathway's or an [Industry](/domain-words/#industry)'s own page: [`ci_render_pathway_page`](/codebase/careers-industry/inc/pathway-page/#fn-ci_render_pathway_page) in `pathway-page.php` draws it.</Stage>
+  <Stage label="Event?" who="theme">The page is an Event: [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event) in `event-page.php` draws it.</Stage>
+  <Stage label="Sections?" who="theme">One of the site's own pages, made only of section blocks: [`ci_render_view`](#fn-ci_render_view) prints an empty `<main>` (or the page's snapshot) for `site.js` to draw into.</Stage>
+  <Stage label="Old page?" who="theme">A page still holding the old one-piece `ci/view` block, like Your Account: WordPress draws the page's content, which runs [`ci_render_view`](#fn-ci_render_view).</Stage>
+  <Stage label="Blocks" who="wordpress">Any other page or news post: <Term k="wordpress">WordPress</Term> draws its blocks, with the theme's page heading on top unless the page has its own.</Stage>
+  <Stage label="Lists" who="theme">Not a single page at all: the news page or an archive, a list of posts with their dates and summaries.</Stage>
+</Flow>
+
+Other files use this one:
+
+- [`chrome.php`](/codebase/careers-industry/inc/chrome/) draws the header and footer blocks registered here, and [`parts.php`](/codebase/careers-industry/inc/parts/) gives them their settings.
+- [`sections.php`](/codebase/careers-industry/inc/sections/) registers the section blocks. While this file draws a page built from blocks, it sets the global `ci_native_render`, so each section block prints a place for `site.js` ([`ci_section_mount`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount)).
+- [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) gives [`ci_render_view`](#fn-ci_render_view) the page's saved HTML.
+- `event-page.php` uses [`ci_phead`](#fn-ci_phead) for an Event's heading.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes, pages and <Term k="hook">hooks</Term>, and [Reading a function](/learn/00-foundations/05-reading-a-function/) shows how to read a <Term k="function">function</Term>. [`functions.php`](/codebase/careers-industry/functions/) shows how the theme starts.
+
+A block that WordPress draws with the theme's own code has a **render callback**: a function WordPress calls each time it draws the block, which hands back the block's <Term k="html">HTML</Term>. The four blocks here all work that way.
+
+## What runs when the file loads
+
+The file first stops if `ABSPATH` isn't defined, which means it was opened on its own rather than loaded by WordPress. Then it joins two <Term k="anonymous-function">anonymous functions</Term> to hooks.
+
+**At the <Term k="filter">filter</Term> `block_categories_all`**, it puts a group called "Careers & Industry" (slug `careers-industry`) first in the editor's list of blocks.
+
+**At `init`**, it registers one script and four blocks:
+
+- In the <Term k="dashboard">dashboard</Term>, if no other file has registered it yet, the QR code script `ci-qr` (`assets/js/qr.js`), which the portfolio guide's QR blocks need in the editor.
+- The editor's script `ci-editor` (`assets/js/editor.js`). It needs WordPress's editor scripts, `ci-site-lib` and `ci-fields` from [`sections.php`](/codebase/careers-industry/inc/sections/), and `ci-qr` in the dashboard. Each address and version comes from [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset).
+- **`ci/header`**, "Site header", with its settings from [`ci_part_attributes`](/codebase/careers-industry/inc/parts/#fn-ci_part_attributes). [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) draws it.
+- **`ci/footer`**, "Site footer", with its settings from [`ci_part_attributes`](/codebase/careers-industry/inc/parts/#fn-ci_part_attributes). Its render callback is a short anonymous function. Outside a template part (the global `ci_in_part` is 0), and when the <Term k="request">request</Term> isn't a <Term k="rest-api">REST API</Term> request, it first draws the school band from [`ci_part_footer_markup`](/codebase/careers-industry/inc/parts/#fn-ci_part_footer_markup), with the band alone and its original wording. That is a footer placed straight in a template customized before the parts existed, which has no band of its own. Then [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) draws the footer.
+- **`ci/page`**, "Page content", drawn by [`ci_render_page_area`](#fn-ci_render_page_area).
+- **`ci/view`**, "Careers & Industry page (old format)", with one setting, `view` (starting as `home`), drawn by [`ci_render_view`](#fn-ci_render_view). It may appear only once on a page and can't be saved as a reusable block.
+
+None of the four can be added from the block list (`inserter` is false), and staff can't edit their HTML. They all use `ci-editor` in the editor.
+
+`dev/checks.php` reads this file as text to check that an Event is handed to `ci_render_event` before any snapshot or section branch. The end-to-end <Term k="test">test</Term> `tests/e2e/specs/12-blocks.spec.js` checks the page heading rule.
+
+## Functions
+
+<Function file="careers-industry/inc/blocks.php" name="ci_render_view" hash="1abca1d1d2">
+<Summary>Draws the main area of a page that `site.js` draws whole: an empty `<main>` marked with the page's view, holding the page's snapshot when there is one, or else a message for browsers without <Term k="javascript">JavaScript</Term>.</Summary>
+
+**When it runs.** As the render callback of the old `ci/view` block, which the account, Sign In and Create an Account pages still hold. And from [`ci_render_page_area`](#fn-ci_render_page_area), for a site's own page made only of sections.
+
+**What goes in / what comes out.** The block's settings, of which it reads `view`, like `jobs`. It hands back the `<main>` element as HTML.
+
+<Walkthrough file="careers-industry/inc/blocks.php" name="ci_render_view">
+  <Step lines="1-5">The view, cleaned with `sanitize_key` (lowercase letters, digits, `-` and `_` only). Empty or missing, it is `home`.</Step>
+  <Step lines="6">Records in the global `ci_view_rendered` that a view was drawn. [`ci_render_page_area`](#fn-ci_render_page_area) checks it.</Step>
+  <Step lines="7-9">The fallback for browsers without JavaScript: a heading (the page's title, or "Careers & Industry" on the home page), the page's excerpt when it has one, and "This page needs JavaScript turned on." The title and the excerpt go through [`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain) and are <Term k="escape">escaped</Term>.</Step>
+  <Step lines="10-14">On a single page, it asks [`ci_snapshot_html`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_html) for the page's snapshot. With one, it hands back `<main id="view">` holding it, marked `data-snapshot="1"`. The snapshot isn't escaped: only people trusted with any HTML can store one.</Step>
+  <Step lines="15-16">Otherwise it hands back the same `<main>` holding only the fallback, inside `<noscript>`, which a browser shows only when JavaScript is off.</Step>
+</Walkthrough>
+
+**If you changed this.** `site.js` finds the page's main area by `id="view"` and reads which page to draw from `data-view`, so changing either would leave the page empty. `tabindex="-1"` lets `site.js` move the keyboard's <Term k="focus">focus</Term> to the main area. `tests/e2e/specs/02-snapshots.spec.js` checks that pages print `data-snapshot="1"` and not "needs JavaScript" once their snapshots are taken.
+
+**Related.** Uses [`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain) and [`ci_snapshot_html`](/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_html). Called by [`ci_render_page_area`](#fn-ci_render_page_area).
+</Function>
+
+<Function file="careers-industry/inc/blocks.php" name="ci_has_h1_block" hash="92522512f6">
+<Summary>Says whether a list of blocks, or any block inside them, is a Heading block set to H1, the page's own main heading.</Summary>
+
+**When it runs.** In [`ci_render_page_area`](#fn-ci_render_page_area), for a page built from blocks, to decide whether the theme adds its page heading. It also calls itself for blocks inside blocks.
+
+**What goes in / what comes out.** The page's blocks, as WordPress's `parse_blocks` gives them. It hands back `true` or `false`.
+
+<Walkthrough file="careers-industry/inc/blocks.php" name="ci_has_h1_block">
+  <Step lines="1-2">The name, and a <Term k="loop">loop</Term> over the blocks.</Step>
+  <Step lines="3-5">A `core/heading` block whose `level` is 1 means yes. A Heading block with no `level` setting is an H2, WordPress's default, so `2` stands in for a missing one.</Step>
+  <Step lines="6-8">A block with blocks inside it (a Group, a Cover) is searched the same way: the function calls itself with those inner blocks.</Step>
+  <Step lines="9-11">No H1 anywhere: `false`.</Step>
+</Walkthrough>
+
+**If you changed this.** A page with a photo hero whose heading is an H1 would get a second H1 from the theme, or a page without one would lose its heading. `tests/e2e/specs/12-blocks.spec.js` checks a page whose Cover holds an H1 gets no theme heading and has exactly one `<h1>`, and one whose Cover holds an H2 does get the heading.
+
+**Related.** Called by [`ci_render_page_area`](#fn-ci_render_page_area), and by itself.
+</Function>
+
+<Function file="careers-industry/inc/blocks.php" name="ci_phead" hash="4bc1f7f718">
+<Summary>Writes the site's page heading: a "Home / title" trail, an optional small line above the title, the title as the page's `<h1>`, and an optional intro under it.</Summary>
+
+**When it runs.** In [`ci_render_page_area`](#fn-ci_render_page_area), for the not-found page, ordinary pages and news posts, and the news page and archives. [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event) uses it for an Event's title when the plugin is off, and above the password form of a password-protected Event.
+
+**What goes in / what comes out.** The small line above the title (an eyebrow, or empty), the title, and the intro (or empty). It hands back the heading's HTML.
+
+<Walkthrough file="careers-industry/inc/blocks.php" name="ci_phead">
+  <Step lines="1-2">The trail: a link to the home page, a slash hidden from <Term k="screen-reader">screen readers</Term>, and the title.</Step>
+  <Step lines="3">The eyebrow, when there is one.</Step>
+  <Step lines="4-5">The `<h1>`, wrapped in two `<span>`s that the site's style uses to slide the title in, and the intro (`class="lede"`) when there is one. Every piece of text is escaped.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page with the theme's heading would change at once: ordinary pages, news posts, archives, the not-found page and some Event pages. A page built from blocks that has its own heading doesn't use this.
+
+**Related.** Called by [`ci_render_page_area`](#fn-ci_render_page_area) and [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event).
+</Function>
+
+<Function file="careers-industry/inc/blocks.php" name="ci_render_page_area" hash="3777639fe7">
+<Summary>Draws the main area of every page: it works out what kind of page was asked for and hands it to the right code, or draws it itself.</Summary>
+
+**When it runs.** As the render callback of `ci/page`, the Page content block in the middle of every template, once per page view.
+
+**What goes in / what comes out.** Nothing it uses goes in: it reads what WordPress found for the address. It hands back the page's `<main id="view">` element as HTML.
+
+<Walkthrough file="careers-industry/inc/blocks.php" name="ci_render_page_area">
+  <Step lines="1-5">A page not found: the theme's heading and three buttons, each label and the heading's wording from `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t) so staff can change it, and the buttons' addresses from [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url).</Step>
+  <Step lines="6-9">A Pathway's or an Industry's own page, when the plugin is on and `cic_pp_requested` in [`pathway-pages.php`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested) found one: [`ci_render_pathway_page`](/codebase/careers-industry/inc/pathway-page/#fn-ci_render_pathway_page) draws it. This comes first because such an address is served through the Pathways page, which would otherwise be drawn.</Step>
+  <Step lines="10-15">For a single post or page, it takes the post. An Event goes to [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event), before anything that reads a snapshot, so an Event never shows an old saved copy.</Step>
+  <Step lines="16-21">One of the site's own pages made only of section blocks ([`ci_is_section_page`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_is_section_page)), with a view ([`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view)): [`ci_render_view`](#fn-ci_render_view) prints the place `site.js` draws the whole page into. A page staff made from sections alone has no view, so it goes on to the next branches.</Step>
+  <Step lines="22-27">A page holding the old `ci/view` block: WordPress draws its content (`the_content` runs every block). If that drew a view, the content is the page.</Step>
+  <Step lines="28-33">Any other page or post is built from blocks. It has its own heading when it holds a Breadcrumbs block, a Title block, a Heading block set to H1 ([`ci_has_h1_block`](#fn-ci_has_h1_block)), or is the home page, whose first section is its hero.</Step>
+  <Step lines="34-40">Without its own heading, it gets [`ci_phead`](#fn-ci_phead): the title, made plain with [`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain). On a page with a parent page, the parent's title is the eyebrow. A news post gets its date as the eyebrow and its excerpt as the intro. A page's excerpt is never shown.</Step>
+  <Step lines="41-45">The page's view, if it is one of the site's own ([`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page)). While WordPress draws the content in the theme's layout, the global `ci_native_render` is `true`, so section blocks print their places. It hands back `<main class="ci-native">` with the heading and the content.</Step>
+  <Step lines="46-48">Everything else is a list: the news page (titled "News") or an archive, titled from WordPress's archive title with its tags removed.</Step>
+  <Step lines="49-53">For each post: its title as a link, its date and its excerpt, each escaped. Then WordPress's page links (`get_the_posts_pagination`).</Step>
+  <Step lines="54-58">With no posts, "Nothing here yet.". It closes the list and the `<main>`.</Step>
+</Walkthrough>
+
+**If you changed this.** Every page on the site is drawn through here, so the order of the branches matters most. The Event and Pathway branches come before the page branches on purpose: an Event never reaches the code that reads a snapshot, and a Pathway's address would otherwise draw the Pathways page itself. `dev/checks.php` checks the Event comes first. `tests/e2e/specs/12-blocks.spec.js` checks the page heading rule. Nothing here is stored, so a change shows on the next page view, except where a snapshot is printed instead ([`snapshot.php`](/codebase/careers-industry/inc/snapshot/)).
+
+**Related.** Uses [`ci_phead`](#fn-ci_phead), [`ci_render_view`](#fn-ci_render_view), [`ci_has_h1_block`](#fn-ci_has_h1_block), `ci_t`, [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url), [`cic_pp_requested`](/codebase/careers-industry-core/inc/pathway-pages/#fn-cic_pp_requested), [`ci_render_pathway_page`](/codebase/careers-industry/inc/pathway-page/#fn-ci_render_pathway_page), [`ci_render_event`](/codebase/careers-industry/inc/event-page/#fn-ci_render_event), [`ci_is_section_page`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_is_section_page), [`ci_current_view`](/codebase/careers-industry/inc/pages/#fn-ci_current_view), [`ci_plain`](/codebase/careers-industry/inc/setup/#fn-ci_plain) and [`ci_view_for_page`](/codebase/careers-industry/inc/menus/#fn-ci_view_for_page).
+</Function>

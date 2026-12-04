@@ -1,0 +1,240 @@
+{
+ "CI_GitHub_Updater::register": {
+  "triggers": [
+   {
+    "kind": "call",
+    "name": "careers-industry/functions.php",
+    "note": "for the theme, on every request; it reaches this copy only when this copy made the class, which is while the Core plugin is off"
+   },
+   {
+    "kind": "call",
+    "name": "careers-industry-core/careers-industry-core.php",
+    "note": "for the plugin, only in a request where the theme loaded first (such as the one that activates the plugin), so the class is this copy"
+   }
+  ],
+  "reads": [
+   {
+    "kind": "request",
+    "name": "force-check",
+    "note": "`$_GET['force-check']`, read by its `load-update-core.php` closure (the Check again link)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "global",
+    "name": "CI_GitHub_Updater::$registered",
+    "note": "the component, keyed `<type>:<id>`"
+   },
+   {
+    "kind": "transient",
+    "name": "ci_gh_release",
+    "note": "a site transient, deleted by the two closures it adds (after any update, and on Check again)"
+   }
+  ],
+  "assumes": [
+   "The class is defined here only when no `CI_GitHub_Updater` exists yet; while the Core plugin is on, the plugin's copy (`careers-industry-core/inc/updater.php`, byte-identical) is the one that runs.",
+   "Only the first registration adds the filters and actions; later ones only join the list, which the filters read when they run.",
+   "Its two closures delete the site transient `ci_gh_release`: at `upgrader_process_complete`, and at `load-update-core.php` when the address has `force-check` (Check again)."
+  ]
+ },
+ "CI_GitHub_Updater::repo": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CI_GITHUB_REPO",
+    "note": "a constant in `wp-config.php`; `JoeyHartz/careers-industry-wp` when it is not defined"
+   }
+  ]
+ },
+ "CI_GitHub_Updater::token": {
+  "reads": [
+   {
+    "kind": "other",
+    "name": "CI_GITHUB_TOKEN",
+    "note": "a constant in `wp-config.php`; an empty string when it is not defined"
+   }
+  ]
+ },
+ "CI_GitHub_Updater::release": {
+  "calls": [
+   "CI_GitHub_Updater::token",
+   "CI_GitHub_Updater::repo"
+  ],
+  "reads": [
+   {
+    "kind": "transient",
+    "name": "ci_gh_release",
+    "note": "a site transient; used as it is unless `$force` (no caller passes it)"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "ci_gh_release",
+    "note": "a site transient: the release for an hour, or the error for 15 minutes; nothing is kept when there is no token"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET https://api.github.com/repos/<repo>/releases/latest",
+    "note": "with the token, following no redirect, 12-second timeout"
+   }
+  ],
+  "assumes": [
+   "Gives an array (`version`, `tested`, `notes`, `url`, `date`, `assets` by file name, `digests` by asset address) or a `WP_Error`.",
+   "A 200 answer that isn't the expected JSON is kept for an hour with an empty `version`.",
+   "Its `$force` argument is never passed by any caller."
+  ]
+ },
+ "CI_GitHub_Updater::update_for": {
+  "calls": [
+   "CI_GitHub_Updater::release"
+  ],
+  "assumes": [
+   "`null` unless the latest release has a version, has this component's zip, and is newer than the version it was registered with."
+  ]
+ },
+ "CI_GitHub_Updater::inject_plugins": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "pre_set_site_transient_update_plugins",
+    "note": "each time WordPress saves its list of plugin updates"
+   }
+  ],
+  "calls": [
+   "CI_GitHub_Updater::update_for"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_GitHub_Updater::$registered"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "update_plugins",
+    "note": "the value being saved: each registered plugin in `response` (an update) or `no_update` (none), never both"
+   }
+  ],
+  "assumes": [
+   "With this copy in use and the Core plugin off, no plugin is registered, so the list is handed back unchanged."
+  ]
+ },
+ "CI_GitHub_Updater::inject_themes": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "pre_set_site_transient_update_themes",
+    "note": "each time WordPress saves its list of theme updates"
+   }
+  ],
+  "calls": [
+   "CI_GitHub_Updater::update_for"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_GitHub_Updater::$registered"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "transient",
+    "name": "update_themes",
+    "note": "the value being saved: each registered theme in `response` or `no_update`"
+   }
+  ]
+ },
+ "CI_GitHub_Updater::download": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "upgrader_pre_download",
+    "note": "before WordPress downloads any update package"
+   }
+  ],
+  "calls": [
+   "CI_GitHub_Updater::repo",
+   "CI_GitHub_Updater::token",
+   "CI_GitHub_Updater::verified"
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "a temporary zip",
+    "note": "from `download_url` after a redirect, or `wp_tempnam` when GitHub answers 200"
+   }
+  ],
+  "sends": [
+   {
+    "kind": "http",
+    "name": "GET https://api.github.com/repos/<repo>/releases/assets/<id>",
+    "note": "with the token, following no redirect, 30-second timeout"
+   },
+   {
+    "kind": "http",
+    "name": "GET the signed download address",
+    "note": "without the token, only over https and only to `release-assets.githubusercontent.com` or `objects.githubusercontent.com`"
+   }
+  ],
+  "assumes": [
+   "Leaves every other package alone: one that isn't an asset address of `repo()`, or one another filter already answered."
+  ]
+ },
+ "CI_GitHub_Updater::verified": {
+  "calls": [
+   "CI_GitHub_Updater::release"
+  ],
+  "reads": [
+   {
+    "kind": "file",
+    "name": "the downloaded zip",
+    "note": "its SHA-256"
+   }
+  ],
+  "writes": [
+   {
+    "kind": "file",
+    "name": "the downloaded zip",
+    "note": "deleted when there is no recorded checksum or it doesn't match"
+   }
+  ],
+  "assumes": [
+   "The checksum is looked up by the package's address in the latest release as it is now; if a newer release came out since the update was offered, there is none and nothing installs."
+  ]
+ },
+ "CI_GitHub_Updater::plugin_info": {
+  "triggers": [
+   {
+    "kind": "filter",
+    "name": "plugins_api",
+    "note": "priority 20; the View details window on the Plugins and Updates screens"
+   }
+  ],
+  "calls": [
+   "CI_GitHub_Updater::release"
+  ],
+  "reads": [
+   {
+    "kind": "global",
+    "name": "CI_GitHub_Updater::$registered"
+   }
+  ],
+  "assumes": [
+   "With this copy in use and the Core plugin off, no plugin is registered, so `$res` is handed back unchanged."
+  ]
+ },
+ "CI_GitHub_Updater::status": {
+  "calls": [
+   "CI_GitHub_Updater::release",
+   "CI_GitHub_Updater::repo"
+  ],
+  "assumes": [
+   "Gives `[ true, \"Connected to <repo> · latest release <version>\" ]`, or `[ false, <the error's message> ]`.",
+   "Its only caller is `cic_dashboard_health` in the Core plugin, which exists only while the plugin's copy of the class is the one in use, so this copy's `status` has no caller in practice."
+  ]
+ }
+}
