@@ -21,7 +21,7 @@ It decides how they look. What they hold comes from elsewhere. The links come fr
 - The <Term k="theme">theme</Term>'s header and footer are template parts, `parts/header.html` and `parts/footer.html`, each holding one block: `ci/header` and `ci/footer`. `inc/blocks.php` registers those blocks, and <Term k="wordpress">WordPress</Term> calls [`ci_render_header`](#fn-ci_render_header) and [`ci_render_footer`](#fn-ci_render_footer) to draw them, on the site and in the editor's preview.
 - They ask `inc/menus.php` for the links (`ci_header_groups`, `ci_footer_columns`, `ci_footer_elsewhere`), which turn [`ci_nav`](#fn-ci_nav) into links when no menu is set. They ask `inc/parts.php` for the wording (`ci_part_text`) and the switches (`ci_part_on`).
 - The account button asks the <Term k="plugin">plugin</Term> who is signed in and what their account page shows.
-- `assets/js/site.js` makes the header work in the <Term k="browser">browser</Term>: it opens the panels, the account list, the mobile menu and Quick find, and switches light and dark. The Quick find box itself, the job drawer and the toast message are printed by `inc/parts.php`, not here.
+- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) makes the header work in the <Term k="browser">browser</Term>: it opens the panels, the account list, the mobile menu and Quick find, and switches light and dark. The Quick find box itself, the job drawer and the toast message are printed by `inc/parts.php`, not here.
 
 ## Before reading this
 

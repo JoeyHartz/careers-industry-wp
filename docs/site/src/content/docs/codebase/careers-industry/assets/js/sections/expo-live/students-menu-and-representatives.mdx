@@ -59,7 +59,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 
 <Walkthrough file="careers-industry/assets/js/sections/expo-live.js" name="profileHref">
   <Step lines="1-2">The account page's address, from the account's facts.</Step>
-  <Step lines="3">Anything after `#` is cut off, then `student=` and the ID as a number are added, and `#students`, which `account.js` reads to open the tab.</Step>
+  <Step lines="3">Anything after `#` is cut off, then `student=` and the ID as a number are added, and `#students`, which [`account.js`](/codebase/careers-industry/assets/js/account/) reads to open the tab.</Step>
   <Step lines="4">The end of the function.</Step>
 </Walkthrough>
 
@@ -116,7 +116,7 @@ Read [Shared helpers and drawing again](/codebase/careers-industry/assets/js/sec
 <Function file="careers-industry/assets/js/sections/expo-live.js" name="attBox" hash="08ad56dc66">
 <Summary>Draws the attending students' box, or nothing for visitors and students.</Summary>
 
-**When it runs.** When `site.js` draws the `expo.attendees` section, in full or as a feature.
+**When it runs.** When [`site.js`](/codebase/careers-industry/assets/js/site/) draws the `expo.attendees` section, in full or as a feature.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the box `.expo-at-box`, or `''`.
 

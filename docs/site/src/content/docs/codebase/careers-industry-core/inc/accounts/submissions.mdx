@@ -23,7 +23,7 @@ A [Partner Organization](/domain-words/#partner-organization)'s submissions belo
 ## Where it fits
 
 <Flow title="A partner's job reaches the job board">
-  <Stage label="Send" who="browser">On the account page, a partner fills in the job form. `account.js` sends it to the <Term k="rest-api">REST</Term> route `POST /ci/v1/me/jobs`.</Stage>
+  <Stage label="Send" who="browser">On the account page, a partner fills in the job form. [`account.js`](/codebase/careers-industry/assets/js/account/) sends it to the <Term k="rest-api">REST</Term> route `POST /ci/v1/me/jobs`.</Stage>
   <Stage label="Check" who="plugin">The route in this file asks whether the account may submit jobs, checks every field with [`cic_job_fields`](#fn-cic_job_fields), and saves the job as a private <Term k="post">post</Term> with the status `pending`.</Stage>
   <Stage label="Tell" who="plugin">[`cic_notify_ir`](#fn-cic_notify_ir) emails Industry Relations "Job to review", with a link to the review queue.</Stage>
   <Stage label="Decide" who="wordpress">An Administrator opens Careers & Industry › Accounts, may tidy the wording, and presses Approve and post. [`cic_sub_decide`](#fn-cic_sub_decide) sets the status to `live` and emails the partner "Your job is live".</Stage>

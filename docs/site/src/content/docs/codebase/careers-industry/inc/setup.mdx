@@ -27,7 +27,7 @@ Follow one visit to see where this file acts. Choose Next to move through it.
   <Stage label="Choose files" who="theme">At the <Term k="hook">hook</Term> `wp_enqueue_scripts`, this file lists the <Term k="css">CSS</Term> and <Term k="javascript">JavaScript</Term> files the page needs, each with its address from [`ci_asset`](#fn-ci_asset). Only the guides' files and the page's own section files are added where they are needed.</Stage>
   <Stage label="Gather facts" who="plugin">[`ci_front_data`](#fn-ci_front_data) asks the plugin for the facts the page shows, like the jobs feed's address or the upcoming Events, and adds the theme's own: every page's address and the Quick find list.</Stage>
   <Stage label="Head" who="theme">At the hook `wp_head`, the file prints a tiny script that sets light or dark mode, the fonts to fetch early, and the page's description from [`ci_meta_description`](#fn-ci_meta_description).</Stage>
-  <Stage label="Draw" who="browser">The browser loads the files. `assets/js/site.js` reads the facts from `window.CI` and draws the page's sections.</Stage>
+  <Stage label="Draw" who="browser">The browser loads the files. [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) reads the facts from `window.CI` and draws the page's sections.</Stage>
 </Flow>
 
 Many files use this one's small helpers:
@@ -54,7 +54,7 @@ The theme's [`functions.php`](/codebase/careers-industry/functions/) loads this 
   - `site.css`, then `guide.css` where a guide is shown ([`ci_needs_guides`](#fn-ci_needs_guides)), then `wp.css`.
   - The scripts `site.js` needs first: the QR code script on a Portfolio page whose guide has a QR code with an address, the guides' script where a guide is shown, the page's own section files (`ci_section_files` in `inc/sections.php`), and the [Career Interests](/domain-words/#career-interests) script on pages with the Pathways sections, the account page, and a Pathway's or Industry's own page.
   - `site.js` itself, with `window.CI = …` printed right before it from [`ci_front_data`](#fn-ci_front_data).
-  - `account.css` on every page, and on the account, Sign In and Create an Account pages the QR script, `account.js`, and on the last two Cloudflare Turnstile's script (a check that the visitor is a person) once the plugin says it is set up.
+  - `account.css` on every page, and on the account, Sign In and Create an Account pages the QR script, [`account.js`](/codebase/careers-industry/assets/js/account/), and on the last two Cloudflare Turnstile's script (a check that the visitor is a person) once the plugin says it is set up.
   
   Every script loads at the end of the page and runs after the page is read (`strategy: defer`), so it never holds up the first paint.
 - **At `wp_enqueue_scripts`, priority 100**, it removes WordPress's `classic-theme-styles`, which only older themes need.

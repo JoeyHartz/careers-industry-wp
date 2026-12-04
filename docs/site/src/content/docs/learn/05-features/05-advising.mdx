@@ -35,7 +35,7 @@ Each request is a <Term k="post">post</Term> of the private <Term k="post-type">
   <Step lines="8">The end of the function.</Step>
 </Walkthrough>
 
-The page's own <Term k="javascript">JavaScript</Term>, `canAdvising` in the <Term k="theme">theme</Term>'s `site.js`, makes the same choice, and the Career advising section's code in `advising.js` uses it to decide what to draw. Faculty see "Career advising is for students". Partners and alumni see the same words with a Book a meeting button. The plugin asks `cic_adv_can_book` again on every request, so a page drawn wrongly can't book anything it shouldn't.
+The page's own <Term k="javascript">JavaScript</Term>, `canAdvising` in the <Term k="theme">theme</Term>'s [`site.js`](/codebase/careers-industry/assets/js/site/), makes the same choice, and the Career advising section's code in [`advising.js`](/codebase/careers-industry/assets/js/sections/advising/) uses it to decide what to draw. Faculty see "Career advising is for students". Partners and alumni see the same words with a Book a meeting button. The plugin asks `cic_adv_can_book` again on every request, so a page drawn wrongly can't book anything it shouldn't.
 
 A meeting differs in a few small ways. It has its own list of topics, takes any email address, and asks for an organization instead of a major and year. Its emails are separate copies in Settings › Email, under Meetings: [`cic_adv_ek`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_ek) turns an email's name, like `adv_declined`, into `mtg_declined` for a meeting. The rest of this tour follows career advising, and meetings work the same way.
 

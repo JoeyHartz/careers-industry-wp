@@ -17,10 +17,10 @@ It is written in <Term k="markdown">Markdown</Term>: plain text in which `#` sta
 Three pieces of code point to it in their opening comments:
 
 - [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/), the <Term k="server">server</Term>'s side: it reads the default layouts, cleans what staff save, and hands the page what it needs.
-- `assets/js/guide-editor.js`, the layout editor staff use on the Portfolio page.
+- [`assets/js/guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/), the layout editor staff use on the Portfolio page.
 - `tools/guide-capture.js`, which measures the guide as the code draws it and writes the default layout files.
 
-The guide itself is drawn in the <Term k="browser">browser</Term> by `assets/js/guides.js`, which reads the same format. When this file and the code disagree, the code is what the site does.
+The guide itself is drawn in the <Term k="browser">browser</Term> by [`assets/js/guides.js`](/codebase/careers-industry/assets/js/guides/), which reads the same format. When this file and the code disagree, the code is what the site does.
 
 ## Before reading this
 
@@ -50,5 +50,5 @@ Most of the file matches the code. The parts worth checking against it:
 
 - **The keys the server keeps.** [`ci_gl_clean_page`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_page) and [`ci_gl_clean_content`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_clean_content) are the real list. A page's `tx` is not one of them, so a saved page never has it, which is why "Saved pages skip this check".
 - **Which defaults are included.** The Portfolio page gets only Product Design's (`id`), and the block editor gets every type's. [`ci_gl_front`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_front) decides that.
-- **Where the drawing code is.** The file says `pgDocL()`, `pgMaster()` and `pgShows()` are in `assets/js/site.js`, and that Product Design's example is in the code there. They are all in `assets/js/guides.js` now, as is `pgDoc()`; `site.js` reaches them through `guides.js`.
+- **Where the drawing code is.** The file says `pgDocL()`, `pgMaster()` and `pgShows()` are in [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/), and that Product Design's example is in the code there. They are all in `assets/js/guides.js` now, as is `pgDoc()`; `site.js` reaches them through `guides.js`.
 - **The font file.** "Changing the code" names `InterTight-Variable.ttf`. The theme ships `InterTight-Variable.woff2`, and `setup.php` accepts either.

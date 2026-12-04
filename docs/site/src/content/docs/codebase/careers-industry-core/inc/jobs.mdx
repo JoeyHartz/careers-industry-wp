@@ -23,7 +23,7 @@ This <Term k="file">file</Term> fetches that list over the internet, keeps a cop
 Here is what happens when a visitor opens the Jobs page. Choose Next to follow it.
 
 <Flow title="Loading the job board">
-  <Stage label="Ask" who="browser">The theme's script `careers-industry/assets/js/site.js` asks the site for `/wp-json/ci/v1/jobs`. If the answer is an error, isn't a list, or doesn't come within 12 seconds, it shows an error (or sample postings on a demo site).</Stage>
+  <Stage label="Ask" who="browser">The theme's script [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/) asks the site for `/wp-json/ci/v1/jobs`. If the answer is an error, isn't a list, or doesn't come within 12 seconds, it shows an error (or sample postings on a demo site).</Stage>
   <Stage label="Route" who="plugin">The route this file adds calls [`cic_jobs_fetch`](#fn-cic_jobs_fetch) for the feed, and asks [`cic_jobsub_public`](/codebase/careers-industry-core/inc/accounts/submissions/#fn-cic_jobsub_public) in `submissions.php` for the jobs that faculty and partners submitted and staff approved.</Stage>
   <Stage label="Copy" who="database">Usually the list is already saved in a <Term k="transient">transient</Term>, so nothing is fetched. If not, the last good copy (up to a day old) is used, and a background task is asked to fetch a fresh one.</Stage>
   <Stage label="GitHub" who="server">Only when there is no usable copy does the <Term k="server">server</Term> fetch `postings.json` from GitHub while the visitor waits.</Stage>

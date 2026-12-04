@@ -27,7 +27,7 @@ Most answers start in one <Term k="file">file</Term>, `careers-industry/inc/site
 
 ## Where it fits
 
-- [`setup.php`](/codebase/careers-industry/inc/setup/) loads the section files [`ci_section_files`](#fn-ci_section_files) names, before `site.js`, and gives `window.CI.site` only the data [`ci_site_keys`](#fn-ci_site_keys) names for them.
+- [`setup.php`](/codebase/careers-industry/inc/setup/) loads the section files [`ci_section_files`](#fn-ci_section_files) names, before [`site.js`](/codebase/careers-industry/assets/js/site/), and gives `window.CI.site` only the data [`ci_site_keys`](#fn-ci_site_keys) names for them.
 - [`site-text.php`](/codebase/careers-industry/inc/site-text-php/) reads its list of fields through [`ci_sections_json`](#fn-ci_sections_json), and [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) and [`convert-admin.php`](/codebase/careers-industry/inc/convert-admin/) read the section titles the same way.
 - [`shared-text.php`](/codebase/careers-industry/inc/shared-text/) and the rest of this file read the wording keys from [`ci_section_keys`](#fn-ci_section_keys).
 

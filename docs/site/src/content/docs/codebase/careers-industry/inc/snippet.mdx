@@ -25,7 +25,7 @@ The snippet itself is <Term k="post-meta">post meta</Term> named `_ci_snippet`. 
 ## Where it fits
 
 - `ci_meta_description` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_meta_description) works out the meta description, which `setup.php` prints in every page's head unless a search engine <Term k="plugin">plugin</Term> is active. For a page, it reads `_ci_snippet` and nothing else, and cuts it to 160 characters. A page without one gets the site's own description instead (a [Pathway](/domain-words/#pathway)'s or [Industry](/domain-words/#industry)'s page has its own rule), never its intro or excerpt.
-- The Search snippet panel is drawn by the <Term k="theme">theme</Term>'s `assets/js/editor.js`. It saves the snippet in the page's post meta through the <Term k="rest-api">REST API</Term>, which is how the block editor saves everything. That is why the check below sits on the REST API's way in.
+- The Search snippet panel is drawn by the <Term k="theme">theme</Term>'s [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/). It saves the snippet in the page's post meta through the <Term k="rest-api">REST API</Term>, which is how the block editor saves everything. That is why the check below sits on the REST API's way in.
 - A page's intro and excerpt are a separate thing, kept in step by [`sections.php`](/codebase/careers-industry/inc/sections/intro-and-excerpt/). When a page has a Search snippet, that code copies it into the excerpt too.
 
 ## Before reading this

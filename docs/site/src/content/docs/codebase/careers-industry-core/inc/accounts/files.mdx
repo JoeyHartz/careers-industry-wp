@@ -21,7 +21,7 @@ This file keeps them safe. It picks a private <Term k="folder">folder</Term> on 
 ## Where it fits
 
 <Flow title="A student's resume is uploaded and opened">
-  <Stage label="Upload" who="browser">On the account page, the student picks a PDF. `account.js` sends it to the <Term k="rest-api">REST</Term> route `POST /ci/v1/me/file`, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).</Stage>
+  <Stage label="Upload" who="browser">On the account page, the student picks a PDF. [`account.js`](/codebase/careers-industry/assets/js/account/) sends it to the <Term k="rest-api">REST</Term> route `POST /ci/v1/me/file`, in [`rest.php`](/codebase/careers-industry-core/inc/accounts/rest/).</Stage>
   <Stage label="Save" who="plugin">The route checks that the account is a student's (or an Administrator's) and hands the upload to [`cic_file_store`](#fn-cic_file_store). It checks the file is a real PDF of an allowed size and moves it into the student's own folder inside [`cic_private_dir`](#fn-cic_private_dir).</Stage>
   <Stage label="Remember" who="database">The file's details go into the student's <Term k="user-meta">user meta</Term> `cic_files`, and a line goes into the activity log.</Stage>
   <Stage label="Link" who="plugin">Each time a page needs the file, [`cic_file_url`](#fn-cic_file_url) makes a fresh link that works for the next 10 minutes.</Stage>

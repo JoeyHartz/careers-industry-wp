@@ -22,7 +22,7 @@ This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo
 
 ## Where it fits
 
-- `site.js` draws each feature when the page opens, by calling the section's `core` <Term k="function">function</Term> registered here with `SECTION`. The full version, with the heading `split` adds, is used only when a section <Term k="block">block</Term> is not marked as a feature.
+- [`site.js`](/codebase/careers-industry/assets/js/site/) draws each feature when the page opens, by calling the section's `core` <Term k="function">function</Term> registered here with `SECTION`. The full version, with the heading `split` adds, is used only when a section <Term k="block">block</Term> is not marked as a feature.
 - The date is drawn once. The countdown's numbers are then changed every second by [`tick`](#fn-tick), straight on the page.
 - The packages are drawn again by [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) (their box is `.expo-pk-box`), so a Register button appears once the server says the person may register.
 - Pressing Register is handled by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/): it opens the [Table Registration](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/) form with that package chosen.

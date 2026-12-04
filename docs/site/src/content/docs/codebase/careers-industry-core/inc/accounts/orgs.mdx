@@ -27,7 +27,7 @@ It does three jobs:
 Here is the Employer Partner request, from the alum's first click to staff's answer. Choose Next to follow it.
 
 <Flow title="An alum asks to be an Employer Partner">
-  <Stage label="Ask" who="browser">On their account page, the alum fills in their company, job title and work email. The page's script, `careers-industry/assets/js/account.js`, sends them to the address `me/emp-request`.</Stage>
+  <Stage label="Ask" who="browser">On their account page, the alum fills in their company, job title and work email. The page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends them to the address `me/emp-request`.</Stage>
   <Stage label="Check" who="plugin">The address in this file checks the fields, saves the request with the status `confirm`, and <Term k="email">emails</Term> a one-time link to the work email.</Stage>
   <Stage label="Confirm" who="browser">The alum opens the link. Code in this file that runs before any page is drawn marks the request `pending`, emails Industry Relations, and sends the alum back to their account page.</Stage>
   <Stage label="Decide" who="plugin">Staff choose an organization in the Accounts review queue ([`cic_queue_emp`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_queue_emp)) and press Approve or Decline. [`cic_emp_decide`](#fn-cic_emp_decide) links the alum to the organization, or not, and emails them.</Stage>

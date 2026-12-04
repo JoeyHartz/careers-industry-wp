@@ -13,7 +13,7 @@ import Stage from '../../../../../../../components/Stage.astro';
 
 ## What this part is for
 
-This is the last and longest part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It is where the earlier parts are put to work. The Join page, the Sign in page and the account page's Security tab never change an account themselves: their script, `careers-industry/assets/js/account.js`, sends each form to an address of the site's <Term k="rest-api">REST API</Term>, and code here answers.
+This is the last and longest part of [`external.php`](/codebase/careers-industry-core/inc/accounts/external/). It is where the earlier parts are put to work. The Join page, the Sign in page and the account page's Security tab never change an account themselves: their script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends each form to an address of the site's <Term k="rest-api">REST API</Term>, and code here answers.
 
 Each address is a **route**. All twelve are added in one <Term k="anonymous-function">anonymous function</Term> at the action `rest_api_init`, with `register_rest_route`. Each route's own code is an anonymous function too, so none of them has an entry of its own: this page goes through them in prose, in the order the file has them. The part ends with a second piece of code, at the action `cic_acct_daily`, that removes old sign-ups.
 

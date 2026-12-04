@@ -297,7 +297,7 @@ Its <Term k="return-value">return value</Term> is one of two things. When the fa
   <Step lines="22-27">`rev` stays empty (the lists fill it for an Event with a Review Event). Then whether sign-up is on, the end, and whether it is on now.</Step>
 </Walkthrough>
 
-**If you changed this.** The theme's JavaScript, starting with `careers-industry/assets/js/site.js`, reads these names. Renaming one would break the lists that read it, on the home page, on Fairs & Events and on each Event Type's page. The plugin keeps the built list for up to 10 minutes (`cic_ev_site`), so a change shows only once that copy is thrown away. `dev/checks.php` checks the exact list of names.
+**If you changed this.** The theme's JavaScript, starting with [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/), reads these names. Renaming one would break the lists that read it, on the home page, on Fairs & Events and on each Event Type's page. The plugin keeps the built list for up to 10 minutes (`cic_ev_site`), so a change shows only once that copy is thrown away. `dev/checks.php` checks the exact list of names.
 
 **Related.** Uses [`cic_event_when`](#fn-cic_event_when). Called by [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build), [`cic_event_rows_with_expo`](#fn-cic_event_rows_with_expo) and `cic_event_signup_copy`.
 </Function>

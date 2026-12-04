@@ -25,7 +25,7 @@ Each piece of wording has a key made of a group and a label joined by `|`, like 
 - [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/), [`convert.php`](/codebase/careers-industry/inc/convert/) and [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) read the defaults from [`ci_text_fields`](#fn-ci_text_fields) too.
 - The page-not-found page in [`blocks.php`](/codebase/careers-industry/inc/blocks/) and the old header and footer wording in [`parts.php`](/codebase/careers-industry/inc/parts/) read saved wording with [`ci_t`](#fn-ci_t).
 - [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) starts its own list of allowed tags from [`ci_text_allowed_html`](#fn-ci_text_allowed_html).
-- In the <Term k="browser">browser</Term>, `assets/js/site.js` draws the wording. Its `T()` and `TD()` give a key's saved wording, or the default written beside them. The saved messages reach it in `window.CI.text`, which `sections.php` fills from `ci_site_text`.
+- In the <Term k="browser">browser</Term>, [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) draws the wording. Its `T()` and `TD()` give a key's saved wording, or the default written beside them. The saved messages reach it in `window.CI.text`, which `sections.php` fills from `ci_site_text`.
 - With the <Term k="plugin">plugin</Term> on, the Site messages screen sits in the plugin's Site Content menu, and the plugin's Site Content page links to it.
 
 ## Before reading this

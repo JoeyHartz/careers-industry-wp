@@ -24,7 +24,7 @@ This part of [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo
 
 ## Where it fits
 
-- `site.js` draws each feature when the page opens. [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills their boxes again (`.expo-ex-box`, `.expo-st-box`, `.expo-su-box`) when an answer arrives or something changes.
+- [`site.js`](/codebase/careers-industry/assets/js/site/) draws each feature when the page opens. [`drawAll`](/codebase/careers-industry/assets/js/sections/expo-live/shared/#fn-drawAll) fills their boxes again (`.expo-ex-box`, `.expo-st-box`, `.expo-su-box`) when an answer arrives or something changes.
 - The Exhibitors come with the page, in `CI.expo.exhibitors`, from the plugin's `cic_expo_exhibitors`: only Partner Organizations with a confirmed [Table Registration](/domain-words/#table-registration). Table numbers come only from `GET /expo/me`, and only for staff and Exhibitors (`tables_visible`).
 - Signing up and cancelling are handled by the click listener on [What people do](/codebase/careers-industry/assets/js/sections/expo-live/what-people-do/): it sends `POST` or `DELETE` to `/expo/attend`. Filter buttons and the status's Register button are handled there too.
 

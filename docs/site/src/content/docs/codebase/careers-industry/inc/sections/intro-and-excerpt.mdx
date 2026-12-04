@@ -21,8 +21,8 @@ The part also registers the Search snippet itself, the <Term k="post-meta">post 
 
 ## Where it fits
 
-- The excerpt is still read in a few places: [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) includes it in a page's signature, so a changed excerpt means the saved copy of the page is out of date, and `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) hands it to `site.js` as `page.lede`.
-- The Search snippet panel in `assets/js/editor.js` reads and saves `_ci_snippet` through the <Term k="rest-api">REST API</Term>, which the registration below allows.
+- The excerpt is still read in a few places: [`snapshot.php`](/codebase/careers-industry/inc/snapshot/) includes it in a page's signature, so a changed excerpt means the saved copy of the page is out of date, and `ci_front_data` in [`setup.php`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) hands it to [`site.js`](/codebase/careers-industry/assets/js/site/) as `page.lede`.
+- The Search snippet panel in [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/) reads and saves `_ci_snippet` through the <Term k="rest-api">REST API</Term>, which the registration below allows.
 - The intro's wording key comes from [`ci_section_keys`](/codebase/careers-industry/inc/sections/the-section-list/#fn-ci_section_keys), and its default from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields).
 
 ## Before reading this

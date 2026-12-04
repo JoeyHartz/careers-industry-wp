@@ -12,7 +12,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 The `careers-industry/inc/` <Term k="folder">folder</Term> holds the <Term k="theme">theme</Term>'s <Term k="php">PHP</Term>: everything the theme does on the <Term k="server">server</Term>. It makes the site's pages and knows their addresses, draws the header and footer, adds the styles and scripts each page needs, and hands the site's <Term k="javascript">JavaScript</Term> the facts it draws with. It also gives staff their tools in the editor: the section <Term k="block">blocks</Term>, the block styles and patterns, and the screens that turn a page of sections into ordinary blocks.
 
-Most of what a visitor sees inside a page is drawn in the <Term k="browser">browser</Term> by `assets/js/site.js` and the section files in `assets/js/sections/`. The PHP here gets the page ready for them. The facts themselves (jobs, [Events](/domain-words/#event), accounts, the [Expo](/domain-words/#expo)) come from the <Term k="plugin">plugin</Term>. The PHP asks for them, and asks `function_exists` first, so the theme keeps working with the plugin off.
+Most of what a visitor sees inside a page is drawn in the <Term k="browser">browser</Term> by [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) and the section files in `assets/js/sections/`. The PHP here gets the page ready for them. The facts themselves (jobs, [Events](/domain-words/#event), accounts, the [Expo](/domain-words/#expo)) come from the <Term k="plugin">plugin</Term>. The PHP asks for them, and asks `function_exists` first, so the theme keeps working with the plugin off.
 
 ## The files
 

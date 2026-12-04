@@ -14,7 +14,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 ## What this file is for
 
-Most of the site's pages are drawn in the <Term k="browser">browser</Term> by `assets/js/site.js`. Until that script runs, the page's main area is empty. Search engines, link previews, <Term k="screen-reader">screen readers</Term> and anyone whose script fails would see nothing there.
+Most of the site's pages are drawn in the <Term k="browser">browser</Term> by [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/). Until that script runs, the page's main area is empty. Search engines, link previews, <Term k="screen-reader">screen readers</Term> and anyone whose script fails would see nothing there.
 
 A **snapshot** fixes that. It is a copy of the <Term k="html">HTML</Term> `site.js` drew for a page, taken once in a browser and stored with the page. The <Term k="server">server</Term> then prints that copy inside the page's `<main>`, so the content is there from the first moment. When `site.js` runs, it draws the page again over the copy.
 
@@ -34,7 +34,7 @@ Choose Next to follow one snapshot from the moment it is taken to the moment a v
 
 Other files take part too:
 
-- `assets/js/editor.js` takes a new snapshot after staff save a published page, using the nonce and the list of pages to skip that `inc/sections.php` hands the editor (the second comes from [`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids)).
+- [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/) takes a new snapshot after staff save a published page, using the nonce and the list of pages to skip that `inc/sections.php` hands the editor (the second comes from [`ci_snapshot_skip_ids`](#fn-ci_snapshot_skip_ids)).
 - The <Term k="plugin">plugin</Term> fires the <Term k="action">action</Term> `cic_snapshots_stale` when a page's lists change for good though the page itself didn't, and [`ci_snapshot_mark_stale`](#fn-ci_snapshot_mark_stale) answers it.
 - The plugin's "delete all of its data" removes the `ci_snap` posts and the two <Term k="post-meta">post meta</Term> keys, from its list in `careers-industry-core/inc/uninstall-wipe.php`.
 
@@ -326,7 +326,7 @@ The route `POST /ci/v1/snapshot` is where `site.js` sends a capture. Its permiss
   <Step lines="3-4">For each view in `CI_SNAP_SKIP_VIEWS` (`account`, `signin` and `join`, a constant set above the function), it takes the page's ID. `array_filter` drops a view with no page (`0`).</Step>
 </Walkthrough>
 
-**If you changed this.** Those three pages are drawn by `account.js` for the person using them, so there is nothing `site.js` draws to save and nothing on them for search engines. A page added to the list would stop printing its snapshot at once (the stored copy stays), and disappear from the screen and the dashboard's count.
+**If you changed this.** Those three pages are drawn by [`account.js`](/codebase/careers-industry/assets/js/account/) for the person using them, so there is nothing `site.js` draws to save and nothing on them for search engines. A page added to the list would stop printing its snapshot at once (the stored copy stays), and disappear from the screen and the dashboard's count.
 
 **Related.** Called by [`ci_snapshot_html`](#fn-ci_snapshot_html), [`ci_snapshot_request`](#fn-ci_snapshot_request), [`ci_snapshot_pages`](#fn-ci_snapshot_pages) and `inc/sections.php`.
 </Function>

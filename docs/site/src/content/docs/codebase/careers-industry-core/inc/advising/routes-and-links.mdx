@@ -24,7 +24,7 @@ Neither door asks anyone to sign in. The booking address is open to everyone and
 
 ## Where it fits
 
-- The booking form lives in the theme, in `careers-industry/assets/js/site.js`.
+- The booking form lives in the theme, in [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/).
 - The addresses hand the real work to [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public), [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) and [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status).
 - The limits come from `cic_rate_ok` and `cic_send_cap` in `careers-industry-core/inc/helpers.php`, and the robot check from [`cic_turnstile_check`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_turnstile_check) in `accounts/external.php`.
 - The links are made by [`cic_adv_link`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_link) and checked here with `cic_verify`, in `helpers.php`.

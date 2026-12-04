@@ -15,8 +15,8 @@ It also adds the two "Careers & Industry" groups of ready-made patterns, and one
 ## Where it fits
 
 - The styles' looks are in `assets/css/blocks.css`, which this file loads on the site and in the editor. A style named `card` on a Group block gives it the <Term k="css">CSS</Term> class `is-style-card`, and `blocks.css` draws that class.
-- `assets/js/block-options.js` is the editor's side: it adds the option switches to each block's settings panel and removes some of WordPress's own styles this site doesn't use (for buttons, separators, quotes, images, tables and social links). This file loads it in the editor.
-- `assets/js/site.js` brings the options to life on the page: it finds `data-reveal`, `.magnetic`, `.ci-shapes` and `data-ci-show`, which this file adds as the page is drawn.
+- [`assets/js/block-options.js`](/codebase/careers-industry/assets/js/block-options/) is the editor's side: it adds the option switches to each block's settings panel and removes some of WordPress's own styles this site doesn't use (for buttons, separators, quotes, images, tables and social links). This file loads it in the editor.
+- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) brings the options to life on the page: it finds `data-reveal`, `.magnetic`, `.ci-shapes` and `data-ci-show`, which this file adds as the page is drawn.
 - The patterns in these two groups are the files in the theme's `patterns/` folder, which name a group in their `Categories:` line. [`section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) registers groups of its own for the section patterns. [`blocks.php`](/codebase/careers-industry/inc/blocks/) checks for a Breadcrumbs block to decide whether a page has its own heading.
 - [`expo-pages.php`](/codebase/careers-industry/inc/expo-pages/) builds Groups with "Show to" set, using the same values.
 

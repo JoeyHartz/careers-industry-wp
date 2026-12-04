@@ -44,7 +44,7 @@ The file runs past 800 lines, so its explanation is split into one page per part
 Follow one booking from start to finish. Choose Next to move through it.
 
 <Flow title="A student books career advising">
-  <Stage label="See times" who="browser">The Career Advising page's script, in `careers-industry/assets/js/site.js`, asks the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/advising` for the open times.</Stage>
+  <Stage label="See times" who="browser">The Career Advising page's script, in [`careers-industry/assets/js/site.js`](/codebase/careers-industry/assets/js/site/), asks the <Term k="rest-api">REST API</Term> address `/wp-json/ci/v1/advising` for the open times.</Stage>
   <Stage label="Work out" who="plugin">[`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) asks [`cic_adv_slots`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_slots) for every time and sends back only the open ones. The busy times come from the copy of the calendar that [`cic_adv_fetch`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_fetch) keeps.</Stage>
   <Stage label="Book" who="browser">The student picks a time, fills in the <Term k="form">form</Term> and sends it to `/wp-json/ci/v1/advising/request`.</Stage>
   <Stage label="Hold" who="database">The route checks the form, then [`cic_adv_create`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_create) takes a <Term k="lock">lock</Term>, checks the time is still open and saves a pending request in the <Term k="database">database</Term>.</Stage>

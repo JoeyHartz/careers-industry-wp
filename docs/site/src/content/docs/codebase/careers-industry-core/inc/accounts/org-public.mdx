@@ -28,7 +28,7 @@ Its top comment says that some of these functions are rules: they take facts and
 Here is what happens when a Member asks for their organization to be Listed. Choose Next to follow it.
 
 <Flow title="A Member asks for their organization to be Listed">
-  <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, `careers-industry/assets/js/account.js`, sends `ask: list` to the address `me/org/listing`.</Stage>
+  <Stage label="Ask" who="browser">On the account page, the Member chooses to ask. The page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), sends `ask: list` to the address `me/org/listing`.</Stage>
   <Stage label="Wait" who="plugin">[`cic_org_list_ask`](#fn-cic_org_list_ask) saves the request on the organization, writes a line in the log and <Term k="email">emails</Term> Industry Relations.</Stage>
   <Stage label="Queue" who="wordpress">The request waits in the Accounts review queue ([`cic_accounts_queue`](/codebase/careers-industry-core/inc/accounts/admin/review-queue/#fn-cic_accounts_queue)), which lists it with [`cic_org_list_requests`](#fn-cic_org_list_requests), and on the organization's edit screen.</Stage>
   <Stage label="Decide" who="plugin">Staff approve or decline it. [`cic_org_list_decide`](#fn-cic_org_list_decide) marks the organization Listed, or not, and emails the Member.</Stage>

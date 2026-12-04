@@ -17,7 +17,7 @@ It holds no named <Term k="function">functions</Term>, only three <Term k="anony
 
 ## Where it fits
 
-- The editor's own script, `assets/js/editor.js`, registered as `ci-editor` by [`blocks.php`](/codebase/careers-industry/inc/blocks/), reads `window.CI_ED`, which the first function below writes. It draws each section with `site.js`, registered for the editor as `ci-site-lib` in [The section blocks](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks).
+- The editor's own script, [`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/), registered as `ci-editor` by [`blocks.php`](/codebase/careers-industry/inc/blocks/), reads `window.CI_ED`, which the first function below writes. It draws each section with [`site.js`](/codebase/careers-industry/assets/js/site/), registered for the editor as `ci-site-lib` in [The section blocks](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks).
 - Other <Term k="file">files</Term> add to `window.CI_ED` through the <Term k="filter">filter</Term> `ci_editor_data`: [`convert-features.php`](/codebase/careers-industry/inc/convert-features/) and [`shared-text.php`](/codebase/careers-industry/inc/shared-text/).
 - The styles come from `assets/css/`. `ci_asset`, `ci_tokens_css`, `ci_has_local_inter` and `ci_local_inter_css` in [`setup.php`](/codebase/careers-industry/inc/setup/) find the files and the font.
 
@@ -38,7 +38,7 @@ WordPress runs the <Term k="action">action</Term> `enqueue_block_editor_assets` 
 - **`fields`**: every wording field from `ci_text_fields` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_text_fields), with its key, default, hint and whether it takes <Term k="html">HTML</Term>. The sitewide wording edited on the Site messages screen (the `Messages` and `Not found` groups) is left out, and so are the three lists of guide steps, which are guide step blocks now.
 - **`views`**: which of the site's pages is which, by page ID, from the <Term k="option">option</Term> `ci_pages`. **`pages`**: each view's title.
 - **`css`**: the addresses of the site's four style files, for previews drawn outside the page being edited, like the Resume guide's layout window. When the <Term k="theme">theme</Term> has no copy of the Inter Tight font, the address of the font on Google Fonts comes first. **`fontCss`**: the theme's own font rules, when it has the font.
-- **`guideEditor`**: the address of `assets/js/guide-editor.js`.
+- **`guideEditor`**: the address of [`assets/js/guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/).
 - **`snapNonce`**: after a save, the editor takes a snapshot of the page (see [`snapshot.php`](/codebase/careers-industry/inc/snapshot/)). Only someone allowed to save any HTML (the <Term k="capability">capability</Term> `unfiltered_html`) gets a <Term k="nonce">nonce</Term> for it; anyone else gets `''`. **`snapSkip`**: the account pages, which never get a snapshot, from `ci_snapshot_skip_ids`.
 
 Before it is written, all of it passes through the filter `ci_editor_data`, with the page's ID, so other files can add to it. `wp_json_encode` writes it with `JSON_HEX_TAG` and `JSON_HEX_AMP`, which write `<`, `>` and `&` as codes. A field's default that holds `</script>` therefore can't end the script early.

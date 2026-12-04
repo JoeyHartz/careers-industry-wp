@@ -40,7 +40,7 @@ The code for Events lives in the plugin's `careers-industry-core/inc/events/` <T
 
 **Visitors** meet Events in four places:
 
-- The lists of upcoming Events, on the home page and Fairs & Events. [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) builds them, and the theme's <Term k="javascript">JavaScript</Term> draws them. On Fairs & Events, [`events.js`](/codebase/careers-industry/assets/js/sections/events/) lays out the section around the list, and `renderEvents` in `site.js` draws its rows.
+- The lists of upcoming Events, on the home page and Fairs & Events. [`cic_events_for_lists`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_lists) builds them, and the theme's <Term k="javascript">JavaScript</Term> draws them. On Fairs & Events, [`events.js`](/codebase/careers-industry/assets/js/sections/events/) lays out the section around the list, and `renderEvents` in [`site.js`](/codebase/careers-industry/assets/js/site/) draws its rows.
 - Each Event Type's page, like Workshops, drawn by [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/).
 - Each Event's own page, drawn by [`event-page.php`](/codebase/careers-industry/inc/event-page/).
 - The [Site calendar](/domain-words/#site-calendar), in their own calendar app.

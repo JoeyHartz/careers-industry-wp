@@ -23,8 +23,8 @@ It does three more jobs: it moves wording saved on the old "Header & footer" scr
 - [`blocks.php`](/codebase/careers-industry/inc/blocks/) registers `ci/header` and `ci/footer`, with their settings from [`ci_part_attributes`](#fn-ci_part_attributes).
 - [`chrome.php`](/codebase/careers-industry/inc/chrome/) draws the two blocks. [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header), [`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button) and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) ask [`ci_part_text`](#fn-ci_part_text) for each piece of wording, and `ci_render_header` and `ci_render_footer` ask [`ci_part_on`](#fn-ci_part_on) for each switch.
 - The wording saved on the old screen is in the <Term k="option">option</Term> `ci_site_text`, which `ci_t` in [`site-text.php`](/codebase/careers-industry/inc/site-text-php/#fn-ci_t) reads.
-- `assets/js/block-options.js` draws the two blocks' settings panels in the editor from `window.CI_PARTS`, which this file prints.
-- `assets/js/site.js` opens and fills the job drawer, Quick find and the toast that this file prints.
+- [`assets/js/block-options.js`](/codebase/careers-industry/assets/js/block-options/) draws the two blocks' settings panels in the editor from `window.CI_PARTS`, which this file prints.
+- [`assets/js/site.js`](/codebase/careers-industry/assets/js/site/) opens and fills the job drawer, Quick find and the toast that this file prints.
 
 ## Before reading this
 

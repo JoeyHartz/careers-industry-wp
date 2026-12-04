@@ -25,7 +25,7 @@ The file's own functions are the small parts every address shares:
 
 Who may do what is not decided here. `registrations.php`, `attendees.php`, `pitches.php`, `myexpo.php`, `program.php`, `survey.php` and `returns.php` decide, and their functions say no with a `WP_Error`, which WordPress sends as an error with its <Term k="status-code">status code</Term>. This file asks only what every address needs first: is someone signed in, have they made too many changes, is there an Expo now.
 
-The scripts that call these addresses are in the <Term k="theme">theme</Term>: [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the Expo's pages, and `careers-industry/assets/js/account.js` reads `/expo/me` and sends `/me/expo-invites` from the account page.
+The scripts that call these addresses are in the <Term k="theme">theme</Term>: [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) draws the Expo's pages, and [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/) reads `/expo/me` and sends `/me/expo-invites` from the account page.
 
 ## Before reading this
 

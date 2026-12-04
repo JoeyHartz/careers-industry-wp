@@ -18,7 +18,7 @@ Before anyone but an Administrator sees a student, they agree to the **student i
 
 ## Where it fits
 
-- The account page's script, `careers-industry/assets/js/account.js`, calls the file's three addresses: one to agree to the terms, one for the list of students, and one for a single student's profile.
+- The account page's script, [`careers-industry/assets/js/account.js`](/codebase/careers-industry/assets/js/account/), calls the file's three addresses: one to agree to the terms, one for the list of students, and one for a single student's profile.
 - The account page learns whether someone has agreed, and gets the terms' text, from `cic_me_data` in `accounts/rest.php`, which asks [`cic_student_terms_ok`](#fn-cic_student_terms_ok) and [`cic_student_terms_html`](#fn-cic_student_terms_html).
 - The [Expo](/domain-words/#expo) shows its attending students with the same rules: [`cic_expo_students_viewer`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students_viewer) asks [`cic_dir_viewer`](#fn-cic_dir_viewer), and [`cic_expo_students`](/codebase/careers-industry-core/inc/expo/attendees/#fn-cic_expo_students) builds its cards with [`cic_dir_card`](#fn-cic_dir_card).
 - Portfolio reviews use the same terms for [Reviewers](/domain-words/#reviewer). [`cic_rev_terms_ok`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_terms_ok) and [`cic_rev_can_view_portfolio`](/codebase/careers-industry-core/inc/reviews/sessions/#fn-cic_rev_can_view_portfolio) in `sessions.php` ask `cic_student_terms_ok`, and a Reviewer without an account reads the same text on their own page, from [`cic_rev_manage_view`](/codebase/careers-industry-core/inc/reviews/reviewers/own-sign-up/#fn-cic_rev_manage_view).

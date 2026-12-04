@@ -321,7 +321,7 @@ After the usual first lines (the file stops if <Term k="wordpress">WordPress</Te
 <Function file="careers-industry-core/inc/reviews/events.php" name="cic_rev_front" hash="7c0d2ac198">
 <Summary>The details of the one Review Event this page shows, for the theme: the Expo's on its page under Portfolio Reviews, or an Event's own on the Event's page while it is open to the public.</Summary>
 
-**When it runs.** As the theme builds any page. `ci_front_data` in `careers-industry/inc/setup.php` calls it, and puts its answer in the page's data as `revEvent`, which [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) draws. On the Expo's Review Event page `ci_front_data` also sets `rev` to the answer's `slug`, the address part, which tells the theme's `site.js` to show the Review Event in place of the Reviews page's lists.
+**When it runs.** As the theme builds any page. `ci_front_data` in `careers-industry/inc/setup.php` calls it, and puts its answer in the page's data as `revEvent`, which [`careers-industry/assets/js/sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) draws. On the Expo's Review Event page `ci_front_data` also sets `rev` to the answer's `slug`, the address part, which tells the theme's [`site.js`](/codebase/careers-industry/assets/js/site/) to show the Review Event in place of the Reviews page's lists.
 
 **What goes in / what comes out.** Nothing goes in. It hands back the public details of a Review Event, as [`cic_rev_public`](/codebase/careers-industry-core/inc/reviews/rest/#fn-cic_rev_public) makes them, plus `date` and `time`. On any other page it hands back `null`.
 

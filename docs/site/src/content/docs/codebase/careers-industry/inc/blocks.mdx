@@ -16,7 +16,7 @@ import Stage from '../../../../../components/Stage.astro';
 
 Every <Term k="template">template</Term> of the <Term k="theme">theme</Term> holds the same three things: the header part, the page's main area, and the footer part. The main area is a <Term k="block">block</Term> of the theme's own, and each part holds one more: the site header or the site footer. This <Term k="file">file</Term> registers those three blocks, and one older one, in a "Careers & Industry" group of the block list.
 
-Its main job is the main area, the Page content block. Every page on the site, whatever its kind, is drawn through [`ci_render_page_area`](#fn-ci_render_page_area), which decides how: a page not found, a [Pathway](/domain-words/#pathway)'s page, an [Event](/domain-words/#event), one of the site's own pages drawn by `site.js`, a page built from ordinary blocks, or a list of news posts.
+Its main job is the main area, the Page content block. Every page on the site, whatever its kind, is drawn through [`ci_render_page_area`](#fn-ci_render_page_area), which decides how: a page not found, a [Pathway](/domain-words/#pathway)'s page, an [Event](/domain-words/#event), one of the site's own pages drawn by [`site.js`](/codebase/careers-industry/assets/js/site/), a page built from ordinary blocks, or a list of news posts.
 
 ## Where it fits
 
@@ -53,8 +53,8 @@ The file first stops if `ABSPATH` isn't defined, which means it was opened on it
 
 **At `init`**, it registers one script and four blocks:
 
-- In the <Term k="dashboard">dashboard</Term>, if no other file has registered it yet, the QR code script `ci-qr` (`assets/js/qr.js`), which the portfolio guide's QR blocks need in the editor.
-- The editor's script `ci-editor` (`assets/js/editor.js`). It needs WordPress's editor scripts, `ci-site-lib` and `ci-fields` from [`sections.php`](/codebase/careers-industry/inc/sections/), and `ci-qr` in the dashboard. Each address and version comes from [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset).
+- In the <Term k="dashboard">dashboard</Term>, if no other file has registered it yet, the QR code script `ci-qr` ([`assets/js/qr.js`](/codebase/careers-industry/assets/js/qr/)), which the portfolio guide's QR blocks need in the editor.
+- The editor's script `ci-editor` ([`assets/js/editor.js`](/codebase/careers-industry/assets/js/editor/)). It needs WordPress's editor scripts, `ci-site-lib` and `ci-fields` from [`sections.php`](/codebase/careers-industry/inc/sections/), and `ci-qr` in the dashboard. Each address and version comes from [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset).
 - **`ci/header`**, "Site header", with its settings from [`ci_part_attributes`](/codebase/careers-industry/inc/parts/#fn-ci_part_attributes). [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) draws it.
 - **`ci/footer`**, "Site footer", with its settings from [`ci_part_attributes`](/codebase/careers-industry/inc/parts/#fn-ci_part_attributes). Its render callback is a short anonymous function. Outside a template part (the global `ci_in_part` is 0), and when the <Term k="request">request</Term> isn't a <Term k="rest-api">REST API</Term> request, it first draws the school band from [`ci_part_footer_markup`](/codebase/careers-industry/inc/parts/#fn-ci_part_footer_markup), with the band alone and its original wording. That is a footer placed straight in a template customized before the parts existed, which has no band of its own. Then [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) draws the footer.
 - **`ci/page`**, "Page content", drawn by [`ci_render_page_area`](#fn-ci_render_page_area).
