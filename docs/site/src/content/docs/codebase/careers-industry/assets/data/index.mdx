@@ -1,0 +1,139 @@
+---
+title: The data folder
+description: What each file in careers-industry/assets/data/ holds, which code reads it, and the shape the six default layout files share.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+
+The `careers-industry/assets/data/` <Term k="folder">folder</Term> holds the data behind the Portfolio guide's example portfolios. The Portfolio page has a guide that walks a student through building a portfolio, and beside each step it shows a made-up student's portfolio, one example for each design type (Product Design, CMF, Branding, Marketing, Service Design and UI/UX), each as a website and as a PDF.
+
+Every <Term k="file">file</Term> here is written in <Term k="json">JSON</Term>. None of them is <Term k="code">code</Term>: nothing in them runs. The <Term k="theme">theme</Term>'s code reads them and draws the examples from them.
+
+## The files
+
+There are two kinds of file. One holds the examples' words. The other six hold where each block of each example page sits.
+
+| File | What it holds |
+|---|---|
+| [`pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/) | The wording of five of the six examples: the project, its stages, the tips each step shows. The sixth, Product Design, is written in [`guides.js`](/codebase/careers-industry/assets/js/guides/) itself. |
+| [`pg-layout-id.json`](/codebase/careers-industry/assets/data/pg-layout-id/) | The default layout of the Product Design example. |
+| [`pg-layout-cmf.json`](/codebase/careers-industry/assets/data/pg-layout-cmf/) | The default layout of the CMF example. |
+| [`pg-layout-gd.json`](/codebase/careers-industry/assets/data/pg-layout-gd/) | The default layout of the Branding example. |
+| [`pg-layout-mkt.json`](/codebase/careers-industry/assets/data/pg-layout-mkt/) | The default layout of the Marketing example. |
+| [`pg-layout-svc.json`](/codebase/careers-industry/assets/data/pg-layout-svc/) | The default layout of the Service Design example. |
+| [`pg-layout-uiux.json`](/codebase/careers-industry/assets/data/pg-layout-uiux/) | The default layout of the UI/UX example. |
+
+Each layout file is named after a design type's code: `id`, `cmf`, `gd`, `mkt`, `svc` or `uiux`. The code finds a type's file by putting its code into the name `pg-layout-<code>.json`, so the name matters. The six layout files all have the same shape, explained once on this page, under "The shape of a layout file". Each one's own page shows what is particular to it.
+
+## Where it fits
+
+Choose Next to follow a visitor who opens the Portfolio page and picks the Branding example.
+
+<Flow title="A visitor looks at the Branding example">
+  <Stage label="Ask" who="browser">The <Term k="browser">browser</Term> asks the <Term k="server">server</Term> for the Portfolio page.</Stage>
+  <Stage label="Page facts" who="theme">[`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) adds two things to the facts the page carries for its <Term k="javascript">JavaScript</Term>. `pgWords` is [`ci_pg_words`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_pg_words)'s copy of the examples in `pg-examples.json`. `pgLayout` comes from [`ci_gl_front`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_front): the folder's web address, the theme's version, and, while the guide's layouts are on, the Product Design layout from `pg-layout-id.json`, read by [`ci_gl_default`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_gl_default).</Stage>
+  <Stage label="Examples" who="browser">[`guides.js`](/codebase/careers-industry/assets/js/guides/portfolio-example/) starts in the browser. It adds each example from `pgWords` to its own list of examples, beside the Product Design one it holds itself.</Stage>
+  <Stage label="Pick" who="browser">The visitor presses Branding. [`pgLayData`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayData) looks for the `gd` layout. It isn't on the page yet, so the page is drawn by the code alone for now, which looks the same.</Stage>
+  <Stage label="Fetch" who="browser">[`pgLayLoad`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayLoad) sends a <Term k="request">request</Term> for `pg-layout-gd.json`, with the theme's version on the end of the address so the browser fetches a new copy after each release.</Stage>
+  <Stage label="Draw" who="browser">When the file arrives, `pgLayLoad` keeps it and, if the Branding example is still the one shown, draws it again. [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL) draws each page with the code, then moves each block to the place its frame in the file gives.</Stage>
+</Flow>
+
+Who else reads these files:
+
+- **The <Term k="block-editor">block editor</Term>.** When staff open the Portfolio page there, `sections.php` asks `ci_gl_front` for every type's layout at once: it lists every file named `pg-layout-*.json` in this folder and reads them all ([In the block editor](/codebase/careers-industry/inc/sections/editor/)). On every page it edits, it also passes on `ci_pg_words`. [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) hands the layouts to the layout editor, where [`defsF`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defsF) picks out the default pages for the type and format being edited.
+- **A page that shows the Portfolio guide section but isn't the Portfolio page.** It gets `pgWords`, but not `pgLayout`. So its examples are always drawn by the code alone.
+- **`tools/guide-capture.js`** writes the six layout files, and checks them. See "How the layout files are made", below.
+- **`tools/site-text.js`** reads `pg-examples.json` into the list of the site's wording, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/).
+
+Staff can turn the layout files off. In the dashboard, under Careers & Industry › Settings › Guides, "Portfolio guide layouts" offers Layout data (the default) or Classic. With Classic, `ci_gl_front` reads no layout file and `guides.js` uses none, so every example is drawn by the code alone. Adding `?pglayout=classic` to the Portfolio page's address does the same for one visit: that is how `tools/guide-capture.js` sees the code's own drawing.
+
+## Before reading this
+
+[What is a website](/learn/00-foundations/01-what-is-a-website/) and [The browser and the server](/learn/00-foundations/02-browser-and-server/) explain pages and requests. [`guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/) explains layout data in plain words, and [`guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/) is the developers' description of its format.
+
+## The shape of a layout file
+
+A layout file says where each block of an example sits, page by page. The blocks themselves (the words, the drawings, the charts) are not in it. The code still draws every block: [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc) makes the pages, and the file only moves the blocks into place.
+
+The file is all on one line, with no spaces, because a tool writes it and no one is meant to edit it by hand. The excerpts on this page are laid out over several lines so you can read them.
+
+### The whole file
+
+The file is one <Term k="object">object</Term>, written `{ … }`: a set of named values. It has four:
+
+```json
+{
+  "v": 1,
+  "type": "gd",
+  "web": { "pages": [ … ] },
+  "pdf": { "pages": [ … ] }
+}
+```
+
+- `v` is the format's version, `1`. `type` is the design type's code, the same as the one in the file's name. Nothing reads either of them today: the code knows a file's type from its name.
+- `web` holds the pages of the example as a website, and `pdf` the pages of the example as a PDF. Each is an object with one value, `pages`, a list (written `[ … ]`) of pages in the order they are drawn.
+
+### A page
+
+Each page is an object like this one, the Branding example's opening page on the website:
+
+```json
+{
+  "id": "head",
+  "w": 564,
+  "h": 100,
+  "tx": "1xa09ec",
+  "kids": { "": 3 },
+  "frames": [ FRAME, FRAME ]
+}
+```
+
+| Name | What it holds |
+|---|---|
+| `id` | Which page this is. It matches the name the code gives the page when it draws it: `head` (the opening page), `grid` (the list of projects), `cover` (the project's first page), one page per stage of the project (named by the stage's key), then `outcome`, `about` and `end`. |
+| `w`, `h` | The page's width and height when it was measured, in pixels, the dots a screen is made of. Website pages are 564 or 548 wide, and PDF pages are 610 wide and 471 high. The page is given height `h` when it is drawn from the layout. |
+| `tx` | A short code worked out from all the page's text when it was measured, a <Term k="signature">signature</Term> without a secret. Before using the layout, [`pgDocL`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgDocL) works out the same code from the page it has drawn, with [`pgTextSig`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgTextSig). If they differ, the wording has changed since, and longer words might overlap, so the page is drawn by the code alone. |
+| `kids` | How many blocks the page held (under the name `""`), and how many each container between the page and its frames held (under the container's place, like `"0"` or `"0.1"`). If the code now draws a different number, the page is drawn by the code alone. |
+| `frames` | The page's blocks, one frame each, in drawing order. |
+
+### A frame
+
+Each frame is an object that says where one block goes. These are the two frames of the Branding example's `cover` page on the website:
+
+```json
+{ "id": "cover-1", "src": "0.0", "type": "group", "role": "",
+  "x": 1.4184, "y": 2.4, "w": 41.9215, "h": 91.0938, "z": 0, "fit": 1 },
+{ "id": "cover-2", "src": "0.1", "type": "drawing", "role": "hero",
+  "x": 46.1769, "y": 2.4, "w": 52.4047, "h": 91.0938, "z": 1 }
+```
+
+| Name | What it holds |
+|---|---|
+| `id` | The page's `id`, a dash, and the frame's number on the page. The same ids appear in both `web` and `pdf`. |
+| `src` | Which block of the page as the code draws it, as a path of positions counted from 0: `"0.1"` is the second block inside the page's first block. |
+| `type` | What kind of block it is: `group`, `text`, `drawing`, `list`, `table`, `smart`, `stat` or `quote` in these files. It is for the layout editor; drawing the page doesn't use it. |
+| `role` | The part name a step's numbered pins point to, like `hero`, or empty when the block has none. |
+| `x`, `y`, `w`, `h` | Where the block goes and how big it is, as percentages of the page: `x` and `w` of its width, `y` and `h` of its height. |
+| `z` | `1` for a block the site's styles gave a position of its own (a <Term k="css">CSS</Term> `position` other than the normal one), `0` for one they didn't. When the page is drawn from the layout, a block with `1` sits above blocks with `0` where they overlap. |
+| `fit` | `1` when the block's height follows its content. It gets no fixed height, so a longer word can make it taller. |
+| `g` | Only with `fit`: `up` when the block grows upward from its bottom edge, `mid` when it grows both ways from its middle. Without `g` it grows down. |
+
+The format also has `lock`, `hide`, `del`, `c` and `near` for a frame, and more for a page. Those appear only in the changes staff save in the layout editor, never in these files. [`guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/) lists them.
+
+## How the layout files are made
+
+Nobody writes these files by hand. The <Term k="command">command</Term> `node tools/guide-capture.js`, run with a copy of the site running on your own computer, opens the Portfolio page in a browser it controls. It shows each design type in each format, drawn by the code alone, measures where every block landed, and writes `pg-layout-<code>.json` for each type. Because the sizes follow the text, it must run with the same fonts as the live site.
+
+- `node tools/guide-capture.js --check` measures again and fails if any file would change. No workflow runs it, because it needs a running site.
+- `node tools/guide-capture.js --validate` needs no browser. It reads the list of design types from [`site-text.json`](/codebase/careers-industry/inc/site-text-json/) and checks that each type has a file, that each format has pages, and that each page has an `id`, a height, and frames with a `src` and numbers for `x`, `y`, `w` and `h`. The Checks workflow (`.github/workflows/ci.yml`) runs it in its step "Portfolio guide layouts", and the release workflow before a release.
+
+## If you changed these
+
+A change to the Portfolio guide's drawing code, or to an example's wording, can leave a layout file describing pages the code no longer draws. Nothing breaks: a page whose text or number of blocks no longer matches is drawn by the code alone, which is how the guide looked before layouts. But that page stops using its layout until someone measures again with `node tools/guide-capture.js`. A change that only moves blocks, such as a new style rule, isn't noticed at all, and the old positions are used. `--validate` checks only the files' shape, so it doesn't catch either.
+
+Staff's own changes in the layout editor are saved on the Portfolio page, not here, and they win over these files for every page they changed. A new file in a release reaches only the pages staff haven't changed.

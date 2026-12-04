@@ -1,0 +1,65 @@
+---
+title: image-and-text.php
+description: The Image and text block pattern. A framed picture with a caption beside a label, a big heading, a line of text and a button.
+source: careers-industry/patterns/image-and-text.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Image and text": a picture on one side and a short feature about it on the other.
+
+The picture is a stand-in, and so are the words ("A project worth seeing"). Staff add the pattern, choose a real picture and type their own words.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** `tools/patterns.py` builds this file; there the pattern is `IMGTEXT`, and the picture comes from its `image` helper. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **The stand-in picture is [`placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/).** Until staff choose a real one, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in the site's <Term k="javascript">JavaScript</Term> hides it on the page and draws one of the site's shape drawings in its place.
+- **Its look comes from the theme's block styles.** `is-style-framed` (a strong border and an offset shadow round the picture), `is-style-eyebrow`, `is-style-section` and `is-style-lede` are block styles listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/image-and-text.php" />
+
+The part between `<?php` and the first `?>` holds only a comment, which WordPress reads as the pattern's settings. After it comes block markup: <Term k="html">HTML</Term> with a comment before and after each block, naming the block and holding its settings as <Term k="json">JSON</Term>.
+
+One more piece of PHP sits inside the picture's `src`, the <Term k="attribute">attribute</Term> that says where the picture is: `<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>`. When WordPress reads the pattern, it runs that piece, which prints the placeholder's full <Term k="url">web address</Term> on this site. `esc_url` <Term k="escape">escapes</Term> the address first.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Image and text | The name staff see in the editor. |
+| `Slug` | `careers-industry/image-and-text` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under, labeled "Careers & Industry" by `inc/block-styles.php`. |
+| `Description` | An image beside a label, heading, text and a button. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | image, media, text, feature | Extra words that find it when staff search. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+A Columns block set to `"align":"wide"`, with two columns. It is not wrapped in a section Group, so it adds no space above or below of its own.
+
+- **Left:** an Image block with the `framed` style. Its description for people who can't see it (`alt`) is a reminder to staff: "Describe the image for people who can’t see it". Its caption is "A short caption".
+- **Right:** an eyebrow (a small label), "Featured"; a heading with the `section` style, "A project *worth seeing*" (its markup puts `<em>` round the italic words); a lede (a larger opening paragraph); and a button, "Read more". The button links to `#`, which leads nowhere, so staff are expected to change it.
+
+On a phone, WordPress stacks the two columns, the picture first.
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "image" or "media" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards. Those pages still point at the placeholder's address, so a change to `placeholder.svg` itself does reach them. On the site, though, the drawing hides the stand-in, so the change shows mostly in the editor.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor.

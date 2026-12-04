@@ -1,0 +1,107 @@
+---
+title: Dark mode, the basics and buttons
+description: The first part of site.css. The fade when dark mode is switched, the dark mode button, the rules every page shares, small helpers like .sr and .eyebrow, and the site's buttons, chips and text links.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Dark mode, basics, buttons
+  order: 1
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Sandbox from '../../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../../lib/real-css.mjs';
+
+export const buttonCss = [
+  '/* More real rules from site.css: pointing at a button, and the solid and hot kinds. */',
+  cssRule('careers-industry/assets/css/site.css', '.btn:hover'),
+  cssRule('careers-industry/assets/css/site.css', '.btn.solid'),
+  cssRule('careers-industry/assets/css/site.css', '.btn.hot'),
+  cssRule('careers-industry/assets/css/site.css', '.btn.hot:hover'),
+  cssRule('careers-industry/assets/css/site.css', '.btn[disabled]'),
+  '/* The values of the tokens these rules use, from tokens.css (light mode). */',
+  tokenRule(['--ink', '--paper', '--navy', '--orange', '--on-navy', '--on-bright', '--radius-pill', '--font-sans', '--sans', '--ease']),
+  '/* Added for this example only. */',
+  'body { background: var(--paper); display: flex; flex-wrap: wrap; gap: 12px; padding: 16px; }',
+].join('\n\n');
+
+## What this part is for
+
+This is the first part of [`site.css`](/codebase/careers-industry/assets/css/site/), the <Term k="theme">theme</Term>'s main <Term k="css">CSS</Term>. It holds the rules that don't belong to one page:
+
+- the fade or circle that plays when a visitor switches dark mode, and the dark mode button itself.
+- the rules for every page: the box model, hidden <Term k="element">elements</Term>, the page's background, text and font, links, buttons, and the outline that shows keyboard <Term k="focus">focus</Term>.
+- small helpers other parts reuse: `.wrap`, `.sr`, `.eyebrow`, `.serif`, `.outline` and `.tabnum`.
+- the buttons (`.btn` and its kinds), the round-ended chips (`.chip`) and the text-style button (`.link`).
+
+## Where it fits
+
+Almost every page uses something from here. The header's dark mode button is printed by [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) in `chrome.php`. Buttons, chips and links are written by [`site.js`](/codebase/careers-industry/assets/js/site/), by the [section files](/codebase/careers-industry/assets/js/sections/), by `account.js` and by the theme's PHP. Every color and size comes from a <Term k="design-token">design token</Term> in [`tokens.css`](/codebase/careers-industry/assets/css/tokens/).
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) first: it explains `var(--name)`, `clamp()`, media queries and `!important`. [What code is](/learn/00-foundations/04-what-is-code/) takes the `.btn` rule apart line by line.
+
+## The rules, part by part
+
+### Switching dark mode
+
+The comment at the top says the look is "editorial long-form on a Swiss grid": headings pinned on the left, content scrolling on the right, navy and orange on warm paper. A second comment says the tokens moved to `tokens.css` in version 1.22.0, so the <Term k="block-editor">block editor</Term>'s color and spacing pickers can use them too.
+
+- **`html.theme-fade`** makes every color change on the page take 0.45 seconds. [`toggleTheme`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-toggleTheme) in `site.js` adds the <Term k="css-class">class</Term> to the page for half a second when the <Term k="browser">browser</Term> can't do the circle below and the visitor hasn't asked for less motion. The `!important` lets it win over each element's own, faster transitions.
+- **`html.vt-theme::view-transition-old(root)`** and **`…-new(root)`** belong to the circle effect. In browsers that support view transitions, `toggleTheme` takes a picture of the page, switches the theme, and grows the new page out of the button as a circle. These rules turn off the browser's own cross-fade and blending, so only the circle shows. `toggleTheme` adds `vt-theme` while it runs and removes it at the end.
+
+### The dark mode button
+
+- **`.theme-btn`** is a 44-pixel circle (`var(--touch)`) with a 2-pixel border in `var(--ink)` on `var(--card)`. On hover it turns 20 degrees (`.theme-btn:hover`).
+- **`.theme-btn svg`** draws its icons as 18-pixel outlines in the text color (`stroke: currentColor`).
+- The button holds two <Term k="svg">SVG</Term> icons, `.sun` and `.moon`. The moon is hidden at first. When [`syncThemeBtn`](/codebase/careers-industry/assets/js/site/theme-and-router/#fn-window-CI_SITE-syncThemeBtn) adds `is-dark`, the sun is hidden and the moon shows: the button shows the mode you are in.
+
+### Rules for every page
+
+- **`*`** sets `box-sizing: border-box` on everything, so an element's width includes its padding and border.
+- **`[hidden]`** hides any element with the `hidden` <Term k="attribute">attribute</Term>, and `!important` makes sure no other rule shows it again. The scripts hide and show many things this way.
+- **`html`** scrolls smoothly to links within the page. `text-size-adjust: 100%` stops iPhones from enlarging small text on their own: the comment says that pushed the example pages' text out of their frames.
+- **`body`** sets the page's background (`var(--paper)`), text color (`var(--ink)`), and font: 17 pixels, lines 1.55 times as tall, in `var(--sans)`. `overflow-x: hidden` stops a wide element from making the whole page scroll sideways.
+- **`body::before`** is a <Term k="pseudo-element">pseudo-element</Term>: a strip in the paper color, fixed at the top of the screen, as tall as the phone's notch area (`env(safe-area-inset-top)`). On other screens that height is 0.
+- **`a`** and **`button`** take their color (and buttons their font) from what is around them, instead of the browser's blue links and small system font.
+- **`h1, h2, h3, h4`** use `text-wrap: balance`, so a heading's lines come out close to the same length.
+- **`:focus-visible`** draws a 3-pixel outline (`var(--focus-width)`) in `var(--focus)`, 3 pixels outside whatever has keyboard focus. It shows when someone moves with Tab, not when they click.
+
+### Small helpers
+
+- **`.wrap`** keeps content to `var(--container)` (1,360 pixels) wide and centered, with side padding that grows with the window from 16 to 48 pixels, and more beside a phone's rounded corners.
+- **`.sr`** hides text from sight but keeps it for a <Term k="screen-reader">screen reader</Term>: a 1-pixel box with everything clipped away. `account.js` uses it for labels, and `parts.php` for the Quick find box's label.
+- **`.eyebrow`** is the small orange label above a heading: 13-pixel bold capitals, spaced out, in `var(--orange-ink)`.
+- **`.serif`** switches to the display font, `var(--serif)`.
+- **`i, em`** keeps italics italic.
+- **`.outline`** draws letters as outlines only: the fill is transparent and `-webkit-text-stroke` draws a 2-pixel edge in `var(--ink)`. The numbers of the home page's steps use it on narrow screens.
+- **`.tabnum`** makes every digit the same width, so counting numbers don't jiggle.
+
+### Buttons, chips and links
+
+The comment `/* ---------- Buttons ---------- */` starts this part.
+
+- **`.btn`** is the site's button: at least 48 pixels tall, a pill shape (`var(--radius-pill)`), a 2-pixel border in `var(--ink)`, no fill, and 15-pixel bold text. It works on a `<button>` and on a link (`<a class="btn">`) alike. On hover it fills with `var(--ink)` and its text turns `var(--paper)`, and an arrow inside it (`.arr`) slides 4 pixels right.
+- The kinds are extra classes on the same element:
+  - `.solid` is filled navy (`var(--navy)`, darker on hover).
+  - `.hot` is filled orange (`var(--orange)`), turning `var(--ink)` on hover.
+  - `.light` has white edges and text for navy backgrounds (`var(--on-navy)`).
+  - `.ghost` has no border and is underlined, like a link. An Event's page uses it for "Add to calendar" ([`event-page.php`](/codebase/careers-industry/inc/event-page/)).
+  - `.big` is 76 pixels tall with larger text, its label and arrow pushed to the two ends. The home page, the contact page and the account pages use it.
+- **`.btn[disabled]`** fades a button that can't be pressed to 45% and shows the "not allowed" pointer.
+- **`.chip`** is the smaller pill used for filters and choices: 44 pixels tall, a 1-pixel border, white (`var(--card)`). It lifts a pixel on hover. When pressed (`aria-pressed="true"`), it fills with `var(--ink)`.
+- **`.link`** makes a `<button>` look like an orange, underlined text link.
+
+Try the buttons. Point at each one, and change a color or the `min-height`, then press Reset:
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".btn"
+  css={buttonCss}
+  html={`<button class="btn">Details</button>\n<button class="btn solid">Sign up</button>\n<button class="btn hot">Request this time</button>\n<button class="btn" disabled>Full</button>`}
+  height="14rem"
+/>
+
+## If you changed this
+
+Changes here reach every page. A new color in `.btn` would change every button on the site, light and dark, unless you used a token: write `var(--…)` so dark mode keeps working. Taking away `[hidden]`'s `!important` could make hidden panels show where another rule sets `display`. Taking away `:focus-visible` would leave keyboard users unable to see where they are. Check a change with the keyboard (Tab through a page) and in dark mode.

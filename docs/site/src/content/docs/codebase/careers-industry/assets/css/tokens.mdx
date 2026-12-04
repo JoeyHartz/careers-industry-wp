@@ -1,0 +1,97 @@
+---
+title: tokens.css
+description: The theme's design tokens. One list of named colors, sizes, spacings, shadows and fonts that every stylesheet, theme.json and the block editor read, and the dark mode values that replace some of them.
+source: careers-industry/assets/css/tokens.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Sandbox from '../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../lib/real-css.mjs';
+
+export const themeCss = [
+  '/* Some light-mode tokens, from tokens.css. */',
+  tokenRule(['--paper', '--card', '--ink', '--slate', '--rule', '--orange-ink', '--radius-md']),
+  '/* The dark-mode rule, from tokens.css. */',
+  cssRule('careers-industry/assets/css/tokens.css', ':root[data-theme="dark"]'),
+  '/* Hand-written for this example: a page and a card that use the tokens. */',
+  'body { background: var(--paper); color: var(--ink); font-family: system-ui, sans-serif; }',
+  '.card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius-md); padding: 16px; }',
+  '.card p { color: var(--slate); }',
+  '.card b { color: var(--orange-ink); }',
+].join('\n');
+
+## What this file is for
+
+A <Term k="design-token">design token</Term> is a named value, like `--ink` for the site's navy text color. This <Term k="file">file</Term> holds every token the <Term k="theme">theme</Term> has, in one place. Every other stylesheet writes `var(--ink)` instead of the color itself, so changing a value here changes it everywhere at once.
+
+It also holds dark mode. Dark mode doesn't need a second set of rules: this file gives some tokens a second value, and every rule that reads them follows.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+Unlike the theme's other stylesheets, this file is usually not linked from the page. Its text is written into the page instead, so the tokens exist before any rule that reads them.
+
+- **On the site**, [`ci_tokens_css`](/codebase/careers-industry/inc/setup/#fn-ci_tokens_css) in `inc/setup.php` reads this file (or its <Term k="minify">minified</Term> copy, `tokens.min.css`, when a release has made one) and keeps the text. At <Term k="wordpress">WordPress</Term>'s `wp_enqueue_scripts` <Term k="action">action</Term>, `setup.php` writes that text into the page right after [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and Inter Tight's font rules, before [`site.css`](/codebase/careers-industry/assets/css/site/) and every stylesheet after it.
+- **In the <Term k="block-editor">block editor</Term>'s canvas**, it arrives twice. `setup.php` names it first of the three editor styles at `after_setup_theme`, so WordPress adds its text to the canvas. [`inc/sections.php`](/codebase/careers-industry/inc/sections/) also writes `ci_tokens_css`'s text after `fonts.css` at `enqueue_block_assets`.
+- **In the editor's side panel**, `sections.php` writes the same text after [`editor-panel.css`](/codebase/careers-industry/assets/css/editor-panel/), so the color and spacing pickers there can show the tokens.
+- **In the resume layout window**, which draws previews outside the canvas, `sections.php` hands the editor this file's address with `site.css`'s.
+- **[`theme.json`](/codebase/careers-industry/theme/)** points its colors, font families, shadows and a few settings at these tokens, so the color picker in the editor offers them too.
+- **This site you are reading** copies this file when it is built (`docs/site/scripts/copy-brand.mjs`), so its colors are the theme's, and the sandboxes on these pages read their token values from it.
+
+Dark mode is switched by the `data-theme` <Term k="attribute">attribute</Term> on the page's `<html>` <Term k="element">element</Term>. A small script at the top of every page, from `setup.php`, sets it from the visitor's last choice, kept in their <Term k="local-storage">local storage</Term> as `ci-theme`. The dark mode button, in [`site.js`](/codebase/careers-industry/assets/js/site/), sets it when pressed. In the editor, "Preview in dark mode" from [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) sets it on the canvas.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) explains design tokens and takes one rule that uses them apart. Part 1, HTML & CSS, will cover CSS in depth.
+
+## The file
+
+<Code file="careers-industry/assets/css/tokens.css" />
+
+The file has three rules. The first sets every token. The other two give some of them dark values.
+
+### The tokens
+
+The first rule's <Term k="selector">selector</Term>, `:root`, means the page's `<html>` element, the one every other element sits inside. A token set there can be read anywhere on the page. Its comment says the tokens were made from a `tokens.json` file that belongs to the design system. That file is not in this <Term k="repository">repository</Term>, so the values here are the ones to change.
+
+| Group | Tokens | What they hold |
+|---|---|---|
+| Colors | `--paper`, `--paper-2`, `--card`, `--ink`, `--slate`, `--rule`, `--navy`, `--navy-2`, `--deep`, `--orange`, `--orange-ink`, `--tint`, `--mist` | The page's off-white background, a darker paper, white cards, navy text, a softer slate text, the light gray of lines, three navies, Illini Orange, a darker orange for orange text, a pale orange tint, and a pale blue-gray. |
+| Colors with a job | `--on-bright`, `--on-navy`, `--on-navy-muted`, `--accent-on-navy`, `--focus`, `--header-glass`, `--scrim` | Text on orange or tint, text on navy and its quieter version, the orange used on navy, the color of the outline that shows which element has the keyboard's <Term k="focus">focus</Term>, the see-through background of the sticky header, and the dark veil behind an open drawer, Quick find or pop-up box. |
+| Brand colors | `--brand-illini-blue` to `--brand-paper` | The university's colors under their brand names. Only `--brand-orange-ink` and `--brand-blue-500` are read by a rule in the theme today. |
+| Spacing | `--space-1` to `--space-10` | Ten steps of space, from 4 to 128 pixels. The theme's rules use the first six. |
+| Corners and lines | `--radius-none` to `--radius-pill`, `--rule-strong`, `--rule-hair`, `--focus-width` | How round corners are (999 pixels makes a pill), how thick lines are, and how thick the focus outline is. |
+| Layout | `--container`, `--header-height`, `--aside-min`, `--measure`, `--touch` | The widest the page's content gets (1360 pixels), the header's height, a side column's least width (not read by any rule today), the longest comfortable line of text (720 pixels), and the least size of anything a finger taps (44 pixels). |
+| Shadows | `--shadow-offset`, `--shadow-pop`, `--shadow-stack`, `--shadow-toast` | The solid orange shadow cards cast, a bigger one, the soft shadow under stacked cards, and the one under the small message box that pops up (the toast). |
+| Fonts | `--font-display`, `--font-sans` | Fraunces for headings, Inter Tight for text, each followed by fonts to use if it hasn't arrived. The page on [`assets/fonts/`](/codebase/careers-industry/assets/fonts/) explains both. |
+| Short names | `--hdr-bg`, `--serif`, `--sans`, `--hdr`, `--ease` | Second names kept for rules that already used them (the comment calls them local aliases): each points at a token above, except `--ease`, the curve most movements on the site follow (fast at first, then slowing). |
+
+The last line, `color-scheme: light`, tells the <Term k="browser">browser</Term> to draw its own parts, like scroll bars and form fields, in their light colors.
+
+### Dark mode
+
+A visitor gets dark mode in one of two ways, so the file has two rules with the same values:
+
+- **Their device is set to dark, and they haven't chosen light on the site.** The rule inside `@media (prefers-color-scheme: dark)` is a <Term k="media-query">media query</Term>: it applies only when the device asks for dark. Its selector, `:root:not([data-theme="light"])`, skips the page when the visitor pressed the button for light.
+- **They chose dark on the site.** `:root[data-theme="dark"]` applies whatever the device says.
+
+Both give new values to the paper, card, ink, slate, line and navy colors, the orange used for text and the orange used on navy, the focus color, the header's glass and the stack shadow, and set `color-scheme: dark`. Illini Orange, the tint, mist and the text on orange or navy keep their light values.
+
+Try it. The sandbox holds a few real tokens and the real dark rule. Press the button, which sets `data-theme` the way the site's button does, and watch the card change without any rule of its own changing.
+
+<Sandbox
+  css={themeCss}
+  html={`<div class="card">\n  <p><b>Resume Clinic</b></p>\n  <p>Bring a printed copy of your resume.</p>\n</div>\n<p><button type="button">Switch dark mode</button></p>`}
+  js={`document.querySelector('button').addEventListener('click', () => {\n  const root = document.documentElement;\n  root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');\n});`}
+  height="14rem"
+/>
+
+## If you changed this
+
+- **A value** changes everywhere the token is read: the site, the editor's canvas and its pickers, the colors staff choose in the editor through `theme.json`, and this site's own colors the next time it is built. WordPress reads the file again for each page it builds, so the change shows on the next page a visitor opens. A release makes `tokens.min.css`, which the site reads instead when it is there, so edit this file and let the release make the copy.
+- **A dark value** must change in both dark rules, or the site looks different depending on whether the visitor's device or the site's button chose dark.
+- **A name** breaks every rule that reads the old one: the `var()` finds nothing and the rule's color or size is dropped. Search the theme for `var(--the-old-name)` first, and `theme.json` too.
+- **A token taken away** also stops this site's build when a sandbox here reads it by name, as the one above does.
+- The end-to-end test `12-blocks.spec.js` builds a page from <Term k="block">blocks</Term> and checks it in light and dark with an automatic accessibility check, which catches text whose color doesn't stand out enough from its background.

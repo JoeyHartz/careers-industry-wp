@@ -1,0 +1,166 @@
+---
+title: account.css
+description: The styles for accounts. The header's sign-in button and account menu, the Event sign-up buttons, the Sign In, Create an Account and Your Account pages with their tabs, cards and status pills, the partner and Administrator dashboards, and the Career Interests chips.
+source: careers-industry/assets/css/account.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Sandbox from '../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../lib/real-css.mjs';
+
+export const pillCss = [
+  '/* The three color rules after it, also from account.css. */',
+  cssRule('careers-industry/assets/css/account.css', '.ac-pill.pending, .ac-pill.waitlist'),
+  cssRule('careers-industry/assets/css/account.css', '.ac-pill.approved, .ac-pill.confirmed'),
+  cssRule('careers-industry/assets/css/account.css', '.ac-pill.declined, .ac-pill.cancelled, .ac-pill.expired, .ac-pill.closed'),
+  '/* The values of the tokens these rules use, from tokens.css. */',
+  tokenRule(['--radius-pill', '--sans', '--font-sans', '--tint', '--on-bright', '--orange-ink', '--navy', '--on-navy', '--paper-2', '--slate', '--rule']),
+  '/* Added for this example only: space between the pills. */',
+  'body { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; }',
+].join('\n\n');
+
+## What this file is for
+
+Everything a visitor sees about their own account is styled here: the Sign in button at the top of every page, the account menu that opens from it, and the pages where people sign in, join, and look after their account. It also styles the sign-up buttons on [Events](/domain-words/#event), because those buttons change once a person is signed in.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section. Each rule starts with a <Term k="selector">selector</Term>, the part before `{`, which says which <Term k="element">elements</Term> it styles. Most selectors here start with `acct-` (the header), `ac-` (the account pages) or `ax-` (the pages for partners and alumni, added later), so these rules can't change other parts of the site by accident.
+
+## Where it fits
+
+- **On the site**, [`setup.php`](/codebase/careers-industry/inc/setup/) loads this file on every page, at WordPress's `wp_enqueue_scripts` <Term k="hook">hook</Term>. Every page needs it, because every page's header has the account button. It is loaded after [`wp.css`](/codebase/careers-industry/assets/css/wp/) (it names `ci-wp` as what it depends on), so where two rules are equally specific, this file's wins.
+- **In the Site Editor**, [`parts.php`](/codebase/careers-industry/inc/parts/) loads it too, so the header's button and the footer's legal links look as they do on the site.
+- [`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address. A release ships a shortened copy, `account.min.css`, made by `tools/build-assets.sh`, and the site serves that copy whenever it exists.
+
+The elements these rules style are made in three places:
+
+- [`chrome.php`](/codebase/careers-industry/inc/chrome/) prints the header's button and menu ([`ci_account_button`](/codebase/careers-industry/inc/chrome/#fn-ci_account_button)) and the footer's legal line ([`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer)).
+- [`site.js`](/codebase/careers-industry/assets/js/site/) draws the Event sign-up buttons and opens and closes the account menu.
+- [`account.js`](/codebase/careers-industry/assets/js/account/) draws everything on the Sign In, Create an Account and Your Account pages.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains that the <Term k="browser">browser</Term> applies styles to the page the <Term k="server">server</Term> sends. [What code is](/learn/00-foundations/04-what-is-code/) explains <Term k="design-token">design tokens</Term>: almost every color and size here is one, written `var(--ink)`, and its value comes from [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), so dark mode changes them all at once. [Accounts, a guided tour](/learn/05-features/04-accounts/) follows a person through signing in and the account page. Part 1, HTML & CSS, will cover selectors, grids and the box model in more depth. A few ideas come up often here:
+
+- A <Term k="media-query">media query</Term>, `@media (max-width: 600px) { … }`, holds rules that apply only on a window that narrow or narrower.
+- `display: grid` with `repeat(auto-fit, minmax(280px, 1fr))` lays boxes out in as many columns as fit, each at least 280 pixels wide.
+- `:has(…)` picks an element by what is inside it. `.ac-role:has(input:checked)` means "a role card whose box is ticked".
+- `!important` makes a rule win over any other rule for that property, wherever it is.
+
+## The file, part by part
+
+<Code file="careers-industry/assets/css/account.css" />
+
+Most parts start with a comment that names them.
+
+### Header
+
+- **`.acct-btn`** is the header's pill-shaped button: navy with light text, at least as tall as `--touch` (44 pixels, a size easy to tap). Pointing at it turns it orange. Signed out, it is a link to the Sign In page.
+- **`.acct-btn.in`** is the same button once signed in: in the card color (white in light mode), with the person's initials in a round orange badge, **`.ac-av`**, on its left. `.ac-av.lg` is a bigger badge, 56 pixels across.
+- **`[aria-current="page"]`** draws an orange line under the button while the visitor is on the account, Sign In or Create an Account page. `ci_account_button` adds that <Term k="attribute">attribute</Term> on those three pages.
+- **`.nav .nav-acct`** is the account link inside the menu panel. It is hidden on wide windows. The media query at 600 pixels swaps them: on a phone the header's button and menu are hidden, and the account link (with Sign out after it, as `.nav-out`, in orange) shows in the menu panel instead, each one a 56-pixel-tall row.
+
+### Event sign-up buttons
+
+- **`.ev-acts`** holds an Event's sign-up button and the buttons beside it, stacked. `site.js` adds `big` where it draws them as full-size buttons, as on the "next up" card, which lays them in a row.
+- **`.remind[disabled], .btn[disabled]`** fade a button to 55% and show the "working" pointer while the request it sent is on its way.
+- At 640 pixels or narrower, the buttons in an Event row (`.ev .ev-acts`) move under the Event's title and lie in a row.
+- **`.nextup .btn.light[aria-pressed="true"]`** reverses the colors of a pressed light button on the "next up" card, so the reader can see it is on.
+
+### Shared bits
+
+The pieces every account page uses.
+
+- **`.ac-wrap`** is the space around a page's content. `clamp(56px, 8vw, 96px)` means "8% of the window's width, but never less than 56 pixels or more than 96".
+- **`.ac-note`** is a note in a dashed box.
+- **`.ac-cards`** is a grid of cards, at least 280 pixels each, and **`.ac-card`** is one card with a thick border. `.ac-card.dark` is a navy card, with its small labels and links in colors that read on navy.
+- **`.ac-load`** is the "Loading…" line, and **`.ac-err`** an error line in orange. It keeps its height (`min-height: 1.3em`) when empty, so the form doesn't jump when an error appears.
+- **`.ac-form`** stacks a form's fields, at most 760 pixels wide. The `.field` rules style a form's dropdowns (`select`) like the site's text boxes: no border but a line underneath, and a thick outline when reached with the keyboard (`:focus-visible`). `.field.bad` turns the line orange when the field has a mistake.
+- **`.ac-grp`** and **`.ac-check`** are a group of tick boxes with a heading. The boxes are 22 pixels and orange when ticked (`accent-color`).
+- **`.ac-roles`** and **`.ac-role`** are choice cards, as on the setup form. The real radio button inside each is made 1 pixel and invisible, so the whole card is what the reader clicks. A card lifts a little when pointed at, turns navy when chosen (`:has(input:checked)`), and gets the focus outline when its hidden button is reached with the keyboard.
+- **`.ac-pill`** is a small status label. Its extra class names the status, and gives it its color (try it below).
+- **`.ac-banner`** is a wide orange-tinted message with a button, such as "Your account didn't load."
+- **`.ac-dl`** is a list of labels and values in two columns, which becomes one column at 520 pixels or narrower.
+
+`account.js` builds a pill's class from the status the server sends, like `'ac-pill ' + a.status`. Only the eight statuses named in these rules have a color. Any other, such as `withdrawn` (one of the review statuses `account.js` can show), gets the pill's shape with no background. Change the class on a pill below, or add one, then press Reset:
+
+<Sandbox
+  from="careers-industry/assets/css/account.css"
+  css-rule=".ac-pill"
+  css={pillCss}
+  html={`<span class="ac-pill pending">Waiting for confirmation</span>\n<span class="ac-pill confirmed">Booked</span>\n<span class="ac-pill declined">Declined</span>\n<span class="ac-pill withdrawn">Withdrawn</span>`}
+  height="14rem"
+/>
+
+### Account page
+
+The Your Account page, drawn by [`account.js`](/codebase/careers-industry/assets/js/account/).
+
+- **`.ac-hero`** is the top of the page: the person's initials in a large badge, their name, and a Sign out link, with two buttons beside them for an Administrator. It wraps on a narrow window.
+- **`.ac-tabs`** is the row of tabs. `position: sticky` keeps it under the site's header (`top: var(--hdr)`) as the reader scrolls, and it scrolls sideways when the tabs don't fit, with its scrollbar hidden. The current tab (`aria-current="true"`) is underlined in orange. **`.ac-n`** is the orange count beside a tab's name.
+- **`.ac-body > *`** fades each part of a tab in, with the `fadeUp` animation from [`site.css`](/codebase/careers-industry/assets/css/site/).
+- **`.ac-sec`** is a section of a tab, with a large heading.
+- **`.ac-stats`** and **`.ac-stat`** are the row of big numbers at the top of an Overview tab, such as Event sign-ups. Pointing at one turns its number orange.
+- **`.ac-steps`** is a numbered to-do list, like "While you wait". Each number is a circle (`.ac-dot`), filled orange when the step is done (`li.is-done`).
+- **`.ac-list`** and **`.ac-item`** are the lists of things on a tab (saved jobs, sign-ups, review requests): the details on the left, the buttons (`.ac-acts`) on the right. At 700 pixels or narrower the buttons go under the details.
+- **`.ac-reply`** is a reply from staff, in a grey box under an item.
+- **`.ac-pipe`** is the row of five boxes on the application tracker, one per stage (Saved, Applied, Interviewing, Offer, Closed). A stage with applications in it (`.on`) is navy. At 600 pixels or narrower the five boxes take two rows of three, and the rules fix the borders where the second row starts.
+- **`.ac-stage`** is the dropdown that moves an application to another stage, and **`.ac-inline`** the grey form for adding one.
+- **`.ac-empty`** is the message shown when a list has nothing in it.
+- **`.ac-two`** puts two sections side by side, at least 300 pixels each.
+- **`.ac-file`** is one uploaded file, like a resume, with its buttons. Its file box is hidden in the same way as the role cards' radio buttons, and its label, styled as a button, gets the focus outline instead.
+- **`.ac-share`** is the grey box where a student chooses to share their profile.
+- **`.ac-danger`** is an orange button for something that can't be undone, like deleting the account.
+- **`.ac-modal`** is a dialog: it covers the whole window (`position: fixed; inset: 0`), dims the page behind with `.scrim`, and centers its `.box`, which scrolls if it is taller than the window.
+
+### Footer legal links and the tracker flash
+
+- **`.foot .legal a`** keeps the privacy notice and terms links in the footer's last line inline and underlined.
+- **`a.chip`** lets a link look like the site's chip buttons.
+- **`.ac-item.ac-flash`** glows orange for 2.4 seconds on the tracker item the reader jumped to from "Tracking ✓". `@keyframes acFlash` describes the glow. If the reader's computer asks for less motion (`prefers-reduced-motion: reduce`), the item keeps a still orange ring instead.
+
+### Inline panels
+
+**`.ac-move`** is the orange-tinted panel that opens under an advising appointment to change its time, and under an inquiry to add a follow-up. **`.ac-fu`** is one follow-up already sent, with an orange line on its left.
+
+### Account menu in the header
+
+When a person is signed in, the header's button opens a menu, **`.acct-pop`**, under it. It lists the account's tabs (the same ones the account page shows), the WordPress dashboard for an Administrator, and Sign out (`.acct-out`, in orange). **`.acct-who`** is the person's name and email at the top. The arrow (`.chev`) turns over while the menu is open (`aria-expanded="true"`). `[hidden]` keeps the menu out of sight until `site.js` opens it, and the menu drops in with the `drop` animation from `site.css`, unless the reader asks for less motion.
+
+### Partner and alumni sign-in, join and dashboards
+
+The comment calls this "Stage 2": the pages for partners and alumni.
+
+- **`.ax-trap`** puts a form field, labeled "Leave this empty", far off the screen. It is a trap for robots: a person never sees it, so it stays empty, while a robot that fills in every field fills it in too.
+- **`.ax-ts`** keeps 65 pixels of room for the bot check box, so the page doesn't jump when the box appears.
+- **`.ax-pw`** puts the password box and its Show button side by side, and **`.ax-rules`** lists the password rules, each turning green and bold (`li.ok`) once the password meets it.
+- **`.ax-formerr`** is an error message for a whole form.
+- **`.ax-choice`** holds two choice cards made from buttons rather than radio buttons, for choosing how to get two-step sign-in codes: an authenticator app or email. **`.ax-roles3`** lays out the "I'm…" cards on the Create an Account page, at least 200 pixels each. `.ac-role:has(input:disabled)` fades a card that can't be chosen.
+- **`.ax-qr`** is the white box around the QR code for an authenticator app, and **`.ax-key`** the key printed under it in a fixed-width font, so it is easy to copy.
+- **`.ax-filters`** is the filter grid on the Students tab: Search wide, then Major and Class of, with the fourth and fifth filters, [Pathway](/domain-words/#pathway) and [Industry](/domain-words/#industry), on the row under them. At 700 pixels or narrower, it becomes two columns, with Search and those two taking a whole row each.
+- **`.ax-terms`** is the grey box holding the terms a partner agrees to.
+- **`.ax-box`** is a wider dialog (720 pixels), and **`.ax-x`** its close button in the corner.
+
+### Alumni photo and public profile
+
+**`.ax-photo`** is the photo on an alum's profile, round and 120 pixels across, or their initials in a badge of the same size when they have none. Its file box is hidden as on `.ac-file`, with the focus outline on its label. This is the photo of a [Public Alumni Profile](/domain-words/#public-alumni-profile).
+
+### Administrator dashboard
+
+- **`.ac-tools`** is the grid of shortcuts to the WordPress screens an Administrator uses most.
+- **`.ac-sec dl.ac-dl`** is a second look for `.ac-dl` inside a section: one label and value per row, the value on the right.
+- The last three rules, after the comment "weights: big numbers light, titles medium", use `!important` to change the weight of fonts set earlier in the file: the big numbers (`.ac-stat .v`) become light (300), and headings and empty-list titles medium (500). So the weights written in the earlier rules (800 and 700) never show.
+
+### Review sign-ups
+
+**`#rev-edit-f`** is the form for changing a review request. **`.rev-pdf`** is a tick box with its words, like "Use my portfolio PDF", made taller and easier to tap. **`.rev-booked`** is a block set apart by a line above it, like the booked [Review Sessions](/domain-words/#review-session) listed under a request. `account.js` uses all three, and [`sections/review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) uses the last two on a [Review Event](/domain-words/#review-event)'s page.
+
+### Career Interests
+
+The screen after setup, where a student ticks [Career Interests](/domain-words/#career-interests) in columns (`.ci-cols`, at least 260 pixels each), with more choices behind a "more" toggle (`.ci-more`). "My interests" on the profile shows the chosen ones as chips (`.ci-chip`), each with a round × button to remove it.
+
+## If you changed this
+
+A change shows on every page of the site, since every page loads this file. Its address carries the theme's version and the file's last-changed time (see `ci_asset`), so browsers fetch the new copy. On a site that has `account.min.css` beside it, the site serves the shortened copy instead, so a change to this file shows only once `tools/build-assets.sh` has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
+
+Many of these class names are also written in `account.js`, `chrome.php` and `site.js`. Renaming one here without renaming it there leaves that element unstyled. The end-to-end tests check what people can do on the account pages, not how they look, so a broken style may not fail any test.

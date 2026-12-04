@@ -1,0 +1,45 @@
+---
+title: editor.css
+description: The theme's editor style. Six lines WordPress adds to the block editor's writing area, giving it the site's paper, ink and font, and a look for the small cards that stand in for what can't be edited there.
+source: careers-industry/assets/css/editor.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+
+## What this file is for
+
+When staff edit a page in the <Term k="block-editor">block editor</Term>, the page is shown in a writing area, the canvas. WordPress lets a <Term k="theme">theme</Term> hand it a few stylesheets of its own, called editor styles, so the canvas looks like the site. This <Term k="file">file</Term> is the theme's editor style. It gives the canvas the site's background, text color and font, and styles one small card.
+
+It is <Term k="css">CSS</Term> only, six lines long. It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+[`setup.php`](/codebase/careers-industry/inc/setup/), at WordPress's `after_setup_theme` <Term k="hook">hook</Term>, turns on editor styles and names three files with `add_editor_style`: [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and this one, in that order. WordPress reads them and adds them to the canvas itself, rewriting each <Term k="selector">selector</Term> so it applies only inside the canvas.
+
+This is a different road from the theme's other stylesheets, which are added with `wp_enqueue_style` and an address from `ci_asset`. Two things follow:
+
+- `tokens.css` comes first, so the <Term k="design-token">design tokens</Term> this file uses, like `var(--paper)`, are defined. The file's first comment says it uses the tokens rather than fixed colors "so the dark-mode preview works": `tokens.css` gives the tokens other values in dark mode. The editor's "Preview in dark mode" switch is added by [`block-options.js`](/codebase/careers-industry/assets/js/block-options/).
+- `add_editor_style` is given the file's own path, not the shortened `editor.min.css` that a release also ships, so the canvas always uses this file as written.
+
+The canvas gets more styles another way too: [`sections.php`](/codebase/careers-industry/inc/sections/editor/) adds the site's styles and [`editor-canvas.css`](/codebase/careers-industry/assets/css/editor-canvas/) at `enqueue_block_assets`, and [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). The comment says headings, links and block styles come from `blocks.css`.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) explains design tokens. The [`editor-canvas.css`](/codebase/careers-industry/assets/css/editor-canvas/) page explains the canvas and the other styles in it.
+
+## The file
+
+<Code file="careers-industry/assets/css/editor.css" />
+
+- **The first comment** says what the file is for, and that headings, links and block styles come from `blocks.css`.
+- **`.editor-styles-wrapper`** is the box WordPress puts the page in. It gets the site's paper color as its background, its ink color as its text, and its sans-serif font at 17 pixels, with lines 1.55 times as tall as the text. `font: 17px/1.55 var(--font-sans)` is shorthand for those three: size, line height and font.
+- **`.ci-ed-card`** is the small card [`editor.js`](/codebase/careers-industry/assets/js/editor/) draws for something staff can't edit in the canvas, such as a page still in the old format, or "Page content" on a theme page. Here it is a white box with a 2-pixel navy border and rounded corners. Its colors are written as fixed values, like `#13294B`, not as tokens, so they stay the same in dark mode.
+- **`.ci-ed-card .k`** is its small label, like "Old format": orange capitals, spaced out.
+- **`.ci-ed-card h3`** is its heading, in Fraunces, the site's serif font, and **`.ci-ed-card p`** its text, in slate blue.
+
+`editor-canvas.css` styles the same `.ci-ed-card` too, in another way: a 1-pixel dashed grey border, smaller rounded corners, and a smaller slate label in the font from `var(--sans)`. Both files reach the same canvas, so where they set the same property, one wins. Which one depends on how WordPress rewrites the selectors in this file and on the order the two files arrive in, and this file doesn't say which look is meant.
+
+## If you changed this
+
+A change shows only to staff, in the block editor's canvas, and never on the site. Since WordPress reads this file as written, a change shows the next time the editor is opened. A rule here that styles the same thing as `editor-canvas.css` may not show, because the other file's rule can win (see above). The end-to-end tests don't check how the canvas looks.

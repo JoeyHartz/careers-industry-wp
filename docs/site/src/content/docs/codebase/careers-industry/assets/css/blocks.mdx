@@ -1,0 +1,147 @@
+---
+title: blocks.css
+description: How WordPress's own blocks look on this site. Base styles for pages built from blocks, the named block styles staff pick in the editor, and the rules that make converted pages, sections among blocks and "Show to" groups match the rest of the site.
+source: careers-industry/assets/css/blocks.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Sandbox from '../../../../../../components/Sandbox.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+import { cssRule, tokenRule } from '../../../../../../lib/real-css.mjs';
+
+export const cardCss = [
+  '/* Two more rules from blocks.css: the plain card and the eyebrow. */',
+  cssRule('careers-industry/assets/css/blocks.css', '.wp-block-group.is-style-card'),
+  cssRule('careers-industry/assets/css/blocks.css', 'p.is-style-eyebrow'),
+  '/* The tokens these rules use, from tokens.css. */',
+  tokenRule(['--navy', '--on-navy', '--accent-on-navy', '--card', '--ink', '--rule', '--orange-ink', '--radius-md', '--radius-lg', '--font-sans', '--sans']),
+  '/* Hand-written for this example. */',
+  'body { font-family: system-ui, sans-serif; } p { margin: 0 0 8px; }',
+].join('\n');
+
+## What this file is for
+
+Staff build some pages in the <Term k="block-editor">block editor</Term> out of <Term k="wordpress">WordPress</Term>'s own <Term k="block">blocks</Term>: paragraphs, headings, buttons, groups, lists, pictures. Left alone, those blocks would look like WordPress's defaults. This <Term k="file">file</Term> makes them look like the rest of the site, both on the site and in the editor.
+
+It does three things:
+
+- **Base styles** for every heading, paragraph, link, list and picture on a page built from blocks.
+- **Block styles**, the named looks staff choose from a block's Styles panel in the editor, like a navy card or an orange button. WordPress marks a block with a chosen style by adding the <Term k="css-class">class</Term> `is-style-` and the style's name, such as `is-style-card-navy`. This file holds the rule for each.
+- **Matching rules** that make pages converted from sections, the <Term k="theme">theme</Term>'s sections placed among blocks, and groups shown only to some people look and behave like the site's own pages.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+<Flow title="A staff member gives a group the Navy card style">
+  <Stage label="List" who="theme">[`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) lists every block style in `CI_BLOCK_STYLES` and gives each to WordPress at the `init` <Term k="action">action</Term>. "Navy card" is the group block's `card-navy`.</Stage>
+  <Stage label="Choose" who="browser">In the editor, the staff member picks Navy card in the group's Styles panel. The editor adds `is-style-card-navy` to the group, and the canvas, which has this file, shows it navy at once.</Stage>
+  <Stage label="Save" who="wordpress">WordPress saves the page with the class in its <Term k="html">HTML</Term>.</Stage>
+  <Stage label="Show" who="browser">A visitor opens the page. `block-styles.php` has added this file after `site.css`, and the <Term k="browser">browser</Term> finds the rule `.wp-block-group.is-style-card-navy`.</Stage>
+</Flow>
+
+- **On the site**, `block-styles.php` adds this file to every page at `wp_enqueue_scripts`, under the name `ci-blocks`, after `site.css` (`ci-site`).
+- **In the editor's canvas**, it adds it at `enqueue_block_assets`, only in the admin screens, late (priority 20) so it comes after the site's styles that [`inc/sections.php`](/codebase/careers-industry/inc/sections/) adds there.
+- **Which blocks carry these classes**: the theme's block patterns in [`careers-industry/patterns/`](/codebase/careers-industry/patterns/), written by `tools/patterns.py`; the pages made by converting sections into blocks (`inc/convert.php` and the files beside it, like [`convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/)); and whatever staff build.
+- **Classes and attributes from the theme's other code**: `block-styles.php` also adds `ci-no-arrow`, `data-reveal` and `data-ci-show` to blocks for the editor's extra options, [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) gives a page built from blocks its `<main class="ci-native">`, and [`site.js`](/codebase/careers-industry/assets/js/site/) adds a few classes when it brings blocks to life, like `ci-steps-live` and `ci-drawn`.
+- [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) removes some of WordPress's own block styles from the editor, so staff see only these.
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) takes a CSS rule apart, and [What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains blocks. The [`site.css`](/codebase/careers-industry/assets/css/site/) pages explain the site's own look, which this file copies. Part 1, HTML & CSS, will cover CSS in depth.
+
+## The file
+
+<Code file="careers-industry/assets/css/blocks.css" />
+
+Comments like `/* ---------- Buttons (core/button): outline by default ---------- */` split the file into parts. The sections below follow them in order. Version numbers in the comments, like `(1.28.1)`, say which release added that part.
+
+### Pages built from blocks
+
+The first part gives a page built from blocks the site's look.
+
+- **`.ci-native`** is that page's `<main>`. It gets space at the bottom, and its first block gets space above, unless the first block is full width, a navy band or a hero.
+- **Headings, links, paragraphs, lists and pictures** get the site's fonts and sizes: headings in Fraunces at the sizes the site uses for each level, links in the darker orange, no extra space around paragraphs, pictures no wider than their place.
+
+Each of these <Term k="selector">selectors</Term> is wrapped in `:where(…)`. Two things follow.
+
+- `:where(.ci-native, .editor-styles-wrapper)` means "inside a page built from blocks, or inside the editor's canvas", so the same rule styles both.
+- `:where(:not(.ci-mount *, .ci-sec *))` means "but not inside a section". The theme's sections, drawn by `site.js`, bring their own headings and links, and these rules must leave them alone.
+
+A selector inside `:where()` adds nothing to how strongly the rule holds. So any block style later in the file, or a section's own rule, wins over these base styles without needing to be more specific.
+
+The last rules of this part set `--ci-accent` on a block with a navy, lighter navy, deep, orange or tint background color, and make plain links inside such a block take its text color. `--ci-accent` is not a token from [`tokens.css`](/codebase/careers-industry/assets/css/tokens/): it is a value set on that block, and the eyebrows, big numbers and orange italics inside it read it. So an eyebrow on navy turns Illini Orange (a lighter orange in dark mode), and one on orange turns navy, with no rule of its own for each background.
+
+### Block styles, block by block
+
+The next parts hold the rules for most block styles in `CI_BLOCK_STYLES`, in the order of the blocks. A few have their rules further down: Big numbered steps (`steps`), Figures (`facts`) and Navy bar (`bar-navy`) under Converted pages, and Year by year (`path`) and Stack on scroll (`stack`) under Motion on blocks. Three more, Rising headline (`rising`), Timeline (`timeline`) and Marquee (`marquee`), have no rule in this file: `site.js` finds them by their class and brings them to life.
+
+| Part | Block | Styles | What changes |
+|---|---|---|---|
+| Buttons | `core/button` | `solid`, `hot`, `light`, `big`, `chip` | Every button becomes a pill with a 2-pixel border and an arrow that slides right when the pointer is over it. Navy, orange, light on navy, big (fills its row) and small chip versions. On a navy or orange block, the plain button follows the block's text color. |
+| Text | `core/paragraph` | `eyebrow`, `lede`, `muted`, `small`, `big-number` | Small spaced capitals above a heading, a larger opening paragraph, quieter text, smaller text, and a huge figure. A lede on navy or orange takes a color that stands out there. |
+| Headings | `core/heading` | `display`, `section`, `aside`, `card-title`, `outline`, `accent` | Very large, section-sized, side-heading and card sizes; letters drawn as outlines; italics in orange. |
+| Sections and cards | `core/group` | `card`, `card-navy`, `card-orange`, `card-tint`, `callout`, `promo`, `navy-panel`, `band-navy`, `paper-2`, `shadow-offset`, `ruled`, `tile`, `lift`, `section` | White, navy, orange and tint cards and panels, a full-width navy band, a note, an orange shadow, a line on top, a ruled tile, a card that lifts when the pointer is over it, and a section with generous space above and below. Each colored one sets `--ci-accent`. |
+| Two-part section | `core/columns` | `split` | The first column, the heading, stays in place while the page scrolls past the second (`position: sticky`). Under 900 pixels wide, it scrolls normally. |
+| Lists | `core/list` | `rows`, `pills`, `numbered`, `checklist` | Ruled rows, rounded pills, big orange numbers made by a counter, and orange check boxes. |
+| Other blocks | separator, quote, details, table, image, gallery, cover | `hair`, `accent` (quote), `faq`, `framed`, `soft`, `orange-shadow`, `mosaic`, `strip`, `rounded` (cover), `photo-hero` | Lines, a big italic quote, FAQ questions with a + that turns to −, tables, framed and rounded pictures, a mosaic gallery (the first photo two columns wide and two rows tall) and a photo strip that scrolls sideways, and the Photo hero. |
+
+Two rules in "Other blocks" style block styles staff can no longer choose: `.wp-block-separator.is-style-dots` and `.wp-block-image.is-style-rounded img`. Both are WordPress's own styles, which `block-options.js` removes from the editor, and `CI_BLOCK_STYLES` doesn't add them back. The image's "Rounded" style in the editor is `soft`, which has its own rule. These two only reach blocks saved with those classes before.
+
+The **Photo hero** overrides two choices staff can make. The cover block lets them pick an overlay color and how see-through it is, but this style always lays the navy token over the photo at 88%, with `!important` so nothing else wins. The comment says why: white text on any photo needs that much contrast to be readable, by the accessibility rules the site follows (WCAG AA). The last rules of the part style the [Expo](/domain-words/#expo) landing page's hero: its figures, its countdown and its buttons on the navy.
+
+Try it. This group uses the real Navy card style, and the eyebrow inside it reads `--ci-accent`. Change `is-style-card-navy` to `is-style-card` in the HTML and watch the eyebrow turn the darker orange it has on paper.
+
+<Sandbox
+  from="careers-industry/assets/css/blocks.css"
+  css-rule=".wp-block-group.is-style-card-navy"
+  css={cardCss}
+  html={`<div class="wp-block-group is-style-card-navy">\n  <p class="is-style-eyebrow">Spring fair</p>\n  <p>Meet the studios that hire our students.</p>\n</div>`}
+  height="15rem"
+/>
+
+### Motion
+
+**`.editor-styles-wrapper [data-reveal]`** keeps a block set to "Reveal on scroll" visible in the editor. On the site, `site.js` marks it `pending`, which `site.css` hides, and fades it in as it scrolls into view. This rule makes sure that in the editor it never stays hidden.
+
+### Layout details
+
+These rules give blocks inside a group the site's spacing: 16 pixels between parts, 20 after a heading, 28 before a row of buttons, columns or a grid. A separator spans its container (WordPress makes the default one 100 pixels wide), and a card alone in a column fills the column's height, so cards side by side line up. `ci-tiles` makes columns into a ruled grid.
+
+### The editor canvas lays pages out as the site does
+
+These rules start with `.editor-styles-wrapper`, so they only reach the editor's canvas. They give the page the same side gutters, content width (760 pixels) and wide width as the site, start blocks that aren't wide on the wide left edge as the site does, and hide WordPress's title field when the page has its own Title block.
+
+### Sections among blocks
+
+A section block (`ci/section`), placed among ordinary blocks, is drawn in a `.ci-mount` box. These rules let it span the page, since a section brings its own width and gutters, in the editor too. The long rule under "One page grid (1.28.1)" starts every block that isn't wide on the same left edge as a section's content, so text, wide blocks and sections line up down the page. Its comment explains the numbers: [`theme.json`](/codebase/careers-industry/theme/)'s `wideSize` is `--container` minus two gutters. `.ci-h-off`, which `site.js` and the editor's `editor.js` add, hides a section's heading when "Show its heading" is off.
+
+### Header and footer template parts
+
+The header and footer are template parts, pieces WordPress puts at the top and bottom of each page. **`.wp-block-template-part.ci-part`** sets their wrapper to `display: contents`, so it adds no box and the sticky header still sticks. A button that opens another site shows `↗` instead of `→`. The school band above the footer gets its spacing.
+
+### Converted pages
+
+The longest part, added in 1.25.0, makes pages that were converted from sections into blocks look like the drawn pages they replaced. It has a rule for each piece the converter writes: the note on a preview of a conversion, which says nothing is saved yet (`.ci-conv-note`, from `inc/convert-admin.php`), the page heading (`.ci-phead`), big numbered steps (`is-style-steps`), figures (`is-style-facts`), the navy bar, the home page's "Start here", rows of buttons, [Partnership levels](/domain-words/#partnership-level) (`.ci-tier`), the ways-in tiles (`.ci-ways`, where the whole tile is the link), rows with a label column, two lists side by side and the "Get feedback" box. A section placed inside columns or a group fills only its place.
+
+`.is-style-rows > li` is set twice: once in the Lists part and again here. The later rule wins where they differ, so a row's label is placed in its own column, and on a screen under 560 pixels it sits above its text.
+
+### Motion on blocks
+
+Some block styles move, and `site.js` adds parts to them when the page loads. These rules lay those parts out: "Year by year" (`is-style-path`) with its heading that stays in place, "Stack on scroll" (`.stack`, `.scard`) with cards that stick a little lower than the last, the home page's navy band, the line that fills down a list of steps as the reader reaches each one (`ci-steps-live`, `.lit`), and the drawn art that stands in for a placeholder picture (`.art.ci-drawn`).
+
+### Show to
+
+The last rule hides groups set to "Show to" someone, until `site.js` decides who the visitor is. `block-styles.php` writes the audience on the group as `data-ci-show`. Until `site.js` marks the group `data-ci-show-on` or `data-ci-show-off`, only groups for "Signed out" show, and only to a visitor who isn't signed in. So nothing meant for signed-in people flashes on screen first. As the comment says, this tailors the page and is not access control: the group is in the page's HTML for anyone who looks.
+
+## If you changed this
+
+- **Any rule** changes both the site and the editor's canvas, on the next page opened. A release makes `blocks.min.css`, which both read instead when it is there, so edit this file.
+- **A block style's name** must match `CI_BLOCK_STYLES` in `block-styles.php`, and the patterns and converted pages that use it. Renaming one here leaves every saved block with the old class unstyled.
+- **A new block style** needs its name in `CI_BLOCK_STYLES` and its rule here. Then run `python3 tools/patterns.py` if a pattern should use it.
+- **The `:where(:not(.ci-mount *, .ci-sec *))` guard**: taking it out lets these base styles reach into the theme's sections and change their headings and links.
+- **The Photo hero's overlay**: lowering `.88` can leave the white text hard to read on a light photo.
+- **The Show to rule**: taking it out makes every audience's groups show for a moment before `site.js` hides the ones not meant for the visitor.
+- The end-to-end tests check this file's work: `12-blocks.spec.js` (a page built from patterns, in light and dark, with an accessibility check), `18-layout.spec.js` (the shared left and right edges at four widths, and in the editor), `20-patterns.spec.js`, `21-motion.spec.js` and `27-expo-site.spec.js`.

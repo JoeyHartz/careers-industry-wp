@@ -1,0 +1,26 @@
+---
+title: screenshot.png
+description: The theme's preview picture. WordPress shows it on the theme's card under Appearance › Themes; nothing in the site's own code reads it.
+covers:
+  - careers-industry/screenshot.png
+---
+
+import Term from '../../../../components/Term.astro';
+
+## What this file is for
+
+When staff open Appearance › Themes in <Term k="wordpress">WordPress</Term>'s <Term k="dashboard">dashboard</Term>, each installed <Term k="theme">theme</Term> appears as a card with a picture of what it looks like. WordPress takes that picture from a <Term k="file">file</Term> named `screenshot.png` in the theme's top <Term k="folder">folder</Term>, if there is one. This is that file.
+
+It is a picture, 1200 by 900 pixels, the size WordPress suggests for it. It shows the top of the site's home page in light mode: the header with the [lockup](/codebase/careers-industry/assets/lockup-inner/) and menu, the eyebrow line, the big heading "Getting hired in design, demystified.", the short introduction, and the search box with its suggestions.
+
+## Where it fits
+
+- WordPress finds it by its name and shows it on the theme's card and on the theme's details screen. No code in this <Term k="repository">repository</Term> reads it.
+- It ships in the theme's release <Term k="zip">zip</Term> with the rest of the `careers-industry` folder, so every site that installs the theme shows it.
+- [`style.css`](/codebase/careers-industry/style/) gives the name and description shown beside it on the same card.
+
+## If you changed this
+
+- **A new picture** shows on the theme's card once the theme is updated on a site. Keep the name `screenshot.png`: WordPress looks for that name, and under another one the card has no picture. Keep the 4:3 shape (1200 by 900), which is what WordPress's theme screens are laid out for.
+- **The site itself** doesn't change: visitors never see this file.
+- Nothing checks that the picture matches the site, so after a big change to the home page's look, take a new one by hand.

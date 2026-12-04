@@ -1,0 +1,68 @@
+---
+title: site.css
+description: The theme's main stylesheet. It sets how every page of the site looks, from the header, buttons and dark mode to each page's own sections, in the order the sections appear in the file.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: About site.css
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the <Term k="theme">theme</Term>'s main <Term k="css">CSS</Term>. It sets how almost everything a visitor sees looks: the header and its menu, the buttons, the footer, the home page, the job board, the [Event](/domain-words/#event) lists, the [Expo](/domain-words/#expo) pages, and the small pop-ups such as Quick find and the toast.
+
+It is styles only, with no <Term k="function">functions</Term>, so these pages have no Functions entries. Each rule starts with a <Term k="selector">selector</Term>, the part before `{`, which says which <Term k="element">elements</Term> of the page it styles. Most selectors here name a <Term k="css-class">class</Term>, like `.btn`: the rule styles every element whose `class` <Term k="attribute">attribute</Term> holds that name.
+
+The colors, sizes and fonts are not typed into the rules. They come from <Term k="design-token">design tokens</Term> like `var(--ink)` and `var(--radius-pill)`, set in [`tokens.css`](/codebase/careers-industry/assets/css/tokens/). So dark mode changes the tokens' values there, and every rule here follows without a change of its own.
+
+## The parts of this file
+
+The file runs past 800 lines, so its explanation is split into one page per part, in the order the parts appear in the file. Comments in the file, like `/* ---------- Header ---------- */`, mark where each part starts.
+
+| Page | What it covers |
+|---|---|
+| [Dark mode, the basics and buttons](/codebase/careers-industry/assets/css/site/basics/) | The fade when dark mode is switched, the dark mode button, the rules for every page (text, links, the keyboard outline), small helpers, and the buttons and chips. |
+| [The header and its menu](/codebase/careers-industry/assets/css/site/header-and-menu/) | The sticky header, the logo, the menu and its groups that open, the Quick find button, the scroll progress bar, and how they fold up on a phone. |
+| [Partner, Expo and Pathways pages](/codebase/careers-industry/assets/css/site/partner-and-pathway-pages/) | Ways-to-partner tiles, label-and-value rows, the Next up box, callouts, the Expo page's top, the School of Art & Design banner, past student portfolios, Pathways and a Pathway's own page, and Career Interests ticks. |
+| [Loading, motion and the home page](/codebase/careers-industry/assets/css/site/home/) | The job feed's status line, loading bars, the page fading in, things that rise as they scroll into view, and every part of the home page. |
+| [Page headings, Event pages and blocks](/codebase/careers-industry/assets/css/site/inner-pages/) | The big heading on inner pages, an Event's own page, the two-column layout, and the rules that make pages built from blocks match the drawn ones. |
+| [Tags, the job board and the credit page](/codebase/careers-industry/assets/css/site/jobs-and-credit/) | Program tags, the job board's filters and roles, the job details drawer, and the internship credit page. |
+| [Events, advising, partners and contact](/codebase/careers-industry/assets/css/site/events-to-contact/) | The spring fair panel and countdown, Event rows, the advising booker, outcomes, the partners page's timeline and levels, and the contact form. |
+| [Footer, Quick find, toast and title weights](/codebase/careers-industry/assets/css/site/site-wide/) | The footer, the Quick find box, the toast, reduced motion, and the late rules that set how heavy every title is. |
+| [Portfolio reviews and the Expo's live parts](/codebase/careers-industry/assets/css/site/reviews-and-expo/) | A Review Event's Reviewers, booking and Session Survey, and the Expo's date, packages, Table Registration, Program and Expo Survey. |
+
+## Where it fits
+
+- [`inc/setup.php`](/codebase/careers-industry/inc/setup/) adds it to every page of the site at WordPress's `wp_enqueue_scripts` <Term k="action">action</Term>, under the name `ci-site`. Before it comes [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) (`ci-fonts`), with the design tokens written into the page right after it. Four stylesheets load after it, because each names it as one they need first: [`wp.css`](/codebase/careers-industry/assets/css/wp/), [`account.css`](/codebase/careers-industry/assets/css/account/) (through `wp.css`), [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) (from [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/)) and, where a guide is shown, [`guide.css`](/codebase/careers-industry/assets/css/guide/). Those load later, so where one of them styles the same thing with an equally specific selector, it wins.
+- [`inc/sections.php`](/codebase/careers-industry/inc/sections/) adds it inside the <Term k="block-editor">block editor</Term>'s canvas too, so the sections editors place look as they will on the site. It also hands its address to the editor's resume layout window, which draws its previews outside the canvas.
+- `ci_asset` in `setup.php` picks `site.min.css`, the <Term k="minify">minified</Term> copy made at release, when it exists (unless WordPress's `SCRIPT_DEBUG` setting is on), and adds the theme's version and the file's last change time to the address. So a <Term k="browser">browser</Term> fetches the new copy after each change.
+- The <Term k="html">HTML</Term> these rules style comes from three places: the theme's PHP (the header and footer in [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/), the drawer, Quick find and toast in `inc/parts.php`, an Event's page in [`inc/event-page.php`](/codebase/careers-industry/inc/event-page/)); the theme's <Term k="javascript">JavaScript</Term>, [`site.js`](/codebase/careers-industry/assets/js/site/) and the [section files](/codebase/careers-industry/assets/js/sections/); and the blocks of pages built in the block editor.
+
+Follow one rule from the file to the screen. Choose Next to go through it.
+
+<Flow title="How a button gets its look">
+  <Stage label="Ask" who="browser">A visitor opens the job board. The browser asks the server for the page.</Stage>
+  <Stage label="Page" who="theme">WordPress sends the page. Its head links `fonts.css`, then holds the design tokens, then links this file.</Stage>
+  <Stage label="Draw" who="browser">`site.js` draws the list of roles. Each role's Save button is written as `<button class="save">`.</Stage>
+  <Stage label="Match" who="browser">The browser finds the rules whose selectors match. `.save` makes it a 44-pixel circle with a 2-pixel border in `var(--ink)`.</Stage>
+  <Stage label="Tokens" who="browser">The browser looks up `--ink` in the tokens: navy `#13294b` in light mode, or near-white `#f1eee7` in dark mode. The button is drawn in that color.</Stage>
+</Flow>
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains that the browser applies styles to the page the server sends, and [What code is](/learn/00-foundations/04-what-is-code/) takes one real rule from this file, `.btn`, apart. Part 1, HTML & CSS, will cover selectors, the box model, grids and flexible rows in depth. A few ideas come up on every page of this explanation:
+
+- **`var(--name)`** reads a design token. A few names, like `--i` and `--k`, are not tokens: the JavaScript writes them on one element (`style="--i:3"`) so each item in a list can wait a little longer before it moves.
+- **`clamp(44px, 6.4vw, 96px)`** gives a size that grows with the window's width (`vw` is a hundredth of it) but never goes below the first value or above the last.
+- **`@media (max-width: 600px)`** is a <Term k="media-query">media query</Term>: its rules apply only while the window is that narrow or narrower.
+- **`@keyframes`** names an <Term k="keyframes">animation</Term>, and `animation: fadeUp .9s` plays it.
+- **`::before` and `::after`** add a <Term k="pseudo-element">pseudo-element</Term>, a box the CSS draws inside an element without any HTML for it. The menu's orange underline is one.
+- **`!important`** makes a value win over other rules that style the same thing, whatever order they come in.
+
+## If you changed this
+
+A change shows the next time a page loads: the file's address changes with it, so browsers fetch the new copy. On a live site that runs the minified copy, `site.min.css` must be made again (`tools/build-assets.sh` does it, and the release workflow runs it), or the site keeps showing the old styles. The theme's end-to-end tests check what visitors can do, not how it looks, so a broken style may not fail any test. Look at the page in both light and dark mode, and at phone width, before you hand a change in.

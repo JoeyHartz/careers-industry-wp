@@ -1,0 +1,70 @@
+---
+title: page-landing.php
+description: The Landing page block pattern. A whole page staff can start from - a page heading, an introduction, three cards, three figures and a full-width navy band with two buttons.
+source: careers-industry/patterns/page-landing.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term> and then change like anything else. This <Term k="file">file</Term> is the pattern called "Landing page": a whole page meant as the front door to one topic. It has a page heading, an introduction, three cards that each lead somewhere, three big figures, and a navy band that asks the reader to get in touch.
+
+Its words are stand-ins written for a page aimed at employers, like "Post a role" and "Sponsor a studio". Staff type their own words over them.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, reading the comment at the top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **It is built from five smaller patterns.** Its parts are exactly the [Page heading](/codebase/careers-industry/patterns/page-heading/), [Section with pinned heading](/codebase/careers-industry/patterns/split-section/), [Cards](/codebase/careers-industry/patterns/cards/), [Facts and figures](/codebase/careers-industry/patterns/facts/) and [Navy band](/codebase/careers-industry/patterns/navy-band/) patterns, in that order.
+- **A script writes it.** `tools/patterns.py` makes the file by gluing those five parts together (it calls them `PH`, `SPLIT`, `CARDS`, `FACTS` and `BAND`). Edit the pattern there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **Its look comes from the theme's block styles.** Names like `is-style-card` and `is-style-band-navy` are block styles from [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/), drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+- **The theme draws the page around it.** [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) in `inc/blocks.php` draws a page built from blocks. Because this pattern holds a Breadcrumbs block and a Title block, that function doesn't add the site's own page heading on top.
+- **A test builds a page from it.** The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` publishes a page whose content is this pattern, then checks it in light and dark mode: the content is in the page before any <Term k="javascript">JavaScript</Term> runs, the main heading is the page's title, the navy band has a background color, and an accessibility check finds no problems.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. Part 4, WordPress, will cover blocks and patterns in more depth.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/page-landing.php" />
+
+It has two parts:
+
+- **The header**, from `<?php` to `?>`. PHP runs it, but it holds only a comment: a note between `/**` and `*/` that PHP skips. WordPress reads the comment's lines as the pattern's settings.
+- **The block markup**, everything after `?>`. PHP prints it as it is. It is <Term k="html">HTML</Term> with an HTML comment before and after each block, like `<!-- wp:group {"align":"wide","className":"is-style-section"} -->` and `<!-- /wp:group -->`. The comment names the block and holds its settings as <Term k="json">JSON</Term>. The HTML between is what the block shows. This is the same text the block editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Landing page | The name staff see in the editor. |
+| `Slug` | `careers-industry/page-landing` | The pattern's own name. It starts with the theme's name, so it can't clash with another theme's or plugin's pattern. |
+| `Categories` | `careers-industry-pages` | The group it is listed under. [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) registers this group with the label "Careers & Industry: whole pages". |
+| `Description` | A page heading, an introduction, cards, figures and a navy call-to-action band. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | page, landing, template | Extra words that find it when staff search the patterns. |
+| `Viewport Width` | 1360 | How wide the page is when WordPress draws the small preview of the pattern. 1360 pixels is the widest the site's pages get. |
+| `Block Types` | `core/post-content` | Says the pattern can fill a whole post's content. WordPress offers such patterns when someone starts a new page, so staff can begin from it. |
+
+## What it lays out
+
+Five top-level blocks, each a Group, a box that holds other blocks. The first four are set to `"align":"wide"`, as wide as the site's main column. The last is `"align":"full"`, the whole width of the window.
+
+1. **The page heading.** A `ci/breadcrumbs` block, the theme's own block that shows the way back to the home page. Then an eyebrow (a small label above a heading), "01 — For everyone". Then `<!-- wp:post-title {"level":1} /-->`, a Title block: it shows the page's own title as the page's main heading. Then a lede (a larger opening paragraph) and a thin line, a Separator.
+2. **A section with a pinned heading.** Two Columns with the `split` style: the eyebrow "2.1" and the heading "A clear *heading*" on the left, which `blocks.css` keeps in place on a wide screen while the right side scrolls. On the right: a lede, a paragraph and a navy button, "A next step".
+3. **Three cards.** The eyebrow "What you can do" and the heading "Three ways *in*", over three Columns. Each column holds a Group with the `card` style, laid out as a vertical stack (`"layout":{"type":"flex","orientation":"vertical"}`). Each card has a small heading ("Post a role", "Meet students" and "Sponsor a studio"), a line of text with the `muted` style, and a button ("Post a job", "See events" and "Start a project").
+4. **Three figures.** The eyebrow "At a glance" over three Columns, with no heading. Each column holds a Group with the `ruled` style, a line across its top. In it are a number with the `big-number` style, a bold label and a muted line: 3 credit hours, 240 hours of work, and 1 short form.
+5. **The navy band.** A full-width Group with the `band-navy` style, which `blocks.css` colors navy. Inside it, a wide Group keeps the words in line with the rest of the page: the eyebrow "For industry partners", the heading "Start small. Stay for *years*." (with a line break, `<br>`, after "Start small."), a lede, and two buttons. "Partner with us" has the orange `hot` style and links to `/partner-with-us/`. "Talk to us" links to `/contact/`.
+
+The buttons in the split section and on the three cards link to `#`, which leads nowhere. Staff are expected to change them.
+
+The "Partner with us" button is different: it has a real address, but no page has that address. The theme makes its Partner With Us page at `/partners/` (in `ci_page_defs`, in `inc/pages.php`), so this button leads to a "not found" page until staff change it. The [Navy band](/codebase/careers-industry/patterns/navy-band/) pattern has the same button.
+
+## If you changed this
+
+- **Pages already made from it don't change.** When staff add a pattern, the editor copies its blocks into the page. A change here reaches only pages started from the pattern afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. A change to one of the five parts in the script changes its own pattern too, and the [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern where they share a part (the page heading and the split section).
+- **Keep the markup exactly as the editor would save it.** If the HTML doesn't match what a block would save from its settings, the editor marks the block as invalid and offers to recover it. `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor, and builds a page from this one in particular, so a change that breaks its look or its accessibility fails that test too.

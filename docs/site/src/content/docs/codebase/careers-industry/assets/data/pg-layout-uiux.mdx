@@ -1,0 +1,61 @@
+---
+title: pg-layout-uiux.json
+description: The default layout of the Portfolio guide's UI/UX example, as a website and as a PDF. Measured from the code by tools/guide-capture.js, and read by guide-layout.php and guides.js.
+source: careers-industry/assets/data/pg-layout-uiux.json
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Portfolio page's guide shows a made-up student's portfolio for each design type. This <Term k="file">file</Term> says where each block of the UI/UX example's pages sits: one list of pages for the example as a website, and one for it as a PDF. The UI/UX example's project is Plate, a redesign of the campus dining app.
+
+It holds no words and no pictures. The <Term k="code">code</Term> draws every block, and this file only moves each block into place. The example's words are in [`pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/), under the code `uiux`.
+
+It is <Term k="json">JSON</Term>, written by a tool all on one line. Its shape is the same as the other five layout files', and is explained once, on [The data folder](/codebase/careers-industry/assets/data/), under "The shape of a layout file".
+
+## Where it fits
+
+- **On the Portfolio page**, the page doesn't carry this file. When a visitor picks UI/UX, [`pgLayData`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayData) finds no layout for `uiux` and asks [`pgLayLoad`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayLoad) to fetch this file. Until it arrives the example is drawn by the code alone, which looks the same.
+- **A design type staff add in the layout editor** whose row in the guide's list of design types names `uiux` as the type it starts from borrows this file's layouts too.
+- **In the <Term k="block-editor">block editor</Term>**, on the Portfolio page, `ci_gl_front` reads every layout file, this one included, and the layout editor starts from this file's pages when staff edit the UI/UX example ([`defsF`](/codebase/careers-industry/assets/js/guide-editor/the-draft/#fn-GuideLayoutEditor-defsF)).
+- **`tools/guide-capture.js`** wrote this file, and its `--validate` check, run by the Checks and release workflows, makes sure it has the right shape.
+
+## Before reading this
+
+Read [The data folder](/codebase/careers-industry/assets/data/) first: it explains every name in this file.
+
+## The pages it holds
+
+`web` and `pdf` hold the same pages, in the same order: `head` (the opening page), `grid` (the list of projects), `cover` (the project's first page), one page for each stage of the project, then `outcome`, `about` and `end`. The stages are `research` (Problem & research), `personas` (Personas & journeys), `flows` (Flows & structure), `wire` (Wireframes), `ui` (Visual design), `hifi` (Final screens), `test` (Usability testing).
+
+Each stage's page has the stage's key as its `id`, so this file and the example's stages must stay in step. A website page is 564 or 548 pixels wide when measured (the dots a screen is made of), and a PDF page 610 by 471.
+
+## An excerpt
+
+This is the first stage's page on the website, laid out over several lines so you can read it. The file has it on one line.
+
+```json
+{
+  "id": "research",
+  "w": 564,
+  "h": 269,
+  "tx": "132uzc5",
+  "kids": {"1": 3, "": 3},
+  "frames": [
+    {"id": "research-1", "src": "0", "type": "text", "role": "", "x": 1.4184, "y": 4.461, "w": 97.1631, "h": 2.974, "z": 0, "fit": 1},
+    {"id": "research-2", "src": "1.0", "type": "stat", "role": "stat2", "x": 1.4184, "y": 9.2937, "w": 79.078, "h": 33.9103, "z": 1, "fit": 1},
+    {"id": "research-3", "src": "1.1", "type": "smart", "role": "", "x": 83.6879, "y": 10.6355, "w": 14.8936, "h": 31.2268, "z": 0},
+    {"id": "research-4", "src": "1.2", "type": "quote", "role": "quote", "x": 1.4184, "y": 45.4345, "w": 97.1631, "h": 7.0225, "z": 1, "fit": 1},
+    {"id": "research-5", "src": "2", "type": "drawing", "role": "frames", "x": 1.4184, "y": 56.1745, "w": 97.1631, "h": 38.6617, "z": 1, "fit": 1}
+  ]
+}
+```
+
+This page has five frames: the small heading, the big number (part name `stat2`), the ring chart beside it, the quote, and the gallery. `kids` says the page holds three blocks, and the second of them holds three more, so the number, the ring and the quote are `"1.0"`, `"1.1"` and `"1.2"`. The ring chart is the one frame without `fit`: it keeps the height it was measured at.
+
+## If you changed this
+
+Don't edit this file by hand: measure again with `node tools/guide-capture.js` and a copy of the site running on your own computer. A page in it is used only while the code draws the same text and the same number of blocks as when it was measured. Otherwise that page is drawn by the code alone. If you change how the UI/UX example is drawn, or its words, measure again so its pages use their layouts.
+
+Staff's own changes, made in the layout editor, are saved on the Portfolio page and win over this file for each page they changed. A new copy of this file reaches only the pages they haven't changed.

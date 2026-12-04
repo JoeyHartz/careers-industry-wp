@@ -1,0 +1,112 @@
+---
+title: Partner, Expo and Pathways pages
+description: The third part of site.css. Ways-to-partner tiles, label-and-value rows, the Next up box, callouts, the Expo page's top, the School of Art & Design banner, past student portfolios, the Pathways page, a Pathway's or an Industry's own page, and Career Interests ticks.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Partner, Expo, Pathways pages
+  order: 3
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/) styles pieces that several inner pages share, and then a run of rules for single pages, each under its own comment:
+
+- `Partner & event pages`: tiles, rows, the Next up box, callouts and small grids.
+- `Expo page`: the big navy box at the top of the [Expo](/domain-words/#expo) page, its facts and its day plan.
+- `School of Art & Design banner`: the navy band above the footer.
+- `past student portfolios`: the grid of portfolio cards.
+- `pathways: roles by area`, then `A Pathway's or an Industry's own page`, then `Career Interests`.
+
+It ends with two lines for visitors who ask for less motion, aimed at the resume and portfolio guides.
+
+## Where it fits
+
+Most of these <Term k="element">elements</Term> are written by the <Term k="theme">theme</Term>'s <Term k="javascript">JavaScript</Term>: helpers in [`site.js`](/codebase/careers-industry/assets/js/site/) and the [section <Term k="file">files</Term>](/codebase/careers-industry/assets/js/sections/) for each page. Two come from PHP: the School of Art & Design banner, from [`parts/footer.html`](/codebase/careers-industry/parts/footer/) and [`inc/parts.php`](/codebase/careers-industry/inc/parts/), and a [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page, from [`ci_pathway_page_html`](/codebase/careers-industry/inc/pathway-page/#fn-ci_pathway_page_html) in `inc/pathway-page.php`. Each item below names where its <Term k="html">HTML</Term> comes from.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, `clamp()` and <Term k="media-query">media queries</Term>, and [Dark mode, the basics and buttons](/codebase/careers-industry/assets/css/site/basics/) for `.wrap`, `.eyebrow` and `.btn`.
+
+## The rules, part by part
+
+### Shared pieces of the inner pages
+
+- **`.wrap`** gets a second rule here: `scroll-margin-top` leaves room for the sticky header (`var(--hdr)` and 12 pixels) when a link jumps to a section, so its heading isn't hidden under the header.
+- **`.ways`** is the grid of ways-to-partner tiles, drawn by [`waysGrid`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-waysGrid). The grid itself is a `.now` grid from the home page's rules (`class="now ways"`). Each `.tile` here is a button or a link, at least 260 pixels tall, with the button's own font and left-aligned text. A plain tile has no fill and turns white (`var(--card)`) on hover. A `.dark` tile is navy with white text, and a `.hot` tile orange with dark text (their fills come from the home page's `.tile` rules, in [the next part](/codebase/careers-industry/assets/css/site/home/)). `.wt` is a tile's title, in the display font, and `.wd` its description, in slate on a plain tile.
+- **`.see-all`** is a "see all" link given 44 pixels of height. [`event-pages.js`](/codebase/careers-industry/assets/js/sections/event-pages/) uses it.
+- **`.rows`** is a list of labels and values (`<dl>`), drawn by [`rows`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-rows). Each row is a grid: the label (`dt`, small bold capitals) in a column 120 to 200 pixels wide, the value (`dd`, 18 pixels) beside it, with a thin line under the row. On a window 560 pixels wide or less, the label goes above the value.
+- **`.nextup`** is the navy "Next up" box for the next [Event](/domain-words/#event), drawn by [`nextUp`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-nextUp). On the left, `.nu-date` stacks the month (`.nu-m`), a huge day number (`.nu-d`, up to 168 pixels) and the weekday (`.nu-w`). On the right, `.nu-tx` holds the title (`.nu-t`), the text and the buttons. `.nextup.none` is the box when nothing is coming up: one column, with muted text. A pressed light button inside it is filled white.
+- The next rule's comment explains it: Event text is typed by staff, so a very long word could stretch the box. `overflow-wrap: anywhere` on `.nu-tx` and on the text of an Event row (`.ev > div`) lets it break anywhere, the same on a drawn page and on one converted to <Term k="block">blocks</Term>.
+- **`.ev.past`** fades a [Past](/domain-words/#past) Event's row to 75%. [`evRows`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evRows) adds `past`.
+- **`.callout`** is a pale orange box (`var(--tint)`) with text on the left and a button on the right, which wrap under each other when the box is narrow. Its eyebrow, its bold line (`b`, 26 pixels), its muted text and its button all use the dark `var(--on-bright)`. The advising booker, the contact page and the Event pages draw it.
+- **`.lead-p`** is a larger (20-pixel) slate paragraph under a heading, no wider than `var(--measure)` (720 pixels). The employers, Expo, alumni and Review Event sections use it.
+- **`.prog-grid`** and **`.prog-mini`** are a grid of small program summaries with a big serif title, on the employers page ([`employers.js`](/codebase/careers-industry/assets/js/sections/employers/)).
+- **`.two-col`** is a grid of two columns (or one, when narrow), on the community page ([`community.js`](/codebase/careers-industry/assets/js/sections/community/)). Rows inside it stack their labels above the values.
+- **`.proj.feature`** is one large project picture with a caption under it, no wider than 720 pixels, also on the community page.
+
+### The Expo page's top
+
+[`expo.js`](/codebase/careers-industry/assets/js/sections/expo/) draws a box with the <Term k="css-class">classes</Term> `expo xhero`. The `.expo` rules (in the `events` part, on [Events, advising, partners and contact](/codebase/careers-industry/assets/css/site/events-to-contact/)) make it navy with an orange circle floating in its corner (`.orb`).
+
+- **`.xhero`** makes it at least 360 pixels tall and hides its second shape (`.q`).
+- On a window 600 pixels wide or less, the circle shrinks to 96 pixels, and the eyebrow gets room on its right so the circle doesn't cover it.
+- **`.xh-tx`** stacks the box's text. **`.xh-t`** is the huge title (up to 96 pixels), no wider than 14 letters. Its rule for italic words asks for a light weight, but the title weight rules at the end of the file give them the title's own weight.
+- **`.xfacts`** is the row of facts under the title, at least 170 pixels each, with a thin line above. Each fact has a large number (`b`) and a muted line under it.
+- **`.xday`** is the day's plan as a numbered list. Each item is a grid: the number (`.xn`, 72 pixels, drawn as an outline by filling it with the paper color and giving it a 2-pixel edge), then the text. On a window 560 pixels wide or less the number is smaller.
+
+### The School of Art & Design banner
+
+The band above the footer: `parts/footer.html` holds it as ordinary blocks, and `ci_part_footer_markup` in `parts.php` writes the same blocks for the original wording.
+
+- **`.school`** spaces it. **`.school-in`** is the navy box with rounded corners, text on the left and buttons on the right, which wrap on narrow screens. **`.school-tx`** is the text side, and **`.school h2`** its large heading (up to 56 pixels), no wider than 20 letters. As with the Expo title, its italics' light weight loses to the title weight rules.
+- **`.school-acts`** spaces the buttons.
+- **`.school .btn.light:hover`** fills a light button white on hover. The band's buttons are block buttons (`is-style-hot` and `is-style-light`, styled in [`blocks.css`](/codebase/careers-industry/assets/css/blocks/)), not `.btn`, so this rule has nothing to match today.
+
+### Past student portfolios
+
+The portfolio page's grid of student work. [`portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/) draws the filters and the count, and [`renderSP`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderSP) the cards.
+
+- **`.sp-f`** is the row of filter chips, **`.sp-count`** the count under them, and **`.sp-grid`** the grid of cards, at least 240 pixels each.
+- **`.sp-card`** is one white card with a thin border and rounded corners. It names an <Term k="keyframes">animation</Term>, `rgIn`, but no file of the theme defines `@keyframes rgIn`, so the cards appear without moving.
+- **`.sp-cover`** is the card's picture area, in the shape of a landscape page (11 by 8.5). The drawing in it (`.pd-art`, from the guides) fills it. **`.sp-ph`** is a small label in its middle, and **`.sp-tag`** a pill in its corner.
+- **`.sp-body`** is the text under the picture: a serif title (`h3`), small slate lines, and **`.sp-foot`**, a bottom line pushed to the card's foot (`margin-top: auto`). **`.sp-tba`** is the orange bold text at the foot's right: "[Link TBA]" on the sample cards, "View ↗" on a real portfolio with an address.
+- For visitors who ask for less motion, `.sp-card` gets no animation.
+
+### Pathways
+
+The Pathways page, drawn by [`pathways.js`](/codebase/careers-industry/assets/js/sections/pathways/).
+
+- **`.pw-ladder`** is a row of pills for a career ladder; each pill after the first starts with an arrow (`li + li::before`, a <Term k="pseudo-element">pseudo-element</Term> whose content is `→`).
+- **`.pw-find`** is the search box's area, with a label in small capitals and, under the box, a small line (`.small`) that counts what the search found.
+- **`.pw`** is one program's block, with a line under it. **`.pw-h h2`** is its big title.
+- **`.pw-grid`** is the grid of areas, at least 250 pixels each. In an area (`.pw-g`), the heading is a small orange label over a 2-pixel line, and each role (`li`) is a serif line with a thin rule under it. Pointing at a role slides it 8 pixels right and turns it orange.
+
+### A Pathway's or an Industry's own page
+
+Printed by `ci_pathway_page_html` for a Pathway or Industry that [Has a page](/domain-words/#has-a-page).
+
+- **`.pp-preview`** is the pale orange notice staff see when the page isn't shown to everyone yet. **`.pp-photo`** is the page's photo, no wider than 960 pixels. Both ask for rounded corners with `var(--radius)`, but [`tokens.css`](/codebase/careers-industry/assets/css/tokens/) has no `--radius` <Term k="design-token">token</Term> (only `--radius-sm`, `--radius-md`, `--radius-lg` and others). When a `var()` names a token that has no value, the <Term k="browser">browser</Term> uses the property's starting value instead, which for `border-radius` is 0. So both have square corners.
+- **`.pp-tick`** is the place for a student's "I'm interested" tick; `.pp-tick:empty` hides it when the script leaves it empty.
+- **`.pp-body`** stacks the page's parts with 40 pixels between them. Each **`.pp-part`** is no wider than 760 pixels: its heading (`h2`) is a small orange label over a 2-pixel line, and its paragraphs are 19-pixel serif text.
+- **`.pp-skills`** and **`.pp-roles`** are lists of serif lines with a thin rule under each, and **`.pp-level`** a small pale orange pill beside a role. **`.pp-links`** is a wrapping row of white pills. **`.pp-back`** takes the margin off the link back.
+
+### Career Interests
+
+A student's ticks for [Career Interests](/domain-words/#career-interests) on the Pathways page, and the line that counts them.
+
+- **`.pw-pick`** is the line that counts the ticks (for a visitor who isn't signed in, a link to sign in instead), and **`.pw-also`** the line under it, a link down to the other program.
+- **`.pw-lab`** is a tick box with its name; **`.pw-box`** a 28-pixel area around a box on its own, easy to hit.
+- **`.pw-tick`** is the checkbox: 22 pixels, colored with `accent-color: var(--orange-ink)`. Its keyboard outline is 3 pixels in `var(--ink)`.
+- **`.pw-name`** is a Pathway's name as a link. **`.pw-both`** is a small "ID + GD" pill beside a role that is listed under both programs.
+- **`.pw-empty`** is the message when the search finds nothing.
+- **`.pw-ind`** is the Industries list at the end of a program: a heading with a count, a line of text, and a wrapping row of white pills.
+
+### Less motion for the guides
+
+The last two lines turn off the transitions of `.rg-step` and `.rd-page` for visitors who ask for less motion. Those classes belong to the resume and portfolio guides, whose own styles are in [`guide.css`](/codebase/careers-industry/assets/css/guide/).
+
+## If you changed this
+
+Most of these rules belong to one page, so a change shows only there. The exceptions are `.wrap`, `.rows`, `.callout`, `.lead-p` and `.ev.past`, which several pages share. To give the Pathway page's notice and photo rounded corners, use a token that exists, such as `var(--radius-md)`. To make the portfolio cards fade in, define `@keyframes rgIn` or point `.sp-card` at an animation that exists, like `fadeUp`.

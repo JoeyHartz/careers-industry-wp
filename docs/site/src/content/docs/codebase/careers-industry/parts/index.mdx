@@ -1,0 +1,53 @@
+---
+title: The parts folder
+description: The site's header and footer as template parts, which every template shares and staff edit in the Site Editor. What each file holds and which PHP draws it.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../components/Term.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+The `careers-industry/parts/` <Term k="folder">folder</Term> holds the <Term k="theme">theme</Term>'s two <Term k="template-part">template parts</Term>: the header and the footer. A template part is a piece of a page that <Term k="wordpress">WordPress</Term> keeps in one place and puts into every <Term k="template">template</Term> that asks for it. Every template in [`templates/`](/codebase/careers-industry/templates/) asks for both, so a change to a part shows on every page.
+
+## The files
+
+| File | What it holds |
+|---|---|
+| [`header.html`](/codebase/careers-industry/parts/header/) | One <Term k="block">block</Term>, the Site header (`ci/header`). |
+| [`footer.html`](/codebase/careers-industry/parts/footer/) | The school band ("Part of the School of Art & Design", with two buttons), made of ordinary blocks, then one block, the Site footer (`ci/footer`). |
+
+[`theme.json`](/codebase/careers-industry/theme/) names the two parts in its `templateParts` list, with their titles and their areas, `header` and `footer`. The area tells the editor which is which.
+
+## How a part reaches the page
+
+Choose Next to follow the header from a template to the page.
+
+<Flow title="The header part on a page">
+  <Stage label="Template" who="theme">The template's first line, `<!-- wp:template-part {"slug":"header",…} /-->`, asks for the part called `header`.</Stage>
+  <Stage label="Part" who="wordpress">WordPress looks for staff's saved copy of the part in the <Term k="database">database</Term>. When there is none, it reads `parts/header.html`.</Stage>
+  <Stage label="Block" who="wordpress">The part holds `<!-- wp:ci/header /-->`. WordPress finds the <Term k="php">PHP</Term> that [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) registered for that block.</Stage>
+  <Stage label="Draw" who="theme">[`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) in `inc/chrome.php` prints the `<header>` with its logo, menu panels and buttons, using the block's settings.</Stage>
+</Flow>
+
+The footer takes the same road. Its ordinary blocks are drawn by WordPress itself, and its `ci/footer` block by [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer).
+
+## Where staff edit them
+
+Staff edit both parts in the Site Editor, under Appearance › Editor › Patterns › Header and Footer. There they can change the header's and footer's wording, turn some buttons and links off, and change the school band's words and links in place. The menus in both come from Appearance › Menus instead (see [`inc/menus.php`](/codebase/careers-industry/inc/menus/)).
+
+When staff save a part there, WordPress keeps their copy in the database and uses it instead of the file. A later change to the file in this folder doesn't reach that site until staff reset the part to the theme's own.
+
+[`inc/parts.php`](/codebase/careers-industry/inc/parts/) holds the rest of the parts' code: the two blocks' settings and their original wording, the same markup as these files written by [`ci_part_header_markup`](/codebase/careers-industry/inc/parts/#fn-ci_part_header_markup) and [`ci_part_footer_markup`](/codebase/careers-industry/inc/parts/#fn-ci_part_footer_markup), and [`ci_parts_migrate`](/codebase/careers-industry/inc/parts/#fn-ci_parts_migrate), which once moved wording saved on the old "Header & footer" screen into saved copies of the parts.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [templates folder](/codebase/careers-industry/templates/) explains how a template places a part.
+
+## If you changed this
+
+- **The files and `inc/parts.php` hold the same markup.** `ci_part_header_markup` and `ci_part_footer_markup` write exactly what these files hold, with the original wording. Change both together. Otherwise a site whose old wording is moved later, or whose older customized template holds the footer block straight in it, gets a different header or school band from a fresh site. No check compares the two.
+- **A site where staff saved a part** keeps their copy, so a change here reaches it only after a reset.
+- **The end-to-end tests** in `tests/e2e/specs/14-site-parts.spec.js` check that both parts are valid blocks in the editor, that staff's edits show on the site, and that old wording moves into them once.

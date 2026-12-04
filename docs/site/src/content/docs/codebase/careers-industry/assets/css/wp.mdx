@@ -1,0 +1,94 @@
+---
+title: wp.css
+description: "Small styles the site needs because it runs inside WordPress, and for the pieces drawn from live data: the honeypot field, busy buttons, partner and alumni cards, ordinary WordPress pages, select fields and an Event's Details link."
+source: careers-industry/assets/css/wp.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Sandbox from '../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../lib/real-css.mjs';
+
+export const cardCss = [
+  '/* Two more rules from wp.css. */',
+  cssRule('careers-industry/assets/css/wp.css', '.pt-grid'),
+  cssRule('careers-industry/assets/css/wp.css', 'a.pt-card:hover'),
+  '/* The tokens these rules use, from tokens.css. */',
+  tokenRule(['--card', '--rule', '--ink', '--radius-md', '--font-display', '--serif', '--ease']),
+].join('\n');
+
+## What this file is for
+
+Most of the site's look is in `site.css`. This <Term k="file">file</Term> holds the additions the <Term k="theme">theme</Term> needs because it runs inside <Term k="wordpress">WordPress</Term>: rules that undo spacing WordPress adds, rules for the <Term k="css-class">classes</Term> WordPress itself writes, and rules for pieces drawn from the <Term k="plugin">plugin</Term>'s live data, like the cards of partners. Its first comment says so: "WordPress adjustments and components added for live data".
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+[`inc/setup.php`](/codebase/careers-industry/inc/setup/) adds it to every page of the site at the `wp_enqueue_scripts` <Term k="action">action</Term>, under the name `ci-wp`. It names `site.css` (`ci-site`) as a stylesheet to come first, so this file arrives after it and wins where both style the same thing equally. [`account.css`](/codebase/careers-industry/assets/css/account/) names this file in turn, so it comes after. Nothing adds this file to the <Term k="block-editor">block editor</Term>.
+
+The <Term k="html">HTML</Term> its rules style comes from WordPress, from the theme's <Term k="php">PHP</Term> in `inc/`, and from the theme's <Term k="javascript">JavaScript</Term>: [`site.js`](/codebase/careers-industry/assets/js/site/) and the [section files](/codebase/careers-industry/assets/js/sections/).
+
+## Before reading this
+
+[What code is](/learn/00-foundations/04-what-is-code/) takes a CSS rule apart, and the [`site.css`](/codebase/careers-industry/assets/css/site/) pages explain the main stylesheet this one adds to. Part 1, HTML & CSS, will cover CSS in depth.
+
+## The file
+
+<Code file="careers-industry/assets/css/wp.css" />
+
+The comments in the file split it into parts. Each part's rules start with a <Term k="selector">selector</Term> that names a class, like `.hp`.
+
+### WordPress adjustments
+
+- **`body`** loses the <Term k="browser">browser</Term>'s own 8-pixel margin.
+- **`.wp-site-blocks`** is the box WordPress puts a <Term k="block">block</Term> theme's page in. WordPress gives it padding and puts a gap between the header, the page and the footer. The theme's header and footer bring their own spacing, so both are set to 0. `!important` makes a value win over any other rule for the same thing, however that rule is written.
+- **`.screen-reader-text`** hides text from the eye but keeps it for a <Term k="screen-reader">screen reader</Term>, which reads the page aloud. It shrinks the text to one pixel and clips it, rather than hiding it, because hidden text isn't read either. WordPress writes this class, and so does the theme.
+- **`.skip-link:focus`** shows WordPress's "Skip to content" link when a keyboard user reaches it with Tab. The link carries `screen-reader-text` too, so it is invisible until it has the keyboard's <Term k="focus">focus</Term>. Then it appears in the top left corner as a bordered box.
+
+### Honeypot fields
+
+**`.hp`** moves a field 10,000 pixels off the left of the screen. The contact, advising and [Review Event](/domain-words/#review-event) forms (`contact.js`, `advising.js` and `review-event.js` in the section files) each have one. People never see it, so never fill it in. Programs that fill in every field they find, to send spam, do. When a form arrives with it filled, the plugin answers as if all went well but keeps nothing.
+
+### Busy buttons
+
+**`.btn.busy`** fades a send button to 60% and stops it reacting to the pointer. `site.js` adds `busy` while a form is being sent and takes it away when the answer comes. **`.btn.busy .arr`** makes the button's arrow nudge right and back while it waits, with the <Term k="keyframes">keyframes</Term> `ci-nudge`, which slide it 6 pixels.
+
+### Portfolio, partner and alumni cards
+
+- **`a.sp-card`** is a past student's portfolio card that is a link: it keeps the text's color and no underline, and underlines its heading when the pointer is over it. `site.js` draws these.
+- **`.pt-grid`** lays cards out in as many columns of at least 200 pixels as fit.
+- **`.pt-card`** is one card: a [Partner Organization](/domain-words/#partner-organization) on the Employers or Community page (drawn by `site.js`), a [Public Alumni Profile](/domain-words/#public-alumni-profile) (`alumni.js`), or an [Exhibitor](/domain-words/#exhibitor) or [Expo Attendee](/domain-words/#expo-attendee) on the [Expo](/domain-words/#expo)'s pages (`expo-live.js`). A card that is a link (`a.pt-card`) lifts 3 pixels when the pointer is over it.
+- **`.pt-logo`** holds a logo at most 56 pixels tall and 160 wide. In dark mode, both dark mode rules turn every logo white (`filter: brightness(0) invert(1)`), so a dark logo stays visible on the dark card.
+- **`.pt-mono`** is the navy circle with initials shown when there is no logo, and **`.al-photo`** the round photo on a Public Alumni Profile, 72 pixels across.
+- **`.pt-ways`** shows small orange-tint pills: on an employer's card, the ways the Partner Organization has taken part, and on a Public Alumni Profile, the ways that alumnus offers to help.
+
+Try it. This is a real `.pt-card` with the two rules after it. Point at a card to see it lift. Change `minmax(200px, 1fr)` to `minmax(120px, 1fr)` and watch more cards fit on a row.
+
+<Sandbox
+  from="careers-industry/assets/css/wp.css"
+  css-rule=".pt-card"
+  css={cardCss}
+  html={`<div class="pt-grid">\n  <a class="pt-card" href="#"><b>A design studio</b><span>Hires interns</span></a>\n  <a class="pt-card" href="#"><b>A museum</b><span>Offers tours</span></a>\n  <a class="pt-card" href="#"><b>An agency</b><span>Reviews portfolios</span></a>\n</div>`}
+  height="14rem"
+/>
+
+### Ordinary WordPress pages
+
+**`.ci-prose`** styles text written in WordPress's own way rather than drawn by the theme's sections. Today three places use it: the news list, the text staff write in an Event's own page, and the password form on an Event with a password. The file's comment also names the privacy notice. It keeps lines to 760 pixels and gives headings, links, pictures, quotes and lists the site's look. **`.ci-post`** is one post in the news list. **`.ci-generic`** keeps a plain page, such as Page not found, at least half the window tall, so the footer doesn't ride up. [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/), [`inc/event-page.php`](/codebase/careers-industry/inc/event-page/) and [`inc/pathway-page.php`](/codebase/careers-industry/inc/pathway-page/) write these classes.
+
+### Select fields
+
+**`.field select`** makes a drop-down list in a form look like the site's text fields: no box, a 2-pixel line under it, and a small arrow drawn with two gradients instead of the browser's own. When it has focus, an orange line shows under it, and an outline when the focus came from the keyboard.
+
+### Event links
+
+**`a.remind`** is the small link on an [Event](/domain-words/#event) in a list, drawn by `site.js`: Details, or, for an Event booked through its Review Event, the link to that Review Event's page, or "Sign in to sign up" for a visitor who isn't signed in. It turns navy with paper-colored text when the pointer is over it. **`.nextup a.btn`** keeps the button in the Next up box from stretching. The comment above these says the Details link opens the Event on the Illinois calendar. That is no longer what happens: `site.js` links it to the Event's own page on this site.
+
+## If you changed this
+
+- A change shows on the site only, never in the block editor, on the next page a visitor opens. A release makes `wp.min.css`, which the site reads instead when it is there, so edit this file.
+- **`.hp`**: if the field became visible, people would fill it in, and their messages would be dropped as spam while the form said they were sent.
+- **`.screen-reader-text`**: changing it to `display: none` would hide the text from screen readers too, and the skip link would stop working.
+- **`.wp-site-blocks`**: taking the zeroes away brings back WordPress's padding and gaps around the header and footer.
+- The end-to-end tests check the forms, the partner pages and the Event lists, and some of them run an automatic accessibility check that would catch a hidden skip link or text that doesn't stand out enough.

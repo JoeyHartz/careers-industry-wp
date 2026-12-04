@@ -1,0 +1,154 @@
+---
+title: pg-examples.json
+description: The wording of five of the Portfolio guide's six example portfolios (CMF, Branding, Marketing, Service Design and UI/UX), each with its project, its stages and the tips each step shows. Read by guide-layout.php for the page, by guides.js to draw the examples, and by tools/site-text.js.
+source: careers-industry/assets/data/pg-examples.json
+---
+
+import Term from '../../../../../../components/Term.astro';
+
+## What this file is for
+
+The Portfolio page has a guide that walks a student through building a portfolio. Beside each step it shows a made-up student's portfolio, in one of six design types: Product Design, CMF, Branding, Marketing, Service Design or UI/UX. Each example is one project, told as a case study from the brief to the result, plus the pages around it: an opening page, a list of projects, an About page and a closing page.
+
+This <Term k="file">file</Term> holds the words of five of those examples. The sixth, Product Design, is written in [`guides.js`](/codebase/careers-industry/assets/js/guides/portfolio-example/), the <Term k="javascript">JavaScript</Term> that draws them all. The words here are the defaults: staff can change any of them in the <Term k="block-editor">block editor</Term>, and what they save is used instead.
+
+It is data, not <Term k="code">code</Term>: nothing in it runs. It is written in <Term k="json">JSON</Term>, laid out with one space for each level of indent. The excerpts on this page are copied from it as it is.
+
+## Where it fits
+
+- **[`ci_pg_words`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_pg_words)** in `guide-layout.php` reads the file on the <Term k="server">server</Term>, once per <Term k="request">request</Term>. It keeps each type that has a `k`, a `key` and an `ex`, and whose `k` is 1 to 12 lowercase letters or digits, and drops the rest, `note` included. The page gets the result as `CI.pgWords` on the Portfolio page and on any page holding the Portfolio guide section. `sections.php` also passes it to the block editor, on every page staff edit there.
+- **[`guides.js`](/codebase/careers-industry/assets/js/guides/portfolio-example/)** adds each example in `CI.pgWords` to its list of examples, `PGP`, when its `k` is a code of that kind, its `ex` has a `stages` list, and no example with that code is there already. It reads each one through `TD`, with the type's `key`: if the Portfolio guide section has wording saved under that key, the saved example is used instead of this file's, whole.
+- **`tools/site-text.js`** reads the file and puts each example into the list of the site's wording, right after the Product Design example. It stops with an error if a `key` here is also used in the code. Its result, [`site-text.json`](/codebase/careers-industry/inc/site-text-json/), gives the block editor a box for each example's wording, and gives the server the defaults it checks saved wording against.
+- **The six layout files** in this folder were measured from the examples as drawn, so their page ids and part names follow the stages here ([The data folder](/codebase/careers-industry/assets/data/)).
+
+## Before reading this
+
+[What is code](/learn/00-foundations/04-what-is-code/) shows what a file of code looks like. [The data folder](/codebase/careers-industry/assets/data/) explains how the examples reach the page.
+
+## The shape of the file
+
+The whole file is one <Term k="object">object</Term>, written `{ … }`: a set of named values. It has two:
+
+```json
+{
+ "note": "The portfolio guide’s other design types: each example’s wording (its project, stages and tips), the defaults until someone edits them. Product Design (id) stays in site.js. Read by site.js (through the page data), tools/site-text.js and inc/guide-layout.php. Edit with care: page ids and part names in the layouts follow these stages.",
+ "types": [
+```
+
+`note` is for people reading the file, and no code reads it. It is out of date in one way: the Product Design example and the code that reads `pgWords` are in `guides.js` now, not `site.js`.
+
+`types` is a list, written `[ … ]`, with one entry per design type: Branding, CMF, Marketing, UI/UX and Service Design, in that order. The order of the buttons in the guide doesn't come from here: it comes from the guide's list of design types in `guides.js`.
+
+### A design type
+
+Each entry has three values:
+
+```json
+  {
+   "k": "gd",
+   "key": "Portfolio guide|Branding example",
+   "ex": {
+```
+
+| Name | What it holds |
+|---|---|
+| `k` | The type's code: `gd`, `cmf`, `mkt`, `uiux` or `svc`. The same code names the type's layout file, `pg-layout-<code>.json`, and its row in the guide's list of design types. |
+| `key` | The name the example's wording is saved under, like `Portfolio guide\|Branding example`. It is also the label staff see in the block editor's side panel. |
+| `ex` | The example itself. |
+
+### The example
+
+`ex` is an object of named values. Branding's begins:
+
+```json
+    "intro": "Graphic designer working in identity, packaging and editorial design.",
+    "tiles": [
+     [
+      "Hearth &amp; Grain bakery",
+      "Identity &amp; packaging · 2025",
+      "pack"
+     ],
+```
+
+The values fall into five groups. [`pgDoc`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc) draws the pages from them, and the guide's steps fill their tips in from the last group.
+
+| Group | Names | What they hold |
+|---|---|---|
+| The opening pages | `intro`, `tiles` | The line under the student's name, and the projects on the contents page. Each tile is `[name, line under it, drawing]`; the first tile is the project this example tells. |
+| The project's cover | `hero`, `title`, `sum`, `meta`, `tools`, and for some types `openSplit` and `cat` | The cover drawing, the project's name, its one-sentence summary, its facts as `[label, value]` pairs, and its tools. Without `openSplit`, the cover is a full-page picture with the words on top, and the tools are a row of labels. With it, the cover is a split page with a category line (`cat`), and the only tools shown are the facts' own `Tools` row, so the `tools` list isn't drawn. CMF and Service Design have no `openSplit`. |
+| The stages | `stages` | The project's case study, one stage per page. See "A stage", below. |
+| The outcome and About pages | `fin`, `tag`, `stat`, `statL`, `reflect`, `finCap`, `bio`, `look`, `edu`, `exp`, `skl` | The outcome page's drawing, the tagline shown after the project's name, its big number and what it counts, a line of reflection and a caption. Then the About page: the bio, what the student is looking for, and their education, experience and skills. |
+| Tips | `count`, `rangeTip`, `finalTip`, `webTip` | Words the guide's shared steps fill in where they say `{count}`, `{rangeTip}`, `{finalTip}` and `{webTip}`, so each type gets advice that fits it. |
+
+Names like `hero`, `fin` and the last item of a tile are the names of drawings: [`pgArt`](/codebase/careers-industry/assets/js/guides/placeholder-art/#fn-window-CI_GUIDES-pgArt) draws a picture for each name, as a stand-in for real work.
+
+The words are <Term k="html">HTML</Term>. That's why the bakery's name is written `Hearth &amp; Grain`: `&amp;` is the <Term k="html-entity">HTML entity</Term> for `&`. Headings put a word in `<i>…</i>` to show it in italics.
+
+### A stage
+
+Each stage is a list of six items. Here is Branding's first stage:
+
+```json
+     [
+      "brief",
+      "The brief",
+      "Start with the <i>brief</i>",
+      [
+       "Explain the brief: the client, the audience, what they needed and what wasn’t working before.",
+       "List the goals, constraints and deliverables, so the reader can judge the work against them. A big, simple statement page works well here."
+      ],
+      {
+       "label": "The brief",
+       "blocks": [
+        {
+         "t": "state",
+         "art": "before",
+         "cap": "Before: handwritten labels and stock bags",
+         "text": "Great bread, forgettable bags.",
+         "list": [
+          "Shoppers couldn’t tell products apart on the shelf",
+          "Labels printed in-house on a desktop printer",
+          "$500 for printing and supplies"
+         ]
+        }
+       ]
+      },
+      [
+       [
+        "frames",
+        "What wasn’t working"
+       ],
+       [
+        "text",
+        "Client and problem"
+       ],
+       [
+        "list",
+        "Goals and constraints"
+       ]
+      ]
+     ],
+```
+
+In order, the items are:
+
+1. **The key**, `brief`. It names the stage's page, so it is also that page's `id` in the type's layout file.
+2. **The step's name**, as the list of steps shows it.
+3. **The step's heading.**
+4. **The step's tips**: a list of paragraphs.
+5. **The page**: a `label` (the small heading on the page) and a list of `blocks`.
+6. **The pins**: a list of `[part name, label]` pairs. The step shows them as numbered buttons, and pressing one lights up the part of the page with that part name.
+
+[`pgSteps`](/codebase/careers-industry/assets/js/guides/portfolio-steps/#fn-window-CI_GUIDES-pgSteps) turns each stage into a step, and `pgDoc` turns each into a page. A stage can have a seventh item, the pages its step shows, which the layout editor adds when staff pick them. None of the stages in this file has one.
+
+### A block
+
+Each block on a stage's page is an object whose `t` says what kind it is. The rest of its values depend on the kind. `pgDoc`'s `blocks` draws them: a full-page picture with words on top (`bleed`), a picture beside words (`split`), a "before" statement (`state`), a gallery (`gal`), a big number with a ring chart (`stat`), a sketch progression (`prog`), a timeline, personas, a chart of results (`kpi`), tables of materials and finishes, a note, and others. The kinds this file uses, and what each draws, are in the walkthrough of [`blocks`](/codebase/careers-industry/assets/js/guides/portfolio-example/#fn-window-CI_GUIDES-pgDoc-blocks), inside `pgDoc`.
+
+## If you changed this
+
+- **Run `node tools/site-text.js`** after any change, to write `site-text.json` again. The Checks workflow runs `node tools/site-text.js --check` on every pull request and fails until you do.
+- **A site whose staff have changed an example keeps their copy.** Saved wording under the type's `key` replaces this file's example whole, so a change here doesn't reach that type on that site. A new `key` would leave their saved copy behind, unused.
+- **Changed wording stops the layout for that page.** Each page in the type's layout file carries a short code worked out from its text. A page whose text has changed no longer matches it, so it is drawn by the code alone until someone measures the layouts again with `node tools/guide-capture.js` ([The data folder](/codebase/careers-industry/assets/data/)). It looks much the same.
+- **Renaming a stage's key, or adding or removing a block**, changes the pages the code draws, so the layout file no longer fits those pages either. The pins' part names must match parts the code draws, or pressing a pin lights up nothing.
+- **A new design type here** is drawn only if the guide's list of design types has a row for its code. The default list is `PG_TYPES` in `guides.js`. A site where staff have saved that list keeps its own. Its layout file must exist too, or `node tools/guide-capture.js --validate` fails.

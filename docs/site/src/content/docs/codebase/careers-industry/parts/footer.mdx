@@ -1,0 +1,63 @@
+---
+title: footer.html
+description: The footer template part. The school band, made of ordinary blocks staff edit in place, then the Site footer block, which PHP draws as the site's footer.
+source: careers-industry/parts/footer.html
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+This <Term k="file">file</Term> is the footer <Term k="template-part">template part</Term>: everything at the bottom of every page. Every <Term k="template">template</Term> in the <Term k="theme">theme</Term> puts it after the page's content.
+
+It has two pieces. First comes the school band, a navy box that says the office is "Part of the School of Art & Design", with two buttons to the school's website. It is made of <Term k="wordpress">WordPress</Term>'s ordinary <Term k="block">blocks</Term>, so staff change its words and links in place. Then comes one block of the theme's own, the Site footer, which <Term k="php">PHP</Term> draws.
+
+It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+- **The templates place it.** Each file in [`templates/`](/codebase/careers-industry/templates/) ends with a Template Part block whose `slug` is `footer`, which puts this file there. [`theme.json`](/codebase/careers-industry/theme/) names it in `templateParts`, with the title "Footer" and the area `footer`.
+- **[`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) registers the block** `ci/footer`, "Site footer", with its settings from [`ci_part_attributes`](/codebase/careers-industry/inc/parts/#fn-ci_part_attributes). [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) in `inc/chrome.php` draws it. Its columns of links come from Appearance › Menus, through [`inc/menus.php`](/codebase/careers-industry/inc/menus/).
+- **[`inc/parts.php`](/codebase/careers-industry/inc/parts/)** names the band for <Term k="screen-reader">screen readers</Term>, and [`ci_part_footer_markup`](/codebase/careers-industry/inc/parts/#fn-ci_part_footer_markup) there writes the same markup as this file.
+- **The look** comes from [`site.css`](/codebase/careers-industry/assets/css/site/partner-and-pathway-pages/) (the band's box and heading), [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) (the band's spacing and buttons) and [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/), which lists the two button styles.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [parts folder](/codebase/careers-industry/parts/) explains how a part reaches the page.
+
+## The file
+
+<Code file="careers-industry/parts/footer.html" />
+
+Most of the file is the school band. A block that holds other blocks is written with two comments, an opening one like `<!-- wp:group -->` and a closing one like `<!-- /wp:group -->`. Between them is the <Term k="html">HTML</Term> the block draws, with the blocks inside it. WordPress saves the HTML along with the comments, and checks in the editor that the two still match.
+
+## The school band, piece by piece
+
+The band is Groups inside Groups. A Group block is a box that holds other blocks.
+
+1. **The outer Group** is set to `"tagName":"section"`, so it draws a `<section>`, with the classes `wrap` and `school`. `school` gives the band space above and below.
+2. **Inside it, a Group with the class `school-in`** is the navy box with rounded corners. Its text sits on the left and its buttons on the right, and the buttons wrap underneath on a narrow screen.
+3. **The text Group, `school-tx`**, holds two blocks:
+   - a Paragraph with the class `eyebrow`, a small label: "Part of the School of Art & Design";
+   - a Heading, "Programs, resources, and more live on the *School of Art & Design website.*", with its last words in italics (`<i>`). It has no `level`, so it is an `h2`, the Heading block's default. It has the id `school-h`.
+4. **The Buttons block, `school-acts`**, holds two Button blocks. "Visit art.illinois.edu" uses the style `is-style-hot` (orange) and "About Us" the style `is-style-light` (outlined, for a navy background). Both open in a new tab (`target="_blank"`), and `rel="noreferrer noopener"` stops the new tab from reaching back to this one or being told which page sent the visitor. `blocks.css` adds an arrow, ↗, after a button that opens in a new tab, unless the button has the class `ci-no-arrow`.
+
+The `&amp;` in "Art &amp; Design" is how HTML writes the `&` sign, because a bare `&` starts a special code in HTML.
+
+Once WordPress has drawn the band, a <Term k="filter">filter</Term> on `render_block_core/group` in `inc/parts.php` adds `aria-labelledby="school-h"` to the band's `<section>`, so a screen reader names the region after its heading.
+
+## The Site footer block
+
+The last line, `<!-- wp:ci/footer /-->`, is the theme's footer block, with no settings. Like the header block, every setting takes its default: the original wording from `CI_PART_TEXT` in `inc/parts.php`, and both switches (the Elsewhere links, and the privacy notice and terms links) on.
+
+`ci_render_footer` prints a `<footer>` tag holding the large logo, the about line, a column for each top item of the Footer columns menu, with the links under it (or the theme's built-in columns when no menu is set there), the Elsewhere column when it has links, and the bottom line with the copyright.
+
+`ci/footer`'s <Term k="callback">callback</Term> in `blocks.php` draws one more thing in one case. When the block sits straight in a template, outside any part, as in a template staff customized before the parts existed, it draws the school band first, with its original wording. Inside this part the band is already there, so it draws only the footer.
+
+## If you changed this
+
+- **The band's words and links** are staff's to change in the Site Editor, under Appearance › Editor › Patterns › Footer. A change here reaches only sites where staff haven't saved their own copy of the part.
+- **Keep it the same as `ci_part_footer_markup`.** With no arguments, that function writes exactly this file. [`ci_parts_migrate`](/codebase/careers-industry/inc/parts/#fn-ci_parts_migrate) calls it, with the wording saved on the old Header & footer screen, to make a saved copy of the part. The footer block's callback draws its band from it too. If the two differ, those sites get a different band.
+- **Changing the band's HTML by hand** without changing its comments to match makes the editor call the block invalid. The end-to-end test `tests/e2e/specs/14-site-parts.spec.js` checks that every block in both parts is valid in the editor.
+- **The id `school-h`** must stay: the filter in `inc/parts.php` looks for it before it labels the band.

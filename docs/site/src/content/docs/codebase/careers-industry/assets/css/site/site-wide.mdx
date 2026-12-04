@@ -1,0 +1,90 @@
+---
+title: Footer, Quick find, toast and title weights
+description: The eighth part of site.css. The footer, the Quick find box, the toast and the confetti, the rule that stills every animation for visitors who ask for less motion, and the late rules that set how heavy every title is.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Footer, Quick find, toast, titles
+  order: 8
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/) styles things that appear on every page, and then makes a few rules that win over everything before them:
+
+- `footer`: the deep navy footer.
+- `palette`: the Quick find box, which opens over the page.
+- `toast + burst`: the short message that slides up from the bottom, and the confetti.
+- a <Term k="media-query">media query</Term> for visitors who ask their device for less motion.
+- `Titles`: how heavy (bold or light) every title and big number is, and some room for tall letters.
+- three small fixes for the guides' example pages.
+
+## Where it fits
+
+- [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) in `chrome.php` prints the footer.
+- `inc/parts.php` prints the Quick find box and the toast, empty, on every page at `wp_footer`. [`openPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openPal) and [`renderPal`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-renderPal) open and fill Quick find.
+- [`toast`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-toast) adds `show` to the toast for a few seconds. [`burst`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-burst) adds 26 `.particle` pieces of confetti and moves them itself.
+- The title rules reach <Term k="element">elements</Term> from every part of the <Term k="file">file</Term>, named in the earlier pages.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) for `!important`, and the earlier parts for the <Term k="css-class">classes</Term> the title rules name. Part 1, HTML & CSS, will cover how the <Term k="browser">browser</Term> decides which of two rules wins.
+
+## The rules, part by part
+
+### The footer
+
+- **`.foot`** is the footer: `var(--deep)` navy, white text, and room at the bottom for a phone's rounded corners.
+- **`.foot-grid`** is its grid of columns, at least 200 pixels each.
+- **`.foot :is(h3, h4)`** styles each column's heading as a small orange label. The comment in it says the column headings have been `h3` since version 1.18.2, under the school band's `h2`. `:is(h3, h4)` styles either.
+- **`.foot a`** puts each link on its own line, at least 44 pixels tall, in muted white that turns full white on hover.
+- **`.foot .big`** is the large logo, up to 460 pixels wide.
+- **`.foot .legal`** is the bottom line: a thin line above (`var(--brand-blue-500)`), then two pieces of text pushed to the two ends, in mist. The left one is the small print, followed by the privacy and terms links when they are on; the right one is the copyright line.
+
+### Quick find
+
+- **`.pal`** covers the screen above everything but the toast and the confetti (`z-index: 90`), and centers its box near the top, a tenth of the way down.
+- **`.pal .scrim`** is the dark see-through layer behind it, which fades in. Clicking it closes Quick find.
+- **`.pal .box`** is the box: up to 680 pixels wide and 70% of the screen tall, with a 2-pixel border and the larger orange offset shadow (`var(--shadow-pop)`). It drops in a little and grows to full size (`palIn`).
+- **`.pal .in`** is the search row, and **`.pal input`** the box you type in: 62 pixels tall, 20-pixel text, no border of its own.
+- **`.pal ul`** is the list of results, which scrolls. Each result is a button: its name on the left, its kind (`.kind`, small capitals) on the right. The result chosen with the arrow keys (`.act`) is filled with `var(--ink)`. **`.pal .grp`** is the small orange heading of a group of results.
+- **`.pal .ft`** is the line of key hints at the bottom.
+
+### The toast and the confetti
+
+- **`.toast`** is a navy pill at the bottom center of the screen. While hidden, it sits below the screen's edge (`translate(-50%, calc(100% + 40px))`) and is `visibility: hidden`, so a <Term k="screen-reader">screen reader</Term> doesn't find it there. `.toast.show` slides it up into view. The two `transition` lines differ on purpose: when hiding, `visibility` waits 0.45 seconds, until the slide down has finished; when showing, it changes at once. Its bold words are orange.
+- **`.particle`** is one piece of confetti: fixed to the screen, on top of everything (`z-index: 99`), and never in the way of a click (`pointer-events: none`). `burst` gives each its shape, color and path.
+
+### Less motion
+
+`@media (prefers-reduced-motion: reduce)` applies when a visitor has asked their device for less motion. Then:
+
+- scrolling to a link inside the page jumps instead of gliding.
+- every <Term k="keyframes">animation</Term> and transition, on every element and <Term k="pseudo-element">pseudo-element</Term>, lasts a thousandth of a millisecond and plays once. Things still end where they should, without moving there.
+- the band of moving words stops.
+- things waiting to rise into view (`[data-reveal].pending`) show in place.
+
+### How heavy the titles are
+
+The comment says titles have one weight throughout since version 1.7.1, and that 1.7.2 made large titles and big numbers light (300) and midsize and small titles medium (500). The example resume and portfolio pages in the guides keep their own type: `:not(.rd-page *)` leaves out anything inside a `.rd-page`.
+
+- **The first rule** sets weight 500, with `!important`, for every `h1`, `h2` and `h3` inside `#view`, the school band's `h2`, the drawer's headings, and a list of midsize titles and numbers from across the file (`.wt`, `.nu-t`, `.callout b`, `.cd b`, `.tier strong`, `.fact .v` and others).
+- **The second rule** sets weight 300, with `!important`, for a list of large titles and big numbers: `.hero h1`, `.phead h1`, `.band h2`, `.start h2`, `.nu-d`, `.meter .pnum`, `.tile .num`, `.ev .day`, `.marquee span` and others.
+- When two `!important` values meet, the one with the more specific <Term k="selector">selector</Term> wins. A heading like `.hero h1` matches both rules, because it is an `h1` inside `#view`, and the first rule's selector is more specific (it names an ID, `#view`). So every `h1`, `h2` and `h3` drawn inside `#view` ends up 500, the large ones included. Only the second list's items that aren't `h1` to `h3` (the big numbers, `.xh-t`, the marquee's words) are 300.
+- **`.ln.b, .ln.i`** and the rule after it make the bold and italic words inside titles take their title's weight (`inherit`). So the home title's "bold" line, a `b` in the navy band's heading and a `strong` in the home title built from <Term k="block">blocks</Term> are not bolder than the rest of their title. The earlier rules that make them 800 (`.ln.b`, `.band h2 b`, `.ci-hero h1 strong`) lose to these.
+- **`.xyz-f`** is in the first rule's list, but no file prints it. [`guide.css`](/codebase/careers-industry/assets/css/guide/) has its own `.xyz-f` rule, which nothing uses either.
+
+### Room for tall letters
+
+A comment (1.9.2) explains the next three rules. The big titles' lines hide whatever spills out of them, so their words can rise into view. That could cut off the tops of tall letters and the tails of low ones. These rules add padding above and below each line (`.ln`, `.ln.i`, `.phead .ovf`) and take the same amount back with negative margins, so the clipping box grows but the lines stay where they were.
+
+### The guides' example pages
+
+- **`.pd-page .rd-sec.lay.write .lay-x > .lay-f`** keeps the blocks inside an example page's writing layouts fading in (`rdIn`, defined in `guide.css`), as its comment says.
+- **`.pd-page .pd-art`** lets the drawings shrink to the cell they are given (`min-width: 0; min-height: 0`). The comment says Safari otherwise keeps a drawing in a grid or flexible cell at its natural height, so it spills into the next row.
+- **`.br-lock > div, .br-pal > div`** hide what spills out of the brand example's logo and palette boxes.
+
+## If you changed this
+
+The footer, Quick find and the toast are on every page. Their `z-index` values decide what covers what: the drawer (80), Quick find (90), the toast (95) and the confetti (99) must keep that order. If you add an animation anywhere, the less-motion rule already shortens it, but check that it still ends in the right place. If you want large titles to be light as the comment describes, the second weight rule needs a selector at least as specific as the first's: as written, it loses for every heading inside `#view`.

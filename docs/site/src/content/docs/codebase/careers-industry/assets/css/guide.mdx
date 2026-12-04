@@ -1,0 +1,178 @@
+---
+title: guide.css
+description: The styles for the resume guide and the portfolio guide. The bar of steps, the steps that scroll on the left, the example resume or portfolio pinned on the right, and the many page layouts of the example portfolio, as a website and as PDF pages.
+source: careers-industry/assets/css/guide.css
+---
+
+import Term from '../../../../../../components/Term.astro';
+import Code from '../../../../../../components/Code.astro';
+import Sandbox from '../../../../../../components/Sandbox.astro';
+import Flow from '../../../../../../components/Flow.astro';
+import Stage from '../../../../../../components/Stage.astro';
+import { cssRule, tokenRule } from '../../../../../../lib/real-css.mjs';
+
+export const checkCss = [
+  '/* The next two rules are also from guide.css: each line of the list, and its tick. */',
+  cssRule('careers-industry/assets/css/guide.css', '.rg-check li'),
+  cssRule('careers-industry/assets/css/guide.css', '.rg-check li::before'),
+  '/* The values of the tokens these rules use, from tokens.css. */',
+  tokenRule(['--rule-hair', '--ink', '--orange-ink']),
+  '/* Added for this example only: the page around the list. */',
+  'body { font-family: system-ui, sans-serif; padding: 12px; }',
+].join('\n\n');
+
+## What this file is for
+
+The Resume page and the Portfolio page each hold a guide. On the left, the reader scrolls through steps. On the right, an example stays on screen: a made-up student's resume, or a made-up student's portfolio, which lights up and zooms in on the part each step talks about. This <Term k="file">file</Term> holds every style for both guides: the bar of steps at the top, the steps, the example page, and the dozens of layouts the example portfolio's pages can take.
+
+It is <Term k="css">CSS</Term> only. It has no <Term k="function">functions</Term>, so this page has no Functions section. Each rule starts with a <Term k="selector">selector</Term>, the part before `{`, which says which <Term k="element">elements</Term> it styles. The guides' own pieces start with `rg-` (the guide around the example), `rd-` (the example page), `rl-` (the example resume's layout) or `pd-` (the example portfolio), and a few small drawn pieces have short names of their own (`sk-`, `cw-`, `br-`, `ps-`, `kp-`).
+
+## Where it fits
+
+[`guides.js`](/codebase/careers-industry/assets/js/guides/) draws almost every element styled here. [`sections/resume.js`](/codebase/careers-industry/assets/js/sections/resume/) and [`sections/portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/) draw the heading above each guide (`.rg-wrap`, `.rg-head`). The file is loaded in three places:
+
+- **On the site**, [`setup.php`](/codebase/careers-industry/inc/setup/) loads it at WordPress's `wp_enqueue_scripts` <Term k="hook">hook</Term>, after [`site.css`](/codebase/careers-industry/assets/css/site/), but only on pages that show a guide: [`ci_needs_guides`](/codebase/careers-industry/inc/setup/#fn-ci_needs_guides) says yes on the Resume and Portfolio pages, and on any page whose content holds the resume guide, the portfolio guide or the student portfolio grid (which draws its covers with the guides' pictures). Other pages are lighter without it.
+- **In the <Term k="block-editor">block editor</Term>'s page**, [`sections.php`](/codebase/careers-industry/inc/sections/editor/) loads it into the editor's writing area at the `enqueue_block_assets` hook, after `site.css`, so a guide looks there as it does on the site. [`editor-canvas.css`](/codebase/careers-industry/assets/css/editor-canvas/) comes after it and changes a few things for the editor.
+- **In the editor's preview windows**, `sections.php` also hands its address to the editor's script, in `window.CI_ED.css`. The resume guide window in [`editor.js`](/codebase/careers-industry/assets/js/editor/) and the portfolio layout editor in [`guide-editor.js`](/codebase/careers-industry/assets/js/guide-editor/) each draw their preview in an <Term k="iframe">iframe</Term> and link this file (with [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), [`fonts.css`](/codebase/careers-industry/assets/css/fonts/) and `site.css`) into it.
+
+[`ci_asset`](/codebase/careers-industry/inc/setup/#fn-ci_asset) picks the address each time. A release ships a shortened copy, `guide.min.css`, made by `tools/build-assets.sh`. The file's first comment starts with `/*!`, which tells that tool to keep it in the shortened copy.
+
+## Before reading this
+
+[The browser and the server](/learn/00-foundations/02-browser-and-server/) explains that the <Term k="browser">browser</Term> applies styles to the page the <Term k="server">server</Term> sends. [What code is](/learn/00-foundations/04-what-is-code/) explains <Term k="design-token">design tokens</Term>, written `var(--ink)`. The [`guides.js` overview](/codebase/careers-industry/assets/js/guides/) describes what the guides do. Part 1, HTML & CSS, will cover selectors, grids and the box model in more depth. A few ideas come up often here:
+
+- `position: sticky` keeps an element in view as the page scrolls past, once it reaches the place `top` names.
+- `calc(…)` works a size out from others. `calc(100svh - var(--hdr))` is "the window's height, less the header's".
+- `transform` moves, turns or scales an element after it is laid out, without moving anything around it. `transition` makes such a change glide instead of jump, and `@keyframes` describes a longer animation.
+- A <Term k="media-query">media query</Term>, `@media (max-width: 900px) { … }`, holds rules that apply only on a window that narrow or narrower.
+- An attribute selector, like `[data-sec="head"]`, picks elements by an <Term k="attribute">attribute</Term> and its value. `::before` and `::after` add a box of their own before or after an element's content, and `content: attr(data-folio)` fills it with that attribute's text.
+- `!important` makes a rule win over any other rule for that property. This file uses it often, to win over rules in `site.css` and over earlier rules in this file.
+
+## How the pieces fit on the screen
+
+Follow the boxes in turn to see what the reader sees, from top to bottom and left to right.
+
+<Flow title="A guide on the Resume page">
+  <Stage label="Heading" who="browser">`.rg-wrap` and `.rg-head` hold the section's heading and short introduction, drawn by `sections/resume.js` or `sections/portfolio.js`.</Stage>
+  <Stage label="Bar" who="browser">`.rg-top` is the bar that sticks under the site's header: the step count, a thin orange progress bar (`.rg-bar`), the switch for the example's program or design type (`.rg-prog`) and the row of steps (`.rg-steps`).</Stage>
+  <Stage label="Steps" who="browser">`.rg-body` is two columns. On the left, `.rg-flow` holds the steps (`.rg-step`), each at least most of a screen tall. `guides.js` counts the step whose top has passed a line about a third of the way down the reading area as the one being read.</Stage>
+  <Stage label="Example" who="browser">On the right, `.rg-stage` sticks under the bar and holds the example page, `.rd-page`, which `guides.js` zooms and moves with `transform` as the reader goes from step to step.</Stage>
+</Flow>
+
+## The file, part by part
+
+<Code file="careers-industry/assets/css/guide.css" />
+
+The first part has a comment, "Resume guide", and then runs without comments until the scrolling guide. After that, most parts start with a comment.
+
+### The program switch and the checklist
+
+- **`.rg-prog`** is a pill-shaped group of buttons: the resume guide's switch between programs, and the portfolio guide's switches for design type and for website or PDF. The pressed one (`aria-pressed="true"`) is filled with the ink color (navy in light mode). Each button holds a long label (`.pl-l`) and a short one (`.pl-s`), and on a window 1,180 pixels wide or narrower only the short one shows.
+- **`.rd-page.reprog`** hides the example page, blurred, for a moment. `guides.js` adds `reprog` when the reader switches the example, draws the new one about a fifth of a second later, and takes `reprog` away on the frame after that, so the new example fades in.
+- **`.rg-check`** is the checklist in the last step ("Before you send it"): a line between items, and an orange tick (`✓`) before each, drawn by `::before`. Try it below.
+- **`.rg-step .see-all`** is the link to the other guide, at the start of its line.
+
+<Sandbox
+  from="careers-industry/assets/css/guide.css"
+  css-rule=".rg-check"
+  css={checkCss}
+  html={`<ul class="rg-check">\n  <li>Save it as a PDF</li>\n  <li>Keep it to one page</li>\n  <li>Read it out loud once</li>\n</ul>`}
+  height="12rem"
+/>
+
+Change `content: "✓"` to another character, or `left: 4px` to `left: 14px`, and watch the ticks move.
+
+### The bullet formula
+
+The "Quantify impact" step, which points at the example's Experience section, teaches a formula for a resume bullet: what you did (X), what changed because of it (Y), and how you did it (Z).
+
+- **`.xyz`** is the list of the three parts, each with a round letter badge (`.xk`): orange for X, pale orange with an orange edge for Y, navy for Z.
+- **`.seg.sx`**, **`.seg.sy`** and **`.seg.sz`** underline the three parts of the example bullet in the same three colors. `guides.js` builds each `seg s…` class from the example's own data.
+- **`.obb-note`** is the line under the buttons that switch the example bullet. `#rd-b1` is the example resume's first bullet. While that step is showing, `guides.js` adds `focus` to it, which lights it up in pale orange and darkens the background of its Y part.
+
+### The heading above a guide
+
+**`.rg-wrap`** is the space above and below a guide, and **`.rg-head`** the heading and introduction above it, side by side on a wide window, with a large serif heading.
+
+### The scrolling guide
+
+The comment: "steps scroll on the left, the resume stays pinned on the right".
+
+- **`.rg`** sets `--rgtop`, the height of the sticky bar, to 104 pixels. That is only a first guess: `guides.js` measures the real bar and sets `--rgtop` to its height. The steps and the stage use it to know where the bar ends.
+- **`.rg-top`** is the sticky bar, with a glassy background (`backdrop-filter: blur(14px)`) so the page shows faintly through it.
+- **`.rg-bar span`** is the orange progress bar. It is full width, but scaled to nothing (`scaleX(0)`) from its left edge. `guides.js` sets its `transform` to the share of the steps passed.
+- **`.rg-steps`** is the row of step buttons. It scrolls sideways when they don't fit, with its scrollbar hidden. A step already passed (`.seen`) is dark, and the current one (`aria-current="step"`) is bold and underlined in orange.
+- **`.rg-body`** is two columns: the steps get about 40% of the width (at least 300 pixels), and the example the rest.
+- **`.rg-step`** is one step. Its height is worked out with `calc` from the window's height less the header and the bar, so one step fills most of the screen. A step that is not being read is faded to 78% (`opacity: .78`). The comments explain why it stops there: fainter, its text would fall below WCAG AA, the contrast that keeps text readable. For the same reason, the orange label, orange links and orange buttons of a faded step turn dark instead. `guides.js` adds `.is-on` to the step being read, which brings it back to full strength.
+- **`.rg-h`**, **`.rg-lead`** are a step's heading and its first line.
+- **`.rg-ann`** is a row of pills that name the parts of the example a step talks about, each with a numbered orange badge (`.pin`). Pointing at one darkens it, and `guides.js` lights up the same part on the example.
+
+### The stage and the example page
+
+The comment: "stage + page".
+
+- **`.rg-stage`** is the right column. It sticks under the bar, is exactly as tall as the space left on the screen, and hides whatever of the page falls outside it. A `mask-image` fades its top and bottom 28 pixels, so the page seems to slide under the bar.
+- **`.rd-page`** is the example: a white sheet 612 pixels wide, in a serif font, with a soft shadow. `transform-origin: 0 0` makes `guides.js`'s zoom start from its top-left corner, and `transition` makes the camera glide.
+- **`.rd-sec`** is one section of the example. Unless the page is showing as a whole (`.overview`), sections are faded to 32%, the one being talked about (`.on`) is full strength with an orange ring, and one not written yet (`.todo`, at 70%) hides its text and shows grey bars instead, drawn with gradients in `::after`. When a step reaches a section that was still to do, `guides.js` adds `.write`, and its lines appear one after another (`@keyframes rdIn`): the second starts 80 milliseconds after the first, and so on, up to the fifth and every line after it, which start together at 320 milliseconds.
+- **`.rd-name`**, **`.rd-contact`**, `.rd-sec h4` and the other `rd-` rules are the example resume's own type: small, in Georgia and Helvetica, like a printed page.
+- **`[data-k]`** marks a part of the example a pin can point at. `.mk > .pin` is a small numbered badge on it, popping in (`@keyframes pinIn`), and `.hl` lights the part up in pale orange while its pill in `.rg-ann` is pointed at.
+- **`.b1t.swap`** fades the example bullet's new wording in when the reader switches it.
+
+### The example resume's layout
+
+The comment: "example resume layout (Resume guide › Example layout): spacing, type size, two columns". Staff set these in the resume guide window in the editor.
+
+- **`.rl`** holds three <Term k="variable">variables</Term> of its own: `--rs` (the type size, as a share of normal), `--rgap` (the space between sections) and `--rpad` (the space inside one). Every size below is worked out from them with `calc`.
+- **`.rl-ty-small`** and **`.rl-ty-large`** change `--rs`, and **`.rl-sp-compact`** and **`.rl-sp-roomy`** change the spacing. "standard" has no rule: it keeps the values `.rl` sets. `guides.js` builds these classes from the saved layout.
+- **`.rl-c2 .rl-cols`** puts the resume in two columns, the first wider. At 700 pixels or narrower, it goes back to one.
+
+### Step content
+
+- **`.obb`** is the row of buttons that switch the example bullet.
+- **`.rg-done`** is the row of buttons in the last step.
+- **`.xyz-f`**, **`.xyz-try`** and **`.dd`** style elements no script draws today: a large formula line, a small form to try the formula, and a grid of lists.
+
+### Narrow windows
+
+At 900 pixels or narrower, the guide is one column. The stage moves above the steps (`order: -1`), sticks there at 42% of the window's height, and loses its faded edges. Steps get shorter, and their `scroll-margin-top` grows by the stage's height, so a step the reader jumps to lands under the stage, not behind it.
+
+### The example portfolio as a website
+
+The comment: "Portfolio guide: example portfolio website".
+
+- **`.rd-page.pd-page`** turns the example page into a portfolio website, in the site's sans-serif font, and **`.pd-bar`** draws a browser's bar across its top, with three dots and an address box.
+- **`.rd-sec.lay .lay-x`** is for pages drawn from saved layout data, where each block is placed by its own position. The comments explain the rule: the boxes between a page and its blocks are made plain boxes, so every block is placed from the page itself. A reveal animation on one of them would otherwise make it the box its blocks are placed from, and Safari can keep that blur after the animation ends.
+- **`.pf`** and the other `pf-` rules style blocks with content of their own, which staff add in the layout editor: text (`.pf-inv` for white text, `.pf-center` and `.pf-right` for alignment), lists, numbers (`.pf-stat`, with a ring chart when it shows a percentage, `.pf-pct`), colors, drawings (`.pf-art`), images (`.pf-img`, with "Image" in `.pf-empty` when none is chosen) and QR codes (`.pd-qrr`).
+- The `pd-` rules after them are the pieces of the example pages: the top line (`.pd-nav`), the introduction (`.pd-intro`), the pictures (`.pd-art`, at 3 by 2), the contents grid (`.pd-grid`, `.pd-tile`), a project's title, summary and facts (`.pd-title`, `.pd-sum`, `.pd-meta`), notes, numbers and links.
+- The last two rules place pins on figures and lists in the top-left corner, or out in the left margin.
+
+### The example portfolio as PDF pages
+
+The comment: "PDF format: InDesign-style landscape pages, two up".
+
+- **`.rd-page.pd-page.fmt-pdf`** makes the page 1,240 pixels wide and see-through, and `.pd-body` lays the sections out two by two, each section a landscape page of its own: white, 471 pixels tall, with a shadow. `guides.js` puts `fmt-pdf` or `fmt-web` on the page from the reader's choice.
+- **`.rd-sec::before`** prints the page's footer line, the student's name and the page number, from its `data-folio` attribute. The rules after the comment "the master's footer line elsewhere on the page" move it to another corner, from `data-mpos` (like `bc` for bottom center or `tr` for top right). `guides.js` sets `data-mpos` from the master page's saved footer position, on every website page and on PDF pages whose footer isn't in the usual bottom-left corner (`bl`).
+- The cover page (`[data-sec="head"]`) is navy, with a large white introduction.
+- **`.pd-pdf`** is shown only in PDF pages.
+- The `@media (max-width: 600px)` rule at the end of the part hides the progress bar on the portfolio guide (`#pg`) and narrows its buttons on a phone.
+
+### Editorial layouts and PDF page rules
+
+The rest of the file, most of it, is a list of page layouts for the example portfolio, each in a part of its own with a comment. Most come in pairs: a rule for the website, and a `.fmt-pdf` rule for the same thing on a PDF page, where pictures fill the page and type is bigger.
+
+- **Editorial layouts**: a picture that bleeds to the page's edges (`.pd-bleed`), with a white box of text laid over it (`.pd-ov`); a picture beside text (`.pd-split`, and `.flip` to swap the sides); and galleries of one to four pictures (`.pd-gal.g1` to `.g4`, where in `.g3` and `.g4` the first picture spans the rows) or three equal ones (`.eq`). `guides.js` builds `g` and the number of pictures as the class. The `.g1` rules sit at the very end of the file.
+- **"PDF pages: fixed page size, visuals fill the page, text supports"**: each PDF page is exactly 471 pixels tall and hides what doesn't fit. Its pictures, galleries and grids grow to fill what is left after the text (`flex: 1 1 0`).
+- **"split"**, **"contents page tiles"**, **"cover"**, **"about"** and **"case study opener"**: how those pages fill a PDF page.
+- **"sketch progression"** (`.pd-sk`, `.sk-g`): three groups of sketches across the page, from small rough ones, tilted with `rotate`, to one large finished one, with curved arrows drawn over them (`.sk-flow`).
+- **"patterns from student portfolios"**: a dark opener box (`.pd-open`), a big number with a ring chart (`.pd-st`), callouts (`.pd-call`, drawn as one SVG), colorways (`.pd-cw`, `.cw-pal`), a bill of materials (`.pd-bom`), a tagline over a picture (`.pd-tag`), a short list of labeled facts, like Education (`.pd-cv`) and a navy closing page with a QR code (`.pd-end`, `.pd-endpg`).
+- **"graphic design patterns"**: a split opener with a table of facts (`.pd-opsplit`), a board of brand guidelines (`.pd-brand`, with `br-` pieces for the mark, lockups, palette and type), and a "bento" grid of applications (`.pd-bento`).
+- **"design types: the switcher gets its own row"**: on the portfolio guide (`#pg`), the design type switch (`.pg-types`) takes a whole row under the step count, with its long labels shown, and short ones at 600 pixels or narrower.
+- **"new page types"**: personas (`.pd-pers`, `.ps-c`), a timeline (`.pd-tl`), results with a bar chart (`.pd-kpi`), materials and finishes (`.pd-mats`, with a texture for each, like `.mt-wood`, drawn with gradients), palette development (`.pd-pdev`, `.pv-s`) and a spec sheet (`.pd-spec`). `guides.js` builds each `mt-` class from the example's data (`brushed`, `soft`, `gloss`, `wood`, `speckle`, `matte`).
+
+Some rules in these parts style elements that no script draws today. They look left over from earlier versions of the example: `.pd-frames` with `.n1` to `.n3`, the older sketch progression (`.pd-prog`, `.pd-pc`, `.pd-rough`, `.pd-mid`, `.pd-fin`), the older callouts (`.cl-art`, `.cl-lines`, `.cl-l`), `.pd-about` and `.pd-face`, `.pd-crumb`, `.pd-cols`, `.pd-hero` and `.pin.blk`. Some later rules also undo earlier ones: `.pd-ov` is given a see-through white background, and later a solid one, and `.pd-prog`'s columns are set three times.
+
+## If you changed this
+
+A change shows on the Resume and Portfolio pages, on the student portfolio grid, in the block editor, and in the editor's two preview windows. Its address carries the theme's version and the file's last-changed time (see `ci_asset`), so browsers fetch the new copy. On a site that has `guide.min.css` beside it, the site serves the shortened copy instead, so a change shows only once `tools/build-assets.sh` has made a new one (a release does this), or while `SCRIPT_DEBUG` is on.
+
+The class names here are written in `guides.js` too, often built from pieces (`'g' + b.items.length` for a gallery, `'mt mt-' + p[0]` for a material), so search for the first part of a name before you rename it. `guides.js` also reads some of these styles back: it checks whether the stage's `order` is `-1` to know the guide is in its one-column layout. The end-to-end tests check that the guides show (`13-features-in-blocks.spec.js` and `19-features.spec.js`), not how they look.

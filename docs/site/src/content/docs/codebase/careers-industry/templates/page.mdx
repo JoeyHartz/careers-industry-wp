@@ -1,0 +1,55 @@
+---
+title: page.html
+description: The template for every page except the home page. The header, the Page content block, which draws the page in one of several ways, and the footer.
+source: careers-industry/templates/page.html
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+<Term k="wordpress">WordPress</Term> keeps two main kinds of content: pages, which stand on their own (Advising, Jobs & Internships, a privacy notice), and news posts, which have a date. This <Term k="file">file</Term> is the <Term k="template">template</Term> WordPress uses for every page except the home page.
+
+Like every template in this <Term k="theme">theme</Term>, it holds three <Term k="block">blocks</Term>: the header, the Page content block and the footer. Most of the site's pages use it, but what each one shows comes from the page itself, drawn by <Term k="php">PHP</Term> and the site's <Term k="javascript">JavaScript</Term>.
+
+It has no <Term k="function">functions</Term>, so this page has no Functions section.
+
+## Where it fits
+
+- **WordPress picks it** for a page when the theme has no template named for that page, such as `page-advising.html`. This theme has none, so every page but the front page uses this file. The [templates folder](/codebase/careers-industry/templates/) explains how WordPress picks a template.
+- **Some addresses are served through a page.** A [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own address is sent to the Pathways page, and a [Review Event](/domain-words/#review-event)'s address to the Portfolio Reviews page. WordPress treats each as that page, so they use this file too.
+- **The header and footer** come from the <Term k="template-part">template parts</Term> in [`parts/`](/codebase/careers-industry/parts/): [`header.html`](/codebase/careers-industry/parts/header/) and [`footer.html`](/codebase/careers-industry/parts/footer/).
+- **The content** comes from [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) in `inc/blocks.php`, which draws the `ci/page` block.
+
+## Before reading this
+
+[What is WordPress?](/learn/00-foundations/06-what-is-wordpress/) explains themes, blocks and templates. The [templates folder](/codebase/careers-industry/templates/) explains the block markup in more detail.
+
+## The file
+
+<Code file="careers-industry/templates/page.html" />
+
+Each line that isn't blank is one block, written as an <Term k="html">HTML</Term> comment:
+
+1. **The header.** A Template Part block with the setting `"slug":"header"` puts `parts/header.html` here. `"tagName":"div"` wraps it in a plain `<div>`, because the header block prints its own `<header>` tag. `"className":"ci-part"` gives that wrapper a class that [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) uses to make it take up no room of its own.
+2. **The Page content block**, `ci/page`. It has no settings. Everything it shows comes from PHP.
+3. **The footer.** The same kind of block, with `"slug":"footer"`, puts `parts/footer.html` here.
+
+## What the page shows
+
+`ci_render_page_area` asks its questions in order, and the first that answers yes decides how the page is drawn:
+
+1. **A Pathway's or an Industry's own address**: [`ci_render_pathway_page`](/codebase/careers-industry/inc/pathway-page/#fn-ci_render_pathway_page) draws it.
+2. **One of the site's own pages, made only of section blocks**: [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) prints the place where [`site.js`](/codebase/careers-industry/assets/js/site/) draws the whole page.
+3. **A page holding the older `ci/view` block**, such as the Sign In page: WordPress draws that block, and its script draws the page.
+4. **Any other page**, built from ordinary blocks: WordPress draws its blocks in the theme's layout. Unless the page has a heading of its own, [`ci_phead`](/codebase/careers-industry/inc/blocks/#fn-ci_phead) adds the site's page heading above them, with the parent page's title as the eyebrow when there is one.
+
+The [`blocks.php` page](/codebase/careers-industry/inc/blocks/) follows these questions in full.
+
+## If you changed this
+
+- **Adding a block** before or after `ci/page` adds it to almost every page on the site: everything but the home page, a single post or [Event](/domain-words/#event), the lists of posts and the page not found.
+- **Changing one page's content** belongs in that page, in the block editor, not here.
+- **Deleting the file** changes nothing a visitor sees: WordPress falls back to [`index.html`](/codebase/careers-industry/templates/index-html/), which holds the same three blocks.
+- **A site where staff customized this template** in the Site Editor uses their saved copy, so a change here reaches it only after they reset the template. The end-to-end test `tests/e2e/specs/14-site-parts.spec.js` saves such a copy, in the form templates had before the header and footer became parts, and checks that a page still shows the whole header and footer.

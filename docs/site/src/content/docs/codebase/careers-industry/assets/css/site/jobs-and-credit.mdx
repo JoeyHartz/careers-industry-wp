@@ -1,0 +1,112 @@
+---
+title: Tags, the job board and the credit page
+description: The sixth part of site.css. The colored program tags, the job board's filters, switch, roles and Save button, the job details drawer, and the internship credit page's figures, eligibility check, steps and questions.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Tags, jobs, credit
+  order: 6
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Sandbox from '../../../../../../../components/Sandbox.astro';
+import { cssRule, tokenRule } from '../../../../../../../lib/real-css.mjs';
+
+export const toggleCss = [
+  '/* More real rules from site.css: the switch inside the label. */',
+  cssRule('careers-industry/assets/css/site.css', '.toggle input'),
+  cssRule('careers-industry/assets/css/site.css', '.toggle .sw'),
+  cssRule('careers-industry/assets/css/site.css', '.toggle .sw::after'),
+  cssRule('careers-industry/assets/css/site.css', '.toggle input:checked + .sw'),
+  cssRule('careers-industry/assets/css/site.css', '.toggle input:checked + .sw::after'),
+  cssRule('careers-industry/assets/css/site.css', '.toggle input:focus-visible + .sw'),
+  '/* The tokens these rules use, from tokens.css (light mode). */',
+  tokenRule(['--rule', '--orange', '--on-navy', '--radius-pill', '--ease', '--focus', '--focus-width', '--ink', '--paper', '--font-sans', '--sans']),
+  '/* Added for this example only. */',
+  'body { background: var(--paper); color: var(--ink); font: 16px var(--sans); padding: 16px; }',
+].join('\n\n');
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/) covers four comments: `tags`, `jobs`, `drawer` and `credit`.
+
+- **Tags** are the small colored labels that say which program a role is for.
+- **Jobs** is the job board: the filters on the left, the on/off switch, each role in the list, and the round Save button.
+- **The drawer** is the panel that slides in from the right with a role's details.
+- **Credit** is the internship credit page: big figures, the "Am I eligible?" check, numbered steps, the forms bar, and the questions that open and close.
+
+## Where it fits
+
+- [`tag`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-tag) in `site.js` writes the tags; `account.js` writes its own the same way.
+- [`jobs.js`](/codebase/careers-industry/assets/js/sections/jobs/) draws the filters and the switch, and [`renderJobs`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderJobs) the list of roles.
+- `inc/parts.php` prints the empty drawer on every page at `wp_footer`, and [`openDrawer`](/codebase/careers-industry/assets/js/site/clicks-forms-and-dialogs/#fn-window-CI_SITE-openDrawer) fills and opens it.
+- [`credit.js`](/codebase/careers-industry/assets/js/sections/credit/) draws the credit page. [`renderElig`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderElig) sets the eligibility result, [`onScroll`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-onScroll) lights the steps as you scroll, and a click handler in `site.js` opens one question at a time.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, <Term k="pseudo-element">pseudo-elements</Term> and <Term k="keyframes">animations</Term>, and [Dark mode, the basics and buttons](/codebase/careers-industry/assets/css/site/basics/) for `.chip` and the <Term k="focus">focus</Term> outline.
+
+## The rules, part by part
+
+### Tags
+
+- **`.tag`** is a small label of 12-pixel bold text.
+- The <Term k="css-class">class</Term> after it says the program, and so the color: **`.t-ID`** navy (with a thin mist edge, so it shows on navy too), **`.t-GD`** orange, **`.t-UX`** mist, and **`.t-Both`** pale orange. `tag` builds the class from the program's short name (`'tag t-' + d`), so these four names must match the names the job feed's programs are turned into.
+- **`.badge`** is a pale orange label. No <Term k="file">file</Term> of the <Term k="theme">theme</Term> or the <Term k="plugin">plugin</Term> prints `class="badge"` today.
+
+### The job board's filters
+
+- **`.filters`** stacks the filter groups, with 22 pixels between them. **`.big-count`** is the huge orange count of roles (96 pixels).
+- **`.fgroup`** is one group: a label (`> span`, small bold capitals) over a wrapping row of chips (`.row`).
+- **`.search-in`** is the search box: full width, 48 pixels tall, with a 2-pixel border.
+
+### The on/off switch
+
+**`.toggle`** is a label that holds a checkbox and a drawn switch. The job board's "Saved roles" filter and the credit page's eligibility questions use it.
+
+- **`.toggle input`** hides the real checkbox from sight (1 pixel, see-through) but keeps it working: clicking the label, or pressing Space on it, still ticks it.
+- **`.toggle .sw`** is the drawn switch: a 44 by 26 pixel pill in `var(--rule)`. Its `::after` is the white knob.
+- **`.toggle input:checked + .sw`** turns the pill orange when the box is ticked, and moves the knob 18 pixels right. The `+` means "the `.sw` right after a ticked input".
+- When the hidden box has keyboard focus, the outline is drawn on the switch instead.
+
+Try it. Click the label, or press Tab and then Space:
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".toggle"
+  css={toggleCss}
+  html={`<label class="toggle"><input type="checkbox"><span class="sw" aria-hidden="true"></span>Saved roles (2)</label>`}
+  height="8rem"
+/>
+
+### Each role in the list
+
+- **`.job`** is one role: a line above it, and a grid of its parts. It fades up as it appears (`fadeUp`), 45 milliseconds after the one before (its `--i`).
+- **`.job.closed`** would fade a role to half. `renderJobs` never adds `closed`: roles whose apply-by date has passed are left out of the list instead.
+- **`.job .meta`** is the top line: the tag, the kind of role, and other small facts.
+- **`.job h3 button`** is the role's title, a button that opens the drawer. It is styled as large serif text, not a button. An orange underline is drawn as a background picture with no width (`background-size: 0 3px`), and grows to the full width on hover.
+- **`.job .jfoot`** is the bottom line: the company and place on the left, and the actions (`.acts`) on the right.
+- **`.save`** is the round Save button, 44 pixels, with an outlined icon. When the role is saved (`aria-pressed="true"`) it fills orange and the icon fills too. It shrinks a little while pressed (`:active`), and `.save.pop` makes it bounce (`pop`): the click handler in `site.js` adds `pop` each time.
+- **`.empty`** is the message when nothing matches, with a line above.
+- **`.note-box`** is a pale box for a note. No file prints it today.
+
+### The job details drawer
+
+- **`.drawer`** covers the screen (`position: fixed; inset: 0`), above the rest of the page but below Quick find, the toast and the confetti (`z-index: 80`).
+- **`.drawer .scrim`** is the see-through dark layer behind the panel (`var(--scrim)`). It fades in (`fade`), and clicking it closes the drawer.
+- **`.drawer .panel`** is the panel itself: at the right, the full height, up to 560 pixels wide, scrolling if its content is long. It slides in from the right (`slideIn`). Its padding grows for a phone's notch and rounded corners.
+- **`.drawer h2`** is the role's title, and **`.drawer dl`** a grid of its facts, label beside value, between two lines.
+- **`.x`** is the round close button, at the panel's top right.
+
+### The credit page
+
+- **`.facts`** is a grid of figures. Each **`.fact`** has a big orange number (`.v`, 56 pixels) and a bold line (`b`) under it.
+- **`.elig`** is the eligibility check: the questions (`.checks`, each a `.toggle` with a line above) beside the result box (`.result`). The result is orange when the answers say yes (`.ok`) and navy when they say no (`.no`), and changes color smoothly. Its `strong` is a large serif line.
+- **`.steps`** is the numbered list of steps. Its `.line` is a thin grey bar down the left; the orange bar inside it (`span`) grows downward (`scaleY`) as `onScroll` follows you down the list.
+- **`.step`** is one step: a huge number (`.n`, 104 pixels, drawn as an outline) beside the text. **`.step.lit`** fills the number orange once the step's top has scrolled above a line 60% of the way down the screen.
+- **`.forms`** is the navy bar with the forms text and its button. **`.modes`** is a row of pills; each turns dark and tilts a little on hover.
+- **`.faq`** is the list of questions. Each **`.faq-item`** has a line above. The question (**`.faq-q`**) is a full-width button with a round icon (`.pm`) whose two pseudo-elements draw a plus. When the item is `.open`, the icon fills orange, turns half a circle, and the plus's upright stroke turns flat, so it shows a minus.
+- **`.faq-a`** is the answer. It is a one-row grid whose row is `0fr` tall, and `1fr` when the item is open. Changing the row's size can be animated, where changing `height` to "as tall as the content" cannot, so the answer slides open. `.faq-a > div` hides what doesn't fit while it is closed.
+
+## If you changed this
+
+The tag colors carry meaning: if you add a program, add its `t-…` rule too, or its tags will have no color. The switch hides a real checkbox; keep it in the page (`opacity: 0`, not `display: none`), or keyboard and <Term k="screen-reader">screen reader</Term> users can't use it. The drawer's `z-index` must stay below Quick find's (90) and the toast's (95), or they would open behind it.

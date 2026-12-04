@@ -1,0 +1,58 @@
+---
+title: The Event pictures
+description: Six small drawings, one per Event Type and one for an Event with none, shown on an Event's own page when staff haven't given it a photo, and the code that picks one.
+covers:
+  - careers-industry/assets/img/events/*.svg
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../../../components/Term.astro';
+import Code from '../../../../../../../components/Code.astro';
+import Flow from '../../../../../../../components/Flow.astro';
+import Stage from '../../../../../../../components/Stage.astro';
+
+The `careers-industry/assets/img/events/` <Term k="folder">folder</Term> holds six pictures. When staff publish an [Event](/domain-words/#event) without choosing a photo for it, its page shows one of these instead, picked by its [Event Type](/domain-words/#event-type). So every Event's page has a picture, and Events of the same type look alike.
+
+## The pictures
+
+Each is an <Term k="svg">SVG</Term> <Term k="file">file</Term>: a picture written as text, as a list of shapes. They are all drawn the same way: on a navy field, 600 by 400 points (a 3:2 shape), with a few simple shapes in the site's navy, orange and pale blue-gray, and no words.
+
+| File | Event Type | What it shows |
+|---|---|---|
+| `workshops.svg` | Workshops | Blocks and a ring on a worktable. |
+| `speakers.svg` | Guest Speakers | A pale megaphone with orange sound waves. |
+| `exhibitions.svg` | Exhibitions | Three works hung on a wall above a floor line. |
+| `reviews.svg` | Portfolio Reviews | A framed picture and an orange magnifying glass. |
+| `field-trips.svg` | Field Trips | Mountains, an orange sun and a dotted path. |
+| `default.svg` | none, or an unknown one | An orange disc inside a ring, between two squares. |
+
+Here is one of them as text. Each shape is one <Term k="element">element</Term>: `<rect>` a rectangle, `<circle>` a circle, `<path>` any other outline. `fill` and `stroke` give their colors.
+
+<Code file="careers-industry/assets/img/events/default.svg" />
+
+Each file says `aria-hidden="true"` on itself, which tells a <Term k="screen-reader">screen reader</Term> to skip it (the `role="img"` beside it then makes no difference). The page that shows it also gives it an empty `alt`, the words a screen reader would read for a picture, so the picture is treated as decoration.
+
+## Which code picks each picture
+
+The pictures belong to the <Term k="theme">theme</Term>, but the [Events](/domain-words/#event) are the <Term k="plugin">plugin</Term>'s. The plugin asks the theme for a picture through a <Term k="filter">filter</Term>, so a site running the plugin with another theme gets no picture rather than a broken one.
+
+<Flow title="An Event with no photo gets its picture">
+  <Stage label="Ask" who="plugin">[`cic_event_view`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_view) gathers what an Event's page shows. It finds no photo, so it runs the filter `cic_event_default_img` with an empty answer and the Event's Type, such as `speakers`.</Stage>
+  <Stage label="Answer" who="theme">The theme's <Term k="function">function</Term> on that filter, in [`inc/event-page.php`](/codebase/careers-industry/inc/event-page/), calls [`ci_event_default_img`](/codebase/careers-industry/inc/event-page/#fn-ci_event_default_img). It checks the Type against its list of five and hands back the address of `speakers.svg`. Any other Type, or none, gets `default.svg`.</Stage>
+  <Stage label="Show" who="theme">`ci_event_html`, in the same file, draws the picture under the Event's heading and facts, before its text, 600 by 400, with an empty `alt`.</Stage>
+</Flow>
+
+The Events list asks too. [`cic_events_for_site_build`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site_build) runs the same filter for each listed Event without a photo, and puts the address in the row's `img`. That row reaches the site's pages and the `/ci/v1/events` address, but none of the lists the theme draws shows a picture today.
+
+## Checks
+
+`dev/checks.php` opens each of the six files and checks that it is a small SVG (under 3,000 characters), 600 by 400, uses the site's navy `#13294b` and orange `#ff5f05`, and holds no words, scripts, other pictures or links. It also checks that no two are the same, and that the theme answers the plugin's filter.
+
+## If you changed this
+
+- **A picture's shapes or colors** change every Event of that type without a photo, on the next page a visitor opens. The colors are written into the files, not taken from the <Term k="design-token">design tokens</Term> in [`tokens.css`](/codebase/careers-industry/assets/css/tokens/), so they stay the same in dark mode. Run `dev/checks.php` afterwards: a picture with words, a script, or without the site's navy and orange fails it.
+- **A file renamed** breaks the picture for its Type: `ci_event_default_img` builds the file name from the Type's short name. Rename both together, and the list in `dev/checks.php`.
+- **A new Event Type** needs its name in the plugin's list of Types, in `ci_event_default_img`'s list, and a picture here, or its Events get `default.svg`.
+- A photo staff choose always wins: these only fill in when there is none.

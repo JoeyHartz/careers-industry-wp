@@ -1,0 +1,67 @@
+---
+title: navy-band.php
+description: The Navy band block pattern. A full-width navy band with a label, a big two-line heading, a line of text and two buttons, aimed at partners.
+source: careers-industry/patterns/navy-band.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Navy band": a dark band that runs the whole width of the screen, asking the reader to take a next step.
+
+Its words are stand-ins ("Start small. Stay for years."). Staff add the pattern, then type their own over them.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** `tools/patterns.py` builds this file; there the pattern is `BAND`. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **A whole-page pattern reuses it.** The script ends the [Landing page](/codebase/careers-industry/patterns/page-landing/) pattern with the same `BAND`.
+- **Its look comes from the theme's block styles.** `is-style-band-navy` is a block style listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). It paints the band navy with light text and generous space above and below, and recolors the eyebrow, the lede and any plain button so they show on the dark background. `blocks.css` also leaves out the usual space above a page's first block when that block is a navy band.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/navy-band.php" />
+
+The part between `<?php` and `?>` holds only a comment, which WordPress reads as the pattern's settings. Everything after `?>` is block markup: <Term k="html">HTML</Term> with a comment before and after each block, naming the block and holding its settings as <Term k="json">JSON</Term>. It is the same text the editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Navy band | The name staff see in the editor. |
+| `Slug` | `careers-industry/navy-band` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under, labeled "Careers & Industry" by `inc/block-styles.php`. |
+| `Description` | A full-width navy band with a label, big heading, text and buttons. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | band, banner, navy, dark, cta | Extra words that find it when staff search. "cta" is short for call to action. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+Two Groups, one inside the other:
+
+1. **The band**, a Group set to `"align":"full"` (the whole width of the screen) with the `band-navy` style.
+2. **The content**, a Group inside it set to `"align":"wide"`, so the words line up with the rest of the page while the color runs edge to edge. It holds:
+   - an eyebrow (a small label), "For industry partners";
+   - a heading with the `section` style. Its markup is `Start small.<br>Stay for <em>years</em>.`: `<br>` breaks the line, and `<em>` puts "years" in italics;
+   - a lede (a larger opening paragraph), "Every way to work with our students, smallest commitment first.";
+   - two buttons. "Partner with us" has the orange `hot` style and links to `/partner-with-us/`. "Talk to us" is plain, drawn as a light outline on the navy, and links to `/contact/`.
+
+`/contact/` is the address of the site's Start an Inquiry page. The theme makes no page at `/partner-with-us/`: its Partner With Us page is at `/partners/`, set in [`inc/pages.php`](/codebase/careers-industry/inc/pages/). So that button points at an address the theme never makes, until staff change its link.
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "band" or "banner" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI, and a change to `BAND` there changes the Landing page pattern too.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor. `18-layout.spec.js` places this pattern on a page and checks that the band's content lines up with the site's sections at four screen widths.

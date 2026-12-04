@@ -1,0 +1,103 @@
+---
+title: The patterns folder
+description: What each block pattern in careers-industry/patterns/ lays out, how WordPress finds them without any code, and the script that writes them.
+sidebar:
+  label: About this folder
+  order: 0
+---
+
+import Term from '../../../../../components/Term.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+The `careers-industry/patterns/` <Term k="folder">folder</Term> holds the <Term k="theme">theme</Term>'s <Term k="block-pattern">block patterns</Term>. A block pattern is a ready-made group of <Term k="block">blocks</Term>, like a row of cards or a whole page, that staff add to a page in the <Term k="block-editor">block editor</Term>. Once added, it is ordinary blocks: staff change, move or delete anything in it, and the page keeps no tie to the pattern.
+
+Each pattern is one <Term k="php">PHP</Term> <Term k="file">file</Term> with no <Term k="function">functions</Term>: a comment at the top that names it, then the block markup it adds.
+
+## How WordPress finds them
+
+No code in this <Term k="repository">repository</Term> loads these files. <Term k="wordpress">WordPress</Term> does it by itself for every block theme: as it starts up, it looks in the theme's `patterns/` folder and registers each `.php` file there as a pattern.
+
+<Flow title="From a file in patterns/ to blocks on a page">
+  <Stage label="Read" who="wordpress">WordPress reads the comment at the top of each file in `patterns/`. A file without a `Title` or a `Slug` is skipped.</Stage>
+  <Stage label="Register" who="wordpress">It registers each one under its `Slug`, like `careers-industry/cards`, in the groups its `Categories` line names.</Stage>
+  <Stage label="Run" who="wordpress">When the editor asks for the patterns, WordPress runs the file and keeps what it prints. Most files print their markup as it is. A file with a photo first runs a little PHP that writes the stand-in photo's full address.</Stage>
+  <Stage label="Offer" who="browser">In the editor, staff open the block inserter's Patterns tab, pick a group like "Careers & Industry", and choose a pattern. A pattern with `Block Types: core/post-content` is also offered when someone starts a new page.</Stage>
+  <Stage label="Copy" who="browser">The editor copies the pattern's blocks into the page. When staff save, the blocks are saved in the page's content, and the pattern file is no longer involved.</Stage>
+</Flow>
+
+The comment's lines are the pattern's settings:
+
+| Field | What it says |
+|---|---|
+| `Title` | The name staff see. |
+| `Slug` | The pattern's own name, starting `careers-industry/` so it can't clash with another theme's or plugin's. |
+| `Categories` | The group it is listed in. |
+| `Description` | A sentence about what it holds. |
+| `Keywords` | Extra words that find it in a search. |
+| `Viewport Width` | How wide to draw its preview. Every pattern here says 1360, the widest the site's pages get. |
+| `Block Types` | Blocks the pattern suits. Only a few patterns have this line. |
+
+The two groups are registered by [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/): `careers-industry`, labeled "Careers & Industry", and `careers-industry-pages`, labeled "Careers & Industry: whole pages".
+
+The markup after the comment is <Term k="html">HTML</Term> with an HTML comment around each block, like `<!-- wp:paragraph {"className":"is-style-eyebrow"} -->`. The comment names the block and holds its settings. Names like `is-style-eyebrow` are the theme's block styles: named looks for WordPress's own blocks, listed in `inc/block-styles.php` and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+
+## A script writes every file
+
+These files are not meant to be edited by hand. `tools/patterns.py` writes all of them from small helpers, one for each kind of block (`p` for a paragraph, `h` for a heading, `group`, `cols`, `btn`, and so on), so every pattern's markup is exactly what the block editor itself would save. Its top comment says: edit a pattern there, then run `python3 tools/patterns.py`.
+
+The script builds the bigger patterns from the smaller ones. The Simple page and Landing page patterns are made of the Page heading, Section with pinned heading and other section patterns, and the Illinois Design Expo pattern holds the Recap. So the shared parts always match.
+
+<Term k="ci">CI</Term> runs `python3 tools/patterns.py --check`. It builds every pattern again in a temporary folder and fails if a file here is out of date, is missing, or has no generator in the script.
+
+## The patterns
+
+### Careers & Industry: whole pages
+
+Each of these has `Block Types: core/post-content`, so staff can start a new page from it.
+
+| File | Pattern | What it lays out |
+|---|---|---|
+| [`page-basic.php`](/codebase/careers-industry/patterns/page-basic/) | Simple page | A page heading, one section with a pinned heading, and three questions. |
+| [`page-landing.php`](/codebase/careers-industry/patterns/page-landing/) | Landing page | A page heading, an introduction, three cards, three figures and a navy band with two buttons. |
+| [`page-expo.php`](/codebase/careers-industry/patterns/page-expo/) | Illinois Design Expo | A whole [Expo](/domain-words/#expo) landing page: a photo hero with the date and the viewer's status, the Expo's live features, parts shown only to students or partners, a recap and questions. |
+
+### Careers & Industry
+
+| File | Pattern | What it lays out |
+|---|---|---|
+| [`page-heading.php`](/codebase/careers-industry/patterns/page-heading/) | Page heading | Breadcrumbs, an eyebrow, the page's title as its big heading, an introduction and a rule. It has `Block Types: core/post-title`. |
+| [`split-section.php`](/codebase/careers-industry/patterns/split-section/) | Section with pinned heading | A label and heading on the left that stay put, and the content on the right. |
+| [`text-with-buttons.php`](/codebase/careers-industry/patterns/text-with-buttons/) | Heading, text and buttons | A centered call to action: a label, a big heading, a line of text and two buttons. |
+| [`cards.php`](/codebase/careers-industry/patterns/cards/) | Cards | A heading and three cards, each with a title, text and a button. |
+| [`tiles.php`](/codebase/careers-industry/patterns/tiles/) | Tiles | A ruled grid of four tiles, each with a number, a title and a line. |
+| [`navy-band.php`](/codebase/careers-industry/patterns/navy-band/) | Navy band | A full-width navy band with a label, a big heading, text and two buttons. |
+| [`faq.php`](/codebase/careers-industry/patterns/faq/) | Questions and answers | A pinned heading beside questions that open to show their answers. |
+| [`facts.php`](/codebase/careers-industry/patterns/facts/) | Facts and figures | Three big numbers, each with a label and a line. |
+| [`steps.php`](/codebase/careers-industry/patterns/steps/) | Numbered steps | A pinned heading beside a numbered list of steps and a button. |
+| [`rows.php`](/codebase/careers-industry/patterns/rows/) | Details in rows | Label and value rows under a strong rule, beside a pinned heading. |
+| [`promo.php`](/codebase/careers-industry/patterns/promo/) | Promo box | Text beside an orange box with a date and a button. |
+| [`tiers.php`](/codebase/careers-industry/patterns/tiers/) | Tiers | Three cards side by side, plain, orange and navy, each with a list and a button. |
+| [`image-and-text.php`](/codebase/careers-industry/patterns/image-and-text/) | Image and text | A framed image beside a label, a heading, text and a button. |
+| [`wide-image.php`](/codebase/careers-industry/patterns/wide-image/) | Wide image | A wide image with a caption. |
+| [`callout.php`](/codebase/careers-industry/patterns/callout/) | Callout | A tinted box with a short message and a button. |
+| [`photo-hero.php`](/codebase/careers-industry/patterns/photo-hero/) | Photo hero | A full-width photo under navy, with an eyebrow, a big heading, a date line and two buttons. It has `Block Types: core/post-content`, though it is listed here with the parts. |
+| [`photo-strip.php`](/codebase/careers-industry/patterns/photo-strip/) | Photo strip | A heading and a row of five photos that scrolls sideways. |
+| [`photo-figures.php`](/codebase/careers-industry/patterns/photo-figures/) | Photo and figures | A photo on one side and three big numbers on the other. |
+| [`recap.php`](/codebase/careers-industry/patterns/recap/) | Recap | A heading, a mosaic of six photos and three big numbers, looking back at last year's Expo. |
+
+The photo patterns, and the Image and text and Wide image patterns, point their images at the theme's stand-in picture, [`placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/). On the site, `site.js` draws one of the theme's colored shapes over each image block that still shows it.
+
+## Other patterns, made in code
+
+These files are not the only Careers & Industry patterns in the editor. [`inc/section-patterns.php`](/codebase/careers-industry/inc/section-patterns/) registers one more pattern for each of the site's own sections (their slugs start `careers-industry/section-`), grouped by page, like "Careers & Industry: Internships for Credit". It builds them from the converter's output with code, so they have no file in this folder.
+
+## What checks them
+
+- `12-blocks.spec.js`, an end-to-end <Term k="test">test</Term>, asks WordPress for every pattern whose slug starts `careers-industry/` (the section patterns included) and checks that each block in them is valid in the editor. It also builds a page from the Landing page pattern and checks it in light and dark mode.
+- `18-layout.spec.js` reads the Section with pinned heading, Questions and answers, Cards, Navy band and Heading, text and buttons files straight from this folder, and checks that their edges line up on a page.
+- `27-expo-site.spec.js` puts the Photo hero, Photo strip, Photo and figures and Recap patterns on a test page and checks their styles and drawings.
+
+## Before reading the files
+
+Start with [`page-basic.php`](/codebase/careers-industry/patterns/page-basic/): its page explains the header and the block markup in full, and the other pages build on it. [What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks, and [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) explains the block styles every pattern uses.

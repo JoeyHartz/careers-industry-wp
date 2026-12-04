@@ -1,0 +1,51 @@
+---
+title: lockup-inner.svg
+description: The shapes of the Careers & Industry lockup, the logo and name together, kept without their outer frame so the theme can write them into each page once and reuse them in the header and the footer.
+covers:
+  - careers-industry/assets/lockup-inner.svg
+---
+
+import Term from '../../../../../components/Term.astro';
+import Flow from '../../../../../components/Flow.astro';
+import Stage from '../../../../../components/Stage.astro';
+
+## What this file is for
+
+A lockup is a logo and a name set together in a fixed arrangement. The site's lockup is the small orange disc and navy quarter circle, then the words "Careers & Industry" in a serif font, with an orange ampersand. You can see it in the top left corner of the [screenshot](/codebase/careers-industry/screenshot/).
+
+This <Term k="file">file</Term> holds the lockup's shapes as <Term k="svg">SVG</Term>, a picture written as text. It is "inner" because it is only the inside of a picture: four shapes, with no `<svg>` frame around them. A <Term k="browser">browser</Term> can't open it as a picture on its own. The <Term k="theme">theme</Term> adds the frame itself.
+
+## What is in it
+
+The file is one long line, and almost all of it is the outlines of the letters, so this page doesn't show it. It holds four shapes, each named with a <Term k="css-class">class</Term>:
+
+| Class | Shape | Its color |
+|---|---|---|
+| `lk-disc` | The disc. | Illini Orange, from the lockup's `--lk-disc`. |
+| `lk-q` | The quarter circle beside it. | The text color around the lockup. |
+| `lk-word` | The words "Careers" and "Industry", drawn as shapes rather than typed, so they need no font. | The text color around the lockup. |
+| `lk-amp` | The ampersand. | The darker orange, from the lockup's `--lk-amp`. |
+
+None of the shapes carries a color of its own. That is what lets the same shapes appear navy on the paper header and white on the navy footer.
+
+## Where it fits
+
+[`ci_lockup`](/codebase/careers-industry/inc/chrome/#fn-ci_lockup), in `inc/chrome.php`, is the only code that reads this file.
+
+<Flow title="How the lockup reaches the page">
+  <Stage label="Read" who="theme">The first time a page asks for the lockup, `ci_lockup` reads this file and gives each shape its color: the disc and ampersand read `--lk-disc` and `--lk-amp`, and the quarter and words take `currentColor`, the text color around them.</Stage>
+  <Stage label="Keep" who="theme">It wraps the shapes in a hidden `<symbol id="ci-lockup">`, a picture kept in the page to be reused, 247.038 by 30 units.</Stage>
+  <Stage label="Reuse" who="theme">Each lockup on the page is then a small `<svg>` holding only `<use href="#ci-lockup">`, which draws the kept symbol at the size asked for.</Stage>
+  <Stage label="Color" who="browser">`site.css`'s `.lockup` rules set `--lk-disc` and `--lk-amp`, and `.lockup.on-navy` makes it white with an orange ampersand for the footer.</Stage>
+</Flow>
+
+- [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) puts the lockup in the header's home link, 30 pixels tall. When the pointer is over it, `site.css` slides the disc and turns the quarter circle.
+- [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) puts it in the footer on navy, 56 pixels tall.
+- `ci_lockup`'s comment says keeping the shapes once and reusing them makes each page about 20 KB lighter. The file is about 16 KB, so writing it twice would add that much again.
+
+## If you changed this
+
+- **A new lockup** must keep the four class names, or `ci_lockup` can't color its shapes and the disc and ampersand turn black. It must also fit the same 247.038 by 30 frame, which is written in `ci_lockup`, not here; a lockup of another shape needs that changed too.
+- **A color written into the file** would win over the theme's, and the lockup would stop turning white in the footer.
+- **The file renamed or moved**: `ci_lockup` reads it by its path, and without it the page gets a lockup with no shapes, so the header shows an empty link.
+- The file is read for each page <Term k="wordpress">WordPress</Term> builds, so a change shows on the next page opened.

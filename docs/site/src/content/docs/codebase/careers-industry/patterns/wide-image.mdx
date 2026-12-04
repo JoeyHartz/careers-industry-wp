@@ -1,0 +1,61 @@
+---
+title: wide-image.php
+description: The Wide image block pattern. One picture as wide as the page's wide column, with a caption.
+source: careers-industry/patterns/wide-image.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Wide image", the smallest of the theme's patterns: one Image block set wide, with a caption.
+
+The picture and the caption are stand-ins. Staff add the pattern, choose a real picture and type their own caption.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** `tools/patterns.py` builds this file; there the pattern is `FULLIMG`, made with its `image` helper. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **The stand-in picture is [`placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/).** Until staff choose a real one, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in the site's <Term k="javascript">JavaScript</Term> hides it on the page and draws one of the site's shape drawings in its place.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/wide-image.php" />
+
+The part between `<?php` and the first `?>` holds only a comment, which WordPress reads as the pattern's settings. After it comes block markup: <Term k="html">HTML</Term> with a comment before and after the block, naming it and holding its settings as <Term k="json">JSON</Term>.
+
+The picture's `src` <Term k="attribute">attribute</Term> holds one more piece of PHP, `<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>`. When WordPress reads the pattern it runs that piece, which prints the placeholder's full <Term k="url">web address</Term> on this site, <Term k="escape">escaped</Term> by `esc_url`.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Wide image | The name staff see in the editor. |
+| `Slug` | `careers-industry/wide-image` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under, labeled "Careers & Industry" by `inc/block-styles.php`. |
+| `Description` | A wide image with a caption. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | image, photo, wide, banner | Extra words that find it when staff search. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+One Image block with `"sizeSlug":"large"` (when staff choose a picture, the block uses WordPress's large copy of it) and `"align":"wide"`, so it fills the page's wide column, as wide as the site's sections. It has no block style.
+
+Its description for people who can't see it (`alt`) is a reminder to staff: "Describe the image for people who can’t see it". Its caption is "A caption for the photo".
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "image" or "banner" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards. Those pages still point at the placeholder's address, so a change to `placeholder.svg` itself does reach them. On the site, though, the drawing hides the stand-in, so the change shows mostly in the editor.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI.
+- **Keep the markup exactly as the editor would save it.** The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor.

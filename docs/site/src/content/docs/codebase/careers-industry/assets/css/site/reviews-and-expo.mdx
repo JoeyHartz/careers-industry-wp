@@ -1,0 +1,96 @@
+---
+title: Portfolio reviews and the Expo's live parts
+description: The last part of site.css. A Review Event's Reviewers, booking and Session Survey, and the Illinois Design Expo's date and countdown, Sponsorship Packages, Table Registration, Exhibitors, Program, My Expo, Program Pitches, Panel invitations and Expo Survey.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Reviews and the Expo
+  order: 9
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+The <Term k="file">file</Term> ends with the newest features' styles, under two comments:
+
+- `A Review Event's Reviewers`: everything on the page of a [Review Event](/domain-words/#review-event): signing up as a [Reviewer](/domain-words/#reviewer), a Reviewer's [Availability](/domain-words/#availability), the list of Reviewers, booking a [Review Session](/domain-words/#review-session), and the [Session Survey](/domain-words/#session-survey).
+- `Illinois Design Expo features`: the [Expo](/domain-words/#expo)'s live parts, added in phases. The date and countdown, [Sponsorship Packages](/domain-words/#sponsorship-package), [Table Registration](/domain-words/#table-registration) and [Exhibitors](/domain-words/#exhibitor) come first. Phase 3 adds the [Program](/domain-words/#program), [My Expo](/domain-words/#my-expo), [Program Pitches](/domain-words/#program-pitch) and Panel invitations, and phase 4 the [Expo Survey](/domain-words/#expo-survey) and the opt-out.
+
+Unlike the older parts, many of these rules use the spacing <Term k="design-token">tokens</Term> (`var(--space-1)` to `var(--space-5)`, 4 to 24 pixels) instead of typed sizes.
+
+## Where it fits
+
+- [`review-event.js`](/codebase/careers-industry/assets/js/sections/review-event/) writes the <Term k="html">HTML</Term> of the first part. Its <Term k="function">functions</Term> are named with each rule below.
+- [`expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/) writes the second. Its explanation is split into pages too, and each group of rules below links to the page that draws it.
+- Both reuse rules from earlier parts: `.btn`, `.chip`, `.field`, `.form-grid`, `.tier` and `.cd`.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) and [Dark mode, the basics and buttons](/codebase/careers-industry/assets/css/site/basics/). The two features are explained in [Portfolio reviews, a guided tour](/learn/05-features/03-reviews/) and [The Illinois Design Expo, a guided tour](/learn/05-features/02-expo/).
+
+## The rules, part by part
+
+### A Review Event's page
+
+- **`.rev-area`** is one [Expertise Area](/domain-words/#expertise-area) as a small pill with a border, from [`chips`](/codebase/careers-industry/assets/js/sections/review-event/#fn-chips).
+- **`.rev-mine`** and **`.rev-thanks`** are white boxes with an orange bar on the left. `.rev-mine` holds what is about you: a student's booked Review Session, or one the Reviewer cancelled ([`studentHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-studentHtml)), a Reviewer's own sign-up status ([`reviewerBoxHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-reviewerBoxHtml)), and the messages for an account waiting for approval, a personal link that doesn't work, or a Review Event that isn't available. `.rev-thanks` is the thank-you after signing up ([`thanksHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-thanksHtml)).
+- **`#rev-form`** is the Reviewer sign-up form from [`formHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-formHtml): a column of fields, up to 720 pixels wide. Its Expertise Area chips (`.rev-chips`) wrap in a row. Its `fieldset`s lose the <Term k="browser">browser</Term>'s border. The [Reviewer Mode](/domain-words/#reviewer-mode) choices (`.rev-mode label`) and the "List my name publicly" tick (`.rev-public`) are 44 pixels tall, side by side. Its buttons sit in `.rev-acts`.
+- **`.rev-reviewers`**, **`.rev-cards`** and **`.rev-card`** are the list of Reviewers, from [`reviewersHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-reviewersHtml): a grid of white cards, at least 260 pixels each.
+- **`.rev-entries`** and **`.rev-entry`** are the two ways in a visitor sees, one for students and one for faculty, partners and alumni who want to review, from [`visitorBoxHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-visitorBoxHtml): white cards with an orange top bar.
+- **`.rev-avail`** is a Reviewer's Availability, from [`availHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-availHtml): a heading, then **`.rev-slots`**, a grid of tick boxes, one per [Slot](/domain-words/#slot), each 44 pixels tall. **`.rev-saved`** is the bold "saved" line, and its buttons sit in `.rev-avail .rev-acts`.
+- **`.rev-filter`** is the row of Expertise Area chips a student filters Reviewers with; its first line of text takes the whole row (`flex-basis: 100%`). **`.rev-times`** is the wrapping row of open times, from [`timesHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-timesHtml).
+- **`#rev-book`** is the booking form for the chosen time, from [`bookFormHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-bookFormHtml), with a line above it. **`.rev-pdf`** is its "Use my portfolio PDF" tick. The same class styles the "I agree to these terms" tick a Reviewer without an account sees before their booked Review Sessions.
+- **`.rev-booked`** and **`.rev-sessions`** are a Reviewer's list of booked Review Sessions, from [`bookedHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-bookedHtml).
+- **`.rev-sv`** is the Session Survey form, from [`svHtml`](/codebase/careers-industry/assets/js/sections/review-event/#fn-svHtml), up to 640 pixels wide. Each question is a **`.rev-sq`** `fieldset` with its legend in bold, and its answers (`.rev-opts`) as a wrapping row of 44-pixel choices, from [`svQuestion`](/codebase/careers-industry/assets/js/sections/review-event/#fn-svQuestion). The Expo Survey reuses these two <Term k="css-class">classes</Term>.
+
+### The Expo's date and packages
+
+Drawn by the parts on [Date and Sponsorship Packages](/codebase/careers-industry/assets/js/sections/expo-live/date-and-packages/).
+
+- **`.expo-when`** stacks the date (`.expo-date`, 32-pixel serif), the hours (`.expo-hours`) and the place (`.expo-venue`, slate), with the countdown (`.cd`, from the `events` part) under them. On a window 600 pixels wide or less, the date is 26 pixels.
+- **`.expo-chip`** is a small pill with a border in the text's color. The Expo's features use it for every status and label. **`.expo-sold`** fills one with `var(--ink)` for a package that is sold out.
+- **`.expo-pkg`** is a package's card (a `.tier`). Its button sits at the card's foot. A sold-out card (`.is-sold`) is faded to 75% and doesn't lift on hover. **`.expo-invoice`** is the note about paying by invoice.
+
+### Table Registration
+
+Drawn by the parts on [Table Registration](/codebase/careers-industry/assets/js/sections/expo-live/table-registration/).
+
+- **`.expo-reg`** stacks the registration area. **`.expo-form`** is the form: a column of parts, no wider than `var(--measure)` (720 pixels). The Program Pitch form uses it too.
+- **`.expo-set`** is a `fieldset` without the browser's border, and **`.expo-opt`** one choice in it, 44 pixels tall. A sold-out choice (`.expo-opt.is-sold`) is slate. **`.expo-count`** is the count of places, pushed to the right.
+- **`.expo-reps`** is the list of [Representatives](/domain-words/#representative). Each **`.expo-rep`** is a grid of their fields, with its Remove link (`.link`) and the add button (`.expo-rep-add`) sized to tap.
+- **`.expo-logo-now`** is the line naming the logo already sent. **`.expo-acts`** is a row of buttons, and **`.expo-err`** the error line, hidden while empty.
+- **`.expo-sum`** is a summary box: white, with an orange bar on the left, no wider than 720 pixels. On a window 600 pixels wide or less, its padding is smaller. **`.expo-chips`** is a row of pills in it.
+- The status pill's class is built from the registration's status (`'expo-st-' + status`). **`.expo-st-confirmed`** is navy, and **`.expo-st-pending`** and **`.expo-st-withdraw_req`** (a withdrawal asked for) are pale orange. Any other status keeps the plain pill.
+- **`.expo-saved`** is a bold "saved" line, and **`.expo-note`** a pale note box.
+
+### Exhibitors, status, sign-up and Representatives
+
+Drawn by the parts on [Exhibitors, status and sign-up](/codebase/careers-industry/assets/js/sections/expo-live/exhibitors-status-and-sign-up/) and [Attending students, menu and Representatives](/codebase/careers-industry/assets/js/sections/expo-live/students-menu-and-representatives/).
+
+- **`.expo-tag`** is a small pill with a thin border, for a label like a program. **`.expo-filter`** is a wrapping row of filter chips.
+- **`.expo-ex .expo-site`** is an Exhibitor's web address, orange and bold, breaking anywhere. **`.expo-tbl`** is a navy pill.
+- **`.expo-st-box`**, **`.expo-su-box`** and **`.expo-rp-box`** are the status, sign-up and Representatives areas, each a column.
+- **`.expo-line`** is a bold line of text. **`.expo-rep-table`** is the summary box a Representative sees about their table ("Your table at …"), and **`.expo-rep-h`** its heading line. **`.expo-att`** is the card of an attending student ([Expo Attendee](/domain-words/#expo-attendee)), whose name breaks anywhere.
+- **`.expo-menu`** is the menu of the Expo's pages, a wrapping row of chip links; the current page's chip is filled.
+
+### Phase 3: the Program, My Expo, Program Pitches and Panel invitations
+
+Drawn by the parts on [The Program](/codebase/careers-industry/assets/js/sections/expo-live/program/), [My Expo](/codebase/careers-industry/assets/js/sections/expo-live/my-expo/), [Program Pitch](/codebase/careers-industry/assets/js/sections/expo-live/program-pitch/) and [Panel invitations](/codebase/careers-industry/assets/js/sections/expo-live/panel-invitations/).
+
+- **`.expo-pg-box`**, **`.expo-my-box`**, **`.expo-pi-box`** and **`.expo-pn-box`** are the four areas, each a column.
+- **`.expo-pg-grid`** is the Program's grid, the full width of its area. Each **`.expo-item`** is one [Program Item](/domain-words/#program-item): a picture (`.expo-item-img`, 3:2), a title (`.expo-item-t`), when it is (`.expo-item-when`), its description and people, which break long words anywhere, and its buttons at the foot.
+- **`.expo-fmt`** is the pill for a [Program Format](/domain-words/#program-format), pale. **`.expo-mine`** (navy) marks an item you're in, and **`.expo-wait`** (pale orange) one you're waiting for.
+- **`.expo-day`** is your day on My Expo, a list with a line above. Each entry (**`.expo-day-e`**) is a grid of the time (`.expo-day-t`, never wrapping), what it is (`.expo-day-w`) and its buttons (`.expo-day-a`, on the right). An error (`.expo-day-err`) takes the whole row. On a window 600 pixels wide or less, the entry becomes one column and its buttons move to the left.
+- **`.expo-pitches`** and **`.expo-invites`** are lists of Program Pitches and Panel invitations. A Pitch's status pill is built from its status (`'expo-pst-' + status`, or `withdrawn`): **`.expo-pst-approved`** is navy, and **`.expo-pst-changes`** and **`.expo-pst-submitted`** pale orange. A declined or withdrawn Pitch keeps the plain pill.
+
+### Phase 4: the Expo Survey and the opt-out
+
+Drawn by the parts on [Expo Survey](/codebase/careers-industry/assets/js/sections/expo-live/expo-survey/) and [Opt-out and review band](/codebase/careers-industry/assets/js/sections/expo-live/opt-out-and-review-band/).
+
+- **`.expo-sv-box`** and **`.expo-oo-box`** are the survey and opt-out areas.
+- **`.expo-sv-form`** is the survey's form, full width. **`.expo-sv-items`** holds its questions, with a line above. A tag beside a question (`.expo-sv-form .rev-sq .expo-tag`) sits in the middle of its line.
+- **`.expo-ratings`** is the list of ratings, and each **`.expo-rating`** a row: its name on the left (`.expo-rating-t`), its value on the right in bold (`.expo-rating-v`).
+
+## If you changed this
+
+These rules belong to two features only, so a change shows on the Review Event pages or the Expo pages, not elsewhere. The status pills' colors come from class names built from the stored statuses: if the plugin adds a status (in `inc/expo/registrations.php` or `inc/expo/pitches.php`), it shows as a plain pill until a rule is added for it here. Several Expo areas share `.expo-sum`, `.expo-chip` and `.expo-acts`, so check all of them after changing one of those.

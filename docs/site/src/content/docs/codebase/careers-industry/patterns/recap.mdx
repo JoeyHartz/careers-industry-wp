@@ -1,0 +1,74 @@
+---
+title: recap.php
+description: The Recap block pattern. A section that looks back at last year's Expo - a heading, a mosaic of six photos and three big numbers.
+source: careers-industry/patterns/recap.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term> and then change like anything else. This <Term k="file">file</Term> is the pattern called "Recap". It is one section of a page, made to look back at last year's [Expo](/domain-words/#expo): a heading, six photos in a mosaic, and three big figures with a label each.
+
+Its photos are a stand-in picture and its figures are made up (42 [Exhibitors](/domain-words/#exhibitor), 87 portfolio reviews, 600 visitors). Staff choose their own photos and type the real numbers.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, reading the comment at the top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** `tools/patterns.py` makes the file from its small helpers (it calls this pattern `RECAP`). Edit the pattern there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **The whole Expo page uses it too.** The script puts the same `RECAP` near the end of the [Illinois Design Expo](/codebase/careers-industry/patterns/page-expo/) pattern, so the two always match.
+- **Converted pages have their own copy.** When staff convert the Expo's landing page to blocks on Appearance › Convert pages, [`ci_expo_recap`](/codebase/careers-industry/inc/expo-pages/#fn-ci_expo_recap) in `inc/expo-pages.php` writes a Recap of its own. It has the same heading and mosaic, but different stand-in figures ("20–35" Exhibitors, "ID + GD" students and "1 day" in Chicago), and it isn't made from this file.
+- **The photos are drawn over.** Each image points at the theme's stand-in picture, [`placeholder.svg`](/codebase/careers-industry/assets/patterns/placeholder/). On the site, [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion) in `site.js` finds each image that still shows it and puts one of the site's colored drawings in its place.
+- **Its look comes from the theme's block styles.** `is-style-mosaic`, `is-style-ruled` and the rest are block styles from [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/), drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. [The Illinois Design Expo, a guided tour](/learn/05-features/02-expo/) follows the whole Expo through the code. Part 4, WordPress, will cover blocks and patterns in more depth.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/recap.php" />
+
+It has two parts:
+
+- **The header**, from `<?php` to `?>`. PHP runs it, but it holds only a comment: a note between `/**` and `*/` that PHP skips. WordPress reads the comment's lines as the pattern's settings.
+- **The block markup**, everything after `?>`. PHP prints it as it is, except for the small pieces of PHP inside it (below). It is <Term k="html">HTML</Term> with an HTML comment before and after each block, like `<!-- wp:gallery {"linkTo":"none","className":"is-style-mosaic"} -->` and `<!-- /wp:gallery -->`. The comment names the block and holds its settings as <Term k="json">JSON</Term>. The HTML between is what the block shows. This is the same text the block editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Recap | The name staff see in the editor. |
+| `Slug` | `careers-industry/recap` | The pattern's own name. It starts with the theme's name, so it can't clash with another theme's or plugin's pattern. |
+| `Categories` | `careers-industry` | The group it is listed under. [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) registers this group with the label "Careers & Industry". |
+| `Description` | A heading, a mosaic of six photos and a row of big numbers. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | photo, expo, recap, gallery, mosaic, last year | Extra words that find it when staff search the patterns. |
+| `Viewport Width` | 1360 | How wide the page is when WordPress draws the small preview of the pattern. 1360 pixels is the widest the site's pages get. |
+
+It has no `Block Types` line, so it is offered only as a part to add, never as a whole page to start from.
+
+## What it lays out
+
+One Group, a box that holds other blocks, with the `section` style and `"align":"wide"`, as wide as the site's main column. Inside it, in order:
+
+1. **The eyebrow and heading.** An eyebrow (a small label above a heading), "Recap", and the heading "Last year in *photos*" with the `section` style.
+2. **The mosaic.** A Gallery block with the `mosaic` style, holding six Image blocks. `blocks.css` lays a mosaic out as a grid of three columns, with the first photo twice as wide and twice as tall as the others. On a narrow screen, under 700 pixels wide, it has two columns.
+3. **The figures.** Three Columns. Each column holds a Group with the `ruled` style, a line across its top, laid out as a vertical stack. In it are a number with the `big-number` style, a bold label and a line with the `muted` style.
+
+Each image's address is written by PHP, not typed in:
+
+`<img src="<?php echo esc_url( get_theme_file_uri( 'assets/patterns/placeholder.svg' ) ); ?>" …`
+
+`get_theme_file_uri` gives the full <Term k="url">web address</Term> of a file in the theme, so the address is right on any site. `esc_url` makes sure it is a safe address to put in the page, and `echo` prints it. WordPress runs this when it reads the pattern, so the pattern staff get holds the finished address.
+
+Each image's `alt` text, the words a <Term k="screen-reader">screen reader</Term> reads in place of a picture, is "Describe photo 1" to "Describe photo 6": a reminder for staff to describe each real photo. Until they do, the drawing `site.js` puts in place of the stand-in takes that text as its name too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** When staff add a pattern, the editor copies its blocks into the page. A change here reaches only pages started from the pattern afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. A change to `RECAP` in the script changes the [Illinois Design Expo](/codebase/careers-industry/patterns/page-expo/) pattern too. It doesn't change the Recap that `ci_expo_recap` writes on converted pages: change that one in `inc/expo-pages.php`.
+- **Keep the markup exactly as the editor would save it.** If the HTML doesn't match what a block would save from its settings, the editor marks the block as invalid and offers to recover it. The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor.
+- **The Expo's photo test uses it.** `27-expo-site.spec.js` puts this pattern on a test page with the Photo hero, Photo strip and Photo and figures patterns. It checks that the pattern's keywords include "photo" and "expo", that the stand-ins are drawn over (six of the twelve drawings are this pattern's), that the mosaic has two columns on a phone and three on a wide screen, and that an accessibility check finds no problems in light and dark mode. Fewer photos, other keywords or another style would fail it.

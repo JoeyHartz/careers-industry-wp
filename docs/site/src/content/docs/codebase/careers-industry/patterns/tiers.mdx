@@ -1,0 +1,73 @@
+---
+title: tiers.php
+description: The Tiers block pattern. Three cards side by side - plain, orange and navy - each with a name, a short list and a button, for comparing levels of something.
+source: careers-industry/patterns/tiers.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term> and then change like anything else. This <Term k="file">file</Term> is the pattern called "Tiers". It is one section of a page: a heading over three cards side by side, so a reader can compare three levels at a glance. The first card is plain, the second orange and the third navy.
+
+Its words are stand-ins about partnerships: "Pick your *level*", and three cards called Friend, Studio partner and Program partner. Staff type their own words over them.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, reading the comment at the top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** `tools/patterns.py` makes the file from its small helpers: `tier` writes one card, and the pattern is called `TIERS` there. Edit the pattern in the script, then run it. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **Its look comes from the theme's block styles.** `is-style-card`, `is-style-card-orange`, `is-style-card-navy` and the rest are block styles from [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/), drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/).
+- **It is not the Partner With Us page's levels.** That page draws the real [Partnership levels](/domain-words/#partnership-level) (Supporter, Studio Partner and Program Partner) in its own section, `partners.levels`, from [`partners.js`](/codebase/careers-industry/assets/js/sections/partners/). This pattern has no link to it: its names are typed in once, and don't match those levels (see below).
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. Part 4, WordPress, will cover blocks and patterns in more depth.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/tiers.php" />
+
+It has two parts:
+
+- **The header**, from `<?php` to `?>`. PHP runs it, but it holds only a comment: a note between `/**` and `*/` that PHP skips. WordPress reads the comment's lines as the pattern's settings.
+- **The block markup**, everything after `?>`. PHP prints it as it is. It is <Term k="html">HTML</Term> with an HTML comment before and after each block, like `<!-- wp:list {"className":"is-style-rows"} -->` and `<!-- /wp:list -->`. The comment names the block and holds its settings as <Term k="json">JSON</Term>. The HTML between is what the block shows. This is the same text the block editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Tiers | The name staff see in the editor. |
+| `Slug` | `careers-industry/tiers` | The pattern's own name. It starts with the theme's name, so it can't clash with another theme's or plugin's pattern. |
+| `Categories` | `careers-industry` | The group it is listed under. [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) registers this group with the label "Careers & Industry". |
+| `Description` | Three cards side by side (plain, orange, navy), each with a list and a button. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | tiers, pricing, levels, compare | Extra words that find it when staff search the patterns. |
+| `Viewport Width` | 1360 | How wide the page is when WordPress draws the small preview of the pattern. 1360 pixels is the widest the site's pages get. |
+
+It has no `Block Types` line, so it is offered only as a part to add, never as a whole page to start from.
+
+## What it lays out
+
+One Group, a box that holds other blocks, with the `section` style and `"align":"wide"`, as wide as the site's main column. Inside it:
+
+1. **The eyebrow and heading.** An eyebrow (a small label above a heading), "Partnership levels", and the heading "Pick your *level*" with the `section` style.
+2. **Three cards.** Three Columns, which share the width evenly and stack one above another on a phone. Each column holds one Group laid out as a vertical stack (`"layout":{"type":"flex","orientation":"vertical"}`). The three Groups differ only in their words and their style:
+
+| Card | Style | `blocks.css` draws it | List |
+|---|---|---|---|
+| Friend | `card` | a plain card | Post jobs; Table at fairs |
+| Studio partner | `card-orange` | an orange card | Everything in Friend; Sponsor a studio |
+| Program partner | `card-navy` | a navy card | Everything in Studio; Name a scholarship |
+
+Each card has the eyebrow "Level", its name as a small heading (`<h3>`), a list with the `rows` style (each item on its own ruled line), and one button, "Ask about it", which links to `/contact/`, the theme's Start an Inquiry page. The theme's button rules give that button colors that read on each card's background: `blocks.css` changes a plain button's colors inside an orange or a navy card.
+
+**The names don't match the site's Partnership levels.** The careers office calls its levels Supporter, Studio Partner and Program Partner, and the plugin and the Partner With Us page use those names. This pattern calls the first one "Friend", writes "Studio partner" and "Program partner" in lowercase, and the third card says "Everything in Studio". A page that keeps the stand-ins would name a level that doesn't exist.
+
+## If you changed this
+
+- **Pages already made from it don't change.** When staff add a pattern, the editor copies its blocks into the page. A change here reaches only pages started from the pattern afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI. A change to the `tier` helper there changes all three cards at once.
+- **Keep the markup exactly as the editor would save it.** If the HTML doesn't match what a block would save from its settings, the editor marks the block as invalid and offers to recover it. The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor.
+- **A style name that doesn't exist** (a typo in `is-style-card-orange`, say) leaves that card unstyled on the site. The block styles are listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/).

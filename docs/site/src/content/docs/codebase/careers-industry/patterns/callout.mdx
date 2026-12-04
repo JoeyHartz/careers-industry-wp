@@ -1,0 +1,62 @@
+---
+title: callout.php
+description: The Callout block pattern. A tinted box with a short message and one button, for a notice such as a deadline.
+source: careers-industry/patterns/callout.php
+---
+
+import Term from '../../../../../components/Term.astro';
+import Code from '../../../../../components/Code.astro';
+
+## What this file is for
+
+A <Term k="block-pattern">block pattern</Term> is a ready-made group of <Term k="block">blocks</Term> that staff can add to a page in the <Term k="block-editor">block editor</Term>, then change like anything else. This <Term k="file">file</Term> is the pattern called "Callout": a tinted box with a small label, one line of news and a button.
+
+Its words are stand-ins ("Applications close Friday."). Staff add the pattern, then type their own notice over them.
+
+## Where it fits
+
+- **WordPress finds it by itself.** No code in this <Term k="repository">repository</Term> loads the file. <Term k="wordpress">WordPress</Term> registers every <Term k="php">PHP</Term> file in a block <Term k="theme">theme</Term>'s `patterns/` <Term k="folder">folder</Term> as a pattern, and reads the comment at its top for its name and settings. The [folder's overview](/codebase/careers-industry/patterns/) explains how.
+- **A script writes it.** `tools/patterns.py` builds this file from small helpers; there the pattern is called `CALLOUT`. Edit it there, then run the script. The check in <Term k="ci">CI</Term>, `python3 tools/patterns.py --check`, fails if this file differs from what the script would write.
+- **Its look comes from the theme's block styles.** `is-style-callout` and `is-style-eyebrow` are block styles listed in [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/) and drawn by [`blocks.css`](/codebase/careers-industry/assets/css/blocks/). The callout style gives the box the site's tint color, rounded corners and some padding, and draws its button as an outline in the box's text color.
+
+## Before reading this
+
+[What WordPress is](/learn/00-foundations/06-what-is-wordpress/) explains themes and blocks. The [Simple page](/codebase/careers-industry/patterns/page-basic/) pattern's page explains a pattern file's two parts in more detail.
+
+## The file
+
+The file has no <Term k="function">functions</Term>, so this page walks through its parts instead of a Functions section.
+
+<Code file="careers-industry/patterns/callout.php" />
+
+The part between `<?php` and `?>` holds only a comment, which WordPress reads as the pattern's settings. Everything after `?>` is block markup: <Term k="html">HTML</Term> with a comment before and after each block, like `<!-- wp:paragraph -->`, naming the block and holding its settings as <Term k="json">JSON</Term>. It is the same text the editor saves into a page.
+
+## The header
+
+| Field | Value | What WordPress does with it |
+|---|---|---|
+| `Title` | Callout | The name staff see in the editor. |
+| `Slug` | `careers-industry/callout` | The pattern's own name, starting with the theme's name so it can't clash with another pattern. |
+| `Categories` | `careers-industry` | The group it is listed under. `inc/block-styles.php` registers this group with the label "Careers & Industry". |
+| `Description` | A tinted box with a short message and a button. | A sentence that tells staff what the pattern holds. |
+| `Keywords` | notice, alert, callout, tint | Extra words that find it when staff search. |
+| `Viewport Width` | 1360 | How wide, in pixels, the editor draws the pattern's small preview. |
+
+## What it lays out
+
+One Group, a box that holds other blocks, set to `"align":"wide"` and the `callout` style. Its layout is a row (`"type":"flex"`) that may wrap, with the space shared out between its two parts (`"justifyContent":"space-between"`):
+
+1. **The message**, a smaller Group whose blocks stack one under the other. It holds an eyebrow (a small label above the text), "Heads up", and a paragraph: "**Applications close Friday.** Late forms can’t be accepted."
+2. **The button**, "Apply now". It links to `#`, which leads nowhere, so staff are expected to change it.
+
+On a wide screen the message sits on the left and the button on the right. When the row runs out of room, the button wraps onto its own line under the message.
+
+## Where staff find it
+
+In the block editor, open the block inserter (the **+** button), choose **Patterns**, then the **Careers & Industry** group. Searching for "notice" or "alert" finds it too.
+
+## If you changed this
+
+- **Pages already made from it don't change.** Adding a pattern copies its blocks into the page, so a change here reaches only pages that add it afterwards.
+- **Edit `tools/patterns.py`, not this file.** A hand edit here makes `python3 tools/patterns.py --check` fail in CI.
+- **Keep the markup exactly as the editor would save it.** If it doesn't match, the editor marks the block as invalid. The end-to-end <Term k="test">test</Term> `12-blocks.spec.js` checks that every Careers & Industry pattern is valid in the editor.

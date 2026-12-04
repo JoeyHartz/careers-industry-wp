@@ -1,0 +1,81 @@
+---
+title: Events, advising, partners and contact
+description: The seventh part of site.css. The spring fair's panel and countdown, the navy Expo box with its floating shapes, Event rows, the portfolio and resume promo box, the advising booker's week of times, the partners page's timeline, projects and levels, and the contact form's fields.
+source: careers-industry/assets/css/site.css
+sidebar:
+  label: Events, advising, partners, contact
+  order: 7
+---
+
+import Term from '../../../../../../../components/Term.astro';
+
+## What this part is for
+
+This part of [`site.css`](/codebase/careers-industry/assets/css/site/) covers six comments, one per page of the site: `events`, `portfolio`, `advising`, `outcomes`, `partners` and `contact`. Several of their rules style things no page prints any more; each one is named below.
+
+## Where it fits
+
+The <Term k="html">HTML</Term> comes from the page's section <Term k="file">file</Term> and from helpers in [`site.js`](/codebase/careers-industry/assets/js/site/):
+
+- the Fairs & events page: [`events.js`](/codebase/careers-industry/assets/js/sections/events/), with [`renderFairPanel`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderFairPanel), [`tickCountdown`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-tickCountdown) and [`renderEvents`](/codebase/careers-industry/assets/js/site/page-widgets/#fn-window-CI_SITE-renderEvents). Event rows elsewhere come from [`evRows`](/codebase/careers-industry/assets/js/site/event-lists/#fn-window-CI_SITE-evRows).
+- the portfolio and resume pages: [`portfolio.js`](/codebase/careers-industry/assets/js/sections/portfolio/) and [`resume.js`](/codebase/careers-industry/assets/js/sections/resume/).
+- the advising booker: [`advising.js`](/codebase/careers-industry/assets/js/sections/advising/) and [`renderAdv`](/codebase/careers-industry/assets/js/site/advising/#fn-window-CI_SITE-renderAdv).
+- the partners page: [`partners.js`](/codebase/careers-industry/assets/js/sections/partners/), with the timeline's motion in [`setupMotion`](/codebase/careers-industry/assets/js/site/blocks-and-show-to/#fn-window-CI_SITE-setupMotion).
+- the contact page: [`contact.js`](/codebase/careers-industry/assets/js/sections/contact/). The advising and Review Event forms use the same field rules.
+
+## Before reading this
+
+Read [About site.css](/codebase/careers-industry/assets/css/site/) for `var()`, <Term k="keyframes">animations</Term> and <Term k="media-query">media queries</Term>, and [Dark mode, the basics and buttons](/codebase/careers-industry/assets/css/site/basics/) for `.chip` and `.btn`.
+
+## The rules, part by part
+
+### Events
+
+- **`.fair`** is the orange panel for the spring fair, with its title (`h3`, up to 52 pixels).
+- **`.cd`** is the countdown: a row of navy boxes, one each for days, hours, minutes and seconds. Each box has a big number (`b`, with digits of equal width so it doesn't jiggle as it counts) and a small label (`span`) in mist.
+- **`.tabs`** is the row of tabs in the panel, "For students" and "For partners", with a thin line under it in the text's color (`currentColor`). Each tab is a button in small capitals. **`.tabs .ind`** is a 3-pixel bar under the chosen tab; [`moveInd`](/codebase/careers-industry/assets/js/site/motion/#fn-window-CI_SITE-moveInd) sets its `left` and `width`, and the bar slides there. **`.tab-panel`** is the chosen tab's grid of short lines.
+- **`.expo`** is a navy box with rounded corners that hides what spills out of it. The Fairs & events page uses it for the Chicago Expo, and the [Expo](/domain-words/#expo) page for its top.
+- **`.ci-shapes`** gives the same shapes to a Group <Term k="block">block</Term> whose "shapes" option is on: [`block-styles.php`](/codebase/careers-industry/inc/block-styles/) adds the <Term k="css-class">class</Term>, and `setupMotion` adds the shapes. The block's own content is lifted above them (`z-index: 1`).
+- **`.orb`** is an orange circle, 220 pixels, half outside the box's top right corner. **`.q`** is a navy-2 quarter circle near the bottom. Both drift gently, forever (`bob`), the quarter circle the other way.
+- **`.month`** is the small orange name of a month above its Events.
+- **`.ev`** is one [Event](/domain-words/#event) in a list: a grid of the day number (`.day`, 72 pixels), the text, and the button. It fades up as it appears, each row 40 milliseconds after the one before. The day number is orange (`.day.p`) unless the Event is for students only. **`.ev-dates`** lists a [Series](/domain-words/#series)' dates under its title, as underlined links.
+- **`.remind`** is the small pill button in an Event row (sign up, or "Sign in to sign up"). When pressed (`aria-pressed="true"`) it fills with `var(--ink)`.
+- **640 pixels or less**: the day number column narrows and the button moves under the text.
+
+### Portfolio
+
+- **`.promo`** is the orange "get feedback" box on the portfolio and resume pages, with a large line (`strong`) whose italic words are light.
+- The other rules under this comment style things nothing prints today: `.ptabs` (a row of tabs with a sliding bar), `.guide` with `.gl` (a large letter beside a numbered list), `.checklist` and `.check` (tick boxes drawn with an <Term k="svg">SVG</Term> tick), and `.ring` (a round progress ring). The guides now have their own styles in [`guide.css`](/codebase/careers-industry/assets/css/guide/).
+
+### Advising
+
+- **`.adv-cards`** and **`.adv`** (cards to pick a kind of meeting) are printed nowhere today.
+- **`.weeknav`** is the row with the week's name between two round arrow buttons. An arrow that can't be pressed (`[disabled]`) fades to 30%.
+- **`.slots-wrap`** lets the week scroll sideways on a narrow screen, and **`.slots`** is the week itself: five columns, at least 560 pixels in all. It fades up when drawn. Each `.col` is a day, with its name (`b`) over a 2-pixel line.
+- **`.slot`** is one time, a pill. Pointing at it darkens its edge. The chosen time (`aria-pressed="true"`) fills orange and bounces once (`pop`). A time that can't be chosen (`[disabled]`) is struck through and greyed.
+- **`.confirm-bar`** is the row under the form with the send button and a summary of the chosen time. The contact page's meeting form uses it too.
+- **`.done`** is the message that takes the form's place once a request is sent ("Request sent."), with a huge heading (up to 140 pixels) whose italics are orange. The contact page uses it after a message or meeting request, and `account.js` after a sign-in.
+
+### Outcomes
+
+`.prog`, with `.pl`, `.prog h2` and `.prog .roles`, laid out a program's roles in two columns. No page prints `class="prog"` today: the Pathways page lists roles with its own `.pw` rules (see [Partner, Expo and Pathways pages](/codebase/careers-industry/assets/css/site/partner-and-pathway-pages/)).
+
+### Partners
+
+- **`.timeline`** is a row of steps with a line above them. The number of columns comes from `--n`, or 5 when it isn't set. The partners page's own timeline doesn't set it; `setupMotion` sets it to the number of steps, at most 5, for a timeline built from blocks. The line (`.tl`) is grey, and its dark fill (`span`) grows from the left over 1.6 seconds once the timeline has `go`, added when it scrolls into view.
+- **`.tstep`** is one step. Its `::before` is a dot on the line, which turns orange once the timeline has `go`, each dot 300 milliseconds after the one before (its `--i`). Its title (`b`) is serif.
+- **760 pixels or less**: the timeline turns upright. The line runs down the left, fills from the top, and the dots sit on it.
+- **`.projects`** is a grid of project pictures. Each **`.art`** is a 4:3 drawing made of shapes (`span`); pointing at a project (`.proj:hover`) moves and turns the first two shapes. `.art em` is its small label. [`art`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-art) draws them.
+- **`.tiers`** is a grid of partnership levels, and **`.tier`** one level's card, which lifts on hover. A card is white (`.lt`), orange (`.or`) or navy (`.dk`), and its lines (`.li`) and button are colored to suit. The Expo's Sponsorship Packages use the same cards.
+
+### Contact
+
+- **`.int`** is the row of interest chips at the top of the form.
+- **`.field`** is a label above its box. The box (`input` or `textarea`) has only a 2-pixel line under it, on white. When it has <Term k="focus">focus</Term>, an orange line shows under it, and the keyboard outline too when focus came from the keyboard. A `textarea` is at least 140 pixels tall and can be made taller.
+- **`.field.bad`** turns the line orange, and **`.field .err`** is the orange message under the box. `bad` in `site.js` sets both.
+- **`.hint`** is a lighter note inside a label. **`.form-grid`** places fields side by side, at least 220 pixels each.
+- **`.copy`** is the office's email address in a box with a Copy chip. The address is set to `user-select: all`, so one click selects the whole of it.
+
+## If you changed this
+
+Each of these parts belongs to one page, except `.ev`, `.remind`, `.field` and `.tier`, which several pages share. Before removing one of the unused rules named above, grep the theme and plugin for the class, including names built in pieces (like `'t-' + d`). Removing `.slot[disabled]`'s strike-through would leave color as the only sign that a time is taken.
