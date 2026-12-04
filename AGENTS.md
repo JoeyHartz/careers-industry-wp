@@ -9,12 +9,13 @@ The Careers & Industry website: a WordPress block theme (`careers-industry/`) an
 - **Running and testing**: `docs/developing.md` (layout, conventions, `dev/checks.php`, PHPCS, the end-to-end suite).
 - **Editing the Learn site** (`docs/site/`, the human version of the reference): follow `docs/site/WRITING.md`.
 
-## After changing product code
+## Every code change updates the docs
 
-A change to the theme, plugin, tests, tools or workflows can make the docs stale: page entries and code notes record a hash of the function they describe, and facts describe what it does.
+Every change to the theme, plugin, tests, tools or workflows updates the documentation in the same commit series and pull request: the change is done when the docs describe the new code. Page entries, Learn walkthroughs and code notes record a hash of the function they describe, facts describe what it does, and the prose around them explains it.
 
-1. `cd docs/site && npm run index && npm run coverage`: lists each stale entry, stale note and orphan.
-2. Read each listed function again and update its page entry, facts (`docs/site/src/data/facts/`) or note (`docs/site/src/data/code-notes.json`) to match the code. Then record that you checked: `node scripts/stamp.mjs <page.mdx>` for pages, `npm run stamp-notes -- <note-id>` for notes.
-3. If you changed any page, facts or note, run `npm run agents` to regenerate `docs/agents/`, and commit it. CI fails while it is out of date. A code change alone leaves it as it is: it holds no line numbers or hashes.
+1. `cd docs/site && npm run index && npm run coverage`: lists each missing, orphan or stale entry, stale Learn walkthrough and stale note. CI fails on every one of them.
+2. For each one, read the function again and update its page entry (prose and walkthrough steps), the Learn walkthrough, its facts (`docs/site/src/data/facts/`) or the note (`docs/site/src/data/code-notes.json`) to match the code. Write entries and facts for new files and functions. A note whose problem the change fixed gets `"status": "fixed"`. Then record that you checked: `node scripts/stamp.mjs <page.mdx>` for Codebase and Learn pages, `npm run stamp-notes -- <note-id>` for notes.
+3. Sweep the prose no hash covers: grep `docs/site/src/content/docs/` (overviews, other functions' entries, tours, lessons, quizzes), `docs/site/src/data/glossary.json`, `docs/*.md`, the READMEs and `CONTEXT.md` for each changed function's name and for the behaviour you changed. Done when every sentence that mentions them describes the new code.
+4. `npm run agents` to regenerate `docs/agents/`, and commit it (CI fails while it is out of date), then `npm run check`.
 
 When the code disagrees with a page, a comment or the site's own wording, the code is the truth: add a code note (WRITING.md, section 10) rather than bending the prose to what the code seems meant to do.
