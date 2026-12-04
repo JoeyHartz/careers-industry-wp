@@ -70,7 +70,7 @@
   ],
   "assumes": [
    "Only the links directly under a top-level item are used; deeper ones are dropped. The last `see-all` link wins.",
-   "A group's key is `sanitize_title` of its label, so two labels with the same slug give the same key (and the same panel `id` in `chrome.php`)."
+   "A group's key is `sanitize_title` of its label (or `g<n>`); a key an earlier group already has gets `-2`, `-3`… so each panel `id` in `chrome.php` is its own."
   ]
  },
  "ci_footer_default": {

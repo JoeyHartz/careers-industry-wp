@@ -107,7 +107,7 @@ After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MEN
 **Related.** Uses [`ci_view_for_page`](#fn-ci_view_for_page). Called by [`ci_menu_tree`](#fn-ci_menu_tree).
 </Function>
 
-<Function file="careers-industry/inc/menus.php" name="ci_header_groups" hash="a523a9e41f">
+<Function file="careers-industry/inc/menus.php" name="ci_header_groups" hash="dd73e38a9d">
 <Summary>The header's groups of links: each button's label, the heading in its panel, its links, and its see-all link. From the main menu, or from the built-in navigation when no menu is set.</Summary>
 
 **When it runs.** Each time the header is drawn, in [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) in `chrome.php`.
@@ -117,12 +117,14 @@ After those, the file sets two <Term k="constant">constants</Term>. `CI_EXPO_MEN
 <Walkthrough file="careers-industry/inc/menus.php" name="ci_header_groups">
   <Step lines="1-3">Reads the main menu's tree with [`ci_menu_tree`](#fn-ci_menu_tree).</Step>
   <Step lines="4-14">With a menu, each top-level item is a group. Among the links directly under it, one with the class `see-all` becomes the see-all link (the last one, if there are several), and the others become the panel's links. Links further down are not shown.</Step>
-  <Step lines="15">The group's key is its label made into a <Term k="slug">slug</Term> by `sanitize_title`, or `g` and its number if that gives nothing. The panel's heading is the item's Description, or its label when it has none.</Step>
-  <Step lines="16-18">Hands back the menu's groups.</Step>
-  <Step lines="19-23">With no menu, it uses [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav), turning each view into an address with [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url).</Step>
+  <Step lines="15">The group's key is its label made into a <Term k="slug">slug</Term> by `sanitize_title`, or `g` and its number if that gives nothing.</Step>
+  <Step lines="16-22">If an earlier group already has that key, `-2` is added, or `-3` and so on, the first one no group has yet. So two labels that make the same slug still give each panel an `id` of its own.</Step>
+  <Step lines="23">The group goes in. The panel's heading is the item's Description, or its label when it has none.</Step>
+  <Step lines="24-26">Hands back the menu's groups.</Step>
+  <Step lines="27-31">With no menu, it uses [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav), turning each view into an address with [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url).</Step>
 </Walkthrough>
 
-**If you changed this.** The header's buttons and panels would change on every page. `chrome.php` uses each group's key in the panel's `id` and in its button's `aria-controls`, which tells a <Term k="screen-reader">screen reader</Term> which panel the button opens. Two top-level items whose labels make the same slug would give two panels the same `id`, which <Term k="html">HTML</Term> doesn't allow, and the second button's `aria-controls` would lead to the first panel. The panels still open, because [`site.js`](/codebase/careers-industry/assets/js/site/) finds each one from its button, not by its `id`.
+**If you changed this.** The header's buttons and panels would change on every page. `chrome.php` uses each group's key in the panel's `id` and in its button's `aria-controls`, which tells a <Term k="screen-reader">screen reader</Term> which panel the button opens. That is why two top-level items whose labels make the same slug get different keys: two panels with the same `id` aren't allowed in <Term k="html">HTML</Term>, and the second button's `aria-controls` would lead to the first panel. The panels open either way, because [`site.js`](/codebase/careers-industry/assets/js/site/) finds each one from its button, not by its `id`. [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) checks that three labels with one slug get `students`, `students-2` and `students-3`.
 
 **Related.** Uses [`ci_menu_tree`](#fn-ci_menu_tree), [`ci_nav`](/codebase/careers-industry/inc/chrome/#fn-ci_nav) and [`ci_page_url`](/codebase/careers-industry/inc/pages/#fn-ci_page_url). Called by [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header).
 </Function>

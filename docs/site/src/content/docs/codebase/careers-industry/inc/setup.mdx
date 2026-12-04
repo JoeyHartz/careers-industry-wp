@@ -73,7 +73,7 @@ The two `wp_head` functions at priority 1 run in the order they are written: the
 <Function file="careers-industry/inc/setup.php" name="ci_local_inter_css" hash="290a85b26b">
 <Summary>Writes the CSS rules that tell the browser where the theme's own copy of the Inter Tight font is, one rule for the upright letters and one for the italic.</Summary>
 
-**When it runs.** In this file's `wp_enqueue_scripts` function, when [`ci_has_local_inter`](#fn-ci_has_local_inter) says the font files are there. Its text is added inline after `fonts.css`. The block editor's data in `inc/sections.php` carries it too, for previews drawn outside the editor's page.
+**When it runs.** In this file's `wp_enqueue_scripts` function, when [`ci_has_local_inter`](#fn-ci_has_local_inter) says the font files are there. Its text is added inline after `fonts.css`. In the block editor, `inc/sections.php` adds it the same way to the canvas at `enqueue_block_assets`, and the editor's data carries it too, for previews drawn outside the editor's page.
 
 **What goes in / what comes out.** Nothing goes in. It hands back a <Term k="string">string</Term> of CSS, or an empty string when no font file is there.
 

@@ -99,6 +99,7 @@
   "calls": [
    "careers-industry/inc/menus.php#ci_view_for_page",
    "careers-industry/inc/sections.php#ci_parsed_blocks",
+   "careers-industry/inc/sections.php#ci_section_blocks",
    "ci_section_reads"
   ],
   "reads": [
@@ -109,7 +110,7 @@
    }
   ],
   "assumes": [
-   "Only top-level `ci/section` blocks are looked at, not sections inside groups or columns.",
+   "Every `ci/section` block is looked at, at the top level and inside groups and columns (`ci_section_blocks`).",
    "The owner page borrows nothing of its own lists, and an owner section placed on another page doesn't count as borrowing."
   ]
  },

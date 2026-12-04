@@ -39,9 +39,9 @@ It opens the Reviews page. The first link that [`subLinks`](#fn-subLinks) finds 
 
 ### A Review Event page shows its details, with no script errors
 
-It starts [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors), finds the link to Portfolio Review Night on the Reviews page and opens it. The page must answer 200, with a heading holding "Portfolio Review Night", a `.rev-format` that says "In person" and a visible `.rev-open`. The <Term k="html">HTML</Term> the <Term k="server">server</Term> sent must not contain the text `ci-snapshot`, and no script error may have happened.
+It starts [`watchErrors`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-watchErrors) and finds the link to Portfolio Review Night on the Reviews page. Then the test site's helper route `snap-fake` gives the Reviews page a fresh made-up snapshot, a saved copy of its drawn HTML holding "Old cards". The Reviews page's own <Term k="html">HTML</Term> must now hold `data-snapshot="1"` and "Old cards", which shows the snapshot is printed. The test opens Portfolio Review Night: the page must answer 200, its HTML must hold neither `data-snapshot` nor "Old cards", and it must have a heading holding "Portfolio Review Night", a `.rev-format` that says "In person" and a visible `.rev-open`. In a `finally`, `snap-fake?restore=1` puts back what the Reviews page had. Last, no script error may have happened.
 
-The `ci-snapshot` check means to prove that a Review Event's page is never served with the Reviews page's stored snapshot. The theme does skip it there (`ci_snapshot_html` in `careers-industry/inc/snapshot.php` hands back nothing when `ci_rev` is set). But a page printed with a snapshot is marked `data-snapshot="1"`, and the text `ci-snapshot` appears nowhere in what the theme prints, so this check can't fail.
+So the test proves that a Review Event's page, which WordPress draws from the Reviews page, is never served with the Reviews page's snapshot: `ci_snapshot_html` in `careers-industry/inc/snapshot.php` hands back nothing when `ci_rev` is set.
 
 ### Each date of a series has its own page
 

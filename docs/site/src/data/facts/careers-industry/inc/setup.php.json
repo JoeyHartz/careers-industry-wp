@@ -8,6 +8,11 @@
    },
    {
     "kind": "hook",
+    "name": "enqueue_block_assets",
+    "note": "an anonymous function in `inc/sections.php`, in the dashboard, when `ci_has_local_inter()`: added inline after `ci-fonts` in the editor's canvas"
+   },
+   {
+    "kind": "hook",
     "name": "enqueue_block_editor_assets",
     "note": "an anonymous function in `inc/sections.php`: `fontCss` in `window.CI_ED`, for the editor's previews"
    }
