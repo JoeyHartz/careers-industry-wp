@@ -950,7 +950,7 @@
   "release": {
     "term": "release",
     "short": "A numbered version of a project, published in one place with the files people install.",
-    "long": "On GitHub, a release has a version name (here `v1.5.1`), a tag that marks the [[commit]] it was made from, notes, and files to download. This repository's `release.yml` publishes one each time `VERSION` gets a new number, with the [[theme]] and [[plugin]] as two [[zip|zip files]]. The live site's update checker asks GitHub for the latest release and offers it on the Updates screen.",
+    "long": "On GitHub, a release has a version name (here `v` and the number in `VERSION`, such as `v1.53.0`), a tag that marks the [[commit]] it was made from, notes, and files to download. This repository's `release.yml` publishes one each time `VERSION` gets a new number, with the [[theme]] and [[plugin]] as two [[zip|zip files]]. The live site's update checker asks GitHub for the latest release and offers it on the Updates screen.",
     "see": [
       "commit",
       "zip",
