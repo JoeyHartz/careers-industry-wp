@@ -34,7 +34,7 @@ WordPress on its own gives you a plain, general-purpose site. Two kinds of add-o
 - A theme sets how the site looks: its layout, colors, fonts and page designs. The careers site's theme is the `careers-industry` <Term k="folder">folder</Term>.
 - A plugin adds features. The careers site's plugin is the `careers-industry-core` folder. It adds Events, the job board, accounts for partners and alumni, advising appointments and more.
 
-Each one tells WordPress who it is in a few lines at the top of one <Term k="file">file</Term>. For the theme, that is `style.css`, which you saw in [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/). For the plugin, it is [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), which starts with `Plugin Name: Careers & Industry Core`. Each says it is meant to be used with the other.
+Each one tells WordPress who it is in a few lines at the top of one <Term k="file">file</Term>. For the theme, that is [`style.css`](/codebase/careers-industry/style/), which you saw in [Files, folders and this repository](/learn/00-foundations/03-files-folders-and-this-repository/). For the plugin, it is [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), which starts with `Plugin Name: Careers & Industry Core`. Each says it is meant to be used with the other.
 
 Keeping looks and features apart has a purpose. The Events, accounts and jobs belong to the plugin, and their content lives in the database, so none of them depends on the theme. A different theme could show the same Events in a different way.
 

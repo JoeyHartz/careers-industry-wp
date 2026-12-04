@@ -28,7 +28,7 @@ This <Term k="file">file</Term> fits the site around that plugin. A new NetID ac
   <Stage label="Account page" who="theme">The <Term k="theme">theme</Term> builds the page. On every page it puts [`cic_me_front`](#fn-cic_me_front) and [`cic_acct_front`](#fn-cic_acct_front) into `window.CI`, where its <Term k="javascript">JavaScript</Term> reads them.</Stage>
 </Flow>
 
-- The theme's `ci_front_data` in `careers-industry/inc/setup.php` calls [`cic_acct_front`](#fn-cic_acct_front) and [`cic_me_front`](#fn-cic_me_front) when it builds each page. `careers-industry/assets/js/site.js` and `careers-industry/assets/js/account.js` read them as `CI.acct` and `CI.me`.
+- The theme's `ci_front_data` in [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) calls [`cic_acct_front`](#fn-cic_acct_front) and [`cic_me_front`](#fn-cic_me_front) when it builds each page. `careers-industry/assets/js/site.js` and `careers-industry/assets/js/account.js` read them as `CI.acct` and `CI.me`.
 - [`cic_account_url`](#fn-cic_account_url) is the address many files send people to or put in their <Term k="email">emails</Term>: [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [`seniors.php`](/codebase/careers-industry-core/inc/accounts/seniors/), [`external.php`](/codebase/careers-industry-core/inc/accounts/external/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), `invites.php`, `convert.php` and others. [`cic_signin_url`](#fn-cic_signin_url) is used the same way.
 - It asks [`core.php`](/codebase/careers-industry-core/inc/accounts/core/) who someone is and whether they are approved, and logs with [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log). For the facts it gives each page, it asks [`external.php`](/codebase/careers-industry-core/inc/accounts/external/basics/), [`signups.php`](/codebase/careers-industry-core/inc/accounts/signups/), [`orgs.php`](/codebase/careers-industry-core/inc/accounts/orgs/), [`perms.php`](/codebase/careers-industry-core/inc/accounts/perms/), [`career-interests.php`](/codebase/careers-industry-core/inc/accounts/career-interests/) and [`policies.php`](/codebase/careers-industry-core/inc/accounts/policies/).
 
@@ -87,7 +87,7 @@ The file stops if WordPress didn't load it, as every file in the plugin does. Th
 
 **If you changed this.** Every link and redirect to the account page would follow. Emails already sent keep the old address, because the address is written into each email when it is made.
 
-**Related.** Uses `ci_page_url` in `careers-industry/inc/pages.php`. Called by [`cic_netid_login_url`](#fn-cic_netid_login_url), [`cic_acct_front`](#fn-cic_acct_front), [`cic_signup_mail_args`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_mail_args) and many functions in other files.
+**Related.** Uses `ci_page_url` in [`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/). Called by [`cic_netid_login_url`](#fn-cic_netid_login_url), [`cic_acct_front`](#fn-cic_acct_front), [`cic_signup_mail_args`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_mail_args) and many functions in other files.
 </Function>
 
 <Function file="careers-industry-core/inc/accounts/signin.php" name="cic_signin_url" hash="311af5d8ab">

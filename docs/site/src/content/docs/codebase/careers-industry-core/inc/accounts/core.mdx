@@ -165,7 +165,7 @@ Besides the functions, the file sets these up as it loads:
 <Function file="careers-industry-core/inc/accounts/core.php" name="cic_acct_visible" hash="ed9321f74d">
 <Summary>Says whether this visitor should see sign-in and account features: yes when the setting `live` is on, and always for someone signed in.</Summary>
 
-**When it runs.** When the <Term k="theme">theme</Term> draws the header's sign-in or account button (`ci_account_button` in `careers-industry/inc/chrome.php`), and when [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) in `signin.php` gives the page its account facts.
+**When it runs.** When the <Term k="theme">theme</Term> draws the header's sign-in or account button (`ci_account_button` in [`careers-industry/inc/chrome.php`](/codebase/careers-industry/inc/chrome/)), and when [`cic_acct_front`](/codebase/careers-industry-core/inc/accounts/signin/#fn-cic_acct_front) in `signin.php` gives the page its account facts.
 
 **What goes in / what comes out.** Nothing goes in. It hands back `true` or `false`.
 

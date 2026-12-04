@@ -25,7 +25,7 @@ Everything else in [`advising.php`](/codebase/careers-industry-core/inc/advising
 
 ## Where it fits
 
-- Nearly every function in the file starts with [`cic_adv_opts`](#fn-cic_adv_opts). So do `careers-industry-core/inc/emails.php`, which falls back to the adviser's address for staff alerts, `careers-industry-core/inc/accounts/external.php`, and the theme's `careers-industry/inc/setup.php`, which hands the backup Bookings link to the page.
+- Nearly every function in the file starts with [`cic_adv_opts`](#fn-cic_adv_opts). So do `careers-industry-core/inc/emails.php`, which falls back to the adviser's address for staff alerts, `careers-industry-core/inc/accounts/external.php`, and the theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/), which hands the backup Bookings link to the page.
 - The booking address in [Booking addresses and email links](/codebase/careers-industry-core/inc/advising/routes-and-links/) asks [`cic_adv_can_book`](#fn-cic_adv_can_book) before it takes a request. [`cic_adv_public`](/codebase/careers-industry-core/inc/advising/open-times/#fn-cic_adv_public) asks it too, so the page knows whether to show the form.
 - The email functions in [Emails](/codebase/careers-industry-core/inc/advising/emails/) use [`cic_adv_ek`](#fn-cic_adv_ek) and [`cic_adv_book_url`](#fn-cic_adv_book_url).
 - [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind), in `accounts/core.php`, says what kind of account someone has.
@@ -132,7 +132,7 @@ Read [About advising.php](/codebase/careers-industry-core/inc/advising/) for the
 
 <Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_book_url">
   <Step lines="1">The function's name and the request.</Step>
-  <Step lines="2-4">`ci_page_url` lives in the theme, in `careers-industry/inc/pages.php`. If the theme isn't active, the function doesn't exist, and the home page is used instead.</Step>
+  <Step lines="2-4">`ci_page_url` lives in the theme, in [`careers-industry/inc/pages.php`](/codebase/careers-industry/inc/pages/). If the theme isn't active, the function doesn't exist, and the home page is used instead.</Step>
   <Step lines="5-6">A meeting goes to the `contact` page with `#meeting` on the end, which jumps to the meeting form. Career advising goes to the `advising` page.</Step>
 </Walkthrough>
 

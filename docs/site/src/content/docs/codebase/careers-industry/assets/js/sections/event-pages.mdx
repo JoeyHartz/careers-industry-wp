@@ -18,7 +18,7 @@ The Portfolio Reviews page also lists [Review Events](/domain-words/#review-even
 
 ## Where it fits
 
-- Like every section file, it is loaded only on the pages that need it. `ci_section_files` in `careers-industry/inc/sections.php` picks it from the list `CI_SECTION_FILES`, where `event-pages` is this file and the five pages. `careers-industry/inc/setup.php` loads it before the theme's `assets/js/site.js`.
+- Like every section file, it is loaded only on the pages that need it. `ci_section_files` in [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) picks it from the list `CI_SECTION_FILES`, where `event-pages` is this file and the five pages. [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) loads it before the theme's `assets/js/site.js`.
 - The file adds one <Term k="function">function</Term> to the <Term k="array">array</Term> `window.CI_SECS`. When `site.js` starts, it calls it with `SEC_API`, its shared toolbox, called `A` here. It holds `SECTION`, which registers a section; wording helpers such as `T` and `TD`, which read text staff can change; drawing helpers such as `evRows`, which writes a list of Events; and the site's facts, like `A.EVENTS` and `A.CI`, read at the moment they are used.
 - The facts come from the <Term k="plugin">plugin</Term>, through `ci_front_data` in `careers-industry/inc/setup.php`: `events` is the site's list of Events, and `revs` comes from `cic_rev_for_site` in `careers-industry-core/inc/reviews/events.php`. That gives one row per upcoming Review Event that isn't an Event's own (an Event's Review Event is already in the list as its Event).
 

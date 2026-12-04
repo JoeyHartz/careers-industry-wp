@@ -64,7 +64,7 @@ The file first stops if WordPress didn't load it (`ABSPATH` is set only by WordP
 <Function file="careers-industry-core/inc/reviews/rest.php" name="cic_rev_public" hash="4ac33c4a57">
 <Summary>Builds what anyone may see of a Review Event: its title, place, times, format, Expertise Areas and booking windows. No people, links or notes.</Summary>
 
-**When it runs.** In the public address `GET reviews/<slug>` above, and in `cic_rev_front` in `reviews/events.php`, which puts the same facts into a Review Event's page when it is built. The theme's `careers-industry/inc/setup.php` asks `cic_rev_front` for them.
+**When it runs.** In the public address `GET reviews/<slug>` above, and in `cic_rev_front` in `reviews/events.php`, which puts the same facts into a Review Event's page when it is built. The theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) asks `cic_rev_front` for them.
 
 **What goes in / what comes out.** The Review Event's row, an <Term k="array">array</Term> read from the <Term k="database">database</Term>. It hands back a new array with only the public facts.
 

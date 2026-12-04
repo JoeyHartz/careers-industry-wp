@@ -37,6 +37,36 @@ Pages for the theme's files are being written a feature at a time. These are rea
 - [`assets/js/sections/expo.js`](/codebase/careers-industry/assets/js/sections/expo/): the Expo landing page's own sections.
 - [`assets/js/sections/expo-live.js`](/codebase/careers-industry/assets/js/sections/expo-live/): the live parts of the Expo's pages, from Table Registration to the Expo Survey.
 
+These are ready for the theme's own start files and its PHP, from loading the theme to drawing each page and converting pages to blocks:
+
+- [`style.css`](/codebase/careers-industry/style/): the theme's name card, which WordPress reads for its name and version.
+- [`functions.php`](/codebase/careers-industry/functions/): the start file, which loads every PHP file in `inc/` in a fixed order.
+- [`README.md`](/codebase/careers-industry/readme/): the theme's own guide for staff and developers.
+- [The inc folder](/codebase/careers-industry/inc/): what each file in `inc/` does and how they work together to draw one page. Start here for the theme's PHP.
+- [`inc/setup.php`](/codebase/careers-industry/inc/setup/): the styles, fonts and scripts, the facts handed to the site's script, light or dark mode, and the page's description for search engines.
+- [`inc/pages.php`](/codebase/careers-industry/inc/pages/): every page the site needs, their addresses, and making them when the theme is turned on or updated.
+- [`inc/chrome.php`](/codebase/careers-industry/inc/chrome/): the site's header and footer as HTML.
+- [`inc/menus.php`](/codebase/careers-industry/inc/menus/): the header, footer and Expo menus staff edit in Appearance › Menus.
+- [`inc/parts.php`](/codebase/careers-industry/inc/parts/): the header and footer as template parts staff edit in the Site Editor.
+- [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/): the theme's own blocks, including the Page content block that decides how each kind of page is drawn.
+- [`inc/block-styles.php`](/codebase/careers-industry/inc/block-styles/): the site's design system in the block editor.
+- [`inc/sections.php`](/codebase/careers-industry/inc/sections/): the section blocks the site's pages are made of, in seven pages.
+- [`inc/section-patterns.php`](/codebase/careers-industry/inc/section-patterns/): a ready-made pattern for each section, offered in the editor.
+- [`inc/snippet.php`](/codebase/careers-industry/inc/snippet/): the Search snippet, the one line search results and link previews show for a page.
+- [`inc/site-text.php`](/codebase/careers-industry/inc/site-text-php/): the wording staff can change, cleaning it, and the Site messages screen.
+- [`inc/site-text.json`](/codebase/careers-industry/inc/site-text-json/): the list of every piece of wording, with its default, and the wording each section uses.
+- [`inc/shared-text.php`](/codebase/careers-industry/inc/shared-text/): wording one page owns and other pages show.
+- [`inc/guide-layout.php`](/codebase/careers-industry/inc/guide-layout-php/): the Portfolio guide's example pages as layout data, and the guide's history.
+- [`inc/guide-layout.md`](/codebase/careers-industry/inc/guide-layout-md/): the description of that layout data, for developers.
+- [`inc/snapshot.php`](/codebase/careers-industry/inc/snapshot/): page snapshots, so the server can print a page's real content before the script runs.
+- [`inc/pathway-page.php`](/codebase/careers-industry/inc/pathway-page/): how a [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s own page is drawn.
+- [`inc/convert.php`](/codebase/careers-industry/inc/convert/): the page converter's core, which turns a page made of sections into ordinary blocks.
+- [`inc/convert-sections.php`](/codebase/careers-industry/inc/convert-sections/): the converter's generators for sections that are only wording and layout.
+- [`inc/convert-features.php`](/codebase/careers-industry/inc/convert-features/): the converter's generators for sections with a live part, like the job board.
+- [`inc/convert-drawn.php`](/codebase/careers-industry/inc/convert-drawn/): the converter's generators for the sections that were animated or drawn.
+- [`inc/convert-admin.php`](/codebase/careers-industry/inc/convert-admin/): the Appearance › Convert pages screen.
+- [`inc/updater.php`](/codebase/careers-industry/inc/updater/): the theme's copy of the updater, used when the Core plugin is off.
+
 The sidebar lists every page that exists, under Theme.
 
 ## Before reading this

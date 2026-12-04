@@ -33,7 +33,7 @@ Choose Next to follow the public data from a page to the <Term k="database">data
   <Stage label="Change" who="plugin">When anything it shows changes, the code that changed it calls [`cic_expo_front_bust`](#fn-cic_expo_front_bust), which deletes the copy. The next visitor gets a fresh one.</Stage>
 </Flow>
 
-Almost every Expo file reads an Expo through [`cic_expo_get`](#fn-cic_expo_get) or [`cic_expo_current`](#fn-cic_expo_current), and almost every file that writes calls `cic_expo_front_bust`. The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) save Expos and packages here. `registrations.php` counts places with [`cic_expo_taken`](#fn-cic_expo_taken) under the Expo's <Term k="lock">lock</Term> before it gives a place in a package. Outside the Expo files, the Events lists and the [Site calendar](/domain-words/#site-calendar) show the current Expo, and the theme's `inc/setup.php` puts the public data on every page.
+Almost every Expo file reads an Expo through [`cic_expo_get`](#fn-cic_expo_get) or [`cic_expo_current`](#fn-cic_expo_current), and almost every file that writes calls `cic_expo_front_bust`. The staff screens in [`admin.php`](/codebase/careers-industry-core/inc/expo/admin/) save Expos and packages here. `registrations.php` counts places with [`cic_expo_taken`](#fn-cic_expo_taken) under the Expo's <Term k="lock">lock</Term> before it gives a place in a package. Outside the Expo files, the Events lists and the [Site calendar](/domain-words/#site-calendar) show the current Expo, and the theme's [`inc/setup.php`](/codebase/careers-industry/inc/setup/) puts the public data on every page.
 
 ## Before reading this
 
@@ -348,7 +348,7 @@ Then it hooks [`cic_expo_front_bust`](#fn-cic_expo_front_bust) to the changes ma
 <Function file="careers-industry-core/inc/expo/expos.php" name="cic_expo_front" hash="ad03a970b6">
 <Summary>The public data for the Expo pages, from the cache when it is there, otherwise built and saved for next time.</Summary>
 
-**When it runs.** On every page the theme builds, in `ci_front_data` in the theme's `inc/setup.php`, which hands it to the page's <Term k="javascript">JavaScript</Term> as `CI.expo`. In the <Term k="block-editor">block editor</Term>, through the theme's `inc/sections.php`, so the Expo features show the real Expo. And when the browser asks for `GET /ci/v1/expo`, as the live Expo features do; that route answers 404, "There’s no Expo right now.", when this hands back `null`.
+**When it runs.** On every page the theme builds, in `ci_front_data` in the theme's `inc/setup.php`, which hands it to the page's <Term k="javascript">JavaScript</Term> as `CI.expo`. In the <Term k="block-editor">block editor</Term>, through the theme's [`inc/sections.php`](/codebase/careers-industry/inc/sections/), so the Expo features show the real Expo. And when the browser asks for `GET /ci/v1/expo`, as the live Expo features do; that route answers 404, "There’s no Expo right now.", when this hands back `null`.
 
 **What goes in / what comes out.** Nothing in. It hands back the public data, or `null` when there is no current Expo.
 

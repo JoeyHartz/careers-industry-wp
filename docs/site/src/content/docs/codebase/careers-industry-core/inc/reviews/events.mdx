@@ -20,7 +20,7 @@ There are two kinds of Review Event. A Portfolio Reviews [Event](/domain-words/#
 
 - Almost every other file in the `careers-industry-core/inc/reviews/` <Term k="folder">folder</Term> reads a Review Event with [`cic_rev_event`](#fn-cic_rev_event) and builds links with [`cic_rev_url`](#fn-cic_rev_url).
 - It reads the table's name from [`cic_rev_tables`](/codebase/careers-industry-core/inc/reviews/schema/#fn-cic_rev_tables) in `schema.php`, and asks [`cic_event_rev_event_id`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_event_id) and [`cic_event_rev_live`](/codebase/careers-industry-core/inc/events/booking/#fn-cic_event_rev_live) in `booking.php` whether a row is an Event's and whether its Event is open to the public.
-- The theme's `careers-industry/inc/setup.php` calls [`cic_rev_for_site`](#fn-cic_rev_for_site) and [`cic_rev_front`](#fn-cic_rev_front) to put the Reviews page's dates and one Review Event's details on the page.
+- The theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) calls [`cic_rev_for_site`](#fn-cic_rev_for_site) and [`cic_rev_front`](#fn-cic_rev_front) to put the Reviews page's dates and one Review Event's details on the page.
 - The Expo's code (`inc/expo/review.php`) and the end-to-end <Term k="test">test</Term> helpers make new rows with [`cic_rev_id`](#fn-cic_rev_id) and [`cic_rev_slug`](#fn-cic_rev_slug).
 
 The [reviews folder overview](/codebase/careers-industry-core/inc/reviews/) shows how all the files call each other.

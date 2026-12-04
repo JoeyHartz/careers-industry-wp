@@ -24,14 +24,14 @@ Choose Next to follow one visit to the home page.
 
 <Flow title="How a page gets the site data">
   <Stage label="Ask" who="browser">A visitor's <Term k="browser">browser</Term> asks for the home page.</Stage>
-  <Stage label="Gather" who="theme">While it builds the page, the theme's `ci_front_data` in `careers-industry/inc/setup.php` gathers what the page's JavaScript needs, and calls [`cic_site_data`](#fn-cic_site_data).</Stage>
+  <Stage label="Gather" who="theme">While it builds the page, the theme's `ci_front_data` in [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) gathers what the page's JavaScript needs, and calls [`cic_site_data`](#fn-cic_site_data).</Stage>
   <Stage label="Copy?" who="plugin">[`cic_site_data`](#fn-cic_site_data) looks for the saved copy. If there is one, made by this version of the plugin, it hands it back.</Stage>
   <Stage label="Build" who="database">If not, it reads the majors, Pathways, Role Titles, Industries, portfolios, Partner Organizations and alumni from the <Term k="database">database</Term>, shapes them, and saves the result for 12 hours.</Stage>
   <Stage label="Trim" who="theme">The theme keeps only the parts this page's sections read, and puts them in the page as `window.CI.site`.</Stage>
   <Stage label="Show" who="browser">The page's JavaScript draws the sections from `CI.site`, like the strip of names on the home page.</Stage>
 </Flow>
 
-- The theme's `careers-industry/inc/setup.php` (in `ci_front_data`) and `careers-industry/inc/sections.php` (for the block editor, which gets all of it) call [`cic_site_data`](#fn-cic_site_data).
+- The theme's `careers-industry/inc/setup.php` (in `ci_front_data`) and [`careers-industry/inc/sections.php`](/codebase/careers-industry/inc/sections/) (for the block editor, which gets all of it) call [`cic_site_data`](#fn-cic_site_data).
 - It calls other files for the parts: `cic_pathway_name` and `cic_pathway_groups` in [`pathways.php`](/codebase/careers-industry-core/inc/pathways/), [`cic_org_public_lists`](/codebase/careers-industry-core/inc/accounts/org-public/#fn-cic_org_public_lists) in `accounts/org-public.php`, [`cic_alumni_public`](/codebase/careers-industry-core/inc/accounts/alumni/#fn-cic_alumni_public) in `accounts/alumni.php`, [`cic_ci_options`](/codebase/careers-industry-core/inc/accounts/career-interests/#fn-cic_ci_options) in `accounts/career-interests.php`, and `cic_site_opts`, `cic_interests` and `cic_interest_map` in [`contact.php`](/codebase/careers-industry-core/inc/contact/).
 - [`cic_bust_site_data`](#fn-cic_bust_site_data) is called from many files: whenever a collection entry, a major, a Partner Organization, an alum's profile or the contact settings change.
 - [`cic_q`](#fn-cic_q) and [`cic_majors_of`](#fn-cic_majors_of) are small helpers that other files use too.

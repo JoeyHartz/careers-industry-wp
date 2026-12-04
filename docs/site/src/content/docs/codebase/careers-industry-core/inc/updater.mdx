@@ -22,7 +22,7 @@ To read a private repository, the site needs a secret key from GitHub that can o
 
 ## Where it fits
 
-The same file is in the theme as `careers-industry/inc/updater.php`, and the two must stay exactly the same: the Checks and Release workflows and `dev/checks.php` all compare them. Whichever copy WordPress loads first makes the <Term k="class">class</Term> `CI_GitHub_Updater`; the other copy sees it already exists and skips its own. Plugins load before the theme, so while the plugin is on, this copy is the one used.
+The same file is in the theme as [`careers-industry/inc/updater.php`](/codebase/careers-industry/inc/updater/), and the two must stay exactly the same: the Checks and Release workflows and `dev/checks.php` all compare them. Whichever copy WordPress loads first makes the <Term k="class">class</Term> `CI_GitHub_Updater`; the other copy sees it already exists and skips its own. Plugins load before the theme, so while the plugin is on, this copy is the one used.
 
 A class is a named group of <Term k="function">functions</Term> and values that belong together. Its functions are called *methods* and are named with the class in front, like `CI_GitHub_Updater::release`. Each method here is `static`: it belongs to the class itself, so code calls it by the class's name, with no copy of the class made first.
 
@@ -39,7 +39,7 @@ Choose Next to follow one update from the release to the site.
 
 Two other places use this class:
 
-- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), and the theme's `functions.php` each call [`register`](#fn-CI_GitHub_Updater--register).
+- The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), and the theme's [`functions.php`](/codebase/careers-industry/functions/) each call [`register`](#fn-CI_GitHub_Updater--register).
 - The Careers & Industry <Term k="dashboard">dashboard</Term> (`cic_dashboard_health` in `inc/admin-menu.php`) shows [`status`](#fn-CI_GitHub_Updater--status) in its Updates row.
 
 ## Before reading this
@@ -51,7 +51,7 @@ Two other places use this class:
 The file stops if `ABSPATH` isn't set. Then, only if no class named `CI_GitHub_Updater` exists yet, it makes the class. The class holds three <Term k="constant">constants</Term> and one list:
 
 - **`DEFAULT_REPO`**: the repository to read when `wp-config.php` doesn't name one in `CI_GITHUB_REPO`.
-- **`MIN_WP`**: the oldest WordPress the theme and plugin support, `6.6`. The Checks workflow fails unless it matches `Requires at least` in the theme's `style.css` and in the plugin's main file.
+- **`MIN_WP`**: the oldest WordPress the theme and plugin support, `6.6`. The Checks workflow fails unless it matches `Requires at least` in the theme's [`style.css`](/codebase/careers-industry/style/) and in the plugin's main file.
 - **`ASSET_HOSTS`**: the only two addresses GitHub may send a download to.
 - **`$registered`**: the components (the plugin, the theme) that update this way. It starts empty, and [`register`](#fn-CI_GitHub_Updater--register) fills it.
 

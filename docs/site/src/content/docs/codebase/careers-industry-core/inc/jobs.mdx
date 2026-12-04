@@ -35,7 +35,7 @@ Other code that uses this file:
 - <Term k="cron">Cron</Term> keeps the copy fresh in the background. The plugin's main file, [`careers-industry-core.php`](/codebase/careers-industry-core/careers-industry-core/), runs `cic_cron_feeds` every 10 minutes, and that asks [`cic_jobs_fresh`](#fn-cic_jobs_fresh) whether the copy is still within its "Refresh every" time. If not, it fetches again. [`cic_activate`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_activate) fetches once when the plugin is turned on.
 - The Dashboard's "Is everything working?" table ([`cic_dashboard_health`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_dashboard_health)) shows how many postings were loaded, and whether the last fetch failed.
 - The settings screen is one tab of Careers & Industry › Settings, listed in [`cic_settings_hub`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_settings_hub).
-- The theme's `careers-industry/inc/setup.php` passes [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url) to the page as `feedRaw`. The script reads GitHub directly only when it runs without WordPress.
+- The theme's [`careers-industry/inc/setup.php`](/codebase/careers-industry/inc/setup/) passes [`cic_jobs_feed_url`](#fn-cic_jobs_feed_url) to the page as `feedRaw`. The script reads GitHub directly only when it runs without WordPress.
 - Fetching goes through `cic_http_get` and the day-old check through `cic_feed_copy`, both in [`helpers.php`](/codebase/careers-industry-core/inc/helpers/).
 
 ## Before reading this
