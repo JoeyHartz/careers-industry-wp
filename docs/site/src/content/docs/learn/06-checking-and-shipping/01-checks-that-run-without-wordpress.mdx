@@ -1,0 +1,136 @@
+---
+title: Checks that run without WordPress
+description: Read a real check from dev/checks.php, say what the WordPress stand-ins leave untested, run the checks and the coding standard yourself, and work out what a failing check is telling you.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+So far, you have read each <Term k="function">function</Term> and predicted what it gives back. The repository does that by itself, each time someone proposes a change to its <Term k="code">code</Term>. This lesson covers the quick checks in the `dev/` <Term k="folder">folder</Term>, which run in seconds with no <Term k="wordpress">WordPress</Term>, and the rules for how the <Term k="php">PHP</Term> is written.
+
+## What you'll learn
+
+- Say what an <Term k="automated-test">automated check</Term> is, and read one in `dev/checks.php`.
+- Explain why the checks use <Term k="stand-in">stand-ins</Term> for WordPress, and what that leaves untested.
+- Run the checks and the <Term k="coding-standard">coding standard</Term> yourself.
+- Read a failing check's message and find the check it came from.
+
+## A check is a question with a right answer
+
+An automated check is code that runs other code and compares the result with what it should be. It works like a teacher's answer key: it knows the answer, and marks each attempt right or wrong.
+
+The quick checks are all in one long <Term k="file">file</Term>, [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/). Each goes through one small function, [`check`](/codebase/checking-and-shipping/dev/checks/harness/#fn-check):
+
+<Code file="dev/checks.php" name="check" />
+
+`$label` is a few words saying what should be true, and `$ok` is whether it was. Each call adds one to `$n`, the count of checks. When `$ok` is false, it also adds one to `$fails` and prints `FAIL`, two spaces and the label. A passing check prints nothing.
+
+## One real check, from start to finish
+
+Here is a function the checks test: [`cic_csv_safe`](/codebase/careers-industry-core/inc/helpers/#fn-cic_csv_safe), in the <Term k="plugin">plugin</Term>. Staff download lists as <Term k="csv">CSV</Term> files and open them in a spreadsheet, which runs a cell that starts with `=` as a formula. This function puts a `'` in front of such a cell, so the spreadsheet shows the text instead.
+
+Choose each step in turn and watch which lines light up.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_csv_safe">
+  <Step lines="1">The function's name, and `$c`, the one cell it is given.</Step>
+  <Step lines="2-4">A number, nothing at all (`null`) or an empty <Term k="string">string</Term> can't be a formula, so it goes back as it is.</Step>
+  <Step lines="5">Anything else is turned into a string.</Step>
+  <Step lines="6-8">A number written as text, like `-5`, goes back as it is, even though it starts with `-`.</Step>
+  <Step lines="9">A <Term k="regular-expression">regular expression</Term> asks whether the string starts with `=`, `+`, `-`, `@`, a tab or a carriage return. If it does, it hands back the string with a `'` in front. If not, the string as it was.</Step>
+  <Step lines="10">The `}` closes the function.</Step>
+</Walkthrough>
+
+Near the top of `checks.php`, one line copies the function out of the plugin file, and two <Term k="loop">loops</Term> test it. One gives it `=1+1`, `+A1`, `-x`, `@SUM(A1)` and text starting with a tab or a carriage return, and expects each back with a `'` in front. The other gives it `Ann`, `-5`, `3.25`, an empty string and `42`, and expects each back unchanged. Each value is its own check, with a label like `csv guards "=1+1"` or `csv leaves "-5"`.
+
+The checks test both sides: a function that put `'` in front of everything would fail the second loop.
+
+## Running without WordPress: the stand-ins
+
+Many plugin functions call WordPress to read settings, send <Term k="email">emails</Term> or clean up text, and a real WordPress needs a <Term k="server">server</Term> and a <Term k="database">database</Term>. So the checks first load [`dev/wp_shim.php`](/codebase/checking-and-shipping/dev/wp_shim/), a stand-in: small pretend versions of the WordPress functions the checked code calls. Here is the one for sending email:
+
+<Code file="dev/wp_shim.php" name="wp_mail" />
+
+It sends nothing. It adds the address, subject, body and headers to a list (an <Term k="array">array</Term>) and says it worked, so a check can look in the list.
+
+Choose Next to follow one run of the checks.
+
+<Flow title="One run of dev/checks.php">
+  <Stage label="Stand-ins" who="server">`checks.php` loads `wp_shim.php`. Now `get_option`, `wp_mail` and the rest exist, but they keep what they are given in arrays in memory, with no database.</Stage>
+  <Stage label="Lift" who="plugin">Before a group of checks, [`lift`](/codebase/checking-and-shipping/dev/checks/harness/#fn-lift) finds one function in a plugin or <Term k="theme">theme</Term> file by its name and loads only that function, not the rest of the file.</Stage>
+  <Stage label="Check" who="plugin">Each check calls the function with made-up input and hands `check` the comparison.</Stage>
+  <Stage label="Summary" who="server">The last lines print `All N checks passed`, or how many failed out of how many, and end with an <Term k="exit-code">exit code</Term>: 0 when every check passed, 1 otherwise.</Stage>
+</Flow>
+
+The stand-ins make the run fast, and they are also its limit: some are simpler than the real thing. The stand-in for `sanitize_title` keeps accented letters as `%` codes, where WordPress turns `é` into `e`. So for an [Event](/domain-words/#event) called "Café Night", [`cic_event_slug`](/codebase/careers-industry-core/inc/events/rules/#fn-cic_event_slug) would start the address `caf-night` in the checks and `cafe-night` on the real site ([the stand-in's entry](/codebase/checking-and-shipping/dev/wp_shim/#fn-sanitize_title) lists the differences). A passing check shows the plugin's own logic is right, not what WordPress adds. That is the job of the <Term k="end-to-end-test">end-to-end tests</Term>.
+
+## The coding standard
+
+The second kind of check reads the code without running it. A coding standard is a shared set of rules for how code is written: where the spaces go, how things are named, and which unsafe habits are not allowed. WordPress publishes one, and a program called PHP_CodeSniffer lists every place that breaks a rule.
+
+[`.phpcs.xml.dist`](/codebase/checking-and-shipping/phpcsxml/), at the top of the repository, tells it what to check: only the `.php` files in the theme's and the plugin's folders. It turns on WordPress's core rules, leaves some out with comments saying why, and adds WordPress's security rules, such as: text printed on a page must be <Term k="escape">escaped</Term>, a form must check its <Term k="nonce">nonce</Term>, and input must be cleaned before it is used. Parts 3 and 4 showed why those matter.
+
+## Running them yourself
+
+You run both from a <Term k="shell">shell</Term> at the top of the <Term k="repository">repository</Term>. For the quick checks, type this <Term k="command">command</Term>:
+
+```sh
+php dev/checks.php
+```
+
+It needs PHP 8.0 or later, and <Term k="node">Node.js</Term> for the checks that run the theme's <Term k="javascript">JavaScript</Term>.
+
+PHP_CodeSniffer isn't kept in the repository. Composer, a tool that downloads PHP tools, fetches it into `vendor/`, at the versions [`composer.json`](/codebase/checking-and-shipping/composer/) and its <Term k="lockfile">lockfile</Term> ask for:
+
+```sh
+composer install
+vendor/bin/phpcs
+```
+
+`docs/developing.md`, under "Build, test, release", lists both among the checks to run before you open a <Term k="pull-request">pull request</Term>. GitHub runs them on every pull request too, as [From pull request to release](/learn/06-checking-and-shipping/03-from-pull-request-to-release/) shows.
+
+## Reading a failing check
+
+A good run of `php dev/checks.php` prints a single line. To see a failure, the `is_numeric` lines of `cic_csv_safe` were deleted from a copy of the repository, and the checks run on that copy printed this (the count of checks is written as N, because it grows):
+
+```text
+FAIL  csv leaves "-5"
+
+1 of N checks failed
+```
+
+Read it as a sentence: "the CSV function should leave `-5` alone, and it didn't." Without those lines, the regular expression sees its `-`. `3.25` still passed: it starts with no marked character.
+
+To find the check, search `checks.php` for the start of its label, here `csv leaves`. A label built in a loop may not appear in the file as printed, but the search lands on the loop, and the function it calls tells you where to look next.
+
+`FAIL  PHP:` with a message, a file name and a line number means PHP raised a warning or a notice, which counts as a failure. "The checks stopped before the summary: failed" means the run never reached its last line, for example because `lift` couldn't find a function.
+
+PHP_CodeSniffer lists, for each file, the line, what is wrong and the name of the rule, so you can look the rule up.
+
+## Check your understanding
+
+<Quiz question="Someone changes cic_csv_safe so it returns $c straight away whenever it starts with a letter. Which checks fail?">
+  <Choice>csv leaves "Ann"<span slot="why">A fair worry, because Ann is one of the inputs. But Ann came back unchanged before, and still does, so its check passes.</span></Choice>
+  <Choice correct>None of them<span slot="why">Yes. Text that starts with a letter already came back as it was, so no answer changes.</span></Choice>
+  <Choice>All of the csv checks<span slot="why">Only inputs that start with a letter take the new path, and they get the same answer as before.</span></Choice>
+</Quiz>
+
+<Quiz question="A check of cic_event_slug passes in dev/checks.php. Does that prove the real site gives the same address?">
+  <Choice>Yes, because the check ran the real function<span slot="why">It did run the real cic_event_slug. But that calls sanitize_title, and in the checks that is the stand-in from wp_shim.php, which handles accents and some punctuation differently.</span></Choice>
+  <Choice correct>Not quite: it proves the plugin's own steps, run against a simpler stand-in for WordPress<span slot="why">Yes. The plugin's part is tested, but not what WordPress's real sanitize_title adds: "Café Night" gives a different address in the checks than on the site. Only a run on a real WordPress, like the end-to-end tests, uses the real one.</span></Choice>
+</Quiz>
+
+<Quiz question="You add a new PHP file to dev/ with untidy spacing, and run vendor/bin/phpcs. What does it report about your file?">
+  <Choice>Every spacing problem in it<span slot="why">It would, for a file in the theme or the plugin. But .phpcs.xml.dist names only those two folders.</span></Choice>
+  <Choice correct>Nothing: it never reads dev/<span slot="why">Yes. .phpcs.xml.dist lists careers-industry and careers-industry-core as the folders to check, and nothing else.</span></Choice>
+  <Choice>It stops with an error<span slot="why">PHP_CodeSniffer only reads files and reports on them. A file outside its folders is passed over without a word.</span></Choice>
+</Quiz>
+
+## Next
+
+[End-to-end tests](/learn/06-checking-and-shipping/02-end-to-end-tests/) covers the part the stand-ins can't: tests that start a real WordPress with the theme and plugin, then click and type through the site as a person would.

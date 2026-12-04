@@ -1,0 +1,160 @@
+---
+title: CSS rules and selectors
+description: Read a CSS rule, pick elements by name, class, id and position, and work out which rule wins when two disagree, using the careers site's real toast and page titles.
+---
+
+import Term from '../../../../components/Term.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { cssRule, tokenRule } from '../../../../lib/real-css.mjs';
+
+export const SITE = 'careers-industry/assets/css/site.css';
+
+export const toastCss = [
+  '/* The next two rules are also from site.css. */',
+  cssRule(SITE, '.toast.show'),
+  cssRule(SITE, '.toast b'),
+  '/* The values of the tokens these rules use, from tokens.css. */',
+  tokenRule(['--navy', '--on-navy', '--radius-pill', '--shadow-toast', '--ease', '--accent-on-navy']),
+  '/* Added for this example only. */',
+  'body { font-family: system-ui, sans-serif; padding: 16px; }',
+  '/* Write your own rules below this line. */',
+].join('\n\n');
+
+export const weightCss = [
+  '/* The second title weight rule, also from site.css. */',
+  cssRule(SITE, ':is(.hero h1, .phead h1, .done h2, .xh-t, .band h2, .path-aside h2, .dates-head h2, .start h2, .pw-h h2, .prog h2, .nu-d, .meter .pnum, .chapter .ch-num, .dcard .d, .filters .big-count, .step .n, .ev .day, .tile .num, .xn, .marquee span)'),
+  '/* Added for this example only: a font with many weights, and a large title. */',
+  'body { font-family: system-ui, sans-serif; padding: 16px; }',
+  'h1 { font-size: 56px; margin: 0 0 8px; }',
+  '/* Write your own rules below this line. */',
+].join('\n\n');
+
+In [What code is](/learn/00-foundations/04-what-is-code/) you met one <Term k="css">CSS</Term> rule, for the careers site's button. The theme's main style file, `site.css`, holds many more, and several often touch the same parts of a page. This lesson teaches you to read a rule, to see which parts of a page it picks, and to work out which rule wins when two disagree.
+
+## What you'll learn
+
+- Name the <Term k="selector">selector</Term>, the <Term k="property">properties</Term> and the values in a CSS rule.
+- Read selectors that pick <Term k="element">elements</Term> by their name, their <Term k="css-class">class</Term>, their id or where they sit.
+- Work out which of two rules wins, with the <Term k="cascade">cascade</Term> and <Term k="specificity">specificity</Term>.
+- Explain why the careers site's large titles come out medium, not light.
+
+## A rule is a selector and some declarations
+
+You saw the shape of a rule with `.btn`: a selector that says which elements the rule is for, then, between braces `{ }`, properties and their values. Each property, colon, value and semicolon together is called a declaration: `font-weight: 600;` is one, and sets how heavy the text is.
+
+Think of a notice: "Everyone in the blue team: wear a hat." The selector is "everyone in the blue team", and the declarations say what to do.
+
+The careers site has a small message that slides up from the bottom of the screen after you save something, called the toast. Its rule in `site.css` starts `.toast {`, then lists declarations for where it sits, its navy background, its rounded corners and more. The [site.css reference](/codebase/careers-industry/assets/css/site/site-wide/#the-toast-and-the-confetti) goes through them.
+
+## Four ways to pick elements
+
+You met `class` and `id` from the <Term k="html">HTML</Term> side in [HTML elements and attributes](/learn/01-html-and-css/01-html-elements-and-attributes/). Here is how a selector uses them, with real selectors from `site.css`.
+
+- **By the element's name.** `a` picks every link. The rule `a { color: inherit; }` makes links the same color as the text around them.
+- **By class, with a dot.** `.toast` picks every element whose `class` <Term k="attribute">attribute</Term> includes `toast`.
+- **By id, with `#`.** `#view` picks the one element whose `id` is `view`. An id should belong to only one element on the page, so an id selector picks one thing.
+- **By where it sits, with a space.** `.toast b` picks every `<b>` that is somewhere inside an element with the class `toast`. This is a descendant selector: read the space as "inside".
+
+They combine. Two classes written together with no space, `.toast.show`, pick an element that has both classes at once. A comma makes a list: `h1, h2, h3, h4` picks all four kinds of heading.
+
+## Try it: the toast
+
+The CSS pane holds the real `.toast`, `.toast.show` and `.toast b` rules and the <Term k="design-token">design tokens</Term> they use, read from the repository when this site was built. The HTML copies the theme's toast element, with a message the account page really shows. The button and its <Term k="javascript">JavaScript</Term> are written for this example.
+
+Try these in order:
+
+1. Press Save. The JavaScript adds the class `show`, so `.toast.show` now picks the toast too, and it slides up. Press again to hide it.
+2. Add `b { color: white; }` at the end of the CSS pane. The preview starts again each time you type, so press Save to show the toast. "Saved." stays orange.
+3. Now change that `b` to `#toast b` and press Save. It turns white.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".toast"
+  css={toastCss}
+  html={`<button id="save">Save</button>\n<div class="toast" id="toast" role="status" aria-live="polite"><b>Saved.</b></div>`}
+  js={`document.querySelector('#save').addEventListener('click', () => {\n  document.querySelector('#toast').classList.toggle('show');\n});`}
+  height="14rem"
+/>
+
+In steps 2 and 3, two rules set the same property on the same element. Only one can win.
+
+## When rules disagree: the cascade
+
+The cascade is how the browser chooses between rules that disagree. For each property of each element, it asks three questions in turn, and stops at the first that settles it:
+
+1. **Is one declaration marked important?** A value followed by `!important`, like `font-weight: 500 !important;`, beats every declaration without it, whatever its selector.
+2. **Which selector is more specific?** That is its specificity, below.
+3. **Which comes later?** If all else is equal, the rule further down the file wins.
+
+Specificity is worked out by counting. Count the ids in the selector, then the classes, then the element names. Compare the ids first. Only if they are equal do the classes count, and only then the element names. So one id beats any number of classes.
+
+Back in the sandbox: `b` counts one element name. `.toast b` counts one class and one element name, so it wins, and "Saved." stays orange. `#toast b` counts one id, so it beats both. In the same way `.toast.show`, with two classes, beats `.toast`, with one: that is how the toast slides up. It would win even if it came first in the file.
+
+## A real case: how heavy the titles are
+
+Here the cascade decides something you can see on the careers site. It starts with the HTML. `ci_render_view` in `careers-industry/inc/blocks.php` writes the main area of pages the site's JavaScript draws, like Your Account and Sign In. Choose each step in turn and watch for the `id` and `class` names it writes.
+
+<Walkthrough file="careers-industry/inc/blocks.php" name="ci_render_view">
+  <Step lines="1-5">The function's name. It reads which view to draw, like `account`, and uses `home` when there is none.</Step>
+  <Step lines="6">Notes that a view was drawn, for another function to check.</Step>
+  <Step lines="7-8">Gets the page's title, and its short summary when it has one.</Step>
+  <Step lines="9">Writes a message for browsers with JavaScript turned off. Look at the HTML in the quotes: a `<section class="wrap phead">` holding an `<h1>`, the page's title.</Step>
+  <Step lines="10-14">If the page has a saved copy of its content, it hands back `<main id="view" class="ci-view" …>` holding it.</Step>
+  <Step lines="15-16">Otherwise it hands back the same `<main id="view" …>`, with the message from step 9 inside. The site's JavaScript then draws the page into this element. The heading it draws for an inner page is a `<section class="wrap phead">` with an `<h1>` too.</Step>
+</Walkthrough>
+
+So the title is an `h1`, inside `.phead`, inside `#view`. Three rules in `site.css` set its `font-weight`:
+
+- `.phead h1` asks for 800, very heavy.
+- Near the end of the file, after a comment saying large titles are light, a rule whose list includes `.phead h1` sets 300 (light), with `!important`.
+- The rule right before it starts `#view :is(h1, h2, h3):not(.rd-page *)` and sets 500 (medium), with `!important`.
+
+Two new pieces of selector appear there. `:is( … )` picks anything any selector in its list picks. `:not(.rd-page *)` leaves out whatever is inside `.rd-page`, the example pages in the career guides. Each counts as the most specific selector inside it, so `:not(.rd-page *)` adds one class to the count.
+
+Now ask the cascade's questions. First: two declarations are important, so 800 is out. Second: the 500 rule's selector counts one id, `#view`. The 300 rule has no id anywhere in its list, so it loses, whatever else it counts. The title comes out 500.
+
+That is the opposite of what the comment says. When code and its comment disagree, the code is what the browser follows. The [site.css reference](/codebase/careers-industry/assets/css/site/site-wide/#how-heavy-the-titles-are) says the same, and [`ci_render_view`](/codebase/careers-industry/inc/blocks/#fn-ci_render_view) carries the note.
+
+## Try it: change the winner
+
+The CSS pane starts with the real 500 rule from `site.css`, then the real 300 rule. The HTML is the message `ci_render_view` writes for the Your Account page the theme sets up, laid out on several lines and without the `<noscript>` around it, which would hide it here. The font and size are added so the weights show clearly. On most devices the title starts out medium.
+
+1. In the HTML pane, delete ` id="view"`. The 500 rule no longer picks the title, and it turns light.
+2. Press Reset. At the end of the CSS pane, add `#view .phead h1 { font-weight: 300 !important; }`. Its count ties with the 500 rule's (one id, one class, one element name), and it comes later, so the title turns light.
+3. Remove `!important` from your rule. The title goes back to medium.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule="#view :is(h1, h2, h3):not(.rd-page *), .school h2, .drawer :is(h2, h3), :is(.wt, .nu-t, .callout b, .prog-mini b, .xfacts b, .xyz-f, .elig .result strong, .cd b, .ring b, .promo strong, .adv b, .tier strong, .fact .v):not(.rd-page *)"
+  css={weightCss}
+  html={`<main id="view" class="ci-view" data-view="account" tabindex="-1">\n  <section class="wrap phead">\n    <h1>Your Account</h1><p class="lede">Your saved jobs, applications, events and profile, in one place.</p>\n    <p>This page needs JavaScript turned on.</p>\n  </section>\n</main>`}
+  height="16rem"
+/>
+
+## Check your understanding
+
+<Quiz question="Someone adds .toast { visibility: hidden !important; } at the very end of site.css. What happens the next time the site adds the class show to the toast?">
+  <Choice>It slides up as before, because .toast.show is more specific<span slot="why">Specificity is only the second question. The first asks about !important, and only the new declaration has it, so it wins before specificity is counted.</span></Choice>
+  <Choice correct>It stays hidden<span slot="why">Yes. The important declaration beats .toast.show's visibility: visible, whatever the selectors count. The toast still moves, but no one sees it.</span></Choice>
+  <Choice>The browser reports an error<span slot="why">Two rules disagreeing is normal in CSS, and the cascade always picks a winner. Nothing is reported.</span></Choice>
+</Quiz>
+
+<Quiz question="Why does the title of an inner page come out medium (500), when a rule listing .phead h1 sets it light (300)?">
+  <Choice>The 500 rule comes later in site.css<span slot="why">It is the other way round: the 300 rule comes later. Order would only matter if both selectors counted the same.</span></Choice>
+  <Choice>Only the 500 rule says !important<span slot="why">Both say !important, so that question doesn't settle it. The browser goes on to specificity.</span></Choice>
+  <Choice correct>The 500 rule's selector has an id, #view, and the 300 rule's has none<span slot="why">Yes. Ids are compared first, and one id beats any number of classes.</span></Choice>
+</Quiz>
+
+<Quiz question="You want large titles to be light, as the comment says. Which change to the 300 rule could do it?">
+  <Choice>Move it above the 500 rule<span slot="why">Order counts only when specificity ties. Moving it earlier would not help even then, because the later rule wins a tie.</span></Choice>
+  <Choice correct>Start each of its titles with #view, like #view .phead h1<span slot="why">Yes. Then the 300 rule has an id too, so ids no longer settle it. Its count is at least as high as the 500 rule's, and it comes later, so it wins. You tried the same idea in the sandbox.</span></Choice>
+  <Choice>Remove its !important<span slot="why">That makes it lose to the 500 rule at the very first question, because the 500 rule would be the only important one left.</span></Choice>
+</Quiz>
+
+## Next
+
+The rules here use values like `var(--navy)`. [Design tokens, layout and small screens](/learn/01-html-and-css/04-tokens-layout-and-small-screens/) shows where those come from, and how `site.css` lays a page out and changes it on a phone.

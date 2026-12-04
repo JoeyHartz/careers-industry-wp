@@ -1,0 +1,140 @@
+---
+title: How the theme builds a page
+description: Read the theme's templates, template parts and patterns, say what each block comment means, and follow how WordPress picks a template and the theme's PHP fills in the rest.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+
+In [HTML elements and attributes](/learn/01-html-and-css/01-html-elements-and-attributes/) you read the <Term k="html">HTML</Term> a <Term k="browser">browser</Term> draws. The careers site's <Term k="theme">theme</Term> has no file that holds a whole page of it. It keeps small pieces, and <Term k="wordpress">WordPress</Term> puts them together on every visit. This lesson opens those pieces, so you know where to change what a page shows.
+
+## What you'll learn
+
+- Read a block comment, like `<!-- wp:template-part {"slug":"header","tagName":"div","className":"ci-part"} /-->`, and say what it asks for.
+- Say what a <Term k="template">template</Term>, a <Term k="template-part">template part</Term> and a <Term k="block-pattern">block pattern</Term> are, and find each in the theme.
+- Explain how WordPress picks a template for an address.
+- Follow how the theme's <Term k="php">PHP</Term> fills in the part of a page that changes from page to page.
+
+## A page is made of blocks
+
+WordPress builds pages out of <Term k="block">blocks</Term>: a paragraph, a heading, a button, a group that holds other blocks. Staff arrange them in the <Term k="block-editor">block editor</Term>, and WordPress saves them as text.
+
+That text is HTML with a <Term k="comment">comment</Term> before and after each block. An HTML comment starts with `<!--` and ends with `-->`, and a browser never shows what is between. WordPress reads these comments to know where each block starts and ends and how it is set up. Then it leaves them out of the page it sends.
+
+The paragraph block below was written for this lesson, in the same shape as the theme's blocks. Delete the two comment lines in the HTML pane: the preview doesn't change. Then press Reset.
+
+<Sandbox
+  html={`<!-- wp:paragraph {"className":"note"} -->\n<p class="note">Sign-up closes Friday.</p>\n<!-- /wp:paragraph -->`}
+  css={`/* Written for this example. */\n.note { font-weight: bold; }`}
+  height="8rem"
+/>
+
+## Reading a block comment
+
+Take the first line of that example, `<!-- wp:paragraph {"className":"note"} -->`. It has three parts:
+
+- **`wp:` and a name** say which block it is. A name with no `/`, like `paragraph`, is one of WordPress's own. A name that starts `ci/`, like `ci/page`, belongs to this theme.
+- **The part in curly brackets** holds the block's settings, written as <Term k="json">JSON</Term>. Here `className` puts the <Term k="css-class">class</Term> `note` on the paragraph. A block with no settings leaves the brackets out.
+- **The ending** says whether the block holds anything. A block with content has an opening comment, the HTML, then a closing comment like `<!-- /wp:paragraph -->`. A block with nothing inside is one comment ending in `/-->`.
+
+The site's footer shows both kinds. Its navy school band is ordinary blocks, with each group's comments around everything inside it. The last line, `<!-- wp:ci/footer /-->`, holds nothing at all: no HTML for the footer's columns of links.
+
+<Code file="careers-industry/parts/footer.html" />
+
+## Templates and template parts
+
+A template is the outline of one kind of page. The theme keeps them in `careers-industry/templates/`: one for the home page, any other page, a single post, a list of posts, a page that isn't found, and everything else. Here is `index.html`:
+
+<Code file="careers-industry/templates/index.html" />
+
+That is the whole template: three blocks.
+
+- **The first and last are Template Part blocks.** A template part is a piece every template shares, kept in `careers-industry/parts/`. `"slug":"header"` asks for [`parts/header.html`](/codebase/careers-industry/parts/header/), and `"slug":"footer"` for [`parts/footer.html`](/codebase/careers-industry/parts/footer/), the file above. The other two settings wrap each part in a `<div>` with the class `ci-part`. A change to a part shows on every page.
+- **The middle one, `ci/page`, is the Page content block.** It has no settings and nothing inside.
+
+The header part is one line, `<!-- wp:ci/header /-->`. So the header, the footer's links and the main area are all blocks whose HTML PHP writes.
+
+Staff can also change a template or a part in the Site Editor (Appearance › Editor). WordPress then keeps their copy in the <Term k="database">database</Term> and uses it in place of the theme's file. From then on, a change to the file doesn't show on the site.
+
+## How WordPress picks a template
+
+When an address arrives, WordPress works out what it means: the front page, one page, one post, a list of posts, or nothing. For each kind it has a list of template names to try, from the most exact to the most general, and it takes the first one the theme has. This list is the template hierarchy.
+
+For an [Event](/domain-words/#event)'s page, WordPress tries a template named for that one Event, then `single-ci_event.html`, then `single.html`, `singular.html` and `index.html`. The theme has `single.html`, so that one wins. `index.html` ends every list. The [templates folder page](/codebase/careers-industry/templates/) has the full table.
+
+All six templates hold the same three blocks. The theme makes its real choices in PHP, after the template is picked.
+
+## Following one page view
+
+Choose Next to follow one visit from address to finished page.
+
+<Flow title="From an address to a page">
+  <Stage label="Ask" who="browser">The browser asks the server for the page at an Event's address.</Stage>
+  <Stage label="Pick" who="wordpress">WordPress sees that the address means one post, and picks `single.html`.</Stage>
+  <Stage label="Header" who="theme">The header part holds `ci/header`, which [`ci_render_header`](/codebase/careers-industry/inc/chrome/#fn-ci_render_header) draws: the logo, the menus and the buttons.</Stage>
+  <Stage label="Content" who="theme">[`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) draws `ci/page`. It sees an Event and hands it to the code for Event pages.</Stage>
+  <Stage label="Footer" who="theme">WordPress draws the footer part's school band from its blocks, and [`ci_render_footer`](/codebase/careers-industry/inc/chrome/#fn-ci_render_footer) draws `ci/footer`.</Stage>
+  <Stage label="Send" who="server">WordPress wraps it all in the page's outer tags, and the server sends the HTML.</Stage>
+</Flow>
+
+WordPress knows which <Term k="function">function</Term> draws each block because [`inc/blocks.php`](/codebase/careers-industry/inc/blocks/) tells it, with `register_block_type`: the block's name and its <Term k="callback">callback</Term>, the function that draws it. That happens at a <Term k="hook">hook</Term>, which [Part 4](/learn/04-wordpress/01-hooks-actions-and-filters/) explains.
+
+## The PHP that fills in the main area
+
+`ci_render_page_area` is behind the middle of every page. It asks WordPress a series of questions, each a <Term k="condition">condition</Term>: `if` and a question in brackets. In most cases the first that is true decides the page, and `return` hands back its HTML.
+
+Part 3 teaches PHP, so skip the symbols for now. Choose each step in turn and look for the questions and what each hands back.
+
+<Walkthrough file="careers-industry/inc/blocks.php" name="ci_render_page_area">
+  <Step lines="1">The function's name. The brackets are empty: it asks WordPress what was found instead.</Step>
+  <Step lines="2-5">Is this a page that isn't found (`is_404`)? Then a heading and three buttons.</Step>
+  <Step lines="6-9">Is this a [Pathway](/domain-words/#pathway)'s or an [Industry](/domain-words/#industry)'s address? Another function draws it.</Step>
+  <Step lines="10-15">Is this one post or page? If its <Term k="post-type">post type</Term> is `ci_event`, `ci_render_event` draws the Event.</Step>
+  <Step lines="16-27">Two kinds of page the site's <Term k="javascript">JavaScript</Term> draws, such as the sign-in page. PHP hands back a `<main>` <Term k="element">element</Term> for it to draw into.</Step>
+  <Step lines="28-40">Any other page or post is built from blocks staff placed. Without a heading of its own, it gets one made from its title by `ci_phead`.</Step>
+  <Step lines="41-45">The middle line writes a block comment itself, `<!-- wp:post-content … /-->`, and `do_blocks` draws it. The Post Content block holds the page's own saved blocks.</Step>
+  <Step lines="46-58">Anything else, like the news page, is a list of posts: each title as a link, its date and a summary.</Step>
+</Walkthrough>
+
+So a page's own content, stored in the database, is block markup like the above. The [`blocks.php` reference page](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) explains every branch.
+
+## Patterns: ready-made groups of blocks
+
+A block pattern is a ready-made group of blocks that staff add to a page in one go, then change like anything else. WordPress finds them by itself in the theme's `careers-industry/patterns/` folder. Here is the Page heading pattern:
+
+<Code file="careers-industry/patterns/page-heading.php" />
+
+The top part, between `<?php` and `?>`, is a comment WordPress reads for the pattern's name and description. After `?>` comes block markup, as in the templates.
+
+Two of its blocks are filled in when the page is drawn: `wp:post-title` shows the page's own title, and `wp:ci/breadcrumbs` the "Home / …" trail. `ci_render_page_area` checks for these two blocks, so a page that starts with this pattern gets no second heading. The [patterns folder page](/codebase/careers-industry/patterns/) lists every pattern in the folder.
+
+## Check your understanding
+
+<Quiz question="Someone deletes single.html from the theme. What does an Event's page look like now?">
+  <Choice>Blank, because its template is gone<span slot="why">WordPress goes on down the template hierarchy until it finds a file the theme has.</span></Choice>
+  <Choice correct>The same as before<span slot="why">Yes. WordPress falls back to index.html, which holds the same three blocks, and ci_render_page_area never asks which template was picked.</span></Choice>
+  <Choice>It loses its header and footer<span slot="why">Those come from the template parts, and index.html asks for both, as single.html did.</span></Choice>
+</Quiz>
+
+<Quiz question="You want to change the wording of the school band at the bottom of every page. Where do you look first?">
+  <Choice correct>parts/footer.html<span slot="why">Yes. The band's words are in the HTML between its blocks' comments, and every template asks for this part. If staff changed the footer in the Site Editor, their saved copy wins.</span></Choice>
+  <Choice>Each of the six templates<span slot="why">The templates only ask for the footer part by its slug. None holds the band's words.</span></Choice>
+  <Choice>The ci/footer block<span slot="why">Close: it is in the same file. But it draws the columns of links. The band comes before it, as ordinary blocks.</span></Choice>
+</Quiz>
+
+<Quiz question="A staff member starts a new page with the Page heading pattern. How many page headings does a visitor see?">
+  <Choice>Two: the pattern's and the theme's<span slot="why">That would happen if the theme always added its own. But ci_render_page_area first checks for a Title or Breadcrumbs block, and this pattern has both.</span></Choice>
+  <Choice correct>One: the pattern's<span slot="why">Yes. The page counts as having its own heading, so the theme leaves its own out.</span></Choice>
+  <Choice>None, because a pattern is only a preview<span slot="why">An easy mix-up. Adding a pattern copies its blocks into the page, and they are drawn like any other blocks.</span></Choice>
+</Quiz>
+
+## Next
+
+Many blocks here carry class names, like `wrap school` and `is-style-eyebrow`. [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) shows how the theme's <Term k="css">CSS</Term> finds those names and decides how each piece looks.

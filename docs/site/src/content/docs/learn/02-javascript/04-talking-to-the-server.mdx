@@ -1,0 +1,199 @@
+---
+title: "Talking to the server: fetch and REST"
+description: Follow a click on Save from the browser to a PHP route and back, and read how the theme's scripts send a request with fetch, wait for the answer with a promise, and show what the server said.
+---
+
+import { Code as Excerpt } from '@astrojs/starlight/components';
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { getCode } from '../../../../lib/source.mjs';
+
+export const ACCOUNT = 'careers-industry/assets/js/account.js';
+
+export const real = (file, name) => {
+  const code = getCode(file, name).code;
+  const indent = /^ */.exec(code)[0].length;
+  return code.split('\n').map((l) => l.slice(Math.min(indent, /^ */.exec(l)[0].length))).join('\n');
+};
+
+export const block = (file, start) => {
+  const lines = getCode(file).code.split('\n');
+  const from = lines.findIndex((l) => l.includes(start));
+  const to = lines.findIndex((l, j) => j > from && l === '    }');
+  if (from < 0 || to < 0) throw new Error(`${file} no longer has a block starting "${start}"`);
+  return lines.slice(from, to + 1).map((l) => l.replace(/^ {4}/, '')).join('\n');
+};
+
+export const profileSave = block(ACCOUNT, "if (f.id === 'ac-prof') {");
+
+export const tryJs = [
+  String.raw`// Written for this example: stand-ins for what the real page holds.
+var CI = { rest: 'https://x.test/wp-json/ci/v1/', nonce: 'a1b2c3d4e5' };
+var REST = CI.rest;
+window.ciRestUrl = function (base, path) { return base + path; };
+function say(text) {
+  var line = document.createElement('p');
+  line.textContent = text;
+  document.querySelector('#log').append(line);
+}`,
+  '',
+  String.raw`// Written for this example: a pretend server. It answers half a second later,
+// in the same shapes WordPress and the plugin use. Its portfolio check copies
+// the one in the plugin's me/profile route.
+window.fetch = function (url, opts) {
+  say('Sent ' + opts.method + ' ' + url);
+  say('X-WP-Nonce: ' + (opts.headers['X-WP-Nonce'] || '(none)') + ', body: ' + opts.body);
+  var sent = JSON.parse(opts.body || '{}'), status = 200, answer;
+  if (!opts.headers['X-WP-Nonce']) {
+    status = 401;
+    answer = { code: 'rest_forbidden', message: 'Sign in first.', data: { status: 401 } };
+  } else if (sent.portfolio && !/^https?:\/\/[^\s]+\.[^\s]+/i.test(sent.portfolio)) {
+    status = 400;
+    answer = { code: 'cic_invalid', message: 'Check the highlighted fields.', data: { status: 400, fields: { portfolio: 'Use a full link starting with https://' } } };
+  } else {
+    answer = { profile: { portfolio: sent.portfolio } };
+  }
+  return new Promise(function (resolve) {
+    setTimeout(function () { resolve(new Response(JSON.stringify(answer), { status: status })); }, 500);
+  });
+};`,
+  '',
+  String.raw`// Copied from account.js when this site was built.`,
+  real(ACCOUNT, 'api'),
+  String.raw`
+// Written for this example: what happens when the form is sent.
+document.querySelector('form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  api('me/profile', { body: { portfolio: document.querySelector('#portfolio').value } })
+    .then(function (d) { say('Saved. Your portfolio is ' + d.profile.portfolio); })
+    .catch(function (er) { say('Refused (' + er.status + '): ' + er.message + ' ' + JSON.stringify(er.data.fields || {})); });
+  say('This line runs before the answer arrives.');
+});`,
+].join('\n');
+
+So far every script has worked with what was already in the page. Saving a profile, signing up for an [Event](/domain-words/#event) or cancelling a [Review Session](/domain-words/#review-session) needs more: the <Term k="browser">browser</Term> has to tell the <Term k="server">server</Term>, wait, and show what came back, all without loading a new page. This lesson follows one real Save button from the click to the server and back.
+
+## What you'll learn
+
+- Say what a <Term k="request">request</Term> and a <Term k="response">response</Term> are when <Term k="javascript">JavaScript</Term> sends them, and what `fetch` does.
+- Read a <Term k="promise">promise</Term> with `.then` and `.catch`, and the same idea written with `async` and `await`.
+- Explain why the theme's scripts send a <Term k="json">JSON</Term> body and an `X-WP-Nonce` <Term k="header">header</Term>.
+- Follow what the page shows when the server says yes, and when it says no.
+
+## A request without a new page
+
+In [The browser and the server](/learn/00-foundations/02-browser-and-server/) the browser asked for a whole page, and the server sent one back. JavaScript can send its own requests while the page stays where it is. The answer isn't a page. It is plain data, which the script uses to change part of the page, as you did in [Changing the page](/learn/02-javascript/03-the-page-and-events/).
+
+The <Term k="plugin">plugin</Term> answers most of these requests through the site's <Term k="rest-api">REST API</Term>: a set of addresses, like `/wp-json/ci/v1/me/profile`, that answer with data instead of a page. Each address and the code that answers it is a <Term k="route">route</Term>. A request also names its method: GET asks to read something, and POST sends something to be saved.
+
+## Following one click
+
+The Profile tab on the Your Account page has a Save button. Press Next to follow one click on it, from the browser to the plugin and back. Each box says which part acts.
+
+<Flow title="Saving your profile">
+  <Stage label="Click" who="browser">You press Save. `account.js`'s `submit` <Term k="event-listener">listener</Term> stops the browser from sending the <Term k="form">form</Term> the old way (`preventDefault`) and clears old errors.</Stage>
+  <Stage label="Send" who="browser">It gathers the boxes into an <Term k="object">object</Term>, puts "Saving…" on the button and turns it off. `api` sends `POST` to `/wp-json/ci/v1/me/profile`, with the object as JSON and the page's <Term k="nonce">nonce</Term> in the `X-WP-Nonce` header.</Stage>
+  <Stage label="Check" who="wordpress"><Term k="wordpress">WordPress</Term> finds the route for that address and method. Without a nonce, it treats the request as signed out, and the route's permission check, `cic_rest_user`, answers 401 "Sign in first."</Stage>
+  <Stage label="Save" who="plugin">The route's <Term k="callback">callback</Term> in `rest.php` checks each field. A mistake, such as a portfolio link without `https://`, answers 400 with a message for each field, though a few fields, such as a student's major, are already saved by then. Otherwise it saves the profile in the <Term k="user-meta">user meta</Term> `cic_profile`.</Stage>
+  <Stage label="Answer" who="server">The response carries a <Term k="status-code">status code</Term> (200 when all is well) and a JSON body: after a save, everything the account page needs to draw itself.</Stage>
+  <Stage label="Update" who="browser">The waiting code runs. On success, the script keeps the new data, turns the button back on and shows "Profile saved." in a toast, a short message at the edge of the screen. On a refusal, it marks the fields the server named.</Stage>
+</Flow>
+
+The route is described in [`rest.php`'s entry](/codebase/careers-industry-core/inc/accounts/rest/#what-runs-when-the-file-loads) under POST `me/profile`, and the two answers come from [`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok) and [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad). You'll read PHP like this in [Part 3](/learn/03-php-basics/01-php-files-and-functions/).
+
+## Promises: an answer that comes later
+
+A request takes time. JavaScript doesn't stop the page while it waits. `fetch`, the browser's own function for sending a request, hands back a promise at once: a stand-in for the answer that will arrive later.
+
+A promise is like the buzzer a café hands you when you order. You sit down, and when it buzzes, you collect your order, or hear they've run out.
+
+In code, you say what to do in each case:
+
+- `.then(function (d) { … })` runs when the promise succeeds, with the answer in `d`.
+- `.catch(function (er) { … })` runs when it fails, with the error in `er`.
+
+Each `.then` hands back a new promise. What its function returns becomes that promise's value, so `.then` can follow `.then` in a chain. If the function <Term k="exception">throws</Term> an error, the chain skips ahead to the next `.catch`.
+
+## The function every request goes through
+
+`account.js` sends every request through one small function, `api`. Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry/assets/js/account.js" name="api">
+  <Step lines="1">Its name and its two <Term k="argument">arguments</Term>: the part of the address after `ci/v1/`, like `'me/profile'`, and an object of options.</Step>
+  <Step lines="2">When no options are given, it uses an empty object, so the next lines can read `opts.body` without failing.</Step>
+  <Step lines="3">`h` holds the headers. `Accept` tells the server "answer me in JSON". `body` will hold what is sent.</Step>
+  <Step lines="4">A file upload (`opts.form`) is sent as it is. Otherwise a `body` object becomes JSON text with `JSON.stringify`, and a `Content-Type` header says so. A server receives only text, never an object.</Step>
+  <Step lines="5">`CI.nonce` is the nonce the theme put in the page for someone signed in. It goes in the `X-WP-Nonce` header. That is how WordPress knows the request comes from this person's own page, and not from another website using their browser.</Step>
+  <Step lines="6">`fetch` sends the request. `window.ciRestUrl` joins the path to the site's REST address. Unless the caller names a method, it is `POST` when there is something to send and `GET` when there isn't. `credentials: 'same-origin'` sends the sign-in <Term k="cookie">cookie</Term>, and `cache: 'no-store'` stops the browser from reusing an old answer.</Step>
+  <Step lines="7">When the response `r` arrives, `r.json()` reads its body as JSON. That is a promise too. If the body isn't JSON, the `.catch` uses an empty object instead. Then `r.ok` says whether the status code means success. If not, it makes an `Error` with the server's message (or "Something went wrong" and the status, when there is none), adds the details (`data`) and the status, and throws it. Otherwise it returns the data to whoever is waiting.</Step>
+  <Step lines="8">The end of the function.</Step>
+</Walkthrough>
+
+Notice step 7. `fetch` itself counts a 400 as a success: an answer did arrive. It is `api` that turns a refusal into a failed promise, so every caller can handle mistakes in one `.catch`. The entry for [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api) lists its options. `site.js` has a near twin, [`window.CI_SITE.api`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-api).
+
+## Try it: a real api, a pretend server
+
+The JavaScript pane holds the real `api`, copied from `account.js` when this site was built. The rest is written for this example: a pretend `fetch` answers half a second later, and its refusals copy the real server's.
+
+Try these, one at a time, and press Reset between them:
+
+1. Press Save as it is. Watch which line appears first.
+2. Change the box to `https://behance.net/ana` and press Save.
+3. In the JavaScript pane, change `nonce: 'a1b2c3d4e5'` to `nonce: ''`, then press Save.
+
+<Sandbox
+  html={`<form><label>Portfolio link <input id="portfolio" value="behance.net/ana"></label> <button>Save</button></form>\n<div id="log"></div>`}
+  js={tryJs}
+  height="20rem"
+/>
+
+In step 1, "This line runs before the answer arrives." comes first. The code after `api(…)` doesn't wait: only the functions inside `.then` and `.catch` do. In step 3, `api` sends no nonce header, and the answer is the real one's: 401, "Sign in first."
+
+## The real Save button
+
+Here is the part of `account.js`'s `submit` listener that handles the Profile form, copied from the file when this site is built:
+
+<Excerpt code={profileSave} lang="js" />
+
+`busy` turns the button off and back on, and `toast` shows a toast. In `.then`, the answer becomes the page's account data, `D`. In `.catch`, `showBad`, from [Changing the page](/learn/02-javascript/03-the-page-and-events/), marks each field the server named, using `er.data.fields`.
+
+The last line has a gap, recorded as a Known quirk on [`showBad`](/codebase/careers-industry/assets/js/account/shared/#fn-showBad). It shows the server's message in a toast only when `fields` is missing. But `cic_bad` always sends `fields`, as an empty object when no field is to blame. So when the plugin refuses with "Your account needs approval first." (an account that is no longer approved, with the page still open), `showBad` has nothing to mark, no toast appears, and the button turns back on with no word of why. The setup and delete forms have the same gap.
+
+## The same wait, written with await
+
+The theme's scripts all write `.then`. The repository's [end-to-end tests](/codebase/checking-and-shipping/tests/e2e/) use a newer way to wait for a promise. Here is one helper, which asks the site for the signed-in person's REST nonce:
+
+<Code file="tests/e2e/helpers.js" name="restNonce" />
+
+`async` before `function` makes it an <Term k="async-function">async function</Term>, and inside one, `await` pauses at a promise until it settles. Read the last line from the inside out: wait for the response, wait for its text, then trim it. A failed promise makes `await` throw, like `.catch` in a chain. The function's entry is [`restNonce`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-restNonce).
+
+## Check your understanding
+
+<Quiz question="The server answers a save with status 400 and a JSON body. Which of the caller's functions runs?">
+  <Choice>The one in .then, because fetch's promise succeeded<span slot="why">Half right: `fetch` does succeed, because an answer arrived. But `api` checks `r.ok`, and for a 400 it throws an error, so the chain skips the caller's `.then`.</span></Choice>
+  <Choice correct>The one in .catch, with the server's message in er.message<span slot="why">Yes. `api` turns any answer that isn't a success into an error carrying the server's message, its `data` and its status, and throws it. The caller's `.catch` receives it.</span></Choice>
+  <Choice>Neither: the page waits forever<span slot="why">A promise always settles once an answer arrives, one way or the other. Here `api` makes it fail, so `.catch` runs.</span></Choice>
+</Quiz>
+
+<Quiz question="What happens if a signed-in student's page had no nonce, so api sent no X-WP-Nonce header, and they pressed Save?">
+  <Choice>The profile saves as usual, because the cookie is sent<span slot="why">A fair guess: the cookie does go with the request. But for a REST request WordPress also needs the nonce. Without it, WordPress treats the request as signed out.</span></Choice>
+  <Choice correct>The route refuses with 401, "Sign in first."<span slot="why">Yes. With no nonce, WordPress treats the request as signed out, and the route's permission check turns it away. That is what keeps another website from saving things through your browser.</span></Choice>
+  <Choice>fetch refuses to send the request<span slot="why">`fetch` sends whatever it is given. Checking who sent it is the server's job.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone presses Save on the Profile tab, and the plugin answers 400, 'Your account needs approval first.', with an empty fields object. What do they see?">
+  <Choice>The message in a toast<span slot="why">That is what the code seems meant to do, but the toast shows only when `fields` is missing. `cic_bad` always sends `fields`, so the toast never runs.</span></Choice>
+  <Choice>The message under each field<span slot="why">`showBad` writes only the messages in `fields`, one per field it names. With an empty object, there is nothing to write.</span></Choice>
+  <Choice correct>Only the button turning back on, with no message<span slot="why">Yes. `busy` turns the button back on, `showBad` has nothing to mark, and the toast is skipped. That is the Known quirk on `showBad`: the page says what the code does, even when the code looks wrong.</span></Choice>
+</Quiz>
+
+## Next
+
+You have now seen the browser's half of a request. [PHP files and functions](/learn/03-php-basics/01-php-files-and-functions/) starts Part 3, where you begin reading the server's half, in <Term k="php">PHP</Term>.

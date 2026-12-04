@@ -1,0 +1,150 @@
+---
+title: Design tokens, layout and small screens
+description: Follow a design token from tokens.css to the screen and into the block editor, say how the site's fonts reach the browser, and read the flex row, grid and media query that lay out an Event's page on a laptop and on a phone.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { cssRule, tokenRule } from '../../../../lib/real-css.mjs';
+import { getCode } from '../../../../lib/source.mjs';
+
+export const narrowRule = (() => {
+  const line = getCode('careers-industry/assets/css/site.css').code
+    .split('\n')
+    .find((l) => l.startsWith('@media (max-width: 760px) { .ev-body'));
+  if (!line) throw new Error('site.css no longer has the 760px media query for .ev-body');
+  return line;
+})();
+
+export const eventCss = [
+  '/* Also from site.css: the facts line and the photo box. */',
+  cssRule('careers-industry/assets/css/site.css', '.ev-facts'),
+  cssRule('careers-industry/assets/css/site.css', '.ev-photo'),
+  '/* Also from site.css: the rules for windows 760 pixels wide or narrower. */',
+  narrowRule,
+  '/* The values of the tokens these rules use, from tokens.css. */',
+  tokenRule(['--paper', '--paper-2', '--ink', '--slate', '--radius-md']),
+  '/* Added for this example only: the page behind it. */',
+  'body { background: var(--paper); color: var(--ink); }',
+].join('\n\n');
+
+[CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/) showed how a rule picks <Term k="element">elements</Term> and sets their look. This lesson asks where the values in those rules come from, and how one set of rules lays out a page on a laptop and on a phone. You'll follow the <Term k="theme">theme</Term>'s values to the screen, watch a font arrive, and read the rules that arrange an [Event](/domain-words/#event)'s page.
+
+## What you'll learn
+
+- Read a <Term k="custom-property">custom property</Term> in `tokens.css`, follow a `var()` back to it, and say how dark mode gives it a second value.
+- Say how `theme.json` hands the same <Term k="design-token">design tokens</Term> to the <Term k="block-editor">block editor</Term>.
+- Explain how a <Term k="web-font">web font</Term> gets from the theme's <Term k="folder">folder</Term> to the text you read.
+- Read a <Term k="flexbox">flex</Term> row, a <Term k="css-grid">grid</Term> and a <Term k="media-query">media query</Term>, and predict what a phone shows.
+
+## A custom property is a named value
+
+[What code is](/learn/00-foundations/04-what-is-code/) introduced design tokens: one name for one value. In <Term k="css">CSS</Term>, each token is a custom property. You set one with a name that starts with two dashes, like `--ink: #13294b;`, and read it with `var(--ink)`. The <Term k="browser">browser</Term> puts the value in its place.
+
+Here is the whole of [`tokens.css`](/codebase/careers-industry/assets/css/tokens/):
+
+<Code file="careers-industry/assets/css/tokens.css" />
+
+Three things to notice:
+
+- **Every token sits in a rule for `:root`.** That <Term k="selector">selector</Term> means the page's `<html>` element, which holds every other element, so every rule on the page can read the tokens.
+- **A token can point at another.** `--serif: var(--font-display);` gives a newer token an older name.
+- **The rest of the file is dark mode.** Two rules set `--ink`, `--slate`, `--paper` and others again, with dark values. The first applies when the visitor's device asks for dark (unless they chose light on the site), the second when they chose dark with the site's button. No other rule changes: each `var(--ink)` reads whichever value applies.
+
+This file isn't linked like the other stylesheets. [`ci_tokens_css`](/codebase/careers-industry/inc/setup/#fn-ci_tokens_css) in `inc/setup.php` reads it, and `setup.php` writes its text into the page's head, before `site.css`.
+
+## theme.json hands the tokens to the editor
+
+Staff pick colors and fonts from the block editor's menus. Those menus come from [`theme.json`](/codebase/careers-industry/theme/), a <Term k="json">JSON</Term> <Term k="file">file</Term> of settings that <Term k="wordpress">WordPress</Term> reads.
+
+Its `palette` lists 15 colors. Each has a `slug` (a short name, like `navy`), a `name` staff see, and a `color` that is a token, like `var(--navy)`. The `fontFamilies` list names two fonts the same way, `var(--font-display)` and `var(--font-sans)`. Its `custom` color switch is `false`, so staff can't mix a color of their own.
+
+When staff make a block navy, WordPress saves it with the <Term k="css-class">class</Term> `has-navy-background-color`. That class's rule reads `--wp--preset--color--navy`, a variable WordPress makes from the palette, whose value is `var(--navy)`. So a change to `--navy` reaches that block too, dark mode included.
+
+Not every list follows the tokens. The `fontSizes` and `spacingSizes` are plain numbers. The spacing steps match `--space-1` to `--space-10`, but as copies, so a change to a token doesn't reach them.
+
+## How the fonts arrive
+
+A browser only knows the fonts on the visitor's device. The site's headings use Fraunces and its text Inter Tight, which most devices don't have, so the theme sends them from `careers-industry/assets/fonts/`. The browser learns about each file from an `@font-face` rule. Here is [`fonts.css`](/codebase/careers-industry/assets/css/fonts/), which has the two for Fraunces:
+
+<Code file="careers-industry/assets/css/fonts.css" />
+
+`font-family` is the name other rules ask for, and `src` is where the file is. `font-weight: 100 900` says one file holds every weight from thin to black: it is a <Term k="variable-font">variable font</Term>.
+
+Inter Tight's rules are written by a <Term k="php">PHP</Term> <Term k="function">function</Term>, [`ci_local_inter_css`](/codebase/careers-industry/inc/setup/#fn-ci_local_inter_css), which names a file only if it is in the folder. If the upright file were missing, `setup.php` would ask Google Fonts instead.
+
+Choose Next to follow the text font to the screen.
+
+<Flow title="How Inter Tight reaches the page">
+  <Stage label="Ask" who="browser">A visitor opens any page. The browser asks the server for it.</Stage>
+  <Stage label="Head" who="theme">`setup.php` puts a `<link rel="preload">` for Fraunces and one for Inter Tight in the page's head, so the browser starts downloading both early.</Stage>
+  <Stage label="Name" who="theme">After `fonts.css`, the page holds the `@font-face` rules from `ci_local_inter_css`, then the tokens. Now the name "Inter Tight" points at a file.</Stage>
+  <Stage label="Ask by name" who="browser">`site.css`'s rule for `body` asks for `var(--sans)`. That is `var(--font-sans)`, which `tokens.css` sets to `"Inter Tight", "Helvetica Neue", Arial, sans-serif`.</Stage>
+  <Stage label="Swap" who="browser">If the file hasn't arrived yet, `font-display: swap` lets the browser draw the text in the first font of that list the device has. When Inter Tight arrives, the text is drawn again in it.</Stage>
+</Flow>
+
+## Flex: a row that wraps
+
+Under an Event's title is a line of facts: when, where, and who it is for. [`ci_event_html`](/codebase/careers-industry/inc/event-page/#fn-ci_event_html) (from [HTML elements and attributes](/learn/01-html-and-css/01-html-elements-and-attributes/)) writes it as a `<p class="ev-facts">` holding one `<span>` per fact. `site.css` styles it with `display: flex`.
+
+Flex lays out an element's children side by side. With `flex-wrap: wrap`, a child that doesn't fit moves to the next line instead of spilling out. `gap: 4px 10px` puts 4 pixels between lines and 10 between items.
+
+## Grid: columns in proportion
+
+On a wide screen, the photo and the description sit side by side below the facts. Their wrapper, `.ev-body`, is a grid: `display: grid` lays out its children in columns you define.
+
+`grid-template-columns: minmax(0, 5fr) minmax(0, 7fr)` makes two columns. `fr` means a share of the room: 5 shares for the photo and 7 for the text, so the photo gets 5 twelfths of the room left after the gap. `minmax(0, …)` lets a column shrink below its content's width, so a long word can't push it wider. `gap: clamp(24px, 4vw, 56px)` is 4% of the window's width, but never under 24 pixels or over 56.
+
+## Media queries: rules for small screens
+
+On a phone, two columns would squeeze the description into a strip. So `site.css` has a media query: rules that apply only while a condition is true. `@media (max-width: 760px) { … }` holds rules for windows 760 pixels wide or narrower. Inside, `.ev-body` gets one column, `minmax(0, 1fr)`, so the photo sits above the text. The facts line gets smaller too. These rules come later in the file than the first `.ev-body` rule, so while they apply, they win: the cascade from [CSS rules and selectors](/learn/01-html-and-css/03-css-rules-and-selectors/).
+
+Width isn't the only condition. `tokens.css` asks `prefers-color-scheme: dark`, and `site.css` uses `prefers-reduced-motion: reduce` to stop animations and transitions for visitors who asked for less motion.
+
+## Try it: an Event's page, in a small box
+
+The CSS pane holds real rules from `site.css`: `.ev-body`, `.ev-facts`, `.ev-photo` and the 760-pixel media query, then the real values of the tokens they use. The HTML is written for this lesson, with the classes `ci_event_html` writes, and an empty box for the photo. The preview is narrower than 760 pixels, so it starts in one column. Try these, one at a time, and press Reset between them:
+
+1. In the `@media` line, change `760px` to `400px`. The photo and the text move side by side, 5 shares to 7. (On a phone, try `200px`.)
+2. Do step 1 again, then change `5fr` to `7fr` in the first rule. The photo now takes half the width.
+3. In the `:root` rule, change `--slate` to `orange`. The facts line turns orange. Change `--radius-md` to `0`: the photo box's corners go square.
+4. Copy `<span>Room 140</span>` and paste it a few times until the line is full. The extra facts wrap onto a second line.
+
+<Sandbox
+  from="careers-industry/assets/css/site.css"
+  css-rule=".ev-body"
+  css={eventCss}
+  html={`<p class="ev-facts"><span>Tue, Mar 16, 4–5 pm</span> <span aria-hidden="true">·</span> <span>Room 140</span> <span aria-hidden="true">·</span> <span>For students</span></p>\n<div class="ev-body">\n  <figure class="ev-photo"></figure>\n  <div class="ev-text">\n    <p>Bring a printed copy of your resume.</p>\n  </div>\n</div>`}
+  height="22rem"
+/>
+
+The [reference page for these rules](/codebase/careers-industry/assets/css/site/inner-pages/#an-events-own-page) explains the rest of an Event's page.
+
+## Check your understanding
+
+<Quiz question="A visitor opens an Event's page on a phone 390 pixels wide. How are the photo and the description laid out?">
+  <Choice>Side by side, 5 shares to 7<span slot="why">That is the first .ev-body rule. But 390 is under 760, so the media query's later rule applies, and its one column wins.</span></Choice>
+  <Choice correct>One column, the photo above the description<span slot="why">Yes. The media query gives .ev-body a single column. The photo comes first in the HTML, so it comes first in the column.</span></Choice>
+  <Choice>The description only: the photo is hidden on phones<span slot="why">Some sites do that, but nothing in these rules hides the photo. It only moves.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone deletes InterTight-Variable.woff2 from the theme's fonts folder, leaving the italic file. What font is an Event's description drawn in?">
+  <Choice correct>Still Inter Tight, now sent by Google Fonts<span slot="why">Yes. ci_has_local_inter finds no upright file, so setup.php links Google Fonts' stylesheet for Inter Tight in place of ci_local_inter_css's rules. --font-sans still asks for "Inter Tight", and now Google's file answers.</span></Choice>
+  <Choice>Helvetica Neue or Arial, the next fonts in --font-sans<span slot="why">That would happen if nothing gave the name "Inter Tight" a file. Here setup.php has a second source ready: Google Fonts.</span></Choice>
+  <Choice>Inter Tight from the italic file, drawn upright<span slot="why">The italic file's @font-face rule is for italic text only. And with the upright file gone, setup.php doesn't print ci_local_inter_css's rules at all, the italic one included.</span></Choice>
+</Quiz>
+
+<Quiz question="A staff member gives a block the padding '5 · 24px' in the editor. Later, a developer changes --space-5 in tokens.css to 30px. What happens to that block's padding?">
+  <Choice>It grows to 30 pixels<span slot="why">That would happen if theme.json's spacing steps were tokens, like its colors. They are plain numbers.</span></Choice>
+  <Choice correct>It stays 24 pixels<span slot="why">Yes. The block reads its step from theme.json, which says 24px itself. Keeping the two in step is done by hand.</span></Choice>
+  <Choice>It loses its padding<span slot="why">The block and its step didn't change, so WordPress still finds the step's value.</span></Choice>
+</Quiz>
+
+## Next
+
+Part 2 turns to the page's third language. [Values, variables and functions in JavaScript](/learn/02-javascript/01-values-variables-and-functions/) starts with the pieces every script on the site is made of.

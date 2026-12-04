@@ -1,0 +1,181 @@
+---
+title: Objects, arrays and JSON
+description: Read objects and arrays in the theme's scripts, follow map, filter and forEach through a list, and trace the site's data from PHP to the browser as JSON text.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { getCode } from '../../../../lib/source.mjs';
+
+export const real = (file, name) => getCode(file, name).code.replace(/^ {2}/gm, '');
+
+export const tryJs = [
+  '// Written for this example: page data as JSON text, with made-up addresses.',
+  'var text = \'{"routes": {"home": "https://x.test/", "jobs": "https://x.test/jobs/", "partners": "https://x.test/partners/"}}\';',
+  'var CI = JSON.parse(text);',
+  'var ROUTES = CI.routes;',
+  'function show(what, value) {',
+  '  const line = document.createElement(\'p\');',
+  '  line.textContent = what + \'  gives  \' + JSON.stringify(value);',
+  '  document.body.append(line);',
+  '}',
+  '',
+  '// The next two functions are copied from site.js when this site is built.',
+  real('careers-industry/assets/js/site.js', 'window.CI_SITE.routeUrl'),
+  real('careers-industry/assets/js/site.js', 'window.CI_SITE.initials'),
+  '',
+  '// Written for this example: run them. Change these lines, or add your own.',
+  'show("routeUrl(\'jobs\')", routeUrl(\'jobs\'));',
+  'show("routeUrl(\'partners/levels\')", routeUrl(\'partners/levels\'));',
+  'show("routeUrl(\'blog\')", routeUrl(\'blog\'));',
+  'var names = [\'Krannert Art Museum\', \'Lumen Bank\'];',
+  'show(\'names.map(initials)\', names.map(initials));',
+  'for (const name of names) {',
+  '  show(\'initials of \' + name, initials(name));',
+  '}',
+].join('\n');
+
+[Values, variables and functions](/learn/02-javascript/01-values-variables-and-functions/) worked with single values. Pages need bundles of them: every page's address, a list of open roles, an [Event](/domain-words/#event)'s details. This lesson opens <Term k="javascript">JavaScript</Term>'s two kinds of bundle, then follows the careers site's data from the <Term k="server">server</Term> into the <Term k="browser">browser</Term> as text.
+
+## What you'll learn
+
+- Read an <Term k="object">object</Term>, and take a value out of it with a dot or square brackets.
+- Read an <Term k="array">array</Term>, and say what `forEach`, `map` and `filter` do with its items.
+- Say what <Term k="json">JSON</Term> is, and follow the site's data from <Term k="php">PHP</Term> to `window.CI`.
+- Find the JSON files the portfolio guide reads.
+
+## An object holds values under names
+
+An object is like a card with labeled boxes. Each box has a name and holds one value. The boxes are the object's <Term k="property">properties</Term>. An object is written between braces, each property as a name, a colon and a value: `{ disc: 'ID', level: 'all' }` has two.
+
+You read a property in one of two ways:
+
+- **With a dot**, when you know its name as you write the code: `CI.routes` is the property `routes` of `CI`.
+- **With square brackets**, when a <Term k="variable">variable</Term> holds the name: if `name` holds `'jobs'`, then `ROUTES[name]` is the property `jobs`.
+
+Reading a property that isn't there is not a mistake. It gives `undefined`, and the code carries on.
+
+## An array is a list in order
+
+An array is one value that holds a list, between square brackets: `['prog', 'level', 'region']`. Each item has a position, counted from 0, so `[0]` is `'prog'` and `[2]` is `'region'`. A position past the end gives `undefined`.
+
+This <Term k="function">function</Term> from `site.js` uses both. A link in a section can name a page by a short name, like `partners/levels`, and this turns it into the page's real address. Choose each step in turn.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.routeUrl">
+  <Step lines="1">The name, and one <Term k="argument">argument</Term>, `r`: the short name.</Step>
+  <Step lines="2">`String(r || 'home')` makes it text, `home` if empty. `.split('/')` cuts it at each `/` into an array, `p`: `'partners/levels'` becomes `['partners', 'levels']`. `ROUTES[p[0]]` looks up the first piece in `ROUTES`, an object of page names and their addresses.</Step>
+  <Step lines="3">No such property: `base` is `undefined`, which counts as false, so it hands back `null`.</Step>
+  <Step lines="4">The address, then `#` and the second piece if there is one. With no second piece, `p[1]` is `undefined` and nothing is added.</Step>
+  <Step lines="5">The end of the function.</Step>
+</Walkthrough>
+
+Its entry is [`routeUrl`](/codebase/careers-industry/assets/js/site/toolbox/#fn-window-CI_SITE-routeUrl).
+
+## Going through a list
+
+A <Term k="loop">loop</Term> runs the same steps once for each item in a list. Every array comes with functions that do this. Each takes a <Term k="callback">callback</Term>, a function you hand it, and runs it once per item:
+
+- **`forEach`** runs the callback for each item and hands back nothing.
+- **`map`** hands back a new array of the same length, made of what the callback returned for each item.
+- **`filter`** hands back a new array of only the items for which the callback returned true.
+
+The old array stays as it was. This one-line function uses several:
+
+<Code file="careers-industry/assets/js/site.js" name="window.CI_SITE.initials" />
+
+`split(/\s+/)` cuts a name at its spaces into an array of words. `filter(Boolean)` drops empty ones. `slice(0, 2)` keeps the first two. `map` turns each word into its first letter, `w[0]`, since text has positions too. `join('')` glues the letters into one <Term k="string">string</Term>, and `toUpperCase()` makes capitals. `Acme Design Co` gives `AD`. Its entry is [`initials`](/codebase/careers-industry/assets/js/site/drawing-helpers/#fn-window-CI_SITE-initials).
+
+Much JavaScript elsewhere loops with `for (const item of list) { … }`, which runs its body once per item. The theme's scripts don't, but the sandbox below has one.
+
+## A real list, from start to finish
+
+The job board's postings arrive as an array of objects. `normalize` tidies them before the board shows them. Choose each step.
+
+<Walkthrough file="careers-industry/assets/js/site.js" name="window.CI_SITE.normalize">
+  <Step lines="1">The name. `list` is the array of postings.</Step>
+  <Step lines="2">`map` makes one new object from each posting, `p`.</Step>
+  <Step lines="3">The posting's two dates, read into date values.</Step>
+  <Step lines="4-7">`return { … }` builds the new object. Most of its properties are copied from `p`, with `|| ''` so a missing one becomes empty text. `key` joins an array of four values into one string, with `|` between them.</Step>
+  <Step lines="8">`filter` runs on the array `map` handed back. It keeps a role unless its apply-by date is before today.</Step>
+  <Step lines="9">`sort` puts the rest in order, newest first, and a tie by company name.</Step>
+  <Step lines="10">A last `map` gives each role its position as `id`. Its callback's second argument, `i`, is that position.</Step>
+  <Step lines="11">The end of the function.</Step>
+</Walkthrough>
+
+Each hands back an array, so the next can follow after its dot: this is called chaining. Its entry is [`normalize`](/codebase/careers-industry/assets/js/site/jobs-feed-and-accounts/#fn-window-CI_SITE-normalize).
+
+## JSON: objects and arrays written as text
+
+To send an object elsewhere, or keep it for later, it must become text. JSON is that text. It writes objects and arrays the way JavaScript does, but stricter: every property name and piece of text sits in double quotation marks, and functions aren't allowed.
+
+`JSON.stringify` turns a value into JSON, and `JSON.parse` turns JSON back into a value. The theme uses them with <Term k="local-storage">local storage</Term>, which holds only text:
+
+<Code file="careers-industry/assets/js/site.js" name="window.CI_SITE.set" />
+
+<Code file="careers-industry/assets/js/site.js" name="window.CI_SITE.get" />
+
+`set` saves a value as JSON: the job board keeps your filters under `ijb-filters` this way. `get` parses the text back, or hands back the default, `d`, if nothing is saved. On a page snapshot, a picture of the page as a first-time visitor sees it, `get` hands back `d` without looking. The rest sits inside `try { … }`: if `JSON.parse` can't read the text, it stops with an error, and the `catch` part hands back `d` instead.
+
+## From PHP to the browser
+
+The server writes the data the scripts need, like `ROUTES`, into the page as JSON. Press Next to follow it.
+
+<Flow title="How the page data reaches site.js">
+  <Stage label="Gather" who="theme">On each page view, the theme's function [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data) builds a PHP array: `routes`, the <Term k="rest-api">REST API</Term>'s address and, on pages that list them, the Events.</Stage>
+  <Stage label="Add" who="theme">Other files add to it at a <Term k="hook">hook</Term> named `ci_front_data`, such as the portfolio guide's examples, `pgWords`.</Stage>
+  <Stage label="Write" who="wordpress"><Term k="wordpress">WordPress</Term>'s `wp_json_encode` turns the array into JSON: named items become an object, a plain list an array. `wp_add_inline_script` prints it in a script right before `site.js`, as `window.CI = {…};`. Any `<` or `>` is written as a code, so an Event's title can't end the script early.</Stage>
+  <Stage label="Read" who="browser">JSON is written the way JavaScript writes objects, so the browser reads that line as ordinary JavaScript. `window` is an object every script on the page can reach.</Stage>
+  <Stage label="Use" who="browser">Outside the editor, the last line of `site.js` hands `window.CI` to the function holding the rest of the file, where `ROUTES = CI.routes || {}` keeps the routes.</Stage>
+</Flow>
+
+## JSON files in the theme
+
+JSON also keeps data in files. The theme's [`assets/data`](/codebase/careers-industry/assets/data/) <Term k="folder">folder</Term> holds the portfolio guide's:
+
+- [`pg-examples.json`](/codebase/careers-industry/assets/data/pg-examples/) is an object whose `types` array holds one object per design type: a code `k`, like `gd`, a `key` and an example, `ex`. PHP reads it in [`ci_pg_words`](/codebase/careers-industry/inc/guide-layout-php/#fn-ci_pg_words), it reaches the page as `pgWords`, and `guides.js` goes through it with `forEach`.
+- The `pg-layout-` files, one per design type, say where each block sits on the guide's example pages. A program, `tools/guide-capture.js`, writes each on one line. `guides.js` asks for one only when needed:
+
+<Code file="careers-industry/assets/js/guides.js" name="window.CI_GUIDES.pgLayLoad" />
+
+[Talking to the server](/learn/02-javascript/04-talking-to-the-server/) explains `fetch`. Here, notice the end: `r.json()` parses the file, and `PGL_DATA[k] = d` keeps the object under the type's code. Its entry is [`pgLayLoad`](/codebase/careers-industry/assets/js/guides/layout-data/#fn-window-CI_GUIDES-pgLayLoad).
+
+## Try it: objects, arrays and JSON
+
+The JavaScript pane holds the real `routeUrl` and `initials`, copied from `site.js` when this site was built. The lines around them were written for this example. Try these, pressing Reset between them:
+
+1. Add `, "events": "https://x.test/events/"` after the `partners` address, then add `show('events', routeUrl('events'));`.
+2. Remove the quotation marks around `jobs` in the JSON. No answers appear: `JSON.parse` stops with an error, and the script with it.
+3. Add `show('long', names.filter(function (n) { return n.length > 10; }));`.
+
+<Sandbox js={tryJs} html={`<p><b>What each line gives:</b></p>`} height="18rem" />
+
+## Check your understanding
+
+<Quiz question="ROUTES has no property called blog. What does routeUrl('blog') give?">
+  <Choice correct>null<span slot="why">Yes. The missing property gives undefined, which counts as false, so the third line hands back null.</span></Choice>
+  <Choice>'#blog'<span slot="why">Only a second piece becomes a # part, and blog is the first. The function stops before building any address.</span></Choice>
+  <Choice>JavaScript stops with an error<span slot="why">Asking for a missing property is allowed: the answer is undefined. An error would come from asking undefined for something, and routeUrl checks first.</span></Choice>
+</Quiz>
+
+<Quiz question="A posting has no apply_by date at all. Does normalize keep it?">
+  <Choice correct>Yes<span slot="why">Yes. Its applyBy is null, so `j.applyBy && …` is false, and the `!` makes the callback return true. filter keeps it.</span></Choice>
+  <Choice>No, filter drops it<span slot="why">A fair guess, since it has no date to check. But filter drops only roles whose apply-by date is before today.</span></Choice>
+  <Choice>The whole list comes back empty<span slot="why">filter decides for each item on its own, so one posting changes nothing for the others.</span></Choice>
+</Quiz>
+
+<Quiz question="The text saved under ijb-filters was cut off, so only its first few characters are left. What does store.get('ijb-filters', {}) hand back?">
+  <Choice>The broken text<span slot="why">get passes any saved text to JSON.parse first, and never hands it back as it is.</span></Choice>
+  <Choice correct>An empty object, the default<span slot="why">Yes. JSON.parse can't read it and stops with an error, catch catches it, and get hands back the default. The board starts with its usual filters.</span></Choice>
+  <Choice>The whole site script stops<span slot="why">It would, without the try and catch around the parse. They keep one broken note from stopping the page.</span></Choice>
+</Quiz>
+
+## Next
+
+[Changing the page: the DOM and events](/learn/02-javascript/03-the-page-and-events/) shows what the scripts do with these values: find parts of the page, change them, and answer clicks.

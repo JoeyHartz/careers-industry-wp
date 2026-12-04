@@ -1,0 +1,132 @@
+---
+title: Scheduled jobs and email
+description: Read how the plugin schedules work with WP-Cron, explain why those jobs only run when someone visits, follow one email from the mail queue to wp_mail, and see how a transient can count as well as copy.
+---
+
+import { Code as Excerpt } from '@astrojs/starlight/components';
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { getCode } from '../../../../lib/source.mjs';
+
+export const cronBlock = (() => {
+  const file = 'careers-industry-core/inc/accounts/core.php';
+  const lines = getCode(file).code.split('\n');
+  const from = lines.findIndex((l) => l.startsWith('/* ---------- Cron'));
+  const to = lines.findIndex((l) => l === "add_action( 'cic_acct_mailq', 'cic_mailq_run' );");
+  if (from < 0 || to < from) throw new Error(`${file} no longer schedules cic_acct_mailq and joins cic_mailq_run to it`);
+  return lines.slice(from + 1, to + 1).join('\n');
+})();
+
+So far, every piece of the <Term k="plugin">plugin</Term> you have read runs because someone did something: opened a page, pressed a button, saved an [Event](/domain-words/#event). Some work can't wait for that. Reminders must go out the day before, and hundreds of <Term k="email">emails</Term> must leave a few at a time. This lesson shows how the plugin runs work on a timer, sends email, and keeps count with a <Term k="transient">transient</Term>.
+
+## What you'll learn
+
+- Read a `wp_schedule_event` call and say which <Term k="hook">hook</Term> it fires, and how often.
+- Explain why <Term k="wordpress">WordPress</Term>'s timer only runs when the site has visitors.
+- Follow one email from the mail <Term k="queue">queue</Term> to `wp_mail`.
+- Read a transient used as a counter, and predict when it lets an email through.
+
+## A job on a timer is a hook
+
+WordPress has its own <Term k="cron">cron</Term>, called WP-Cron: a list of hooks, each with the time it should next fire. A scheduled job is an <Term k="action">action</Term> hook that WP-Cron fires when its time comes. [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) showed other ways hooks fire.
+
+Here is how the plugin sets up its mail queue, copied from `accounts/core.php` when this site was built:
+
+<Excerpt code={cronBlock} lang="php" />
+
+Read it in two parts.
+
+**Putting the jobs on the list.** At the `init` hook, which WordPress reaches on every visit, an <Term k="anonymous-function">anonymous function</Term> runs. `wp_next_scheduled( 'cic_acct_mailq' )` gives back when that hook is next due, or `false` when it isn't on the list. Only then does `wp_schedule_event` add it, with three things: the first run (`time() + 120`, a <Term k="timestamp">timestamp</Term> two minutes from now), how often to repeat (`cic_5min`), and the hook's name. Without that check, every visit would add the job again. The daily job works the same way, first at 7:00 am in Chicago.
+
+WordPress itself knows repeats like `hourly` and `daily`. The plugin's main file adds `cic_5min` and `cic_10min` at the <Term k="filter">filter</Term> `cron_schedules`, and schedules more jobs in [`cic_schedule_cron`](/codebase/careers-industry-core/careers-industry-core/#fn-cic_schedule_cron).
+
+**Saying what the job does.** The last line is an ordinary `add_action`, joining `cic_mailq_run` to `cic_acct_mailq`. The list only says "fire `cic_acct_mailq` now". The functions joined to the hook do the work.
+
+So anything can fire a job. The end-to-end tests' [`runCron`](/codebase/checking-and-shipping/tests/e2e/helpers/#fn-runCron) has the test site run `do_action( 'cic_acct_mailq' )` at once, so no test waits five minutes for an email.
+
+## WP-Cron runs on page visits
+
+A <Term k="server">server</Term> running WordPress isn't watching a clock. WordPress only runs when a <Term k="request">request</Term> arrives. So WP-Cron checks its list while it answers a visit. If a job is due, WordPress sends a quick request to its own address, `wp-cron.php`, and doesn't wait for the answer. That second request fires each hook that is due.
+
+Use Next and Back to follow a reset link from the moment someone asks for it.
+
+<Flow title="A password reset link, sent later">
+  <Stage label="Ask" who="browser">Someone types their address and asks for a reset link.</Stage>
+  <Stage label="Count" who="plugin">If the address belongs to an account that signs in with a password, the plugin checks it hasn't had three reset emails today, with `cic_send_cap` (the last section).</Stage>
+  <Stage label="Queue" who="database">Instead of sending, the plugin writes the email as one row in its mail queue <Term k="table">table</Term>, marked as a sign-in email. The page answers at once.</Stage>
+  <Stage label="Visit" who="wordpress">A few minutes later, anyone visits any page. WordPress finds `cic_acct_mailq` is due and sends itself a request to `wp-cron.php`.</Stage>
+  <Stage label="Send" who="plugin">That request fires `cic_acct_mailq`. `cic_mailq_run` takes the row and hands the email to `wp_mail`.</Stage>
+</Flow>
+
+So "every 5 minutes" means at most that often, not a promise. On a night with no visits, nothing runs until morning. The plugin's [README](/codebase/careers-industry-core/readme/) adds that a site which turns WP-Cron off with `DISABLE_WP_CRON` needs the server's own cron to call `wp-cron.php` every 5 minutes.
+
+## Sending one email with wp_mail
+
+`wp_mail` is WordPress's function for email. It takes the address, the subject, the message, and optional <Term k="header">headers</Term>: extra lines that travel with the email. Here is the plugin's smallest sender:
+
+<Code file="careers-industry-core/inc/accounts/external.php" name="cic_mail_system" />
+
+It wraps the message in the site's branded frame with `cic_mail_wrap`, and sends one header, `Content-Type: text/html`, which tells mail apps the message is <Term k="html">HTML</Term>. Its entry is [`cic_mail_system`](/codebase/careers-industry-core/inc/accounts/external/basics/#fn-cic_mail_system).
+
+`wp_mail` gives back `true` when WordPress handed the email on to be sent, which doesn't mean it arrived. Most email goes through a longer sender, [`cic_mail`](/codebase/careers-industry-core/inc/helpers/#fn-cic_mail), which can add a From address, a reply-to address, an unsubscribe link or a calendar invite.
+
+## Why the plugin queues email
+
+The campus mail relay, the server that passes the site's email on, accepts only so many messages at once. A [Cancelled](/domain-words/#cancelled) Event can mean an email to every person signed up. So most email waits in a queue: a table where [`cic_mailq_add`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_add) writes one row per email. Every 5 minutes, `cic_mailq_run` sends the next batch. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_mailq_run">
+  <Step lines="1-5">The queue table's name, and the batch size: the `batch` setting, 20 unless staff change it, kept between 1 and 100.</Step>
+  <Step lines="6">One <Term k="sql">SQL</Term> query picks rows not sent yet, with tries left, and due. `ORDER BY sys DESC, id ASC` puts sign-in emails first, then the oldest.</Step>
+  <Step lines="7-8">For each row, the number this try will be.</Step>
+  <Step lines="9-14">The claim. One update raises `tries` and sets the next try's time, but only if nobody has tried the row since it was read. If two runs overlap, only one changes the row, and the other skips it.</Step>
+  <Step lines="15-17">The row's saved settings come back from <Term k="json">JSON</Term>. A sign-in email goes through `cic_mail_system`, everything else through `cic_mail`.</Step>
+  <Step lines="18-22">If the send worked, `sent_at` records when. A failed email stays, and a later run tries it again once the wait set in the claim is over, up to five tries in all.</Step>
+</Walkthrough>
+
+Notice the order: claim, then send. Its entry is [`cic_mailq_run`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_mailq_run).
+
+## A transient that counts
+
+In [Where data lives](/learn/04-wordpress/02-where-data-lives/) a transient held a copy of a costly answer. It can hold anything that should be forgotten later, including a count. Anyone can type any address into the reset form, so the plugin counts, to keep the form from filling someone's inbox. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_send_cap">
+  <Step lines="1">The address, the form's name (`$bucket`), and two limits: 3 a day to one address and 150 across the site, unless the caller says otherwise.</Step>
+  <Step lines="2">Today's date in the site's time zone, like `20261204`.</Step>
+  <Step lines="3-4">Two transient names. The first mixes the address and today's date into a code, so each address gets its own count each day. The second is the site's count for today.</Step>
+  <Step lines="5-6">Reads both counts. A missing transient gives `false`, which `(int)` turns into 0.</Step>
+  <Step lines="7-9">If either count has reached its limit, it answers `false` and counts nothing.</Step>
+  <Step lines="10-12">Otherwise it saves each count plus one, kept for a day, and answers `true`.</Step>
+  <Step lines="13">The end of the function.</Step>
+</Walkthrough>
+
+The date is inside the names, so each day starts with fresh counts. The day-long expiry only tidies old ones away. Its entry is [`cic_send_cap`](/codebase/careers-industry-core/inc/helpers/#fn-cic_send_cap).
+
+## Check your understanding
+
+<Quiz question="The mail queue last ran at 1:59 am. Someone asks for a reset link at 2:00 am, and nobody else visits the site until 7:30 am. When does the email leave the site?">
+  <Choice>At about 2:04 am, when the job is due<span slot="why">That would be true if WordPress watched a clock. WP-Cron only checks its list during a visit. At 2:00 the job wasn't due, and then nobody came.</span></Choice>
+  <Choice correct>Soon after the 7:30 am visit<span slot="why">Yes. That visit lets WordPress see cic_acct_mailq is overdue and start wp-cron.php. The reset link only works for 2 hours from when it was made, so this one arrives already expired. A server cron calling wp-cron.php every 5 minutes would avoid the wait.</span></Choice>
+  <Choice>At 2:00 am, because a reset link is urgent<span slot="why">The reset form queues its email like the rest. Being a sign-in email only moves it to the front of the queue.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone moves the cic_mail_system / cic_mail line in cic_mailq_run above the claim. Two runs of the queue start at the same moment. What could happen?">
+  <Choice correct>The same email could be sent twice<span slot="why">Yes. Both runs read the same rows, and both send before either tries to claim. Claiming first means only the run that changed the row sends it.</span></Choice>
+  <Choice>Nothing changes, because the SELECT already picked each row once<span slot="why">Each run makes its own SELECT, so both can pick the same rows. Only the claim keeps them apart.</span></Choice>
+  <Choice>The second run stops with an error<span slot="why">A duplicate isn't an error to PHP or to wp_mail, which makes this mistake easy to miss.</span></Choice>
+</Quiz>
+
+<Quiz question="One account's address asks for a reset link four times today, an hour apart, and once more tomorrow morning. What happens with cic_send_cap's default limit of 3?">
+  <Choice>The fourth and the next day's ask are both refused, because the count lasts a whole day<span slot="why">A fair guess from DAY_IN_SECONDS. But the name holds the date, so tomorrow reads a new name with no count yet.</span></Choice>
+  <Choice correct>The fourth gets no email; tomorrow's does<span slot="why">Yes. The fourth finds 3 in today's count and gets false. Tomorrow's date makes a new transient name, which starts at 0.</span></Choice>
+  <Choice>All five get an email, because each ask is a new request<span slot="why">The count isn't kept in the request. It lives in a transient in the <Term k="database">database</Term>, which every request reads.</span></Choice>
+</Quiz>
+
+## Next
+
+That ends Part 4. [Events](/learn/05-features/01-events/) opens Part 5, which follows whole features through the code, starting with Events.

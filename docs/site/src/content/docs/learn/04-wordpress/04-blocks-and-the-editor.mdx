@@ -1,0 +1,128 @@
+---
+title: Blocks and the block editor
+description: Read how the theme registers a block and what each setting does, follow a render callback as it draws one, and trace how staff's choices in the block editor (a style, a pattern, a section's wording) reach the page a visitor sees.
+---
+
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Sandbox from '../../../../components/Sandbox.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { cssRule, tokenRule } from '../../../../lib/real-css.mjs';
+
+export const cardCss = [
+  '/* Two more rules from blocks.css: the Navy card and Orange card styles. */',
+  cssRule('careers-industry/assets/css/blocks.css', '.wp-block-group.is-style-card-navy'),
+  cssRule('careers-industry/assets/css/blocks.css', '.wp-block-group.is-style-card-orange'),
+  '/* The values of the tokens the three rules use, from tokens.css. */',
+  tokenRule(['--card', '--ink', '--rule', '--radius-md', '--radius-lg', '--navy', '--on-navy', '--accent-on-navy', '--orange', '--on-bright', '--paper']),
+  '/* Added for this example only: the page behind the card. */',
+  'body { background: var(--paper); padding: 16px; font-family: system-ui, sans-serif; }',
+].join('\n\n');
+
+In [How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/) you read block comments and saw that some of the theme's <Term k="block">blocks</Term> are drawn by <Term k="php">PHP</Term>. In [Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) you saw how code joins <Term k="wordpress">WordPress</Term> at a <Term k="hook">hook</Term>. This lesson shows how the <Term k="theme">theme</Term> tells WordPress about its own blocks, how it draws them, and what happens between a staff member typing in the <Term k="block-editor">block editor</Term> and a visitor reading the words.
+
+## What you'll learn
+
+- Read a block's registration and say what each setting does.
+- Follow a render <Term k="callback">callback</Term> from a block's settings to the <Term k="html">HTML</Term> it hands back.
+- Say what a <Term k="block-style">block style</Term> and a <Term k="block-pattern">pattern</Term> give staff, and where the theme defines each.
+- Trace an edit to a section, from the editor to a visitor's page.
+
+## A block is registered twice
+
+Before WordPress can use a block, code must register it: tell WordPress its name, like `ci/section`, and how it works. Many WordPress projects keep this in a file called `block.json` beside each block. This theme has none. It registers each block in PHP with WordPress's `register_block_type`, inside an <Term k="anonymous-function">anonymous function</Term> joined to the `init` hook.
+
+For `ci/section`, the block staff build pages from, that code is in [`sections.php`](/codebase/careers-industry/inc/sections/blocks/#what-runs-at-the-hooks). It hands `register_block_type` the name and an <Term k="array">array</Term> of settings:
+
+- **`title` and `category`**: the name in the block list, "Careers & Industry section", and its group there, which [`blocks.php`](/codebase/careers-industry/inc/blocks/#what-runs-when-the-file-loads) puts first.
+- **`editor_script`**: the <Term k="javascript">JavaScript</Term> the editor loads for the block, `ci-editor`, which is [`editor.js`](/codebase/careers-industry/assets/js/editor/).
+- **`attributes`**: the block's settings, each with a type and a starting value. `s` says which section it is (`any.text` to start). `t` holds its wording. These are what the <Term k="json">JSON</Term> in the block's comment holds.
+- **`supports`**: switches for WordPress's own features. `html` set to false hides "Edit as HTML". The header, footer and Page content blocks in `blocks.php` also set `inserter` to false, so staff can't add them from the list: they belong in templates.
+- **`render_callback`**: the <Term k="function">function</Term> that draws the block, `ci_section_mount`.
+
+The second registration happens in the <Term k="browser">browser</Term>. Near its end, `editor.js` registers the same name again with WordPress's JavaScript `registerBlockType`. This one gives `edit`, what the block shows in the editor, and `save`, what is stored. For `ci/section`, `save` keeps only the blocks inside it, the guide steps; the section itself is stored as its comment. So PHP decides what visitors get, and JavaScript how staff edit. The [panels and blocks page](/codebase/careers-industry/assets/js/editor/panels-and-blocks/) lists `editor.js`'s four registrations; [`block-options.js`](/codebase/careers-industry/assets/js/block-options/) has the rest.
+
+## A render callback draws the block
+
+A render callback is a callback WordPress runs each time it draws the block. WordPress hands it the block's settings, and it hands back HTML as a <Term k="string">string</Term>. That HTML goes into the page where the block's comment was.
+
+Here is `ci_section_mount`, the render callback of `ci/section`. Choose each step in turn, or use Next and Back.
+
+<Walkthrough file="careers-industry/inc/sections.php" name="ci_section_mount">
+  <Step lines="1-2">`$attrs` holds the block's settings, by name. `static $n` is a counter that keeps its value from one call to the next while one page is drawn. It starts at -1.</Step>
+  <Step lines="3-5">It draws only while [`ci_render_page_area`](/codebase/careers-industry/inc/blocks/#fn-ci_render_page_area) draws a page or post built from blocks, which sets `ci_native_render`, and only if that is a page. Otherwise it hands back empty text, and nothing appears.</Step>
+  <Step lines="6">It reads `s`, the section's name, and deletes everything but lowercase letters, digits, dots and dashes. Saved settings are cleaned before they go into HTML.</Step>
+  <Step lines="7-9">Is this one of the page's own sections? Not if it sits inside a synced pattern (one kept in a single place and shown on many pages), or is drawn while showing another page, as in a list of pages.</Step>
+  <Step lines="10-12">If not, it hands back a place numbered -1, and a line for browsers with JavaScript turned off.</Step>
+  <Step lines="13-14">If so, it adds one to the counter. `ci_snapshot_mount` may give a saved copy of what this section drew last time.</Step>
+  <Step lines="15-16">It hands back an empty `div`, marked with the section's name and its number, holding the saved copy or the same line.</Step>
+</Walkthrough>
+
+Notice what is missing: the wording. In the browser, `site.js` draws the section into it, with wording the theme sends to the page separately. The [`ci_section_mount` entry](/codebase/careers-industry/inc/sections/blocks/#fn-ci_section_mount) says why the numbers must stay in step.
+
+## Block styles: named looks
+
+Most blocks staff place are WordPress's own, like `core/button` and `core/group`. The theme gives them block styles: named looks staff pick in the editor's Styles panel.
+
+The list is the <Term k="constant">constant</Term> `CI_BLOCK_STYLES` in [`block-styles.php`](/codebase/careers-industry/inc/block-styles/). For each block, it pairs a style's name with its label: on `core/button`, `hot` is "Orange" and `solid` is "Navy". At `init`, a loop runs `register_block_style` for each pair. When staff pick a style, WordPress adds the <Term k="css-class">class</Term> `is-style-` and the name to the block, and the <Term k="css">CSS</Term> in [`blocks.css`](/codebase/careers-industry/assets/css/blocks/) draws that class. The theme's Heading, text and buttons pattern saves a button as `{"className":"is-style-hot"}`. `block-options.js` removes some of WordPress's own styles that don't fit the site.
+
+The CSS pane below holds the real rules for the Group block's Card, Navy card and Orange card styles; the HTML is written for this lesson. Change `is-style-card` to `is-style-card-navy`, then to `is-style-card-orange`, and watch the same block change its look.
+
+<Sandbox
+  from="careers-industry/assets/css/blocks.css"
+  css-rule=".wp-block-group.is-style-card"
+  css={cardCss}
+  html={`<div class="wp-block-group is-style-card">\n  <h3>Portfolio reviews</h3>\n  <p>Bring three projects and get feedback.</p>\n</div>`}
+  height="16rem"
+/>
+
+## Patterns, made two ways
+
+A pattern is a ready-made group of blocks. You met the files in the `patterns/` folder in [How the theme builds a page](/learn/01-html-and-css/02-how-the-theme-builds-a-page/), in Part 1. Each one's `Categories:` line names a group: `careers-industry`, or `careers-industry-pages` for whole pages. Those two groups are registered at `init` in `block-styles.php`, with `register_block_pattern_category`.
+
+The theme also makes patterns in code. [`ci_section_patterns`](/codebase/careers-industry/inc/section-patterns/#fn-ci_section_patterns) builds one for almost every section of the site, as ordinary blocks with the original wording. It keeps the list in a <Term k="transient">transient</Term> for up to a week. Code at `init` registers each one with `register_block_pattern`, but only for people who may edit posts, and only on staff screens or when the editor asks the <Term k="server">server</Term> for data (as at addresses under `/wp-json/`). Because whole sections come as patterns, `editor.js` offers `ci/section` in the block list only as small live features.
+
+## Editing a section
+
+In the editor, [`SectionEdit`](/codebase/careers-industry/assets/js/editor/section-block/#fn-SectionEdit) draws each section with `site.js`'s own code, so it looks as it will on the site. Staff click a piece of wording and type. Wording that isn't on show, like lists, is in the side panel's Wording panel, whose fields [`field-editor.js`](/codebase/careers-industry/assets/js/field-editor/#fn-editor) builds from each value's shape: a box for text, a checkbox for true or false, movable items for a list.
+
+Both ways end in the same one line:
+
+<Code file="careers-industry/assets/js/editor.js" name="SectionEdit.set" />
+
+It copies the newest wording, puts the new value `v` under its key `k`, and gives the result to `setAttributes` as the block's `t`. So `t` holds only the wording staff changed. Choose Next to follow it to a visitor.
+
+<Flow title="From typing in the editor to a visitor's page">
+  <Stage label="Type" who="browser">A staff member types in a section. `SectionEdit.set` changes the block's `t`. Nothing is saved yet.</Stage>
+  <Stage label="Save" who="database">They press Update. WordPress saves the page's content, with `t` as JSON in the section's block comment, in the <Term k="database">database</Term>.</Stage>
+  <Stage label="Place" who="theme">A visitor opens the page. WordPress draws its blocks, and `ci_section_mount` prints a numbered place for each section.</Stage>
+  <Stage label="Read" who="theme">The theme gathers the page's data for `site.js`. [`ci_page_blocks`](/codebase/careers-industry/inc/sections/blocks/#fn-ci_page_blocks) reads each section's `s` and `t` and cleans them, and the list goes into that data.</Stage>
+  <Stage label="Draw" who="browser">`site.js` draws each section into its place, with the wording from the list.</Stage>
+</Flow>
+
+## Check your understanding
+
+<Quiz question="Someone deletes 'hot' from CI_BLOCK_STYLES. A button staff saved last month with the Orange style is on a page. What does a visitor see?">
+  <Choice correct>The button is still orange<span slot="why">Yes. The class is-style-hot was saved in the page's content, and blocks.css still has its rule. What disappears is the Orange choice in the Styles panel, so staff can't pick it again.</span></Choice>
+  <Choice>A plain button, because the style no longer exists<span slot="why">A fair guess. But registering a style only adds a choice to the Styles panel. The class is in the saved page, and blocks.css hasn't changed.</span></Choice>
+</Quiz>
+
+<Quiz question="A staff member changes a section's heading in the editor, then closes the tab without pressing Update. What do visitors see?">
+  <Choice correct>The old heading<span slot="why">Yes. SectionEdit.set changed the block's t only in the editor, in the browser. The page visitors get changes only when Update saves it.</span></Choice>
+  <Choice>The new heading, because the editor saves each change as you type<span slot="why">It can feel that way, because the section changes as you type. But setAttributes changes only the editor's copy of the block.</span></Choice>
+</Quiz>
+
+<Quiz question="Someone places a ci/section block in a news post, not a page. What does ci_section_mount hand back for it?">
+  <Choice correct>Empty text, so nothing appears<span slot="why">Yes. Its first check asks whether the post is a page. A news post isn't, so it hands back '' before it reads the section's name.</span></Choice>
+  <Choice>A place for site.js, numbered -1<span slot="why">That is what it does for a section that isn't the page's own, but only on a page. The check for a page comes first, and a news post stops there.</span></Choice>
+  <Choice>The section with its original wording<span slot="why">The callback never prints a section's wording, on any page. At most it prints a place for site.js to fill.</span></Choice>
+</Quiz>
+
+## Next
+
+Blocks are drawn when someone asks for a page. [Scheduled jobs and email](/learn/04-wordpress/05-scheduled-jobs-and-email/) shows code that runs on a schedule instead, and how the site sends email.

@@ -1,0 +1,167 @@
+---
+title: REST routes, nonces and permissions
+description: Read a register_rest_route call and say what its address, method, permission check and callback do, explain how capabilities and nonces keep the wrong people and forged requests out, and follow what a route sends back.
+---
+
+import { Code as Excerpt } from '@astrojs/starlight/components';
+import Term from '../../../../components/Term.astro';
+import Code from '../../../../components/Code.astro';
+import Walkthrough from '../../../../components/Walkthrough.astro';
+import Step from '../../../../components/Step.astro';
+import Flow from '../../../../components/Flow.astro';
+import Stage from '../../../../components/Stage.astro';
+import Quiz from '../../../../components/Quiz.astro';
+import Choice from '../../../../components/Choice.astro';
+import { getCode } from '../../../../lib/source.mjs';
+
+export const dedent = (lines) => {
+  const indent = Math.min(...lines.filter((l) => l.trim()).map((l) => /^\t*/.exec(l)[0].length));
+  return lines.map((l) => l.slice(indent)).join('\n');
+};
+
+export const route = (file, path) => {
+  const lines = getCode(file).code.split('\n');
+  const at = lines.findIndex((l) => l.includes(`'${path}'`));
+  let from = at;
+  while (from >= 0 && !lines[from].includes('register_rest_route(')) from--;
+  const indent = from >= 0 ? /^\t*/.exec(lines[from])[0] : '';
+  const to = lines.findIndex((l, j) => j > at && l === indent + ');');
+  if (at < 0 || from < 0 || to < 0) throw new Error(`${file} no longer registers the route '${path}'`);
+  return dedent(lines.slice(from, to + 1));
+};
+
+export const nonceLines = (() => {
+  const file = 'careers-industry/inc/setup.php';
+  const lines = getCode(file, 'ci_front_data').code.split('\n');
+  const at = lines.findIndex((l) => l.includes("wp_create_nonce( 'wp_rest' )"));
+  if (at < 1 || !lines[at - 1].includes('is_user_logged_in()')) throw new Error(`${file} no longer makes the REST nonce for someone signed in`);
+  return dedent(lines.slice(at - 1, at + 2));
+})();
+
+export const agreeRoute = route('careers-industry-core/inc/accounts/rest.php', '/me/agree');
+export const adminRoute = route('careers-industry-core/inc/accounts/dashboard.php', '/me/admin');
+
+In [Talking to the server](/learn/02-javascript/04-talking-to-the-server/) you followed the <Term k="browser">browser</Term>'s half of a <Term k="request">request</Term>: `fetch` sends it, with a <Term k="nonce">nonce</Term> in a <Term k="header">header</Term>, and a <Term k="promise">promise</Term> waits for the answer. This lesson reads the <Term k="server">server</Term>'s half, in the <Term k="plugin">plugin</Term>'s <Term k="php">PHP</Term>: how an address is set up, how it decides who may use it, and what it sends back.
+
+## What you'll learn
+
+- Read a `register_rest_route` call and say its address, its method, its permission check and its <Term k="callback">callback</Term>.
+- Explain what a <Term k="capability">capability</Term> is, and predict who `current_user_can` lets through.
+- Explain how a nonce stops another website from sending a request in your name.
+- Say what a route's answer becomes in the browser: a `WP_REST_Response` or a `WP_Error`.
+
+## A route is added at a hook
+
+Each address of the site's <Term k="rest-api">REST API</Term>, with its code, is a <Term k="route">route</Term>. The plugin adds its routes inside a function joined to the <Term k="hook">hook</Term> `rest_api_init`, which <Term k="wordpress">WordPress</Term> fires while it gets the REST API ready. ([Hooks: actions and filters](/learn/04-wordpress/01-hooks-actions-and-filters/) explains joining a hook.)
+
+Here is one route, from the plugin's `accounts/rest.php`. It answers the Continue button on the form "Our privacy notice and terms changed", which the Your Account page shows until you agree to the latest version.
+
+<Excerpt code={agreeRoute} lang="php" />
+
+`register_rest_route` takes three things:
+
+- **The first part of the address**, `$ns`, which the function set to `'ci/v1'` a few lines earlier. Every route in the plugin starts with it.
+- **The rest of the address**, `'/me/agree'`. WordPress puts `/wp-json/` in front, so the full address is `/wp-json/ci/v1/me/agree`.
+- **An <Term k="array">array</Term> of settings.** `methods` says which kind of request it answers: here only POST. `permission_callback` decides who may use it. `callback` does the work.
+
+WordPress runs the permission check first, and the callback only if it says yes. This callback is an <Term k="anonymous-function">anonymous function</Term>: it records the agreement if the person still needs to agree, then answers with `cic_ok`. The file's [entry](/codebase/careers-industry-core/inc/accounts/rest/#what-runs-when-the-file-loads) lists all its routes.
+
+## The permission check
+
+The Agree route's `permission_callback` is whatever `cic_rest_user()` hands back. Choose each step in turn.
+
+<Walkthrough file="careers-industry-core/inc/accounts/rest.php" name="cic_rest_user">
+  <Step lines="1">The function's name. It needs nothing.</Step>
+  <Step lines="2">It doesn't check anything itself. It hands back a new anonymous function, which WordPress keeps as the route's permission check and runs with each request. It is handed the request as `$r`, and never reads it.</Step>
+  <Step lines="3">That function asks WordPress's `is_user_logged_in`. If someone is signed in, it answers `true` and the request goes on to the callback. If not, it answers with a `WP_Error`: the code `rest_forbidden`, the message "Sign in first." and the <Term k="status-code">status code</Term> 401.</Step>
+  <Step lines="4-5">The end of the inner function, then of `cic_rest_user`.</Step>
+</Walkthrough>
+
+So a permission check answers in one of three ways. `true` lets the request through. A `WP_Error` refuses it with that error. `false` refuses it too, and then WordPress writes the refusal itself. See [`cic_rest_user`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_rest_user).
+
+## Capabilities: what an account may do
+
+Being signed in isn't always enough. Every account has a <Term k="role">role</Term>, and every role carries a list of capabilities: named permissions, each one held or not. WordPress's Administrator role holds `manage_options`, the permission to change the site's settings. The plugin's Student role, set up in [`cic_acct_install_roles`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_acct_install_roles), holds `read`, `cic_student`, `cic_events` and `cic_track_jobs`, and not `manage_options`.
+
+`current_user_can` asks whether the person signed in holds a capability, and hands back `true` or `false`. Here is the route behind the Administrator's dashboard on the Your Account page, from the plugin's `accounts/dashboard.php`:
+
+<Excerpt code={adminRoute} lang="php" />
+
+Its permission check, `fn() => …`, is PHP's short way to write an anonymous function that hands back one value: here the answer to `current_user_can( 'manage_options' )`. So only an Administrator gets through. For anyone else it is `false`, and WordPress refuses with "Sorry, you are not allowed to do that.": status 403 for someone signed in, 401 for someone who isn't. The callback never runs. See the [file's entry](/codebase/careers-industry-core/inc/accounts/dashboard/#what-runs-when-the-file-loads).
+
+## Nonces: proof the request came from this site
+
+WordPress knows who is asking from the sign-in <Term k="cookie">cookie</Term>, which the browser sends with requests to the careers site. That opens a gap. Suppose you are signed in, and you visit another website. Its page could send a request to `/wp-json/ci/v1/me/agree`, and a browser can attach the careers site's cookie to it, because the cookie belongs to the careers site, not to the page that asked. Without another check, the site would act for you. That is a forged request.
+
+A nonce closes the gap: a code only the careers site can make, for one person, which runs out after 12 to 24 hours. The <Term k="theme">theme</Term> puts one in each page for someone signed in, in [`ci_front_data`](/codebase/careers-industry/inc/setup/#fn-ci_front_data):
+
+<Excerpt code={nonceLines} lang="php" />
+
+The theme's scripts read it as `CI.nonce`, and [`api`](/codebase/careers-industry/assets/js/account/shared/#fn-api) sends it in the `X-WP-Nonce` header. The other website never sees it: browsers don't let one site read another site's pages.
+
+For each REST request that brings a cookie, WordPress checks the nonce before any route runs:
+
+- **No nonce:** WordPress treats the request as signed out. On the Agree route, `cic_rest_user` then refuses with 401, "Sign in first."
+- **A wrong or expired nonce:** WordPress refuses at once, with 403, "Cookie check failed".
+- **The right nonce:** the person is signed in, and the route's own check decides.
+
+The repository's <Term k="end-to-end-test">end-to-end tests</Term> send requests with no nonce, such as a booking for a [Review Session](/domain-words/#review-session), and check that they are refused.
+
+## Following one request
+
+Press Next to follow the dashboard's request, from the page to the server and back.
+
+<Flow title="Loading the Administrator's dashboard">
+  <Stage label="Ask" who="browser">On the Your Account page, `loadAdmin` calls `api('me/admin')`. With nothing to send, `api` makes it a GET, with the cookie and the nonce.</Stage>
+  <Stage label="Who" who="wordpress">WordPress finds the account from the cookie and checks the nonce. A wrong one ends here with 403. Then it finds the route for `/ci/v1/me/admin` and GET.</Stage>
+  <Stage label="May they" who="plugin">The route's permission check asks `current_user_can( 'manage_options' )`. Anyone but an Administrator is refused here.</Stage>
+  <Stage label="Work" who="plugin">The callback gathers the dashboard's lists, mostly from the <Term k="database">database</Term>, and hands back one array.</Stage>
+  <Stage label="Answer" who="wordpress">WordPress turns the array into <Term k="json">JSON</Term> and sends it with status 200.</Stage>
+  <Stage label="Draw" who="browser">`loadAdmin` keeps the answer and draws the tab. If anything goes wrong, it shows "The dashboard didn’t load." with the server's message and a Try again button.</Stage>
+</Flow>
+
+This is the theme's side, [`loadAdmin`](/codebase/careers-industry/assets/js/account/administrator-dashboard/#fn-loadAdmin) in `account.js`:
+
+<Code file="careers-industry/assets/js/account.js" name="loadAdmin" />
+
+## What a route sends back
+
+A callback can hand back three kinds of answer:
+
+- **A plain array**, like the dashboard's. WordPress sends it as JSON with status 200.
+- **A `WP_REST_Response`**, when the route wants to choose the status or add headers.
+- **A `WP_Error`**, to refuse. WordPress sends its code and message as JSON, with the status from its `status`.
+
+`WP_REST_Response` and `WP_Error` are <Term k="class">classes</Term>, blueprints WordPress provides, and `new` makes an <Term k="object">object</Term> from one. Two small helpers in `accounts/rest.php` make one of each:
+
+<Code file="careers-industry-core/inc/accounts/rest.php" name="cic_ok" />
+
+<Code file="careers-industry-core/inc/accounts/rest.php" name="cic_bad" />
+
+[`cic_ok`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_ok) answers 200 with the person's whole account data, so the page can redraw itself. [`cic_bad`](/codebase/careers-industry-core/inc/accounts/rest/#fn-cic_bad) answers 400 with a message and `fields`, the message for each field to fix.
+
+Back in the browser, `api` hands a 200 answer to the caller's `.then`. Any other status becomes an error with the server's message, for the caller's `.catch`.
+
+## Check your understanding
+
+<Quiz question="A signed-in student sends GET /wp-json/ci/v1/me/admin, with the right nonce from their own page. What comes back?">
+  <Choice>The dashboard data, because the nonce is right<span slot="why">The nonce is right, so WordPress knows who is asking. But the route's own check still asks for `manage_options`, which the Student role doesn't hold.</span></Choice>
+  <Choice>401, "Sign in first."<span slot="why">That message comes from `cic_rest_user`, which this route doesn't use. The student is signed in, so WordPress's own refusal for someone signed in is 403.</span></Choice>
+  <Choice correct>403, "Sorry, you are not allowed to do that."<span slot="why">Yes. `current_user_can( 'manage_options' )` is false for a student, so WordPress refuses before the callback runs.</span></Choice>
+</Quiz>
+
+<Quiz question="You are signed in to the careers site. Another website's page sends POST /wp-json/ci/v1/me/agree from your browser, with your cookie but no nonce. What happens?">
+  <Choice>Your agreement is recorded, because the cookie says who you are<span slot="why">That is what would happen without nonces. But a REST request with no nonce is treated as signed out, whatever cookie comes with it.</span></Choice>
+  <Choice correct>It is refused with 401, "Sign in first."<span slot="why">Yes. With no nonce WordPress treats the request as signed out, so `cic_rest_user`'s check says no, and the callback never runs.</span></Choice>
+  <Choice>The other website reads the nonce from your page first, and the request works<span slot="why">Browsers don't let one site read another site's pages, so the other website can't get the nonce. That is why the nonce protects you.</span></Choice>
+</Quiz>
+
+<Quiz question="What would happen if someone changed the dashboard route's permission_callback to '__return_true', a WordPress function that always hands back true?">
+  <Choice>Nothing changes: WordPress still checks for an Administrator<span slot="why">WordPress checks only what the permission callback says. The `manage_options` question lives in that one line, so changing it removes the check.</span></Choice>
+  <Choice>Only people signed in with the right nonce get the data<span slot="why">The nonce only decides who WordPress thinks is asking. A request with no nonce is treated as signed out, and a route that lets everyone through still answers it.</span></Choice>
+  <Choice correct>Anyone, even someone not signed in, gets the dashboard data<span slot="why">Yes. The permission check is the only thing between the address and the callback, so the dashboard would go to anyone who asks.</span></Choice>
+</Quiz>
+
+## Next
+
+[Blocks and the block editor](/learn/04-wordpress/04-blocks-and-the-editor/) shows how staff build the site's pages out of blocks, and how the theme draws each one.
