@@ -70,7 +70,7 @@ After the usual first lines (the file stops if WordPress didn't load it), the fi
 **The edit form of one email.** It acts only when the form sent the field `cic_email_act` and the person may change settings (the <Term k="capability">capability</Term> `manage_options`). Then:
 
 1. `check_admin_referer` checks the form's <Term k="nonce">nonce</Term>, and stops with an error if it is wrong.
-2. It reads the email's id and gives up unless that email is registered. It cleans the action, the subject and the wording.
+2. It reads the email's id and gives up unless that email is registered. It cleans the action, and the subject and the wording with [`cic_email_clean`](#fn-cic_email_clean).
 3. **Back to the original** (`reset`): it deletes any unsaved draft, saves empty wording with [`cic_email_save`](#fn-cic_email_save), which removes the edit, and <Term k="redirect">redirects</Term> to the email with `msg=reset`.
 4. For any other action, [`cic_email_check`](#fn-cic_email_check) checks that the required placeholders are still there. If one is missing, the wording and the problem are kept for 10 minutes in the <Term k="transient">transient</Term> `cic_email_draft_` and the person's number, and it redirects with `msg=draft`. Nothing is saved.
 5. **Save** (`save`): it deletes the draft, saves with [`cic_email_save`](#fn-cic_email_save), and redirects with `msg=saved`.
@@ -362,6 +362,25 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 **Related.** Uses [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts). Called from `accounts/core.php`, `accounts/orgs.php`, `accounts/org-public.php`, `accounts/external.php`, `accounts/submissions.php`, `reviews/notify.php` and the Expo's files.
 </Function>
 
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_clean" hash="0c4a151581">
+<Summary>Cleans staff's wording for an email the way WordPress cleans a form's text, but keeps every `%`, so a link with an encoded character stays as it was typed.</Summary>
+
+**When it runs.** In the `admin_init` code above, on the subject and the wording of every edit form sent, and again in [`cic_email_save`](#fn-cic_email_save).
+
+**What goes in / what comes out.** The text, and `$lines`: `true` for the wording, which keeps its line breaks, `false` (the default) for the one-line subject. It hands back the cleaned text.
+
+<Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_clean">
+  <Step lines="1">The function's name and its two arguments.</Step>
+  <Step lines="2">PHP's `str_replace` with two lists works through them in order. It first deletes any `\x01`, an invisible character nobody types, then puts one in place of each `%`. WordPress's cleaners delete a `%` followed by two letters or digits (`%20`, `%40`), so the `%` signs are hidden from them.</Step>
+  <Step lines="3">WordPress's `sanitize_textarea_field` (for the wording) or `sanitize_text_field` (for the subject) removes anything that looks like an HTML tag. Then each `\x01` becomes a `%` again.</Step>
+  <Step lines="4">The end of the function.</Step>
+</Walkthrough>
+
+**If you changed this.** A link typed with `%20` or `%40` in an email's wording could change when staff save it, and the emails sent would carry the broken link. `dev/checks.php` checks that `%20` and `%40` survive and a tag does not.
+
+**Related.** Called by [`cic_email_save`](#fn-cic_email_save) and the `admin_init` code above.
+</Function>
+
 <Function file="careers-industry-core/inc/emails.php" name="cic_email_check" hash="b76b536d56">
 <Summary>Checks an edit before it is saved or tried: every placeholder the email needs is still there.</Summary>
 
@@ -381,7 +400,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 **Related.** Uses [`cic_email_defs`](#fn-cic_email_defs).
 </Function>
 
-<Function file="careers-industry-core/inc/emails.php" name="cic_email_save" hash="30ff52f6ad">
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_save" hash="66d78ac339">
 <Summary>Saves staff's wording for one email, or removes the edit when the wording is back to the default.</Summary>
 
 **When it runs.** In the `admin_init` code above, for Save and for Back to the original.
@@ -391,7 +410,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 <Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_save">
   <Step lines="1">The function's name.</Step>
   <Step lines="2-3">All saved edits, and this email's registration.</Step>
-  <Step lines="4-5">The subject and wording are cleaned with WordPress's `sanitize_text_field` and `sanitize_textarea_field`, which remove HTML tags. `\r` is removed and both are trimmed.</Step>
+  <Step lines="4-5">The subject and wording are cleaned with [`cic_email_clean`](#fn-cic_email_clean), which removes HTML tags but keeps every `%`. `\r` is removed and both are trimmed.</Step>
   <Step lines="6-7">If each part is empty or the same as the default, the edit is removed: the email is back to its original.</Step>
   <Step lines="8-15">Otherwise the edit is stored. A part that matches the default is stored empty, so a later change to the default still reaches it. It records the time and the person's number.</Step>
   <Step lines="16">Saves all edits in the option `cic_emails`, not loaded on every page.</Step>
@@ -399,9 +418,9 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
   <Step lines="20">The end of the function.</Step>
 </Walkthrough>
 
-**If you changed this.** The next email sent would use the new wording. The two WordPress cleaners also delete anything that looks like `%` and two letters or digits, so an address typed with `%20` loses it.
+**If you changed this.** The next email sent would use the new wording.
 
-**Related.** Uses [`cic_email_saved`](#fn-cic_email_saved), [`cic_email_defs`](#fn-cic_email_defs) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
+**Related.** Uses [`cic_email_saved`](#fn-cic_email_saved), [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_clean`](#fn-cic_email_clean) and [`cic_log`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_log).
 </Function>
 
 <Function file="careers-industry-core/inc/emails.php" name="cic_email_sample_vars" hash="838a1be9bc">
@@ -461,7 +480,7 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 **Related.** Uses [`cic_email_edit_page`](#fn-cic_email_edit_page), [`cic_email_defs`](#fn-cic_email_defs), [`cic_email_saved`](#fn-cic_email_saved), [`cic_email_text`](#fn-cic_email_text), [`cic_adv_opts`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_opts), [`cic_admin_url`](/codebase/careers-industry-core/inc/admin-menu/#fn-cic_admin_url) and [`cic_fmt_time`](/codebase/careers-industry-core/inc/accounts/admin/helpers/#fn-cic_fmt_time).
 </Function>
 
-<Function file="careers-industry-core/inc/emails.php" name="cic_email_edit_page" hash="546491f67a">
+<Function file="careers-industry-core/inc/emails.php" name="cic_email_edit_page" hash="a3478bcc63">
 <Summary>Draws one email's screen: the subject and wording to edit, the buttons, its placeholders, and a preview with example details.</Summary>
 
 **When it runs.** From [`cic_email_settings_page`](#fn-cic_email_settings_page), when the address names a registered email.
@@ -471,23 +490,23 @@ Each redirect lands back on the same email's screen, drawn by [`cic_email_edit_p
 <Walkthrough file="careers-industry-core/inc/emails.php" name="cic_email_edit_page">
   <Step lines="1">The function's name.</Step>
   <Step lines="2-5">The registration, this person's draft (if any), the message from the address, and the wording in use.</Step>
-  <Step lines="6">No problem to show yet.</Step>
-  <Step lines="7-10">After a preview, a test or a refused save, the form shows the draft's wording and its problem instead, if the draft is for this email. `[ , $sub, $body, $err ]` skips the draft's first item, the id.</Step>
-  <Step lines="11">Whether this email has a saved edit.</Step>
-  <Step lines="12-13">A link back to all emails, the title, the group, who gets it, and "edited" when it is.</Step>
-  <Step lines="14-19">The message for each `msg`. The test message names the person's own address.</Step>
-  <Step lines="20-22">After a preview or test with no problem: "These changes aren’t saved yet." This doesn't check that the draft still exists.</Step>
-  <Step lines="23-27">The problem, in red, ending "Not saved.", or the message for `msg`.</Step>
-  <Step lines="28-30">The form, posting back to this screen, with its nonce and the email's id.</Step>
-  <Step lines="31-34">The Subject field, the wording's text box, and a line explaining the marks.</Step>
-  <Step lines="35-43">Save, Preview and Send me a test. Each button's `onclick` writes its action into the hidden field before the form is sent. Back to the original shows only for an edited email, and asks first.</Step>
-  <Step lines="44">The hidden field `cic_email_act`, `save` unless a button changed it.</Step>
-  <Step lines="45-49">The placeholders beside the form, each a button with what it means, and "Required." for the ones [`cic_email_check`](#fn-cic_email_check) asks for.</Step>
-  <Step lines="50">The end of the columns and the form.</Step>
-  <Step lines="51-53">The preview: the wording in the form rendered with example values, and its subject.</Step>
-  <Step lines="54">The body inside the branded frame, shown in an `iframe`, a page within the page. `sandbox` stops anything in it from running.</Step>
-  <Step lines="55">A small JavaScript: clicking a placeholder puts it into the text box where the cursor is. If the cursor is at the very start, `selectionStart` is 0, which `||` treats as "none", so it goes at the end instead.</Step>
-  <Step lines="56-57">The end of the screen and of the function.</Step>
+  <Step lines="6-7">No problem to show yet, and no draft in the form.</Step>
+  <Step lines="8-12">After a preview, a test or a refused save, the form shows the draft's wording and its problem instead, if the draft is for this email. `[ , $sub, $body, $err ]` skips the draft's first item, the id. `$drafted` remembers that the form holds a draft.</Step>
+  <Step lines="13">Whether this email has a saved edit.</Step>
+  <Step lines="14-15">A link back to all emails, the title, the group, who gets it, and "edited" when it is.</Step>
+  <Step lines="16-21">The message for each `msg`. The test message names the person's own address.</Step>
+  <Step lines="22-26">When the form holds the draft, after a preview or test with no problem: "These changes aren’t saved yet." When `msg=draft` but there is no draft for this email (it lives 10 minutes, and a person has one at a time), a warning says the changes weren't kept and the form shows the saved wording.</Step>
+  <Step lines="27-31">The problem, in red, ending "Not saved.", or the message for `msg`.</Step>
+  <Step lines="32-34">The form, posting back to this screen, with its nonce and the email's id.</Step>
+  <Step lines="35-38">The Subject field, the wording's text box, and a line explaining the marks.</Step>
+  <Step lines="39-47">Save, Preview and Send me a test. Each button's `onclick` writes its action into the hidden field before the form is sent. Back to the original shows only for an edited email, and asks first.</Step>
+  <Step lines="48">The hidden field `cic_email_act`, `save` unless a button changed it.</Step>
+  <Step lines="49-53">The placeholders beside the form, each a button with what it means, and "Required." for the ones [`cic_email_check`](#fn-cic_email_check) asks for.</Step>
+  <Step lines="54">The end of the columns and the form.</Step>
+  <Step lines="55-57">The preview: the wording in the form rendered with example values, and its subject.</Step>
+  <Step lines="58">The body inside the branded frame, shown in an `iframe`, a page within the page. `sandbox` stops anything in it from running.</Step>
+  <Step lines="59">A small JavaScript: clicking a placeholder puts it into the text box where the cursor is, the very start included. `used` notes whether the text box was ever focused. One that never was reports its cursor at 0 too, so for it the placeholder goes at the end.</Step>
+  <Step lines="60-61">The end of the screen and of the function.</Step>
 </Walkthrough>
 
 **If you changed this.** Staff would see it on each email's screen. The test `tests/e2e/specs/10-emails.spec.js` previews, tests, saves, and goes back to the original through these buttons, by their names `cic_email_act_save`, `cic_email_act_preview` and `cic_email_act_test`, so keep those.

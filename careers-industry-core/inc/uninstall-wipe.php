@@ -21,7 +21,7 @@ const CIC_WIPE_CAPS       = [ 'cic_manage_accounts', 'cic_events', 'cic_track_jo
 const CIC_WIPE_TABLES     = [ 'cic_log', 'cic_consent', 'cic_signups', 'cic_mailq', 'cic_invites', 'cic_rev_events', 'cic_rev_reviewers', 'cic_rev_sessions', 'cic_rev_waitlist', 'cic_rev_answers', 'cic_expo_expos', 'cic_expo_packages', 'cic_expo_regs', 'cic_expo_reps', 'cic_expo_attendees', 'cic_expo_spaces', 'cic_expo_entries', 'cic_expo_items', 'cic_expo_people', 'cic_expo_pitches', 'cic_expo_choices', 'cic_expo_surveys', 'cic_expo_answers', 'cic_expo_returns' ];
 const CIC_WIPE_CRON       = [ 'cic_cron_feeds', 'cic_cron_advising', 'cic_acct_mailq', 'cic_acct_daily', 'cic_expo_daily', 'cic_expo_hourly', 'cic_rev_hourly', 'cic_adv_refresh', 'cic_jobs_refresh', 'cic_ev_refresh' ];
 /** The meta those posts leave on the site's pages: a snapshot's record, and the old places of a snapshot and of the content from before. */
-const CIC_WIPE_PAGE_META = [ '_ci_snapshot_info', '_ci_snapshot', '_ci_conv_before' ];
+const CIC_WIPE_PAGE_META = [ '_ci_snapshot_info', '_ci_snapshot', '_ci_conv_before', '_cic_policy_adopted' ];
 /** Option names the plugin uses (LIKE patterns, underscores escaped): its settings, its transients, the shared updater's. */
 const CIC_WIPE_OPTION_LIKE = [ 'cic\_%', '\_transient\_cic\_%', '\_transient\_timeout\_cic\_%', '\_site\_transient\_ci\_gh\_%', '\_site\_transient\_timeout\_ci\_gh\_%' ];
 
@@ -101,7 +101,7 @@ function cic_uninstall_wipe( $dry = false ) {
 
 	// Posts of the plugin's types, with their meta and term links; the policy pages it created
 	$types             = "'" . implode( "','", array_map( 'esc_sql', CIC_WIPE_POST_TYPES ) ) . "'";
-	$pages             = array_filter( array_map( 'intval', (array) get_option( 'cic_policy_pages', [] ) ) );
+	$pages             = array_filter( array_map( 'intval', (array) get_option( 'cic_policy_pages', [] ) ), fn( $id ) => $id > 0 && ! get_post_meta( $id, '_cic_policy_adopted', true ) ); // a page the site already had was adopted, not created: it stays
 	$out['post_types'] = CIC_WIPE_POST_TYPES;
 	$out['posts']      = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type IN ($types)" );
 	$out['pages']      = count( $pages );

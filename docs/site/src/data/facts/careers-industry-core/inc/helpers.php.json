@@ -416,7 +416,7 @@
   ],
   "assumes": [
    "One page or fewer shows only the count.",
-   "The label caps the page at the last page, but Previous links to `paged - 1` even past the end."
+   "From a page past the end, the label shows the last page and Previous links to it."
   ]
  }
 }

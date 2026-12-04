@@ -177,6 +177,16 @@ function cic_notify_to( $what ) {
 }
 
 /* ---------- Saving (Settings › Email) ---------- */
+/**
+ * Edited wording, cleaned: sanitize_textarea_field() ($lines) or sanitize_text_field(), which strip anything like a tag,
+ * but with each % kept, so a link with an encoded character (%20, %40) stays as typed (WordPress removes "%" and two hex
+ * digits).
+ */
+function cic_email_clean( $s, $lines = false ) {
+	$s = str_replace( [ "\x01", '%' ], [ '', "\x01" ], (string) $s );
+	return str_replace( "\x01", '%', $lines ? sanitize_textarea_field( $s ) : sanitize_text_field( $s ) );
+}
+
 /** Check an edit: the required placeholders are still there. Returns '' or what's wrong. */
 function cic_email_check( $id, $subject, $body ) {
 	$d    = cic_email_defs()[ $id ] ?? null;
@@ -191,8 +201,8 @@ function cic_email_check( $id, $subject, $body ) {
 function cic_email_save( $id, $subject, $body ) {
 	$all = cic_email_saved();
 	$d   = cic_email_defs()[ $id ];
-	$sub = trim( sanitize_text_field( $subject ) );
-	$bod = trim( str_replace( "\r", '', sanitize_textarea_field( $body ) ) );
+	$sub = trim( cic_email_clean( $subject ) );
+	$bod = trim( str_replace( "\r", '', cic_email_clean( $body, true ) ) );
 	if ( ( $sub === '' || $sub === $d['subject'] ) && ( $bod === '' || $bod === trim( $d['body'] ) ) ) {
 		unset( $all[ $id ] ); // back to the original
 	} else {
@@ -243,8 +253,8 @@ add_action(
 			return;
 		}
 		$act  = sanitize_key( wp_unslash( $_POST['cic_email_act'] ) );
-		$sub  = sanitize_text_field( wp_unslash( $_POST['cic_email_subject'] ?? '' ) );
-		$body = sanitize_textarea_field( wp_unslash( $_POST['cic_email_body'] ?? '' ) );
+		$sub  = cic_email_clean( wp_unslash( $_POST['cic_email_subject'] ?? '' ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_text_field(), keeping each %
+		$body = cic_email_clean( wp_unslash( $_POST['cic_email_body'] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_textarea_field(), keeping each %
 		$back = add_query_arg( 'email', $id, cic_admin_url( 'cic-settings', 'email' ) );
 		$uid  = get_current_user_id();
 		if ( $act === 'reset' ) {
@@ -359,9 +369,11 @@ function cic_email_edit_page( $id ) {
 	$msg            = sanitize_key( wp_unslash( $_GET['msg'] ?? '' ) );
 	[ $sub, $body ] = cic_email_text( $id );
 	$err            = '';
+	$drafted        = false;
 	// after a preview, a test or a refused save, the form keeps the wording being worked on (not yet saved)
 	if ( in_array( $msg, [ 'draft', 'sent', 'notsent' ], true ) && is_array( $draft ) && $draft[0] === $id ) {
 		[ , $sub, $body, $err ] = $draft;
+		$drafted                = true;
 	}
 	$edited = isset( cic_email_saved()[ $id ] );
 	echo '<div class="cic-admin"><p><a href="' . esc_url( cic_admin_url( 'cic-settings', 'email' ) ) . '">← All emails</a></p>';
@@ -372,8 +384,10 @@ function cic_email_edit_page( $id ) {
 		'sent'    => [ 'success', 'Test sent to ' . wp_get_current_user()->user_email . ', with example details filled in.' ],
 		'notsent' => [ 'error', 'The test couldn’t be sent. Check the site’s email setup (Dashboard › Health).' ],
 	];
-	if ( in_array( $msg, [ 'draft', 'sent' ], true ) && ! $err ) {
+	if ( $drafted && in_array( $msg, [ 'draft', 'sent' ], true ) && ! $err ) {
 		echo '<div class="notice notice-info inline"><p>These changes aren’t saved yet. Press <b>Save</b> to use them.</p></div>';
+	} elseif ( ! $drafted && 'draft' === $msg ) { // the draft lives 10 minutes, and one at a time
+		echo '<div class="notice notice-warning inline"><p>Your changes weren’t kept, so this shows the saved wording. Nothing was saved.</p></div>';
 	}
 	if ( $err ) {
 		echo '<div class="notice notice-error inline"><p>' . esc_html( $err ) . ' Not saved.</p></div>';
@@ -407,6 +421,6 @@ function cic_email_edit_page( $id ) {
 	[ $ps, $ph ] = cic_email_render_text( $sub, $body, cic_email_sample_vars( $id ) );
 	echo '<h3 id="cic-email-preview">Preview <span class="description" style="font-weight:normal">with example details</span></h3><p><b>Subject:</b> ' . esc_html( $ps ) . '</p>';
 	echo '<iframe title="Email preview" style="width:100%;max-width:760px;height:560px;border:1px solid #c3c4c7;background:#fff" sandbox srcdoc="' . esc_attr( cic_mail_wrap( $ph ) ) . '"></iframe>';
-	echo "<script>(function(){var ta=document.getElementById('cic-em-body');document.querySelectorAll('.cic-em-vars [data-v]').forEach(function(b){b.addEventListener('click',function(){var v=b.dataset.v,s=ta.selectionStart||ta.value.length;ta.value=ta.value.slice(0,s)+v+ta.value.slice(ta.selectionEnd||s);ta.focus();ta.selectionStart=ta.selectionEnd=s+v.length;});});})();</script>";
+	echo "<script>(function(){var ta=document.getElementById('cic-em-body'),used=false;ta.addEventListener('focus',function(){used=true;});document.querySelectorAll('.cic-em-vars [data-v]').forEach(function(b){b.addEventListener('click',function(){var v=b.dataset.v,s=used?ta.selectionStart:ta.value.length;ta.value=ta.value.slice(0,s)+v+ta.value.slice(used?ta.selectionEnd:s);ta.focus();ta.selectionStart=ta.selectionEnd=s+v.length;});});})();</script>";
 	echo '</div>';
 }

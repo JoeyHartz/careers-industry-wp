@@ -85,15 +85,16 @@ Every answer, from any of these places, goes through [`cic_adv_set_status`](/cod
   <Step lines="2-5">It reads the request with `cic_adv_req`. If there is none, it hands back an error.</Step>
   <Step lines="6-11">The allowed changes. Only a `pending` request can be confirmed, declined or expired. A `pending` or `confirmed` one can be cancelled.</Step>
   <Step lines="12-14">Any other change is refused, with a message like "This request is already declined."</Step>
-  <Step lines="15-19">It saves the new status and when it was decided, and the note, if there is one.</Step>
-  <Step lines="20-21">It remembers the old status in `$was`, then reads the request again, now with its new status and note.</Step>
-  <Step lines="22-33">One email function for each new status. The cancel email is also told the old status.</Step>
-  <Step lines="34-35">It hands back `true`: the change is made.</Step>
+  <Step lines="15-19">A confirm that comes after the request's release (see "When nobody answers" below) is refused. Its time stopped holding then, so another student may have booked it. The request is made `expired` at once instead, which sends the expiry emails, and the answer is "This request is already expired."</Step>
+  <Step lines="20-24">It saves the new status and when it was decided, and the note, if there is one.</Step>
+  <Step lines="25-26">It remembers the old status in `$was`, then reads the request again, now with its new status and note.</Step>
+  <Step lines="27-38">One email function for each new status. The cancel email is also told the old status.</Step>
+  <Step lines="39-40">It hands back `true`: the change is made.</Step>
 </Walkthrough>
 
 What each email function sends, all at once rather than through a waiting line:
 
-- **Confirmed.** [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) sends the student "You're booked" with a calendar invite their calendar app can accept, and the video call link for a virtual appointment. The adviser gets an invite too. When invites come from the adviser's own address, they get an "add to calendar" copy instead, because Outlook handles an invite to yourself badly. [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics) writes each invite, with a reminder 30 minutes before.
+- **Confirmed.** [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed) sends the student "You're booked" with a calendar invite their calendar app can accept, the adviser's note if they wrote one, and the video call link for a virtual appointment. The adviser gets an invite too. When invites come from the adviser's own address, they get an "add to calendar" copy instead, because Outlook handles an invite to yourself badly. [`cic_adv_ics`](/codebase/careers-industry-core/inc/advising/invites/#fn-cic_adv_ics) writes each invite, with a reminder 30 minutes before.
 - **Declined.** [`cic_adv_mail_declined`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_declined) sends the student "That time didn't work", with the adviser's note and a link to pick another time.
 - **Cancelled.** [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled) tells both people. If the appointment had been confirmed, the student's email carries a calendar cancellation, so the invite comes off their calendar. The adviser's carries one too, unless invites come from the adviser's own address: then the adviser's email asks them to delete it from their calendar.
 - **Expired.** [`cic_adv_mail_expired`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_expired) tells the student the hold was released, with a link to pick another time, and tells the adviser.

@@ -550,7 +550,7 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
 **Related.** Uses [`cic_list_q`](#fn-cic_list_q). Called by [`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page).
 </Function>
 
-<Function file="careers-industry-core/inc/helpers.php" name="cic_list_pager" hash="624ee88abb">
+<Function file="careers-industry-core/inc/helpers.php" name="cic_list_pager" hash="7427369cdf">
 <Summary>Writes "12 items · page 2 of 5" with Previous and Next buttons under a staff list, or only the count when everything fits on one page.</Summary>
 
 **When it runs.** Under Advising's requests ([`cic_adv_admin_page`](/codebase/careers-industry-core/inc/advising/admin-screen/#fn-cic_adv_admin_page)), and above and below All accounts ([`cic_accounts_all`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_all)) and the Activity log ([`cic_accounts_activity`](/codebase/careers-industry-core/inc/accounts/admin/account-screens/#fn-cic_accounts_activity)).
@@ -563,12 +563,12 @@ The function shows the notice [`cic_flash`](#fn-cic_flash) saved for the person 
   <Step lines="3">How many pages: the total divided by the number per page, rounded up. `max( 1, $per )` stops a division by zero.</Step>
   <Step lines="4-6">One page or none: only "1 item" or "N items".</Step>
   <Step lines="7-8">`$a` is the anchor with its `#`. The line starts with the count and "page X of Y". X is never shown above Y, even when the address asks for a later page.</Step>
-  <Step lines="9-11">A Previous button when this isn't the first page. It links to the same address with the page number one lower.</Step>
+  <Step lines="9-11">A Previous button when this isn't the first page. It links to the same address with the page number one lower, but never past the last page: from `paged=9` of 5 it goes to page 5, the last one with items.</Step>
   <Step lines="12-14">A Next button when this isn't the last page.</Step>
   <Step lines="15-16">Closes the line, and hands it back.</Step>
 </Walkthrough>
 
-**If you changed this.** The three lists' pagers would change. On an address with a page past the end, like `paged=9` of 5, the line says "page 5 of 5" but Previous leads to page 8, which is past the end too. `dev/checks.php` checks that All accounts prints the pager twice, with its total.
+**If you changed this.** The three lists' pagers would change. `dev/checks.php` checks that All accounts prints the pager twice, with its total, and that Previous from past the end goes to the last page.
 
 **Related.** Uses [`cic_list_q`](#fn-cic_list_q). Called by the lists named under "When it runs".
 </Function>

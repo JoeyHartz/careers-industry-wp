@@ -750,6 +750,9 @@
  "cic_adv_set_status_locked": {
   "calls": [
    "cic_adv_req",
+   "cic_adv_past_release",
+   "cic_adv_opts",
+   "cic_adv_set_status_locked",
    "cic_adv_mail_confirmed",
    "cic_adv_mail_declined",
    "cic_adv_mail_expired",
@@ -778,7 +781,8 @@
    }
   ],
   "assumes": [
-   "Allowed: confirmed, declined and expired from pending; cancelled from pending or confirmed. Any other status is refused."
+   "Allowed: confirmed, declined and expired from pending; cancelled from pending or confirmed. Any other status is refused, and so is a confirm past the release (the request is expired instead).",
+   "The caller holds the request's lock (`cic_adv_set_status`)."
   ]
  },
  "cic_adv_expire_pending_throttled": {
@@ -966,11 +970,11 @@
  "cic_adv_sample_details": {
   "calls": [
    "careers-industry-core/inc/emails.php#cic_email_block",
-   "cic_adv_details_html"
+   "cic_adv_details_html",
+   "cic_adv_tz"
   ],
   "assumes": [
-   "Called by name as the `details` sample of each `adv_` email, only for previews.",
-   "`strtotime( 'next tuesday 9:00' )` is read in PHP's zone (UTC under WordPress), so the preview shows about 3 or 4 am Central."
+   "Called by name as the `details` sample of each `adv_` email, only for previews."
   ],
   "triggers": [
    {
@@ -1026,7 +1030,7 @@
    {
     "kind": "email",
     "name": "adv_confirmed_student / mtg_confirmed_student",
-    "note": "with the REQUEST invite and a Cancel link"
+    "note": "with the REQUEST invite, the adviser's note (`{reply}`) and a Cancel link"
    },
    {
     "kind": "email",
@@ -1038,9 +1042,6 @@
     "name": "adv_confirmed_adviser / mtg_confirmed_adviser",
     "note": "otherwise: the same REQUEST invite"
    }
-  ],
-  "assumes": [
-   "The adviser's note (`reply`) is not part of any confirmed email."
   ]
  },
  "cic_adv_mail_declined": {
@@ -1110,10 +1111,11 @@
  "cic_mtg_sample_details": {
   "calls": [
    "careers-industry-core/inc/emails.php#cic_email_block",
-   "cic_adv_details_html"
+   "cic_adv_details_html",
+   "cic_adv_tz"
   ],
   "assumes": [
-   "Called by name as the `details` sample of each `mtg_` email, only for previews; the start is read in UTC as in `cic_adv_sample_details`."
+   "Called by name as the `details` sample of each `mtg_` email, only for previews."
   ],
   "triggers": [
    {
@@ -1134,8 +1136,8 @@
   "sends": [
    {
     "kind": "header",
-    "name": "nocache_headers()",
-    "note": "WordPress's no-cache headers, not `cic_no_store`"
+    "name": "Cache-Control",
+    "note": "`cic_no_store()`: no-store and private, signed in or not"
    },
    {
     "kind": "response",
@@ -1150,6 +1152,9 @@
   ],
   "assumes": [
    "Every caller builds `$body` from escaped parts; it ends the request with `exit`."
+  ],
+  "calls": [
+   "careers-industry-core/inc/helpers.php#cic_no_store"
   ]
  },
  "cic_adv_admin_page": {

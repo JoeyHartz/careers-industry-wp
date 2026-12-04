@@ -46,6 +46,7 @@ function cic_policy_pages_install() {
 		$existing = get_page_by_path( $slug );
 		if ( $existing ) {
 			$ids[ $k ] = $existing->ID;
+			update_post_meta( $existing->ID, '_cic_policy_adopted', 1 ); // the site's own page: deleting the plugin's data keeps it
 			continue; }
 		$id = wp_insert_post(
 			[

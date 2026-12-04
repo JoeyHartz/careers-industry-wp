@@ -29,7 +29,7 @@ Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) first.
 
 ## Functions
 
-<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_erase_after" hash="be9bf04b0f">
+<Function file="careers-industry-core/inc/expo/survey.php" name="cic_expo_erase_after" hash="65229bc218">
 <Summary>Erases one person's Expo Survey rows, answers first, found by account and by email address, and their Return Invitation rows, found by account. Each Expo is changed under its own lock, one at a time.</Summary>
 
 **When it runs.** From the Illinois Design Expo eraser in `privacy.php`, and from `cic_acct_delete_user_data` in `accounts/core.php` when an account is deleted.
@@ -40,22 +40,21 @@ Read [About survey.php](/codebase/careers-industry-core/inc/expo/survey/) first.
   <Step lines="1">The name and the four <Term k="argument">arguments</Term>. The `&` before `$busy` lets the function set the caller's <Term k="variable">variable</Term>.</Step>
   <Step lines="2-3">The <Term k="database">database</Term> and the Expo's table names.</Step>
   <Step lines="4">`$busy` starts false.</Step>
-  <Step lines="5">The account, when there is one.</Step>
-  <Step lines="6">The addresses to look for: the one given, and the account's own, each lowercased by `cic_expo_person_email` in `rules.php`. Duplicates and empty ones are dropped.</Step>
-  <Step lines="7-8">One `%s` per address for the <Term k="sql">SQL</Term>, at least one, and the values that go in them. With no address, an empty one stands in.</Step>
-  <Step lines="9">The condition: the account matches, when there is one, or the email is one of the addresses. `email <> ''` stops the empty stand-in from matching rows with no address.</Step>
-  <Step lines="10">A note for the code checker, PHPCS.</Step>
-  <Step lines="11-19">The Expos to change: every Expo with a survey row that matches, and, for an account, every Expo with a Return Invitation row for it. Each once.</Step>
-  <Step lines="20">`$n` counts the rows removed.</Step>
-  <Step lines="21">One Expo at a time.</Step>
-  <Step lines="22">`$work` is the change, as a <Term k="function">function</Term>, so it can run under the lock or, when needed, without it.</Step>
-  <Step lines="23-26">Each of the person's survey rows in this Expo: its answers deleted, then the row.</Step>
-  <Step lines="27-35">For an account, its Return Invitation rows in this Expo.</Step>
-  <Step lines="36-37">`true`, and the end of `$work`.</Step>
-  <Step lines="38">`cic_expo_locked` runs `$work` holding the Expo's lock, waiting up to 10 seconds for it.</Step>
-  <Step lines="39-45">Busy: with `$must`, `$work` runs anyway. Otherwise the Expo is left as it was and `$busy` is set, so the eraser runs again.</Step>
-  <Step lines="46">The end of the loop.</Step>
-  <Step lines="47-49">The count.</Step>
+  <Step lines="5">The address to look for: only the one given, lowercased by `cic_expo_person_email` in `rules.php`, or none when it is empty. The account's own address is never added: a caller deleting an account that never proved it owns its address passes `''`, so the real owner's rows stay.</Step>
+  <Step lines="6-7">One `%s` per address for the <Term k="sql">SQL</Term>, at least one, and the values that go in them. With no address, an empty one stands in.</Step>
+  <Step lines="8">The condition: the account matches, when there is one, or the email is one of the addresses. `email <> ''` stops the empty stand-in from matching rows with no address.</Step>
+  <Step lines="9">A note for the code checker, PHPCS.</Step>
+  <Step lines="10-18">The Expos to change: every Expo with a survey row that matches, and, for an account, every Expo with a Return Invitation row for it. Each once.</Step>
+  <Step lines="19">`$n` counts the rows removed.</Step>
+  <Step lines="20">One Expo at a time.</Step>
+  <Step lines="21">`$work` is the change, as a <Term k="function">function</Term>, so it can run under the lock or, when needed, without it.</Step>
+  <Step lines="22-25">Each of the person's survey rows in this Expo: its answers deleted, then the row.</Step>
+  <Step lines="26-34">For an account, its Return Invitation rows in this Expo.</Step>
+  <Step lines="35-36">`true`, and the end of `$work`.</Step>
+  <Step lines="37">`cic_expo_locked` runs `$work` holding the Expo's lock, waiting up to 10 seconds for it.</Step>
+  <Step lines="38-44">Busy: with `$must`, `$work` runs anyway. Otherwise the Expo is left as it was and `$busy` is set, so the eraser runs again.</Step>
+  <Step lines="45">The end of the loop.</Step>
+  <Step lines="46-48">The count.</Step>
 </Walkthrough>
 
 **If you changed this.** A person's answers could stay after they asked to be erased, or an erase could run in the middle of a send. The wish not to get Return Invitations, `cic_expo_no_invites`, kept with the account, is not touched here. `privacy.php` lists it in `CIC_PRIV_KEEP_META`, so it outlives the erase. Neither [`dev/checks.php`](/codebase/checking-and-shipping/dev/checks/) nor an end-to-end test erases an Expo Survey row, so check a change by hand. The Return Invitation rows have no email column, which is why they are found by account only.

@@ -168,7 +168,7 @@ The comment after them says a successful sign-in doesn't reset the count. Otherw
 **Related.** Called by [`cic_htaccess_apply`](#fn-cic_htaccess_apply) and [`cic_htaccess_status_html`](#fn-cic_htaccess_status_html).
 </Function>
 
-<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_apply" hash="a139c3e7b6">
+<Function file="careers-industry-core/inc/security.php" name="cic_htaccess_apply" hash="2fb3a22d49">
 <Summary>Writes the rules into `.htaccess` (or takes them out), then loads the home page to check the site still works. If it doesn't, it takes them out again.</Summary>
 
 **When it runs.** From the two anonymous functions above: once per version of the rules when an Administrator opens a staff screen, and when staff press Turn on or Turn off in the Setup check.
@@ -180,13 +180,13 @@ The comment after them says a successful sign-in doesn't reset the count. Otherw
   <Step lines="2-4">WordPress's `insert_with_markers` lives in a file that only staff screens load. If it isn't there yet, the file is loaded.</Step>
   <Step lines="5">The path of `.htaccess`.</Step>
   <Step lines="6-8">It gives up, changing nothing, if the server isn't Apache or LiteSpeed, or if PHP may not change the file (or create it in that folder when it doesn't exist).</Step>
-  <Step lines="9">`insert_with_markers` writes the lines between two comment lines that name the block "Careers & Industry", replacing whatever was between them before. An empty list leaves only the markers.</Step>
-  <Step lines="10-18">When turning on, it asks for the site's own home page, waiting at most 10 seconds and following up to 3 redirects. It doesn't check the security certificate, because it is talking to itself.</Step>
-  <Step lines="19-31">If the home page answered with a status code of 500 or more, a server error, the rules probably broke the site: it takes them out again, records the state `failed` in the option `cic_htaccess`, and hands back `false`. If the request itself failed, it can't tell, so the rules stay.</Step>
-  <Step lines="32-41">It records the version and the state `on` or `off` in `cic_htaccess`, and hands back `true`.</Step>
+  <Step lines="9-11">`insert_with_markers` writes the lines between two comment lines that name the block "Careers & Industry", replacing whatever was between them before. An empty list leaves only the markers. If the write fails, it hands back `false` and records nothing, as for a file it may not change, so the Setup check never claims a state the file doesn't have.</Step>
+  <Step lines="12-20">When turning on, it asks for the site's own home page, waiting at most 10 seconds and following up to 3 redirects. It doesn't check the security certificate, because it is talking to itself.</Step>
+  <Step lines="21-33">If the home page answered with a status code of 500 or more, a server error, the rules probably broke the site: it takes them out again, records the state `failed` in the option `cic_htaccess`, and hands back `false`. If the request itself failed, it can't tell, so the rules stay.</Step>
+  <Step lines="34-43">It records the version and the state `on` or `off` in `cic_htaccess`, and hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** A mistake in `.htaccess` stops the whole site with a server error, for visitors and for staff. The check after writing is what keeps one bad rule from taking the site down, so keep it. It doesn't look at the result of `insert_with_markers`, so a write that failed after the checks would still be recorded as on.
+**If you changed this.** A mistake in `.htaccess` stops the whole site with a server error, for visitors and for staff. The check after writing is what keeps one bad rule from taking the site down, so keep it. `dev/checks.php` checks that a write that fails is not recorded.
 
 **Related.** Uses [`cic_htaccess_path`](#fn-cic_htaccess_path), [`cic_htaccess_ok_server`](#fn-cic_htaccess_ok_server) and [`cic_htaccess_rules`](#fn-cic_htaccess_rules). Run by the anonymous functions at `admin_init` and `admin_post_cic_htaccess`.
 </Function>

@@ -217,25 +217,26 @@ Read [The calendar and the open times](/codebase/careers-industry-core/inc/advis
 **Related.** Uses [`cic_lock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_lock), [`cic_adv_set_status_locked`](#fn-cic_adv_set_status_locked) and [`cic_unlock`](/codebase/careers-industry-core/inc/helpers/#fn-cic_unlock). Called by [`cic_adv_expire_pending`](#fn-cic_adv_expire_pending), the email links, the Advising screen's buttons, the routes in `manage.php`, and `privacy.php`.
 </Function>
 
-<Function file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked" hash="c2780af8fd">
+<Function file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked" hash="4f230ebf4f">
 <Summary>Checks the change is allowed from the request's current status, saves it, and sends the emails for it.</Summary>
 
 **When it runs.** Only inside [`cic_adv_set_status`](#fn-cic_adv_set_status), with the lock held.
 
-**What goes in / what comes out.** The same as `cic_adv_set_status`. It hands back `true`, or a `WP_Error`: "Request not found." or "This request is already confirmed." (with whatever its status is).
+**What goes in / what comes out.** The same as `cic_adv_set_status`. It hands back `true`, or a `WP_Error`: "Request not found." or "This request is already confirmed." (with whatever its status is). A pending request past its release can't be confirmed: it is made `expired` instead, and the answer is "This request is already expired."
 
 <Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked">
   <Step lines="1">The function's name.</Step>
   <Step lines="2-5">It reads the request. None: "Request not found."</Step>
   <Step lines="6-11">The allowed changes, as a list of which statuses each new status may come from. Only `cancelled` may come from `confirmed`.</Step>
   <Step lines="12-14">If the current status isn't on the list for the new one, nothing changes. A status not in the list at all, like a typo, is never allowed.</Step>
-  <Step lines="15-19">It saves the new `ci_status`, the time of the decision in `ci_decided`, and the note in `ci_reply` if there is one.</Step>
-  <Step lines="20-21">It remembers the old status, and reads the request again so the emails see the new one.</Step>
-  <Step lines="22-33">One email function per new status. The cancellation email is told the old status, because cancelling a confirmed appointment must also take it out of calendars.</Step>
-  <Step lines="34-35">It hands back `true`.</Step>
+  <Step lines="15-19">A confirm of a request past its release ([`cic_adv_past_release`](#fn-cic_adv_past_release)) is refused. Its time stopped holding at the release, so another student may have booked it since. The request is made `expired` at once, by this function calling itself (the lock is already held), which sends the expiry emails the background task would have sent.</Step>
+  <Step lines="20-24">It saves the new `ci_status`, the time of the decision in `ci_decided`, and the note in `ci_reply` if there is one.</Step>
+  <Step lines="25-26">It remembers the old status, and reads the request again so the emails see the new one.</Step>
+  <Step lines="27-38">One email function per new status. The cancellation email is told the old status, because cancelling a confirmed appointment must also take it out of calendars.</Step>
+  <Step lines="39-40">It hands back `true`.</Step>
 </Walkthrough>
 
-**If you changed this.** A change to the allowed list changes what every link and button can do. A second confirm, for example, is refused here because the status has already moved on. (Opening a used Confirm link stops even earlier, at the page that shows "Already confirmed", which the end-to-end test "an advising request is held, then confirmed from the adviser’s email" checks.)
+**If you changed this.** A change to the allowed list changes what every link and button can do. A second confirm, for example, is refused here because the status has already moved on. So is a late confirm, from an email link or a button, of a request whose time was already released and may have gone to someone else. (Opening a used Confirm link stops even earlier, at the page that shows "Already confirmed", which the end-to-end test "an advising request is held, then confirmed from the adviser’s email" checks.)
 
 **Related.** Uses [`cic_adv_req`](#fn-cic_adv_req), [`cic_adv_mail_confirmed`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_confirmed), [`cic_adv_mail_declined`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_declined), [`cic_adv_mail_expired`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_expired) and [`cic_adv_mail_cancelled`](/codebase/careers-industry-core/inc/advising/emails/#fn-cic_adv_mail_cancelled). Called by [`cic_adv_set_status`](#fn-cic_adv_set_status).
 </Function>

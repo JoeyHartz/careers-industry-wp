@@ -434,7 +434,8 @@ function cic_expo_copresenter_pitches( array $mails, int $expo_id = 0 ): array {
 
 /**
  * Erase one person's Program data (a privacy erasure, or their account being deleted): their Program Pitches, their rows
- * on Program Items (matched by account or by email, lowercased), and their choices, whose Workshop Places go to the
+ * on Program Items (matched by account or by $email, lowercased; never by the account's own address, which the caller
+ * leaves out when the account never proved it owns it), and their choices, whose Workshop Places go to the
  * waitlists. Each Expo is changed under its own lock, one at a time; the places are released first (that takes the lock
  * itself, and emails those promoted after it). $must (account deletion) goes ahead past a busy Expo; otherwise a busy
  * Expo is left as it was. A Program Item an approved Pitch made stays: it is staff's content. A published Panel left with
@@ -445,7 +446,7 @@ function cic_expo_copresenter_pitches( array $mails, int $expo_id = 0 ): array {
 function cic_expo_erase_person( string $email, int $uid, bool $must = false ): array {
 	global $wpdb;
 	$t       = cic_expo_tables();
-	$emails  = array_values( array_filter( array_unique( [ cic_expo_person_email( $email ), $uid && get_userdata( $uid ) ? cic_expo_person_email( (string) get_userdata( $uid )->user_email ) : '' ] ) ) );
+	$emails  = array_values( array_filter( [ cic_expo_person_email( $email ) ] ) ); // only the address given: '' when the account never proved it owns its own
 	$mails   = $emails ? $emails : [ '' ];
 	$in      = implode( ',', array_fill( 0, count( $mails ), '%s' ) );
 	$ids     = array_map(

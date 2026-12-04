@@ -452,6 +452,7 @@
    "careers-industry-core/inc/accounts/signups.php#cic_signup_promote_now",
    "careers-industry-core/inc/accounts/org-public.php#cic_org_list_req_drop",
    "careers-industry-core/inc/expo/schema.php#cic_expo_tables",
+   "careers-industry-core/inc/accounts/manage.php#cic_email_verified",
    "careers-industry-core/inc/expo/program.php#cic_expo_erase_person",
    "careers-industry-core/inc/expo/survey.php#cic_expo_erase_after"
   ],
@@ -464,7 +465,11 @@
    {
     "kind": "other",
     "name": "the account's email",
-    "note": "`user_email`, passed to the two Expo erasers"
+    "note": "`user_email`, passed to the two Expo erasers only when the account proved it owns it (`cic_email_verified`, status not `unverified` or `declined`)"
+   },
+   {
+    "kind": "user-meta",
+    "name": "cic_status"
    }
   ],
   "writes": [
@@ -485,7 +490,7 @@
    }
   ],
   "assumes": [
-   "The account still exists when it runs (WordPress fires `delete_user` before deleting), so its email can be passed to the Expo erasers; otherwise they get `''`.",
+   "The account still exists when it runs (WordPress fires `delete_user` before deleting), so its email and status can be read; otherwise the Expo erasers get `''`.",
    "The activity log is not touched: its rows go with the 90-day clean-up.",
    "`inc/privacy.php`'s own function on `delete_user` (priority 5) has already erased the Expo Attendee rows under each Expo's lock; this deletes any left without it. When `cic_acct_retention` calls it directly, it runs before that function instead."
   ]
