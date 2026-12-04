@@ -65,7 +65,7 @@ The names in a function's first line are its parameters. Each call fills them wi
 
 [`cic_rate_key`](/codebase/careers-industry-core/inc/helpers/#fn-cic_rate_key) has one. It names the <Term k="transient">transient</Term> that counts tries for one limit, like the five messages an hour the contact form allows. Choose each step in turn and watch which line lights up.
 
-<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_rate_key">
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_rate_key" hash="b6f572492d">
   <Step lines="1">`function` starts it, and `cic_rate_key` is its name. It has two parameters. `$bucket` is the limit's name, like `inq` for the contact form. `$uid = 0` is an account's ID, and the `= 0` is its default: a call that gives only one argument gets `0` here. No type is written in front of either.</Step>
   <Step lines="2">`return` hands back the answer and ends the function. The `.` joins pieces of text, as in `cic_event_slug`: `cic_rl_`, the bucket, then `_`. The bracket at the end picks the last piece. When `$uid` holds an account's ID, it is `u` and the ID: `(int)` turns the value into a whole number. When `$uid` is `0`, which counts as "no", it is a code made from the visitor's <Term k="ip-address">IP address</Term>. [`cic_client_ip`](/codebase/careers-industry-core/inc/helpers/#fn-cic_client_ip) finds the address, and PHP's `md5` turns it into 32 letters and digits.</Step>
   <Step lines="3">The `}` closes the function.</Step>

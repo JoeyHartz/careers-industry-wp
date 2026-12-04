@@ -35,7 +35,7 @@ Two other questions, whether a request really came from the site's own page and 
 
 Long staff lists in the <Term k="dashboard">dashboard</Term> are split into pages, and the Advising requests list has a search box too. The page number and the search words travel in the address, like `admin.php?page=cic-advising&paged=2&s=Lee`, which anyone can edit. Choose each step in turn, or use Next and Back.
 
-<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_q">
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_q" hash="8a3aac0c03">
   <Step lines="1-2">The name, and the start of the pair it hands back: two values in square brackets, a list as in [Strings and arrays](/learn/03-php-basics/02-strings-and-arrays/).</Step>
   <Step lines="3">`$_GET` is an <Term k="array">array</Term> PHP fills from the part of the address after `?`. `?? 1` gives 1 when the address has no `paged`. WordPress's `absint` makes it a whole number that isn't negative: `-3` becomes 3, and `abc` becomes 0. Then `max( 1, … )` raises anything below 1 to 1.</Step>
   <Step lines="4">The search words. WordPress puts a `\` in front of every quote in `$_GET`, and `wp_unslash` takes those back out. Then `sanitize_text_field` removes <Term k="html">HTML</Term> tags, line breaks, tabs, extra spaces and `%` codes, and `trim` cuts spaces off the ends. So `?s=<b>Lee</b>` arrives as `Lee`.</Step>
@@ -62,7 +62,7 @@ Cleaning isn't enough. `sanitize_text_field` removes tags but leaves quotes, and
 
 This function draws the search box for the Advising requests list. Choose each step and look for the `esc_` functions.
 
-<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_search">
+<Walkthrough file="careers-industry-core/inc/helpers.php" name="cic_list_search" hash="5259df1c6c">
   <Step lines="1">The name. `$placeholder` is the grey hint in the empty box. `$anchor` is a part of the page to jump to.</Step>
   <Step lines="2">The search words, already sanitized by `cic_list_q`. The empty first place in `[ , $s ]` skips the page number.</Step>
   <Step lines="3">The form starts. Its address goes through `esc_url` before it is put in `action="…"`.</Step>

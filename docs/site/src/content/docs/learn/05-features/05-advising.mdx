@@ -26,7 +26,7 @@ Almost all of this feature lives in one <Term k="file">file</Term> of the <Term 
 
 Each request is a <Term k="post">post</Term> of the private <Term k="post-type">post type</Term> `ci_adv_request`, which only the code reads. Its facts are kept as <Term k="post-meta">post meta</Term>: `ci_start`, `ci_status`, `ci_email` and so on. One of them, `ci_type`, is `advising` or `meeting`. The same hours serve two kinds of booking: career advising for students, on the Career advising page, and meetings for partners and alumni, on the Start an Inquiry page. [`cic_adv_can_book`](/codebase/careers-industry-core/inc/advising/settings/#fn-cic_adv_can_book) decides who may book which. Choose each step in turn and watch which lines light up.
 
-<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_can_book">
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_can_book" hash="19f5f112fd">
   <Step lines="1">It is given the type, `advising` or `meeting`, and a user's ID. Without an ID, `null` means "whoever is signed in".</Step>
   <Step lines="2">The ID, or the signed-in person's. Someone who isn't signed in has the ID 0.</Step>
   <Step lines="3">The kind of account, from `cic_user_kind`: `admin`, `student`, `faculty`, `employer`, `community`, `alumni` or `pending`. With ID 0 it is an empty string.</Step>
@@ -80,7 +80,7 @@ Opening a link only shows a small page with the request and a button. Decline al
 
 Every answer, from any of these places, goes through [`cic_adv_set_status`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status). It takes a lock for that one request, so an adviser confirming while the student cancels can't both succeed, then calls [`cic_adv_set_status_locked`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_set_status_locked). Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked">
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_set_status_locked" hash="4f230ebf4f">
   <Step lines="1">It is given the request's ID, the new status, and an optional note from the adviser.</Step>
   <Step lines="2-5">It reads the request with `cic_adv_req`. If there is none, it hands back an error.</Step>
   <Step lines="6-11">The allowed changes. Only a `pending` request can be confirmed, declined or expired. A `pending` or `confirmed` one can be cancelled.</Step>
@@ -105,7 +105,7 @@ Staff can change the wording of every one in Settings › Email. The [emails par
 
 A pending request can't hold a time forever. [`cic_adv_past_release`](/codebase/careers-industry-core/inc/advising/requests/#fn-cic_adv_past_release) is a <Term k="pure-function">pure function</Term> that says when it lets go. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_past_release">
+<Walkthrough file="careers-industry-core/inc/advising.php" name="cic_adv_past_release" hash="04d0a31d83">
   <Step lines="1">It is given when the request was made, when the appointment starts, the settings, and the moment to judge, `$now`, all as <Term k="timestamp">numbers of seconds</Term>.</Step>
   <Step lines="2">It answers true if no one answered for the expiry hours (48 to start with), or if the start is less than the release hours away (2 to start with), whichever comes first.</Step>
   <Step lines="3">The end of the function.</Step>

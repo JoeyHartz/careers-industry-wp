@@ -29,7 +29,7 @@ There are two doors in. Students and faculty sign in with their Illinois NetID, 
 
 [`cic_user_kind`](/codebase/careers-industry-core/inc/accounts/core/#fn-cic_user_kind) turns an account's role into one word, like `student` or `pending`. One more function answers the question the code asks most: is this person approved? Choose each step in turn and watch which lines light up.
 
-<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_status">
+<Walkthrough file="careers-industry-core/inc/accounts/core.php" name="cic_user_status" hash="e505eb00ac">
   <Step lines="1">The function is given an account, as its number or as the account itself.</Step>
   <Step lines="2-5">A number is looked up. If there is no such account, it hands back an empty <Term k="string">string</Term>.</Step>
   <Step lines="6">It asks `cic_user_kind` which kind of account this is.</Step>
@@ -94,7 +94,7 @@ A Partner Organization is one record for a company or community group, whether o
 
 Staff decide what each group can do under Settings › Permissions, and can change it for one person on their account. One function answers every "may they?" question. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_can">
+<Walkthrough file="careers-industry-core/inc/accounts/perms.php" name="cic_can" hash="c53b15efd1">
   <Step lines="1">It is given an account and the name of a feature, like `events` (sign up for Events) or `directory` (see the students who chose to share).</Step>
   <Step lines="2-5">The account is looked up. No account, no permission: it hands back `false`.</Step>
   <Step lines="6-8">Administrators can always.</Step>

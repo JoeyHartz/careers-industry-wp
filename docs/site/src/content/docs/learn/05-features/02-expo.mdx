@@ -32,7 +32,7 @@ When staff make a new Expo, [`cic_expo_do_new`](/codebase/careers-industry-core/
 
 Over the years the table will hold many Expos: last year's, this year's, maybe a cancelled one. The pages show at most one. Whatever needs "the" Expo asks [`cic_expo_current`](/codebase/careers-industry-core/inc/expo/expos/#fn-cic_expo_current), or the kept copy described below. Both hand the whole list to one <Term k="pure-function">pure function</Term>, given the time now as a <Term k="timestamp">number of seconds</Term>. Choose each step in turn and watch which lines light up.
 
-<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pick_current">
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_pick_current" hash="532c719adb">
   <Step lines="1">It is given every Expo as an <Term k="array">array</Term> of rows, and the time now. It hands back one row, or `null` when there is none to show.</Step>
   <Step lines="2-9">Four empty answers to fill in: the next [Published](/domain-words/#published) Expo, the next cancelled one, the last one that ended, and the last cancelled one that ended.</Step>
   <Step lines="10-14">For each Expo, read its status. A draft is skipped: it is never shown.</Step>
@@ -65,7 +65,7 @@ Two organizations that press Register for the last place at once take turns insi
 
 Staff confirm or decline the registration on the Expo screen. Every change of status goes through [`cic_expo_reg_act`](/codebase/careers-industry-core/inc/expo/registrations/#fn-cic_expo_reg_act), and it asks one small pure function where each move leads.
 
-<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_next">
+<Walkthrough file="careers-industry-core/inc/expo/rules.php" name="cic_expo_reg_next" hash="33318774b2">
   <Step lines="1">It is given the status now, the action asked for, and whether staff are asking. It hands back the next status as a <Term k="string">string</Term>, or `null` when the move isn't allowed.</Step>
   <Step lines="2-5">Each key joins the three facts with `|`, and `1` means staff. Staff confirm or decline a pending registration. The partner can withdraw a pending one straight away.</Step>
   <Step lines="6-8">A confirmed registration can't be withdrawn at once: the partner's withdraw becomes a request, `withdraw_req`, and staff approve or refuse it.</Step>

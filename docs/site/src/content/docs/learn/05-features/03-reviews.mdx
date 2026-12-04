@@ -29,7 +29,7 @@ Review Events don't live in posts. The plugin keeps them in <Term k="table">tabl
 
 Each Review Event has a few settings staff can change. [`cic_rev_settings_defaults`](/codebase/careers-industry-core/inc/reviews/events/#fn-cic_rev_settings_defaults) gives their starting values: each Slot lasts 20 minutes with no gap, each student may book one Review Session, booking opens 7 days before the start and closes 24 hours before it. One <Term k="pure-function">pure function</Term> turns those settings into every "when" the rest of the code asks about. Choose each step in turn and watch which lines light up.
 
-<Walkthrough file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_timing">
+<Walkthrough file="careers-industry-core/inc/reviews/lifecycle.php" name="cic_rev_timing" hash="404ae8a01a">
   <Step lines="1">The function is given the Review Event's row from the table and the moment to judge, `$now`, as a <Term k="timestamp">number of seconds</Term>. It hands back an <Term k="array">array</Term> of answers.</Step>
   <Step lines="2-4">The start, then when booking opens: `book_days` days earlier (86400 is the number of seconds in a day). Then when it closes: `close_hours` hours earlier.</Step>
   <Step lines="5">`$live` is true only while the Review Event's status is `active`. A Review Event can also be `moved` or `cancelled`.</Step>
@@ -72,7 +72,7 @@ The lock matters here. Two students who press Book on the same time at once are 
 
 The rules themselves are one pure function. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_check">
+<Walkthrough file="careers-industry-core/inc/reviews/sessions.php" name="cic_rev_book_check" hash="5bf7967344">
   <Step lines="1">It is given one array, `$ctx`, holding every fact it needs, and hands back a <Term k="string">string</Term>: empty when the booking is fine, or the name of the first rule it breaks.</Step>
   <Step lines="2-3">The Slot asked for, and whether staff are making this booking for a walk-in student.</Step>
   <Step lines="4-9">Too early (`not_open`) or too late (`closed`). Staff skip both.</Step>

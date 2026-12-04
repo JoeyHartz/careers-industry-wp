@@ -56,7 +56,7 @@ Much of the site's HTML isn't kept in files like the footer. <Term k="php">PHP</
 
 Below is `ci_event_html` in `careers-industry/inc/event-page.php`, which writes the main part of an Event's page. Choose each step in turn. Skip past the PHP and watch which tags appear.
 
-<Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_html">
+<Walkthrough file="careers-industry/inc/event-page.php" name="ci_event_html" hash="d5f3608f96">
   <Step lines="1">The function's name. It is given the facts about one Event and hands back the page's HTML as text.</Step>
   <Step lines="2-6">A `<section>` opens, and inside it a `<div>` for the trail of links at the top, like Home / Fairs & Events / Workshops. Each step of the trail is a link, `<a href="…">`. The `/` between them sits in a `<span>` with `aria-hidden="true"`, so a <Term k="screen-reader">screen reader</Term> doesn't read "slash" aloud. The trail ends with the Event's own title, which is not a link: you are already there. `aria-current="page"` says so.</Step>
   <Step lines="7">The title, in the page's one `<h1>`, its top heading.</Step>

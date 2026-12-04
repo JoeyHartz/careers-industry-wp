@@ -41,7 +41,7 @@ Every new commit on a pull request starts <Term k="github-actions">GitHub Action
 
 Here is the smallest job in the Checks workflow, [`ci.yml`'s `php` job](/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-php). Choose each step in turn and watch which lines light up.
 
-<Walkthrough file=".github/workflows/ci.yml" name="jobs.php">
+<Walkthrough file=".github/workflows/ci.yml" name="jobs.php" hash="f5e7a29433">
   <Step lines="1-2">The job's name, `php`, and its runner: a computer running Ubuntu, a kind of Linux.</Step>
   <Step lines="3-5">A matrix runs the job once per value. Here that is twice: with <Term k="php">PHP</Term> 8.0, the oldest the <Term k="theme">theme</Term> and <Term k="plugin">plugin</Term> support, and with 8.3, a current one.</Step>
   <Step lines="6-7">The steps begin. The first copies this commit's files onto the runner; the long code after `@` pins the exact version of that ready-made step.</Step>
@@ -91,7 +91,7 @@ Three checks in the Checks workflow's `docs` job stop these pages from drifting 
 
 **The code is never copied.** Every walkthrough on this site reads the code from the repository when the site is built. If a function is renamed, or gets shorter than a walkthrough's last step, the build stops and names the page. If the `php` job above lost a line, this lesson would stop the build.
 
-**Every entry carries a hash.** Each function's entry in the [Codebase reference](/codebase/) records the function's hash from when someone last checked it. `npm run coverage` compares it with the hash now and reports a mismatch as stale. A person then reads the function again, fixes the entry, and runs `stamp.mjs` to record the new hash. For now, coverage problems are only warnings.
+**Every entry carries a hash.** Each function's entry in the [Codebase reference](/codebase/) records the function's hash from when someone last checked it. `npm run coverage` compares it with the hash now and reports a mismatch as stale. Someone then reads the function again, fixes the entry, and runs `stamp.mjs` to record the new hash. The walkthroughs in these lessons and the code notes carry hashes too. Any stale, missing or orphan entry, stale walkthrough or stale note fails the job, so a change to the code can't be merged until its docs are updated.
 
 **The agent reference must be current.** Coding agents, programs that write code, read a plain copy of the reference in `docs/agents/`. `npm run agents -- --check` fails the job when that copy wasn't remade after a page changed.
 
@@ -112,8 +112,8 @@ When the code and a page disagree, the code wins. The page says what the code do
 </Quiz>
 
 <Quiz question="Someone changes one line inside cic_event_slug, keeping the same number of lines, and doesn't touch the docs. What does the docs job do?">
-  <Choice>It stops the build<span slot="why">The build stops when a function is gone or a walkthrough step points past its end. Neither happened here.</span></Choice>
-  <Choice correct>It warns that the function's entry is stale, and still passes<span slot="why">Yes. The function's hash changed, so coverage reports the entry. That is only a warning for now, but a person still needs to read the entry again.</span></Choice>
+  <Choice>It passes, because the function still has the same number of lines<span slot="why">The line count only matters to the build, which stops when a walkthrough step points past a function's end. Coverage compares hashes, and one changed character changes the hash.</span></Choice>
+  <Choice correct>It fails, naming the function's entry as stale<span slot="why">Yes. The function's hash changed, so coverage reports the entry, and the check is strict. Someone reads the entry again, updates it and stamps it before the change can be merged.</span></Choice>
   <Choice>It updates the entry's hash by itself<span slot="why">Only stamp.mjs records a new hash, and a person runs it after reading the function again. That is what makes the hash mean something.</span></Choice>
 </Quiz>
 

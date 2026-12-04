@@ -37,7 +37,7 @@ Each [Partner Organization](/domain-words/#partner-organization) is a post too, 
 
 A post has no column for a start time or a place. Those go in post meta: rows in a second table, each holding a post's ID, a name and a value. When staff save an Event's Details box, [`cic_event_save_facts`](/codebase/careers-industry-core/inc/events/store/#fn-cic_event_save_facts) writes its facts. Choose each step in turn, or use Next and Back.
 
-<Walkthrough file="careers-industry-core/inc/events/store.php" name="cic_event_save_facts">
+<Walkthrough file="careers-industry-core/inc/events/store.php" name="cic_event_save_facts" hash="aa5925f539">
   <Step lines="1">Two <Term k="argument">arguments</Term>: `$id`, the Event's post ID, and `$clean`, a named <Term k="array">array</Term> of facts already checked and cleaned. `void` means it hands nothing back.</Step>
   <Step lines="2-3">`update_post_meta` takes the post's ID, a name and a value, and saves it, adding the row if it isn't there yet. The start and end are whole numbers, each a <Term k="timestamp">timestamp</Term>.</Step>
   <Step lines="4-8">An all-day Event gets `cic_ev_allday` saved as `1`. Any other has the name removed altogether, with `delete_post_meta`.</Step>
@@ -69,7 +69,7 @@ An option is one named value for the whole site. The Job Board's settings, such 
 
 A transient keeps a copy of a costly answer under a name, for a set time, and then WordPress forgets it. [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site) keeps the list of upcoming Events in one. Choose each step in turn:
 
-<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site">
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site" hash="90fc619f5a">
   <Step lines="1">One argument, `$staff`, `false` unless the caller says otherwise.</Step>
   <Step lines="2-3">For staff screens, the list is built fresh every time.</Step>
   <Step lines="4-5">For everyone else, it reads the transient `cic_ev_site`. A missing or expired transient gives back `false`.</Step>
@@ -85,7 +85,7 @@ Sign-ups fit none of those stores well: an Event can have many, one for each per
 
 Code reaches its own tables through `$wpdb`, WordPress's database helper, with <Term k="sql">SQL</Term>, the database's own language. [`cic_signup_live`](/codebase/careers-industry-core/inc/accounts/signups/#fn-cic_signup_live) counts the people signed up for one Event. Choose each step in turn:
 
-<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_live">
+<Walkthrough file="careers-industry-core/inc/accounts/signups.php" name="cic_signup_live" hash="af0ae808ee">
   <Step lines="1">The Event's key, as text. It hands back a whole number.</Step>
   <Step lines="2">`global $wpdb` reaches WordPress's helper from inside the function.</Step>
   <Step lines="3">The full name of the sign-ups table.</Step>

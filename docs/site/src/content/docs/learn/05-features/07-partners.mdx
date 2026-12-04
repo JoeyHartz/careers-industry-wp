@@ -50,7 +50,7 @@ Read the `return` line as three ways to say yes. Someone signed out (`! $uid`) m
 
 Staff write the topics in Settings › Inquiries, one per line, as a name, a `|` and a hint shown under the message box. [`cic_interest_map`](/codebase/careers-industry-core/inc/contact/#fn-cic_interest_map) turns that text into topics. Choose each step in turn and watch which lines light up.
 
-<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interest_map">
+<Walkthrough file="careers-industry-core/inc/contact.php" name="cic_interest_map" hash="a0766ed339">
   <Step lines="1">The function needs nothing. It hands back an <Term k="array">array</Term> of topic names, each with its hint.</Step>
   <Step lines="2">It starts with an empty list.</Step>
   <Step lines="3">It reads the inquiry settings with [`cic_site_opts`](/codebase/careers-industry-core/inc/contact/#fn-cic_site_opts), splits the topics text at each line break, and takes the lines one at a time in a <Term k="loop">loop</Term>.</Step>
@@ -104,7 +104,7 @@ Most postings on the Jobs & Internships page aren't written on this site at all.
 
 GitHub can be slow or down, and a visitor shouldn't wait on it. So `cic_jobs_fetch` keeps two copies: a fresh one that lasts the Refresh every time (15 minutes to start with), and a last good copy, kept as an <Term k="option">option</Term>, that can stand in for up to a day. Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch">
+<Walkthrough file="careers-industry-core/inc/jobs.php" name="cic_jobs_fetch" hash="c848ee9ab2">
   <Step lines="1">It is given `$force`, which is `true` when the caller wants a new copy whatever happens. It hands back a list of postings, or an error.</Step>
   <Step lines="2-4">The settings, the feed's address from [`cic_jobs_feed_url`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_feed_url), and the name of the fresh copy, made from that address by [`cic_jobs_key`](/codebase/careers-industry-core/inc/jobs/#fn-cic_jobs_key).</Step>
   <Step lines="5">Unless forced, it tries the copies first.</Step>

@@ -40,7 +40,7 @@ An action's functions do something at that moment: send, print, save or delete. 
 
 [`cic_security_headers`](/codebase/careers-industry-core/inc/security/#fn-cic_security_headers), in the plugin's `security.php`, is one. Three lines under it in that file add it to three actions: `send_headers` (as WordPress sends a public page's <Term k="header">headers</Term>), `login_init` (the sign-in page) and `admin_init` (every staff screen). Choose each step in turn, or use Next and Back.
 
-<Walkthrough file="careers-industry-core/inc/security.php" name="cic_security_headers">
+<Walkthrough file="careers-industry-core/inc/security.php" name="cic_security_headers" hash="cb62325e7d">
   <Step lines="1">The function's name. Its brackets are empty: these three actions hand it nothing it needs.</Step>
   <Step lines="2-4">A check first. If the headers have already gone out, it is too late to add any, so it stops.</Step>
   <Step lines="5-9">Five headers, each a rule the <Term k="browser">browser</Term> follows for this site, such as "another site may not show this page inside its own".</Step>
@@ -54,7 +54,7 @@ A filter passes a value down the list. `apply_filters` gives the value to the fi
 
 [`cic_events_for_site`](/codebase/careers-industry-core/inc/events/#fn-cic_events_for_site), in the plugin's `events.php`, fires one on the list of upcoming [Events](/domain-words/#event). Choose each step in turn.
 
-<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site">
+<Walkthrough file="careers-industry-core/inc/events.php" name="cic_events_for_site" hash="90fc619f5a">
   <Step lines="1">The function's name. `$staff` is false unless the code that calls it says otherwise.</Step>
   <Step lines="2-3">For staff screens, it builds the list fresh.</Step>
   <Step lines="4-10">For everyone else, it reads a copy saved for 10 minutes, a <Term k="transient">transient</Term>, and builds and saves the list only when there is no copy.</Step>

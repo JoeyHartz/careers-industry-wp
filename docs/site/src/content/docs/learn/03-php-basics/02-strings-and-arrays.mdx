@@ -27,7 +27,7 @@ A <Term k="string">string</Term> is text between quotation marks. The plugin mos
 
 You met the dot in [Reading a function](/learn/00-foundations/05-reading-a-function/): PHP joins two strings with `.`, where JavaScript used `+`, so it is easy to forget. This function builds the sentence staff see when they try to take a [Published](/domain-words/#published) Event off the site while people are signed up. Choose each step in turn, or use Next and Back.
 
-<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_guard">
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_guard" hash="793f3bd633">
   <Step lines="1">Three <Term k="argument">arguments</Term>: the Event's state, how many people it has, and whether it has a [Review Event](/domain-words/#review-event) (`false` if the caller leaves it out). It hands back text.</Step>
   <Step lines="2-4">An `if`: when the Event isn't Published, or nobody is signed up, it hands back empty text, `''`, and nothing stops the change.</Step>
   <Step lines="5">Three pieces joined by two dots. The first two each pick one of two answers with `? :`: `'1 person is'` or the number joined to `' people are'`, then the ending for booking or `' signed up'`. Last comes the fixed advice.</Step>
@@ -69,7 +69,7 @@ Reading a key that isn't there gives `null`, PHP's "no value", and a warning. Th
 
 You saw `?? ''` all through `cic_event_row`. This function, which works out where an Event's page sits under its [Event Type](/domain-words/#event-type)'s page, chains two:
 
-<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_path">
+<Walkthrough file="careers-industry-core/inc/events/rules.php" name="cic_event_path" hash="f819771ac7">
   <Step lines="1">The Event's type, its <Term k="slug">slug</Term>, and `$bases`, a named array of page paths: one per type, and one under the empty key `''`.</Step>
   <Step lines="2">From the left: the type's page, or else the page under `''`, or else empty text.</Step>
   <Step lines="3">Joins the page, `/` and the slug, and `trim` cuts any `/` off both ends.</Step>
@@ -87,7 +87,7 @@ PHP has JavaScript's two helpers, but each takes its <Term k="callback">callback
 
 Their arguments come in opposite orders, which is easy to mix up. Both appear here, reading the Expertise Areas staff saved in the <Term k="option">option</Term> `cic_rev_areas`:
 
-<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas">
+<Walkthrough file="careers-industry-core/inc/reviews/reviewers.php" name="cic_rev_areas" hash="fa45b23f99">
   <Step lines="1">No arguments.</Step>
   <Step lines="2">From the inside out: `get_option` reads the saved list (`[]` if none). `array_map` makes every item a string, with PHP's `strval` named in quotes as the callback. `array_filter` drops blank items, using an <Term k="anonymous-function">anonymous function</Term>, `fn( $a ) => …`. `array_values` numbers what is left 0, 1, 2 again.</Step>
   <Step lines="3">`?:` gives the left side unless it counts as false, as an empty array does. So with nothing saved, it hands back the starting list.</Step>

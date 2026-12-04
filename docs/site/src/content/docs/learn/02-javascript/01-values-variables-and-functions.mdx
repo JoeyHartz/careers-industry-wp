@@ -95,7 +95,7 @@ The theme's scripts use only `var`, as in `review-event.js`'s `var TZ = 'America
 
 Most questions the theme's scripts send to the site's <Term k="server">server</Term> get their address from this function. Choose each step in turn, or use Next and Back, and watch which lines light up.
 
-<Walkthrough file="careers-industry/assets/js/site.js" name="ciRestUrl">
+<Walkthrough file="careers-industry/assets/js/site.js" name="ciRestUrl" hash="0db804efb5">
   <Step lines="1">`function` starts it and `ciRestUrl` is its name. The brackets hold the two arguments, `base` and `path`. Unlike PHP, JavaScript writes no type in front of them and no `$` on their names. The `{` opens the body.</Step>
   <Step lines="2">Two lines in one, each ending in `;`. `base = String(base || '')` gives the argument `base` a new value, as any variable can get: what it was, turned into a string, or the empty string if it was missing. The same happens to `path`. Now both are strings.</Step>
   <Step lines="3">`return` hands back the answer and ends the function. `base.indexOf('?')` gives where the first `?` is in `base`, counting from 0, or `-1` if there is none, so `> -1` is `true` when `base` holds a `?`. The `? … : …` picks one of two answers by that boolean, as in PHP: with a `?` in `base`, the path's first `?` becomes `&` before the two are joined.</Step>
@@ -116,7 +116,7 @@ The tests often write functions another way. This helper makes a word no other r
 
 This function decides which layout a [Review Event](/domain-words/#review-event)'s booking area shows: a student's, a Reviewer's, a signed-out visitor's, or a message for an account that isn't approved. Choose each step in turn.
 
-<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="roleOf">
+<Walkthrough file="careers-industry/assets/js/sections/review-event.js" name="roleOf" hash="99f2ae5123">
   <Step lines="1">The name, and empty brackets: it takes no arguments.</Step>
   <Step lines="2">`var me` keeps the person looking, from `A.ME` (the next lesson explains the dot). When nobody is signed in, that is `null`.</Step>
   <Step lines="3">`if (…)` runs what follows only when the <Term k="condition">condition</Term> in its brackets is true. `!me` is true when `me` is `null`. Then it gives `'reviewer'` if `TOK` holds a Reviewer's link, or else `'visitor'`.</Step>
