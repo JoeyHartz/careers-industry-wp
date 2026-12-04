@@ -114,8 +114,7 @@
     var ss = useState([]), sel = ss[0], zs = useState('fit'), zoom = zs[0], cs = useState(false), asking = cs[0], rs = useState(false), ready = rs[0];
     var es = useState(-1), editing = es[0], ap = useState(false), artOpen = ap[0], tpl = useState(''), ds = useState(false), delAsk = ds[0], ov = useState([]), over = ov[0], mg = useState([]), stale = mg[0];
     var frame = useRef(), thumbs = useRef(), R = useRef({}), selRef = useRef(sel), PICK = useRef(null), GO = useRef(null), CHK = useRef({}); selRef.current = sel;
-    var editRef = useRef(editing); editRef.current = editing;
-    var STOP = useRef(null); STOP.current = stopEdit; // for listeners added once: the newest stopEdit
+    var editRef = useRef(editing); editRef.current = editing; var STOP = useRef(null); STOP.current = stopEdit; // STOP: the newest stopEdit, for listeners added once
     var changed = snapAll() !== init.current.all;
 
     // ---- the draft ----
@@ -130,7 +129,7 @@
     var codeIds = function (T) { return ['head', 'grid', 'cover'].concat(stagesNow(T).map(function (x) { return x[0]; }), ['outcome', 'about', 'end']); };
     var names = lib().pgPages(type) || {};
     var typesNow = function () { return lib().pgTypes(); };
-    var pickType = function (v) { stopEdit(); ts[1](v); ss[1]([]); cps[1](''); var o = order(fmt, v); pgs[1](o[0] || ''); };
+    var pickType = function (v) { ts[1](v); ss[1]([]); es[1](-1); cps[1](''); var o = order(fmt, v); pgs[1](o[0] || ''); };
     var store = function (F, T) { T = T || type; F = F || fmt; var d = D.current; d[T] = d[T] || {}; d[T][F] = d[T][F] || {}; d[T][F].pages = d[T][F].pages || {}; return d[T][F]; };
     var peek = function (F, T) { T = T || type; return (D.current[T] && D.current[T][F || fmt]) || {}; };
     var defPage = function (id, F, T) { return defsF(F, T).filter(function (x) { return x.id === id; })[0] || null; };
@@ -1055,7 +1054,7 @@
             el(LazyText, { key: 'ts' + x.k + x.short, label: 'Short name (on phones)', value: x.short, onSave: function (v) { v = v.trim(); if (v) editRow(x.k, function (r) { r[2] = v; }); } }),
             el(C.CheckboxControl, { label: 'Hide it in the guide', checked: x.hide, disabled: !x.hide && nShown < 2, __nextHasNoMarginBottom: true, onChange: function (v) { editRow(x.k, function (r) { r[3] = v ? '1' : ''; }); } }),
             el('div', { className: 'ge-row' },
-              x.k !== type ? el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { pickType(x.k); } }, 'Edit its example') : el('span', { className: 'ci-pf-d' }, 'Its example is open.'),
+              x.k !== type ? el(C.Button, { variant: 'secondary', size: 'compact', onClick: function () { stopEdit(); pickType(x.k); } }, 'Edit its example') : el('span', { className: 'ci-pf-d' }, 'Its example is open.'),
               el(C.Button, { size: 'small', icon: 'arrow-up-alt2', label: 'Move ' + x.name + ' up', disabled: !i, onClick: function () { commit(function () { var r = rowsNow(), t = r[i]; r[i] = r[i - 1]; r[i - 1] = t; TT.current[TKEY] = r; }); } }),
               el(C.Button, { size: 'small', icon: 'arrow-down-alt2', label: 'Move ' + x.name + ' down', disabled: i === TL.length - 1, onClick: function () { commit(function () { var r = rowsNow(), t = r[i]; r[i] = r[i + 1]; r[i + 1] = t; TT.current[TKEY] = r; }); } })),
             !x.added ? el('p', { className: 'ci-pf-d' }, 'A design type that comes with the theme: it can be hidden, not deleted.') :
@@ -1099,7 +1098,7 @@
       el('div', { className: 'ge-top' },
         el('div', { className: 'ge-mode', role: 'group', 'aria-label': 'Edit' },
           [['layout', 'Layout'], ['steps', 'Steps']].map(function (x) { return el(C.Button, { key: x[0], variant: md === x[0] ? 'primary' : 'secondary', 'aria-pressed': md === x[0], onClick: function () { mds[1](x[0]); pks[1](false); pls[1](false); if (x[0] === 'steps') goStep(stI); } }, x[1]); })),
-        el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { pickType(v); },
+        el(C.SelectControl, { label: 'Example', value: type, __nextHasNoMarginBottom: true, onChange: function (v) { stopEdit(); pickType(v); },
           options: typesNow().map(function (t) { return { value: t.k, label: t.name + (t.hide ? ' (hidden)' : '') }; }) }),
         el(C.SelectControl, { label: 'Format', value: fmt, __nextHasNoMarginBottom: true, options: [{ value: 'web', label: 'Website' }, { value: 'pdf', label: 'PDF' }], onChange: function (v) {
           stopEdit(); fs[1](v); ss[1]([]); var dp = order(v); if (dp.indexOf(pid) < 0) pgs[1](dp[0] || ''); } }),
