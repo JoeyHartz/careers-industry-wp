@@ -6,7 +6,7 @@ Most of the site's pages are drawn in the browser by `assets/js/site.js`. Until 
 
 Page: `/codebase/careers-industry/inc/snapshot/` (`docs/site/src/content/docs/codebase/careers-industry/inc/snapshot.mdx`)
 
-Documented: 18. With facts: 18.
+Documented: 19. With facts: 19.
 
 ## `ci_snapshot_sig`
 
@@ -70,6 +70,7 @@ Hands back a page's stored snapshot, or `null` when it has none. It reads each p
   - test `dev/checks.php`: the `P3` checks: lifted and run against a stand-in database
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the test-only route `/ci-e2e/v1/snap-fake`, to keep the real snapshot before faking one
 - Calls:
+  - `careers-industry/inc/snapshot.php#ci_snapshot_memo`
   - `careers-industry/inc/snapshot.php#ci_snapshot_load`
 - Called by:
   - `careers-industry/inc/snapshot.php#ci_snapshot_html`
@@ -85,6 +86,22 @@ Hands back a page's stored snapshot, or `null` when it has none. It reads each p
 - Assumes:
   - A snapshot is `[ html, mounts, sig, v, at ]`; null means the page has none.
   - It is read once per request: a snapshot another request stores meanwhile is not seen until the next request.
+
+## `ci_snapshot_memo`
+
+- Id: `careers-industry/inc/snapshot.php#ci_snapshot_memo`
+- Page: `/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_memo` (`docs/site/src/content/docs/codebase/careers-industry/inc/snapshot.mdx`)
+
+Keeps the list of snapshots already read or stored in this request, and hands out that list itself rather than a copy.
+
+- Called by:
+  - `careers-industry/inc/snapshot.php#ci_snapshot_delete`
+  - `careers-industry/inc/snapshot.php#ci_snapshot_get`
+  - `careers-industry/inc/snapshot.php#ci_snapshot_put`
+- Reads:
+  - global `$memo`: a `static` array of the snapshots read or stored in this request, keyed by page ID
+- Assumes:
+  - It returns by reference (`function &`), and each caller takes it with `=&`, so all three change the same array.
 
 ## `ci_snapshot_posts`
 
@@ -152,6 +169,7 @@ Stores a page's snapshot in its own private post, making the post the first time
   - test `dev/checks.php`: the `P3` checks: lifted and run against a stand-in database
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the test-only route `/ci-e2e/v1/snap-fake`, to store a made-up snapshot or put the kept one back
 - Calls:
+  - `careers-industry/inc/snapshot.php#ci_snapshot_memo`
   - `careers-industry/inc/snapshot.php#ci_snapshot_posts`
 - Called by:
   - `careers-industry/inc/snapshot.php#ci_snapshot_load`
@@ -178,6 +196,7 @@ Deletes a page's snapshot: every snapshot post of the page, and any copy left in
   - test `dev/checks.php`: the `P3` checks: lifted and run against a stand-in database
   - call `tests/e2e/mu-plugins/ci-e2e.php`: the test-only route `/ci-e2e/v1/snap-fake?restore=1`
 - Calls:
+  - `careers-industry/inc/snapshot.php#ci_snapshot_memo`
   - `careers-industry/inc/snapshot.php#ci_snapshot_posts`
 - Called by: none recorded (only callers that have facts are listed; grep for the name)
 - Writes:

@@ -11856,6 +11856,12 @@ For each function another function calls, who calls it. Worked out from the "cal
 
 - `careers-industry/inc/snapshot.php#ci_snapshot_get`
 
+## `careers-industry/inc/snapshot.php#ci_snapshot_memo`
+
+- `careers-industry/inc/snapshot.php#ci_snapshot_delete`
+- `careers-industry/inc/snapshot.php#ci_snapshot_get`
+- `careers-industry/inc/snapshot.php#ci_snapshot_put`
+
 ## `careers-industry/inc/snapshot.php#ci_snapshot_mount`
 
 - `careers-industry/inc/sections.php#ci_section_mount`

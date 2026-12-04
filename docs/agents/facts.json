@@ -58,7 +58,7 @@
    "file": ".github/workflows/ci.yml",
    "name": "jobs.docs",
    "page": "/codebase/checking-and-shipping/github/workflows/ci/#fn-jobs-docs",
-   "pageHash": "dce36b44be",
+   "pageHash": "6f50909b92",
    "summary": "Checks this Learn site in `docs/site/`: that its agent reference is up to date, that it builds, and that its own tests pass.",
    "hasFacts": true,
    "triggers": [
@@ -82489,6 +82489,7 @@
     }
    ],
    "calls": [
+    "careers-industry/inc/snapshot.php#ci_snapshot_memo",
     "careers-industry/inc/snapshot.php#ci_snapshot_posts"
    ],
    "writes": [
@@ -82532,6 +82533,7 @@
     }
    ],
    "calls": [
+    "careers-industry/inc/snapshot.php#ci_snapshot_memo",
     "careers-industry/inc/snapshot.php#ci_snapshot_load"
    ],
    "reads": [
@@ -82737,6 +82739,29 @@
     "A view with no page, or a page with no snapshot, is skipped and not counted."
    ]
   },
+  "careers-industry/inc/snapshot.php#ci_snapshot_memo": {
+   "file": "careers-industry/inc/snapshot.php",
+   "name": "ci_snapshot_memo",
+   "page": "/codebase/careers-industry/inc/snapshot/#fn-ci_snapshot_memo",
+   "pageHash": "d9e779fd8c",
+   "summary": "Keeps the list of snapshots already read or stored in this request, and hands out that list itself rather than a copy.",
+   "hasFacts": true,
+   "reads": [
+    {
+     "kind": "global",
+     "name": "$memo",
+     "note": "a `static` array of the snapshots read or stored in this request, keyed by page ID"
+    }
+   ],
+   "assumes": [
+    "It returns by reference (`function &`), and each caller takes it with `=&`, so all three change the same array."
+   ],
+   "calledBy": [
+    "careers-industry/inc/snapshot.php#ci_snapshot_delete",
+    "careers-industry/inc/snapshot.php#ci_snapshot_get",
+    "careers-industry/inc/snapshot.php#ci_snapshot_put"
+   ]
+  },
   "careers-industry/inc/snapshot.php#ci_snapshot_mount": {
    "file": "careers-industry/inc/snapshot.php",
    "name": "ci_snapshot_mount",
@@ -82854,6 +82879,7 @@
     }
    ],
    "calls": [
+    "careers-industry/inc/snapshot.php#ci_snapshot_memo",
     "careers-industry/inc/snapshot.php#ci_snapshot_posts"
    ],
    "reads": [

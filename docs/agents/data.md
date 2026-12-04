@@ -1930,7 +1930,7 @@ The tables, options, meta, transients, files, request fields and other data the 
 
 ### `$memo`
 
-- Read by: `careers-industry/inc/shared-text.php#ci_shared_borrowed`, `careers-industry/inc/snapshot.php#ci_snapshot_get`, `careers-industry/inc/snapshot.php#ci_snapshot_sig`
+- Read by: `careers-industry/inc/shared-text.php#ci_shared_borrowed`, `careers-industry/inc/snapshot.php#ci_snapshot_get`, `careers-industry/inc/snapshot.php#ci_snapshot_memo`, `careers-industry/inc/snapshot.php#ci_snapshot_sig`
 - Written by: `careers-industry/inc/shared-text.php#ci_shared_borrowed`, `careers-industry/inc/snapshot.php#ci_snapshot_delete`, `careers-industry/inc/snapshot.php#ci_snapshot_get`, `careers-industry/inc/snapshot.php#ci_snapshot_put`, `careers-industry/inc/snapshot.php#ci_snapshot_sig`
 
 ### `$n`
